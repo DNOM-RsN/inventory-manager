@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Observers;
+
+use App\Services\ActivityLogger;
+use Illuminate\Database\Eloquent\Model;
+
+class AuditObserver
+{
+    public function created(Model $model)
+    {
+        $this->log($model, 'create');
+    }
+
+    public function updated(Model $model)
+    {
+        // Only log if there are actual changes
+        if ($model->wasChanged()) {
+            $this->log($model, 'update');
+        }
+    }
+
+    public function deleted(Model $model)
+    {
+        $this->log($model, 'delete');
+    }
+
+    protected function log(Model $model, string $action)
+    {
+        // Guess module name from class name
+        $className = class_basename($model);
+        $module = $this->getModuleName($className);
+
+        // Customize description
+        $description = '';
+        if ($action === 'create') {
+            $description = "Nuevo registro en {$module}";
+        } elseif ($action === 'update') {
+            $description = "Actualización en {$module}";
+        } elseif ($action === 'delete') {
+            $description = "Eliminación en {$module}";
+        }
+
+        $properties = null;
+        if ($action === 'update') {
+            $properties = [
+                'old' => $model->getOriginal(),
+                'attributes' => $model->getChanges(),
+            ];
+        } elseif ($action === 'create') {
+            $properties = [
+                'attributes' => $model->getAttributes(),
+            ];
+        }
+
+        ActivityLogger::log(
+            $action,
+            $module,
+            $description,
+            $model,
+            $properties
+        );
+    }
+
+    protected function getModuleName($className)
+    {
+        return match ($className) {
+            'User' => 'Usuarios',
+            'SimCard' => 'Inventario SIM',
+            'GpsDevice' => 'Inventario GPS',
+            'Material' => 'Inventario Materiales',
+            'Ticket' => 'Soporte / Tickets',
+            'Distribution' => 'Distribuciones',
+            'DistributionDrop' => 'Entregas (Drops)',
+            'DistributionReturn' => 'Devoluciones',
+            'Role' => 'Roles',
+            'Permission' => 'Permisos',
+            'AppSetting' => 'Configuración',
+            'GpsBatch' => 'Lotes GPS',
+            'SimCardBatch' => 'Lotes SIM',
+            'Warehouse' => 'Almacenes',
+            default => $className
+        };
+    }
+}

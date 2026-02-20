@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class GpsDevice extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'imei',
+        'model',
+        'brand',
+        'sim_card_id',
+        'status',
+        'gps_batch_id',
+        'warehouse_id',
+        'box_code'
+    ];
+
+    public function gpsBatch()
+    {
+        return $this->belongsTo(GpsBatch::class, 'gps_batch_id');
+    }
+
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function simCard()
+    {
+        return $this->belongsTo(SimCard::class);
+    }
+
+    public function tickets()
+    {
+        return $this->morphMany(Ticket::class, 'asset');
+    }
+}

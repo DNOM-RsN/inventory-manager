@@ -1,0 +1,175 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
+
+use App\Http\Controllers\GpsDeviceController;
+use App\Http\Controllers\GpsBatchController;
+use App\Http\Controllers\SimCardBatchController;
+
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\InventoryStockController;
+use App\Http\Controllers\DistributionController;
+use App\Http\Controllers\DistributionPointController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\RoleController;
+
+use Illuminate\Support\Facades\Auth;
+
+Route::get('/', function () {
+    if (Auth::check()) {
+        return redirect()->route('dashboard');
+    }
+    return redirect()->route('login');
+});
+
+// authentication pages
+Route::get('/signin', [AuthController::class, 'signin'])->name('login');
+Route::post('/signin', [AuthController::class, 'signinPost'])->name('signin.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware(['auth'])->group(function () {
+    // dashboard pages
+    // dashboard pages
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // calender pages
+    Route::get('/calendar', function () {
+        return view('pages.calender', ['title' => 'Calendar']);
+    })->name('calendar');
+
+    // profile pages
+    // profile pages
+    Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile');
+    Route::post('/profile/avatar', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update-avatar');
+
+    // Audit
+    Route::get('/audit', [\App\Http\Controllers\AuditController::class, 'index'])->name('audit.index');
+
+    // form pages
+    Route::get('/form-elements', function () {
+        return view('pages.form.form-elements', ['title' => 'Form Elements']);
+    })->name('form-elements');
+
+    // tables pages
+    Route::get('/basic-tables', function () {
+        return view('pages.tables.basic-tables', ['title' => 'Basic Tables']);
+    })->name('basic-tables');
+
+    // Users
+    Route::resource('users', UserController::class);
+    Route::patch('/users/{user}/toggle', [UserController::class, 'toggleStatus'])->name('users.toggle');
+    // Roles
+    Route::resource('roles', RoleController::class);
+    // Warehouses
+    Route::resource('warehouses', \App\Http\Controllers\WarehouseController::class);
+
+    // Settings
+    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings', [\App\Http\Controllers\SettingsController::class, 'update'])->name('settings.update');
+
+
+    // GPS Devices
+    Route::get('/gps-devices/reception', [GpsDeviceController::class, 'reception'])->name('gps-devices.reception');
+    Route::post('/gps-devices/reception', [GpsDeviceController::class, 'storeReception'])->name('gps-devices.reception.store');
+    Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
+    Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
+    Route::resource('gps-batches', GpsBatchController::class);
+    Route::get('/gps-batches/{gpsBatch}/validate', [GpsBatchController::class, 'validateView'])->name('gps-batches.validate');
+    Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box');
+
+    // SIM Cards
+    Route::get('/sim-cards', [SimCardBatchController::class, 'index'])->name('sim-cards.index');
+    Route::get('/sim-cards/create', [SimCardBatchController::class, 'create'])->name('sim-cards.create');
+    Route::post('/sim-cards', [SimCardBatchController::class, 'store'])->name('sim-cards.store');
+    Route::get('/sim-cards/{batch}', [SimCardBatchController::class, 'show'])->name('sim-cards.show');
+    Route::get('/sim-cards/{batch}/validate', [SimCardBatchController::class, 'validateView'])->name('sim-cards.validate');
+    Route::post('/sim-cards/{batch}/validate', [SimCardBatchController::class, 'validateAction'])->name('sim-cards.validate.action');
+    Route::delete('/sim-cards/{batch}', [SimCardBatchController::class, 'destroy'])->name('sim-cards.destroy');
+
+    // Tickets
+    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
+    Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
+
+    // Materials
+    Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
+    Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store');
+    Route::put('/materials/{material}', [MaterialController::class, 'update'])->name('materials.update');
+    Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])->name('materials.destroy');
+    Route::resource('material-batches', \App\Http\Controllers\MaterialBatchController::class);
+
+    // Inventory Stock & Distribution
+    Route::get('/inventory/stock', [InventoryStockController::class, 'index'])->name('inventory.stock.index');
+    Route::get('/inventory/distributions', [DistributionController::class, 'index'])->name('inventory.distributions.index');
+    Route::get('/inventory/distributions/create', [DistributionController::class, 'create'])->name('inventory.distributions.create');
+    Route::post('/inventory/distributions', [DistributionController::class, 'store'])->name('inventory.distributions.store');
+    Route::prefix('inventory/distributions/{distribution}')->name('inventory.distributions.')->group(function () {
+        Route::get('/', [DistributionController::class, 'show'])->name('show');
+        Route::post('/reconcile', [DistributionController::class, 'reconcile'])->name('reconcile');
+        Route::post('/return-stock', [DistributionController::class, 'returnStock'])->name('returnStock');
+        Route::get('/drops/create', [DistributionController::class, 'createDrop'])->name('drops.create');
+        Route::post('/drops', [DistributionController::class, 'storeDrop'])->name('drops.store');
+        Route::get('/export-returns', [\App\Http\Controllers\DistributionReportController::class, 'exportReturnsExcel'])->name('export-returns-excel');
+        Route::get('/print', [DistributionController::class, 'printManifest'])->name('print');
+    });
+
+    Route::get('/inventory/drops/{drop}/validate', [DistributionController::class, 'validateDropView'])->name('inventory.drops.validate');
+    Route::post('/inventory/drops/{drop}/confirm', [DistributionController::class, 'confirmDrop'])->name('inventory.drops.confirm');
+
+    // Distribution Points (Ubicaciones)
+    Route::resource('distribution-points', DistributionPointController::class);
+
+    // Sales & Clients Module
+    Route::resource('clients', \App\Http\Controllers\ClientController::class);
+    Route::resource('contract-types', \App\Http\Controllers\ContractTypeController::class);
+    Route::resource('sales', \App\Http\Controllers\SaleController::class);
+
+    // pages
+    Route::get('/blank', function () {
+        return view('pages.blank', ['title' => 'Blank']);
+    })->name('blank');
+
+    // chart pages
+    Route::get('/line-chart', function () {
+        return view('pages.chart.line-chart', ['title' => 'Line Chart']);
+    })->name('line-chart');
+
+    Route::get('/bar-chart', function () {
+        return view('pages.chart.bar-chart', ['title' => 'Bar Chart']);
+    })->name('bar-chart');
+
+
+    // ui elements pages
+    Route::get('/alerts', function () {
+        return view('pages.ui-elements.alerts', ['title' => 'Alerts']);
+    })->name('alerts');
+
+    Route::get('/avatars', function () {
+        return view('pages.ui-elements.avatars', ['title' => 'Avatars']);
+    })->name('avatars');
+
+    Route::get('/badge', function () {
+        return view('pages.ui-elements.badges', ['title' => 'Badges']);
+    })->name('badges');
+
+    Route::get('/buttons', function () {
+        return view('pages.ui-elements.buttons', ['title' => 'Buttons']);
+    })->name('buttons');
+
+    Route::get('/image', function () {
+        return view('pages.ui-elements.images', ['title' => 'Images']);
+    })->name('images');
+
+    Route::get('/videos', function () {
+        return view('pages.ui-elements.videos', ['title' => 'Videos']);
+    })->name('videos');
+});
+
+// error pages (Public)
+Route::get('/error-404', function () {
+    return view('pages.errors.error-404', ['title' => 'Error 404']);
+})->name('error-404');
