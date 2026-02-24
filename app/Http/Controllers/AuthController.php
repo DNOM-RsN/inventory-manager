@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\ActivityLogger;
 
 class AuthController extends Controller
 {
@@ -32,6 +33,8 @@ class AuthController extends Controller
                 ])->onlyInput('email');
             }
 
+            ActivityLogger::log('login', 'Autenticación', 'Inicio de sesión exitoso');
+
             return redirect()->intended(route('dashboard'));
         }
 
@@ -42,6 +45,8 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        ActivityLogger::log('logout', 'Autenticación', 'Cierre de sesión');
+
         Auth::logout();
 
         $request->session()->invalidate();

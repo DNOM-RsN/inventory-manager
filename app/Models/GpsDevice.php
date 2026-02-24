@@ -17,7 +17,9 @@ class GpsDevice extends Model
         'status',
         'gps_batch_id',
         'warehouse_id',
-        'box_code'
+        'box_code',
+        'programmed_by',
+        'programmed_at'
     ];
 
     public function gpsBatch()
@@ -38,5 +40,10 @@ class GpsDevice extends Model
     public function tickets()
     {
         return $this->morphMany(Ticket::class, 'asset');
+    }
+
+    public function programmer()
+    {
+        return $this->belongsTo(User::class, 'programmed_by');
     }
 }

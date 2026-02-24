@@ -420,19 +420,6 @@
                                             <p class="text-xs text-gray-400 mt-1">
                                                 {{ $drop->created_at->format('d/m/Y H:i') }}</p>
                                         </div>
-                                        @if ($drop->status === 'delivered' || $drop->confirmed_at)
-                                            <div
-                                                class="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-600 border border-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
-                                                <i class="fa-solid fa-circle-check"></i>
-                                                Entregado
-                                            </div>
-                                        @else
-                                            <a href="{{ route('inventory.drops.validate', $drop->id) }}"
-                                                class="flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white hover:bg-brand-700 transition shadow-sm">
-                                                <i class="fa-solid fa-key text-[8px]"></i>
-                                                Validar
-                                            </a>
-                                        @endif
                                     </div>
 
                                     <div class="mt-3 space-y-2">
@@ -479,12 +466,28 @@
                                     </div>
 
                                     @if ($drop->notes)
-                                        <div class="mt-2 border-l-2 border-emerald-200 dark:border-emerald-900 pl-3">
+                                        <div class="mt-3 border-l-2 border-emerald-200 dark:border-emerald-900 pl-3">
                                             <p class="text-xs text-gray-500 italic dark:text-gray-400">
                                                 "{{ $drop->notes }}"
                                             </p>
                                         </div>
                                     @endif
+
+                                    <div class="mt-5 flex justify-center w-full">
+                                        @if ($drop->status === 'delivered' || $drop->confirmed_at)
+                                            <div
+                                                class="flex w-full sm:w-80 items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-5 py-3 text-sm font-black uppercase tracking-widest text-emerald-600 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30 shadow-sm">
+                                                <i class="fa-solid fa-circle-check text-lg"></i>
+                                                Entregado
+                                            </div>
+                                        @else
+                                            <a href="{{ route('inventory.drops.validate', $drop->id) }}"
+                                                class="flex w-full sm:w-80 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-sm font-black uppercase tracking-widest text-white hover:bg-brand-700 transition shadow-lg shadow-brand-200 dark:shadow-none hover:scale-[1.02] active:scale-[0.98]">
+                                                <i class="fa-solid fa-key text-lg"></i>
+                                                Validar Entrega
+                                            </a>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         @empty

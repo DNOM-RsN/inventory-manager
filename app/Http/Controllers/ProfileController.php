@@ -37,4 +37,17 @@ class ProfileController extends Controller
 
         return back()->with('success', 'Foto de perfil actualizada correctamente.');
     }
+
+    public function updateInfo(Request $request)
+    {
+        $validated = $request->validate([
+            'phone' => 'nullable|string|max:20',
+        ]);
+
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->update($validated);
+
+        return back()->with('success', 'Información de perfil actualizada correctamente.');
+    }
 }

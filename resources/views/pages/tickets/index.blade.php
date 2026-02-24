@@ -3,7 +3,7 @@
 @section('content')
     <div x-data="{
         search: '',
-        showForm: {{ $errors->any() ? 'true' : 'false' }},
+        showForm: {{ $errors->any() || request('create') ? 'true' : 'false' }},
         editMode: {{ old('_method') === 'PUT' ? 'true' : 'false' }},
         deleteModalOpen: false,
         ticketForm: {

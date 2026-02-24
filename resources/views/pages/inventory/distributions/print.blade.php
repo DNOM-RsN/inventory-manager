@@ -243,7 +243,7 @@
         </button>
     </div>
 
-    <div class="page">
+    <div class="page flex flex-col">
         <!-- Letterhead (Membrete) -->
         <div class="absolute top-0 left-0 w-full h-4 bg-yellow-400"></div>
 
@@ -333,53 +333,7 @@
             </div>
         </div>
 
-        <!-- Distribution Details -->
-        <div class="mb-8">
-            <div class="flex justify-between items-center mb-3">
-                <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Detalle de Encomienda</h3>
-                <span class="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded">Total Items:
-                    {{ $distribution->items->sum('quantity') }}</span>
-            </div>
 
-            <div class="border border-gray-200 rounded overflow-hidden">
-                <table>
-                    <thead>
-                        <tr>
-                            <th width="15%">Tipo</th>
-                            <th width="50%">Descripción / Identificador</th>
-                            <th width="20%">Modelo/Ref</th>
-                            <th width="15%" class="text-right">Cantidad</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($distribution->items as $item)
-                            <tr>
-                                <td>
-                                    <span
-                                        class="text-xs font-bold uppercase {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'text-blue-600' : 'text-emerald-600' }}">
-                                        {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'GPS' : 'MATERIAL' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="font-medium text-gray-900">
-                                        {{ $item->itemable->imei ?? $item->itemable->name }}</div>
-                                    @if ($item->itemable_type == 'App\Models\GpsDevice' && $item->itemable->box_code)
-                                        <div class="text-xs text-gray-400 mt-0.5">Caja: {{ $item->itemable->box_code }}
-                                        </div>
-                                    @endif
-                                </td>
-                                <td class="text-xs text-gray-500">
-                                    {{ $item->itemable->model ?? 'N/A' }}
-                                </td>
-                                <td class="text-right font-bold text-gray-900">
-                                    {{ $item->quantity }}
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
         <!-- Route Details -->
         @if ($distribution->drops->count() > 0)
@@ -458,18 +412,87 @@
         @endif
 
         <!-- Footer Signatures -->
-        <div class="mt-24 flex justify-center">
-            <div class="text-center w-72">
-                <div class="signature-line mb-3 border-t-2 border-black"></div>
-                <div class="text-xs font-bold text-gray-900 uppercase tracking-widest">Firma Emisor (Autorizado)</div>
-                <div class="text-base font-bold text-gray-800 mt-1">{{ $distribution->issuer->name }}</div>
+        <div class="mt-auto break-inside-avoid pt-16 pb-2">
+            <div class="flex justify-center">
+                <div class="text-center w-72">
+                    <div class="signature-line mb-3 border-t-2 border-black"></div>
+                    <div class="text-xs font-bold text-gray-900 uppercase tracking-widest">Firma Emisor (Autorizado)
+                    </div>
+                    <div class="text-base font-bold text-gray-800 mt-1">{{ $distribution->issuer->name }}</div>
+                </div>
+            </div>
+
+            <div class="text-center px-8 mt-10">
+                <div class="text-[10px] text-gray-400">
+                    Inventory Manager Pro &bull; Documento Generado {{ now()->format('Y-m-d H:i:s') }}
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- Sheet 2: Items Annex -->
+    <div class="page flex flex-col" style="page-break-before: always; border-top-width: 0;">
+        <div class="mb-4">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-base font-bold text-gray-900 uppercase tracking-wide">Anexo: Detalle de Encomienda</h3>
+                <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded">Total Items:
+                    {{ $distribution->items->sum('quantity') }}</span>
+            </div>
+
+            <!-- Context Info Header for Sheet 2 -->
+            <div class="flex gap-6 text-xs text-gray-500 bg-gray-50 p-3 rounded-lg border border-gray-200 mb-6">
+                <div><span class="font-bold text-gray-700">Guía de Despacho:</span>
+                    #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
+                <div><span class="font-bold text-gray-700">Técnico Receptor:</span>
+                    {{ $distribution->recipient->name }}</div>
+                <div><span class="font-bold text-gray-700">Fecha:</span>
+                    {{ $distribution->created_at->format('d/m/Y') }}</div>
+            </div>
+
+            <div class="border border-gray-200 rounded overflow-hidden">
+                <table>
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th width="15%" class="py-2.5 px-3">Tipo</th>
+                            <th width="50%" class="py-2.5 px-3">Descripción / Identificador</th>
+                            <th width="20%" class="py-2.5 px-3">Modelo/Ref</th>
+                            <th width="15%" class="py-2.5 px-3 text-right">Cantidad</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($distribution->items as $item)
+                            <tr>
+                                <td class="py-2.5 px-3">
+                                    <span
+                                        class="text-xs font-bold uppercase {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'text-blue-600' : 'text-emerald-600' }}">
+                                        {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'GPS' : 'MATERIAL' }}
+                                    </span>
+                                </td>
+                                <td class="py-2.5 px-3">
+                                    <div class="font-bold text-gray-800 text-sm">
+                                        {{ $item->itemable->imei ?? $item->itemable->name }}</div>
+                                    @if ($item->itemable_type == 'App\Models\GpsDevice' && $item->itemable->box_code)
+                                        <div class="text-[10px] uppercase font-bold text-gray-400 mt-0.5">Caja:
+                                            {{ $item->itemable->box_code }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td class="py-2.5 px-3 text-xs text-gray-500">
+                                    {{ $item->itemable->model ?? 'N/A' }}
+                                </td>
+                                <td class="py-2.5 px-3 text-right font-black text-gray-900 border-l border-gray-50">
+                                    {{ $item->quantity }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <div class="absolute bottom-6 left-0 w-full text-center px-8">
-            <div class="text-[10px] text-gray-400 pt-2">
-                Inventory Manager Pro &bull; Documento Generado {{ now()->format('Y-m-d H:i:s') }}
-            </div>
+        <div class="mt-auto pt-6 text-center text-[10px] text-gray-400 border-t border-gray-100">
+            Inventory Manager Pro &bull; Hoja Anexa &bull; Generado {{ now()->format('Y-m-d H:i:s') }}
         </div>
     </div>
 </body>

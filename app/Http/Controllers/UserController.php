@@ -41,6 +41,7 @@ class UserController extends Controller implements HasMiddleware
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'role_id' => ['required', 'exists:roles,id'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -64,6 +65,7 @@ class UserController extends Controller implements HasMiddleware
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'role_id' => ['required', 'exists:roles,id'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
         if (!empty($validated['password'])) {

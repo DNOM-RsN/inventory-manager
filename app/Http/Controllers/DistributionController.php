@@ -44,7 +44,7 @@ class DistributionController extends Controller implements HasMiddleware
     public function create()
     {
         $technicians = User::all();
-        $gpsDevices = GpsDevice::with('gpsBatch')->whereIn('status', ['programmed', 'checked', 'stock'])->get();
+        $gpsDevices = GpsDevice::with('gpsBatch')->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])->get();
         $materials = Material::where('quantity', '>', 0)->get();
 
         $distributionPoints = DistributionPoint::all();

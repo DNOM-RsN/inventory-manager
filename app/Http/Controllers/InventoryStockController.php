@@ -13,7 +13,7 @@ class InventoryStockController extends Controller
     {
         // GPS Counts by status
         $gpsStock = GpsDevice::where('status', 'stock')->count();
-        $gpsProgrammed = GpsDevice::where('status', 'programmed')->count();
+        $gpsProgrammed = GpsDevice::whereIn('status', ['programmed', 'Programado'])->count();
         $gpsChecked = GpsDevice::where('status', 'checked')->count();
         $gpsDamaged = GpsDevice::where('status', 'damaged')->count();
         $gpsPending = GpsDevice::where('status', 'pending_check')->count();
@@ -29,9 +29,17 @@ class InventoryStockController extends Controller
         $materials = Material::all();
 
         return view('pages.inventory.stock.index', compact(
-            'gpsStock', 'gpsProgrammed', 'gpsChecked', 'gpsDamaged', 
-            'gpsPending', 'gpsDistributed', 'gpsInstalled', 'gpsTotal',
-            'simTotal', 'simAvailable', 'materials'
+            'gpsStock',
+            'gpsProgrammed',
+            'gpsChecked',
+            'gpsDamaged',
+            'gpsPending',
+            'gpsDistributed',
+            'gpsInstalled',
+            'gpsTotal',
+            'simTotal',
+            'simAvailable',
+            'materials'
         ));
     }
 }

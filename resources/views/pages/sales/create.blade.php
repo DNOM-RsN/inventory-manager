@@ -76,7 +76,8 @@
                                         onchange="updatePrice()">
                                         <option value="">-- Seleccione --</option>
                                         @foreach ($contractTypes as $type)
-                                            <option value="{{ $type->id }}" data-price="{{ $type->price }}">
+                                            <option value="{{ $type->id }}" data-price="{{ $type->price }}"
+                                                data-months="{{ $type->billing_period_months }}">
                                                 {{ $type->name }} - ${{ number_format($type->price, 2) }} /
                                                 {{ $type->billing_period_months }} mes(es)
                                             </option>
@@ -84,25 +85,59 @@
                                     </select>
                                 </div>
 
-                                <!-- Start Date -->
+                                <!-- Start Date (Flatpickr) -->
                                 <div>
                                     <label for="start_date"
-                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Fecha de
-                                        Inicio</label>
-                                    <input type="date" name="start_date" id="start_date" required
-                                        value="{{ date('Y-m-d') }}"
-                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        <span class="flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-brand-500" fill="none" viewBox="0 0 24 24"
+                                                stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                            Fecha de Inicio
+                                        </span>
+                                    </label>
+                                    <div class="relative mt-1">
+                                        <input type="text" name="start_date" id="start_date" required readonly
+                                            placeholder="Seleccionar fecha..."
+                                            class="flatpickr-date block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 p-2.5 pr-10 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                                            <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24"
+                                                stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <!-- Next Payment Date -->
+                                <!-- Next Payment Date (Flatpickr) -->
                                 <div>
                                     <label for="next_payment_date"
-                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Fecha Próximo
-                                        Pago</label>
-                                    <input type="date" name="next_payment_date" id="next_payment_date" required
-                                        value="{{ date('Y-m-d', strtotime('+1 month')) }}"
-                                        class="mt-1 block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                    <p class="mt-1 text-xs text-brand-600">Fecha de pago individual configurable.</p>
+                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        <span class="flex items-center gap-1.5">
+                                            <svg class="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24"
+                                                stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            Fecha Próximo Pago
+                                        </span>
+                                    </label>
+                                    <div class="relative mt-1">
+                                        <input type="text" name="next_payment_date" id="next_payment_date" required
+                                            readonly placeholder="Seleccionar fecha..."
+                                            class="flatpickr-date block w-full cursor-pointer rounded-lg border border-gray-300 bg-gray-50 p-2.5 pr-10 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                                            <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24"
+                                                stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <p class="mt-1 text-xs text-brand-600">Se ajusta automáticamente al cambiar el plan.</p>
                                 </div>
 
                                 <!-- Price Override -->
@@ -145,12 +180,58 @@
         </div>
     </div>
 
-    <script>
-        function updatePrice() {
-            // Optional: Auto-fill override price or visual feedback
-            // const select = document.getElementById('contract_type_id');
-            // const price = select.options[select.selectedIndex].getAttribute('data-price');
-            // document.getElementById('price_override').placeholder = price ? "Precio lista: $" + price : "";
-        }
-    </script>
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                // Detect dark mode
+                const isDark = document.documentElement.classList.contains('dark');
+
+                const flatpickrOptions = {
+                    dateFormat: 'Y-m-d',
+                    allowInput: false,
+                    disableMobile: true,
+                };
+
+                // Fecha de inicio – defaults to today
+                const startPicker = flatpickr('#start_date', {
+                    ...flatpickrOptions,
+                    defaultDate: 'today',
+                    onChange: function(selectedDates) {
+                        // Auto-advance next_payment_date by the selected plan's billing months
+                        const select = document.getElementById('contract_type_id');
+                        const months = select.options[select.selectedIndex] ?
+                            parseInt(select.options[select.selectedIndex].getAttribute('data-months')) ||
+                            1 :
+                            1;
+
+                        if (selectedDates.length && nextPicker) {
+                            const nextDate = new Date(selectedDates[0]);
+                            nextDate.setMonth(nextDate.getMonth() + months);
+                            nextPicker.setDate(nextDate, true);
+                        }
+                    }
+                });
+
+                // Fecha próximo pago – defaults to today + 1 month
+                const defaultNext = new Date();
+                defaultNext.setMonth(defaultNext.getMonth() + 1);
+
+                const nextPicker = flatpickr('#next_payment_date', {
+                    ...flatpickrOptions,
+                    defaultDate: defaultNext,
+                });
+
+                // When plan changes: recalculate next payment date from start date
+                document.getElementById('contract_type_id').addEventListener('change', function() {
+                    const months = parseInt(this.options[this.selectedIndex].getAttribute('data-months')) || 1;
+                    const startDate = startPicker.selectedDates[0];
+                    if (startDate && nextPicker) {
+                        const nextDate = new Date(startDate);
+                        nextDate.setMonth(nextDate.getMonth() + months);
+                        nextPicker.setDate(nextDate, true);
+                    }
+                });
+            });
+        </script>
+    @endpush
 @endsection

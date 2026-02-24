@@ -14,7 +14,10 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // Counts
+        /** @var \App\Models\User $user */
+        $user = auth()->user();
+
+        // Counts - Basic visibility
         $gpsTotal = GpsDevice::count();
         $gpsStock = GpsDevice::where('status', 'stock')->count();
         $gpsDistributed = GpsDevice::where('status', 'distributed')->count();
@@ -25,45 +28,114 @@ class DashboardController extends Controller
         $ticketOpen = Ticket::whereIn('status', ['open', 'in_process'])->count();
         $ticketResolved = Ticket::whereIn('status', ['resolved', 'closed'])->count();
 
-        // Recent Activity
-        $recentDistributions = Distribution::with(['recipient', 'items.dropItems.drop'])
-            ->latest()
-            ->take(5)
-            ->get();
+        // Monthly Sales Metrics - Protected by 'sales.view'
+        $salesCount = 0;
+        $salesRevenue = 0;
+        if ($user->hasPermission('sales.view')) {
+            $startOfMonth = now()->startOfMonth();
+            $salesCount = \App\Models\Sale::where('created_at', '>=', $startOfMonth)->count();
+            $salesRevenue = \App\Models\Sale::where('created_at', '>=', $startOfMonth)
+                ->where('status', 'completed')
+                ->sum('total_amount');
+        }
 
-        $recentActivity = ActivityLog::with('user')
-            ->latest()
-            ->take(5)
-            ->get();
+        // Correct Top Technicians (by Distribution count) - Admin/Supervisor view normally
+        $topTechnicians = collect();
+        if ($user->hasPermission('inventory.view')) {
+            $topTechnicians = \App\Models\User::join('distributions', 'users.id', '=', 'distributions.user_id')
+                ->select('users.id', 'users.name', 'users.avatar', \Illuminate\Support\Facades\DB::raw('count(distributions.id) as count'))
+                ->groupBy('users.id', 'users.name', 'users.avatar')
+                ->orderByDesc('count')
+                ->take(5)
+                ->get();
+        }
+
+        // Top GPS Programmers - Admin/Supervisor/Creation view
+        $topProgrammers = collect();
+        if ($user->hasPermission('gps_devices.create') || $user->hasPermission('inventory.view')) {
+            $topProgrammers = \App\Models\User::join('gps_devices', 'users.id', '=', 'gps_devices.programmed_by')
+                ->select('users.id', 'users.name', 'users.avatar', \Illuminate\Support\Facades\DB::raw('count(gps_devices.id) as count'))
+                ->groupBy('users.id', 'users.name', 'users.avatar')
+                ->orderByDesc('count')
+                ->take(5)
+                ->get();
+        }
+
+        // Ticket Priority Metrics
+        $priorityChartData = ['labels' => [], 'data' => [], 'colors' => []];
+        if ($user->hasPermission('tickets.view')) {
+            $priorityCounts = Ticket::whereIn('status', ['open', 'in_process'])
+                ->select('priority', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
+                ->groupBy('priority')
+                ->pluck('count', 'priority');
+
+            $priorityChartData = [
+                'labels' => ['Baja', 'Media', 'Alta'],
+                'data' => [
+                    $priorityCounts->get('low', 0) ?? $priorityCounts->get('Baja', 0),
+                    $priorityCounts->get('medium', 0) ?? $priorityCounts->get('Media', 0),
+                    $priorityCounts->get('high', 0) ?? $priorityCounts->get('Alta', 0),
+                ],
+                'colors' => ['#10B981', '#F59E0B', '#EF4444']
+            ];
+        }
+
+        // Recent Sales
+        $recentSales = collect();
+        if ($user->hasPermission('sales.view')) {
+            $recentSales = \App\Models\Sale::with('client')
+                ->latest()
+                ->take(5)
+                ->get();
+        }
+
+        // Recent Activity
+        $recentDistributions = collect();
+        if ($user->hasPermission('inventory.view')) {
+            $recentDistributions = Distribution::with(['recipient', 'items.dropItems.drop'])
+                ->latest()
+                ->take(5)
+                ->get();
+        }
+
+        $recentActivity = collect();
+        if ($user->hasPermission('audit.view')) {
+            $recentActivity = ActivityLog::with('user')
+                ->latest()
+                ->take(5)
+                ->get();
+        }
 
         // Chart Data: GPS Status
         $gpsChartData = [
             'labels' => ['En Stock', 'Asignados', 'Otros'],
-            'data' => [
-                $gpsStock,
-                $gpsDistributed,
-                $gpsTotal - ($gpsStock + $gpsDistributed)
-            ],
+            'data' => [$gpsStock, $gpsDistributed, max(0, $gpsTotal - ($gpsStock + $gpsDistributed))],
             'colors' => ['#10B981', '#3B82F6', '#6B7280']
         ];
 
         // Chart Data: Distributions Last 7 Days
-        $dates = collect();
-        for ($i = 6; $i >= 0; $i--) {
-            $dates->push(now()->subDays($i)->format('Y-m-d'));
+        $distributionChartData = ['categories' => [], 'data' => []];
+        if ($user->hasPermission('inventory.view')) {
+            $dates = collect();
+            for ($i = 6; $i >= 0; $i--) {
+                $dates->push(now()->subDays($i)->format('Y-m-d'));
+            }
+
+            $distributionsPerDay = Distribution::selectRaw('DATE(created_at) as date, COUNT(*) as count')
+                ->where('created_at', '>=', now()->subDays(6)->startOfDay())
+                ->groupBy('date')
+                ->pluck('count', 'date');
+
+            $distributionChartData = [
+                'categories' => $dates->map(fn($d) => \Carbon\Carbon::parse($d)->format('d M'))->toArray(),
+                'data' => $dates->map(fn($d) => $distributionsPerDay->get($d, 0))->toArray()
+            ];
         }
 
-        $distributionsPerDay = Distribution::selectRaw('DATE(created_at) as date, COUNT(*) as count')
-            ->where('created_at', '>=', now()->subDays(6)->startOfDay())
-            ->groupBy('date')
-            ->pluck('count', 'date');
-
-        $distributionChartData = [
-            'categories' => $dates->map(fn($d) => \Carbon\Carbon::parse($d)->format('d M'))->toArray(),
-            'data' => $dates->map(fn($d) => $distributionsPerDay->get($d, 0))->toArray()
-        ];
-
-        $lowStockMaterials = Material::where('quantity', '<', 10)->get();
+        $lowStockMaterials = collect();
+        if ($user->hasPermission('inventory.view')) {
+            $lowStockMaterials = Material::where('quantity', '<', 10)->get();
+        }
 
         return view('pages.dashboard.ecommerce', [
             'title' => 'Dashboard Inteligente',
@@ -78,7 +150,13 @@ class DashboardController extends Controller
             'recentActivity' => $recentActivity,
             'lowStockMaterials' => $lowStockMaterials,
             'gpsChartData' => $gpsChartData,
-            'distributionChartData' => $distributionChartData
+            'distributionChartData' => $distributionChartData,
+            'salesCount' => $salesCount,
+            'salesRevenue' => $salesRevenue,
+            'topTechnicians' => $topTechnicians,
+            'topProgrammers' => $topProgrammers,
+            'priorityChartData' => $priorityChartData,
+            'recentSales' => $recentSales,
         ]);
     }
 }

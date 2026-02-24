@@ -15,115 +15,67 @@ class MenuHelper
                 ],
             ],
             [
-                'icon' => 'task', // TODO: Add a specific inventory icon
+                'icon' => 'task',
                 'name' => 'Inventory',
+                'permission' => 'inventory.view',
                 'subItems' => [
-                    ['name' => 'GPS Devices', 'path' => '/gps-devices'],
-                    ['name' => 'Recepción GPS', 'path' => '/gps-devices/reception'],
-                    ['name' => 'Lotes GPS', 'path' => '/gps-batches'],
-                    ['name' => 'Lotes SIM Cards', 'path' => '/sim-cards'],
+                    ['name' => 'GPS Devices', 'path' => '/gps-devices', 'permission' => 'gps_devices.view'],
+                    ['name' => 'Recepción GPS', 'path' => '/gps-devices/reception', 'permission' => 'gps_devices.validate'],
+                    ['name' => 'Programar GPS / SIM', 'path' => '/gps-devices/programming', 'permission' => 'gps_devices.create'],
+                    ['name' => 'Lotes GPS', 'path' => '/gps-batches', 'permission' => 'gps_devices.view'],
+                    ['name' => 'Lotes SIM Cards', 'path' => '/sim-cards', 'permission' => 'sim_cards.view'],
 
-                    ['name' => 'Materiales', 'path' => '/materials'],
-                    ['name' => 'Lotes de Materiales', 'path' => '/material-batches'],
-                    ['name' => 'Existencias', 'path' => '/inventory/stock'],
-                    ['name' => 'Distribución', 'path' => '/inventory/distributions'],
+                    ['name' => 'Materiales', 'path' => '/materials', 'permission' => 'materials.view'],
+                    ['name' => 'Lotes de Materiales', 'path' => '/material-batches', 'permission' => 'materials.view'],
+                    ['name' => 'Existencias', 'path' => '/inventory/stock', 'permission' => 'inventory.view'],
+                    ['name' => 'Distribución', 'path' => '/inventory/distributions', 'permission' => 'inventory.view'],
                 ],
             ],
             [
                 'icon' => 'ecommerce',
                 'name' => 'Ventas y Clientes',
+                'permission' => 'sales.view',
                 'subItems' => [
-                    ['name' => 'Nueva Venta', 'path' => '/sales/create'],
-                    ['name' => 'Historial Ventas', 'path' => '/sales'],
-                    ['name' => 'Clientes', 'path' => '/clients'],
-                    ['name' => 'Planes / Contratos', 'path' => '/contract-types'],
+                    ['name' => 'Nueva Venta', 'path' => '/sales/create', 'permission' => 'sales.create'],
+                    ['name' => 'Historial Ventas', 'path' => '/sales', 'permission' => 'sales.view'],
+                    ['name' => 'Clientes', 'path' => '/clients', 'permission' => 'clients.view'],
+                    ['name' => 'Planes / Contratos', 'path' => '/contract-types', 'permission' => 'contract_types.view'],
                 ],
             ],
             [
                 'icon' => 'support-ticket',
                 'name' => 'Tickets',
                 'path' => '/tickets',
+                'permission' => 'tickets.view',
             ],
-            /*[
-                'icon' => 'calendar',
-                'name' => 'Calendar',
-                'path' => '/calendar',
-            ],*/
             [
                 'icon' => 'user-profile',
                 'name' => 'User Management',
+                'permission' => 'users.view',
                 'subItems' => [
-                    ['name' => 'Users', 'path' => '/users'],
-                    ['name' => 'Roles', 'path' => '/roles'],
+                    ['name' => 'Users', 'path' => '/users', 'permission' => 'users.view'],
+                    ['name' => 'Roles', 'path' => '/roles', 'permission' => 'roles.view'],
                     ['name' => 'Profile', 'path' => '/profile'],
                 ],
             ],
-            /*[
-                'name' => 'Forms',
-                'icon' => 'forms',
-                'subItems' => [
-                    ['name' => 'Form Elements', 'path' => '/form-elements', 'pro' => false],
-                ],
-            ],
-            [
-                'name' => 'Tables',
-                'icon' => 'tables',
-                'subItems' => [
-                    ['name' => 'Basic Tables', 'path' => '/basic-tables', 'pro' => false]
-                ],
-            ],
-            [
-                'name' => 'Pages',
-                'icon' => 'pages',
-                'subItems' => [
-                    ['name' => 'Blank Page', 'path' => '/blank', 'pro' => false],
-                    ['name' => '404 Error', 'path' => '/error-404', 'pro' => false]
-                ],
-            ],*/
         ];
     }
 
     public static function getOthersItems()
     {
         return [
-            /*[
-                'icon' => 'charts',
-                'name' => 'Charts',
-                'subItems' => [
-                    ['name' => 'Line Chart', 'path' => '/line-chart', 'pro' => false],
-                    ['name' => 'Bar Chart', 'path' => '/bar-chart', 'pro' => false]
-                ],
-            ],
             [
-                'icon' => 'ui-elements',
-                'name' => 'UI Elements',
-                'subItems' => [
-                    ['name' => 'Alerts', 'path' => '/alerts', 'pro' => false],
-                    ['name' => 'Avatar', 'path' => '/avatars', 'pro' => false],
-                    ['name' => 'Badge', 'path' => '/badge', 'pro' => false],
-                    ['name' => 'Buttons', 'path' => '/buttons', 'pro' => false],
-                    ['name' => 'Images', 'path' => '/image', 'pro' => false],
-                    ['name' => 'Videos', 'path' => '/videos', 'pro' => false],
-                ],
-            ],*/
-            [
-                'icon' => 'forms', // Using forms icon as it looks like settings or configuration
+                'icon' => 'forms',
                 'name' => 'Settings',
                 'path' => '/settings',
+                'permission' => 'settings.view',
             ],
             [
                 'icon' => 'task',
                 'name' => 'System Audit',
                 'path' => '/audit',
+                'permission' => 'audit.view',
             ],
-            /*[
-                'icon' => 'authentication',
-                'name' => 'Authentication',
-                'subItems' => [
-                    ['name' => 'Sign In', 'path' => '/signin', 'pro' => false],
-                    ['name' => 'Sign Up', 'path' => '/signup', 'pro' => false],
-                ],
-            ],*/
         ];
     }
 

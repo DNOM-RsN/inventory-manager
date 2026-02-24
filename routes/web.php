@@ -44,6 +44,7 @@ Route::middleware(['auth'])->group(function () {
     // profile pages
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile');
     Route::post('/profile/avatar', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update-avatar');
+    Route::put('/profile', [\App\Http\Controllers\ProfileController::class, 'updateInfo'])->name('profile.update-info');
 
     // Audit
     Route::get('/audit', [\App\Http\Controllers\AuditController::class, 'index'])->name('audit.index');
@@ -72,6 +73,15 @@ Route::middleware(['auth'])->group(function () {
 
 
     // GPS Devices
+    Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
+    Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
+    Route::post('/gps-devices/programming/autocomplete-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
+
+    Route::post('/gps-devices/programming/search-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
+    Route::post('/gps-devices/programming/autocomplete-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
+    Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
+    Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
+    Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
     Route::get('/gps-devices/reception', [GpsDeviceController::class, 'reception'])->name('gps-devices.reception');
     Route::post('/gps-devices/reception', [GpsDeviceController::class, 'storeReception'])->name('gps-devices.reception.store');
     Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');

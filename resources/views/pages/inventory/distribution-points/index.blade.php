@@ -261,7 +261,12 @@
         <div class="space-y-6" x-show="!showForm">
             <!-- Header -->
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div></div>
+                <div class="flex items-center gap-4">
+                    <x-ui.button variant="outline" size="sm" href="{{ route('inventory.distributions.create') }}">
+                        <span class="material-symbols-outlined !text-sm">arrow_back</span>
+                        Regresar a Nueva Distribución
+                    </x-ui.button>
+                </div>
                 <div class="flex items-center gap-3">
                     <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
                         <span class="material-symbols-outlined">add_location_alt</span>
@@ -400,11 +405,10 @@
             <div class="mb-8 flex items-center justify-between">
                 <h4 class="text-xl font-semibold text-gray-800 dark:text-white/90"
                     x-text="editMode ? 'Editar Ubicación' : 'Nueva Ubicación'"></h4>
-                <button @click="closeForm()"
-                    class="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition-colors">
-                    <span class="material-symbols-outlined">arrow_back</span>
+                <x-ui.button type="button" variant="outline" size="sm" @click="closeForm()">
+                    <span class="material-symbols-outlined !text-sm">arrow_back</span>
                     Volver a la lista
-                </button>
+                </x-ui.button>
             </div>
 
             <form :action="editMode ? '/distribution-points/' + form.id : '{{ route('distribution-points.store') }}'"

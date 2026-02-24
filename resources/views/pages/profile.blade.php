@@ -79,13 +79,17 @@
                     </form>
                 </div>
 
-                <!-- Personal Info Section (Read Only) -->
-                <div class="flex-1 space-y-6 lg:border-l lg:border-gray-100 lg:pl-8 dark:lg:border-gray-700">
+                <!-- Personal Info Section -->
+                <form action="{{ route('profile.update-info') }}" method="POST"
+                    class="flex-1 space-y-6 lg:border-l lg:border-gray-100 lg:pl-8 dark:lg:border-gray-700">
+                    @csrf
+                    @method('PUT')
+
                     <div>
                         <h3 class="text-lg font-black text-gray-900 dark:text-white uppercase tracking-tight mb-1">
                             Información Personal</h3>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Estos datos son gestionados por el
-                            administrador.</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">El teléfono puede ser editado por usted. El
+                            resto de datos son gestionados por el administrador.</p>
                     </div>
 
                     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -106,11 +110,13 @@
                         </div>
 
                         <div class="space-y-2">
-                            <label class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                            <label for="phone"
+                                class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
                                 Teléfono
                             </label>
-                            <input type="text" value="{{ $user->phone ?? 'No registrado' }}" readonly disabled
-                                class="w-full h-11 rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm font-bold text-gray-600 shadow-sm dark:border-gray-700 dark:bg-gray-900/50 dark:text-gray-400 cursor-not-allowed select-all">
+                            <input type="text" name="phone" id="phone" value="{{ $user->phone }}"
+                                class="w-full h-11 rounded-lg border border-gray-300 bg-transparent px-4 text-sm font-bold text-gray-900 shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white placeholder:italic placeholder:font-normal focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-all"
+                                placeholder="No registrado. Haz clic para agregar.">
                         </div>
 
                         <div class="space-y-2">
@@ -127,7 +133,15 @@
                             </div>
                         </div>
                     </div>
-                </div>
+
+                    <div class="flex justify-end pt-4">
+                        <button type="submit"
+                            class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-500/20 hover:bg-brand-700 transition-all active:scale-95">
+                            <span class="material-symbols-outlined text-lg">save</span>
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

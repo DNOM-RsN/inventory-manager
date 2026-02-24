@@ -5,10 +5,10 @@
         <x-common.page-breadcrumb pageTitle="Nueva Distribución / Ruta" />
 
         <div class="flex items-center gap-4">
-            <a href="{{ route('inventory.distributions.index') }}"
-                class="text-sm font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">
-                &larr; Volver al histórico
-            </a>
+            <x-ui.button variant="outline" size="sm" href="{{ route('inventory.distributions.index') }}">
+                <span class="material-symbols-outlined !text-sm">arrow_back</span>
+                Volver al histórico
+            </x-ui.button>
         </div>
 
         <form action="{{ route('inventory.distributions.store') }}" method="POST" class="space-y-6"
@@ -183,7 +183,7 @@
                             </div>
 
                             <!-- Items List -->
-                            <div class="space-y-2">
+                            <div class="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
                                 <template x-for="(item, iIndex) in drop.items" :key="iIndex">
                                     <div
                                         class="flex items-center justify-between bg-white p-2 rounded-lg border border-gray-200 shadow-sm dark:bg-gray-800 dark:border-gray-600">

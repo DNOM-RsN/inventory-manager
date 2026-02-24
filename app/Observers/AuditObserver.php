@@ -31,25 +31,45 @@ class AuditObserver
         $className = class_basename($model);
         $module = $this->getModuleName($className);
 
+        // Attributes to hide from logs for security/privacy
+        $hiddenAttributes = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'avatar'];
+
         // Customize description
         $description = '';
         if ($action === 'create') {
             $description = "Nuevo registro en {$module}";
         } elseif ($action === 'update') {
             $description = "Actualización en {$module}";
+
+            // Special case for User updates
+            if ($className === 'User') {
+                if (auth()->id() === $model->id) {
+                    $description = "Actualización de perfil propio";
+                } else {
+                    $description = "Actualización de usuario: {$model->name}";
+                }
+            }
         } elseif ($action === 'delete') {
             $description = "Eliminación en {$module}";
         }
 
         $properties = null;
         if ($action === 'update') {
+            $old = collect($model->getOriginal())->except($hiddenAttributes)->toArray();
+            $new = collect($model->getChanges())->except($hiddenAttributes)->toArray();
+
+            // Only log if we have relevant changes left
+            if (empty($new)) {
+                return;
+            }
+
             $properties = [
-                'old' => $model->getOriginal(),
-                'attributes' => $model->getChanges(),
+                'old' => $old,
+                'attributes' => $new,
             ];
         } elseif ($action === 'create') {
             $properties = [
-                'attributes' => $model->getAttributes(),
+                'attributes' => collect($model->getAttributes())->except($hiddenAttributes)->toArray(),
             ];
         }
 
