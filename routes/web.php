@@ -18,12 +18,7 @@ use App\Http\Controllers\RoleController;
 
 use Illuminate\Support\Facades\Auth;
 
-Route::get('/', function () {
-    if (Auth::check()) {
-        return redirect()->route('dashboard');
-    }
-    return redirect()->route('login');
-});
+Route::get('/', [AuthController::class, 'index']);
 
 // authentication pages
 Route::get('/signin', [AuthController::class, 'signin'])->name('login');
@@ -177,6 +172,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/videos', function () {
         return view('pages.ui-elements.videos', ['title' => 'Videos']);
     })->name('videos');
+
+    // Documentation
+    Route::prefix('docs')->name('docs.')->group(function () {
+        Route::get('/', function () {
+            return view('pages.docs.index', ['title' => 'Documentación']);
+        })->name('index');
+    });
 });
 
 // error pages (Public)

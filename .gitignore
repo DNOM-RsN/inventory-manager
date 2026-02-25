@@ -22,3 +22,17 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# IA Tools & Agent Data
+.agent/
+.agent_configs/
+.gemini/
+.brain/
+brain/
+*.webp
+*.png
+logs/
+.system_generated/
+walkthrough.md
+implementation_plan.md
+task.md

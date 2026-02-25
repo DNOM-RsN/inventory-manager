@@ -8,6 +8,14 @@ use App\Services\ActivityLogger;
 
 class AuthController extends Controller
 {
+    public function index()
+    {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+        return redirect()->route('login');
+    }
+
     public function signin()
     {
         return view('pages.auth.signin');

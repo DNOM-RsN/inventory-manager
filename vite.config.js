@@ -11,17 +11,19 @@ export default defineConfig({
         }),
         tailwindcss(),
         VitePWA({
-            buildBase: "/", // Base para el SW
-            outDir: "public", // Escribir en public/ para que esté en la raíz
             registerType: "autoUpdate",
             scope: "/",
             base: "/",
+            devOptions: {
+                enabled: true,
+            },
             workbox: {
                 cleanupOutdatedCaches: true,
                 globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"], // Patrones a cachear
                 navigateFallback: null,
             },
             manifest: {
+                id: "/",
                 name: "Inventory Manager",
                 short_name: "InvManager",
                 description: "Sistema de Gestión de Inventarios y GPS",
@@ -30,6 +32,7 @@ export default defineConfig({
                 display: "standalone",
                 scope: "/",
                 start_url: "/",
+                lang: "es",
                 orientation: "portrait",
                 icons: [
                     {

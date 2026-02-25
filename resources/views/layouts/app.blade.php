@@ -18,6 +18,27 @@
 
     <title>{{ $title ?? 'Dashboard' }} | {{ $appName }}</title>
 
+    <!-- SEO & Meta Tags -->
+    <meta name="description"
+        content="Inventory Manager - Sistema profesional de gestión de inventario para hardware GPS y conectividad SIM. Optimizado para logística y control de activos.">
+    <meta name="keywords" content="inventory, manager, gps, sim card, hardware, logistics, tracking, fuelcheck">
+    <meta name="author" content="FUELCHECK HN">
+    <meta name="robots" content="index, follow">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:title" content="{{ $title ?? 'Dashboard' }} | {{ $appName }}">
+    <meta property="og:description" content="Gestión eficiente de hardware GPS y SIM cards con Inventory Manager.">
+    <meta property="og:image" content="{{ asset('pwa-192x192.png') }}">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="{{ url()->current() }}">
+    <meta property="twitter:title" content="{{ $title ?? 'Dashboard' }} | {{ $appName }}">
+    <meta property="twitter:description" content="Gestión eficiente de hardware GPS y SIM cards con Inventory Manager.">
+    <meta property="twitter:image" content="{{ asset('pwa-192x192.png') }}">
+
     @if ($appIcon)
         <link rel="icon" href="{{ asset('storage/' . $appIcon) }}">
     @elseif ($appLogo)
@@ -25,6 +46,11 @@
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}">
     @endif
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="{{ $appName }}">
+    <link rel="apple-touch-icon" href="{{ asset('pwa-192x192.png') }}">
     <meta name="theme-color" content="#ffffff">
 
     <!-- Scripts -->

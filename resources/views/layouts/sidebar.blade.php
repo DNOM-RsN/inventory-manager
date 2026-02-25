@@ -16,7 +16,7 @@
         },
         initializeActiveMenus() {
             const currentPath = '{{ $currentPath }}';
-    
+
             @foreach ($menuGroups as $groupIndex => $menuGroup)
                 @foreach ($menuGroup['items'] as $itemIndex => $item)
                     @if (isset($item['subItems']))
@@ -33,12 +33,12 @@
         toggleSubmenu(groupIndex, itemIndex) {
             const key = groupIndex + '-' + itemIndex;
             const newState = !this.openSubmenus[key];
-    
+
             // Close all other submenus when opening a new one
             if (newState) {
                 this.openSubmenus = {};
             }
-    
+
             this.openSubmenus[key] = newState;
         },
         isSubmenuOpen(groupIndex, itemIndex) {
@@ -74,15 +74,38 @@
 
             @if ($appLogo || $appIcon)
                 {{-- Expanded Mode: Show Full Logo --}}
-                @if ($appLogo)
+                @php
+                    $logoPath = $appLogo ? storage_path('app/public/' . $appLogo) : null;
+                    $logoExists = $logoPath && file_exists($logoPath);
+                @endphp
+
+                @if ($appLogo && $logoExists)
                     <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
                         src="{{ asset('storage/' . $appLogo) }}" alt="Logo" class="max-h-10 w-auto" />
+                @else
+                    {{-- Fallback to default SVG if storage file is missing --}}
+                    <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                        class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="150" height="40" />
+                    <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                        class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" width="150"
+                        height="40" />
                 @endif
 
-                {{-- Collapsed Mode: Show Icon (Prefer app_icon, fallback to app_logo) --}}
-                <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
-                    src="{{ asset('storage/' . ($appIcon ?? $appLogo)) }}" alt="Logo Icon"
-                    class="w-8 h-8 rounded-lg object-contain bg-white shadow-sm" />
+                {{-- Collapsed Mode --}}
+                @php
+                    $iconFile = $appIcon ?? $appLogo;
+                    $iconPath = $iconFile ? storage_path('app/public/' . $iconFile) : null;
+                    $iconExists = $iconPath && file_exists($iconPath);
+                @endphp
+
+                @if ($iconExists)
+                    <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
+                        src="{{ asset('storage/' . $iconFile) }}" alt="Logo Icon"
+                        class="w-8 h-8 rounded-lg object-contain bg-white shadow-sm" />
+                @else
+                    <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
+                        src="/images/logo/logo-icon.svg" alt="Logo" width="32" height="32" />
+                @endif
             @else
                 <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
                     class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="150" height="40" />

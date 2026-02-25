@@ -76,6 +76,11 @@ class MenuHelper
                 'path' => '/audit',
                 'permission' => 'audit.view',
             ],
+            [
+                'icon' => 'fa-book',
+                'name' => 'Documentation',
+                'path' => '/docs',
+            ],
         ];
     }
 
