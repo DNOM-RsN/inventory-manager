@@ -58,62 +58,41 @@
     @mouseenter="if (!$store.sidebar.isExpanded) $store.sidebar.setHovered(true)"
     @mouseleave="$store.sidebar.setHovered(false)">
     <!-- Logo Section -->
+    <!-- Logo Section -->
     <div class="pt-8 pb-7 flex"
         :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
         'xl:justify-center' :
         'justify-start'">
-        <a href="/">
+        <a href="/" class="flex items-center gap-3 w-full" :class="{ 'justify-center': '{{ $globalSidebarStyle }}' === 'logo_only' && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen) }">
             @php
-                $sidebarSettings = \App\Models\AppSetting::whereIn('key', ['app_logo', 'app_icon'])->pluck(
-                    'value',
-                    'key',
-                );
-                $appLogo = $sidebarSettings['app_logo'] ?? null;
-                $appIcon = $sidebarSettings['app_icon'] ?? null;
+                // Prioritize logo, then icon
+                $sidebarImage = $globalAppLogo ?? $globalAppIcon;
+                
+                // Robust path check using public_path since SettingsController saves to public/assets/settings
+                $sidebarImagePath = $sidebarImage ? public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $sidebarImage)) : null;
+                $sidebarImageExists = $sidebarImagePath && file_exists($sidebarImagePath);
             @endphp
 
-            @if ($appLogo || $appIcon)
-                {{-- Expanded Mode: Show Full Logo --}}
-                @php
-                    $logoPath = $appLogo ? storage_path('app/public/' . $appLogo) : null;
-                    $logoExists = $logoPath && file_exists($logoPath);
-                @endphp
-
-                @if ($appLogo && $logoExists)
-                    <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                        src="{{ asset('storage/' . $appLogo) }}" alt="Logo" class="max-h-10 w-auto" />
-                @else
-                    {{-- Fallback to default SVG if storage file is missing --}}
-                    <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                        class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="150" height="40" />
-                    <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                        class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" width="150"
-                        height="40" />
-                @endif
-
-                {{-- Collapsed Mode --}}
-                @php
-                    $iconFile = $appIcon ?? $appLogo;
-                    $iconPath = $iconFile ? storage_path('app/public/' . $iconFile) : null;
-                    $iconExists = $iconPath && file_exists($iconPath);
-                @endphp
-
-                @if ($iconExists)
-                    <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
-                        src="{{ asset('storage/' . $iconFile) }}" alt="Logo Icon"
-                        class="w-8 h-8 rounded-lg object-contain bg-white shadow-sm" />
-                @else
-                    <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
-                        src="/images/logo/logo-icon.svg" alt="Logo" width="32" height="32" />
-                @endif
-            @else
+            @if ($sidebarImage && $sidebarImageExists)
+                {{-- Dynamic Branding --}}
                 <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                    class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="150" height="40" />
-                <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                    class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" width="150"
-                    height="40" />
+                    src="{{ asset($sidebarImage) }}" alt="Logo" class="max-h-10 w-auto object-contain" />
+                
                 <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
-                    src="/images/logo/logo-icon.svg" alt="Logo" width="32" height="32" />
+                    src="{{ asset($globalAppIcon ?? $globalAppLogo) }}" alt="Icon"
+                    class="w-8 h-8 rounded-lg object-contain bg-white shadow-sm" />
+            @else
+                {{-- Fallback: Show Text Name if logo is missing --}}
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/20">
+                    <span class="text-xl font-black">{{ substr($globalAppName, 0, 1) }}</span>
+                </div>
+            @endif
+
+            @if($globalSidebarStyle !== 'logo_only')
+                <span x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+                    class="text-xl font-black tracking-tight text-gray-900 dark:text-white whitespace-nowrap">
+                    {{ $globalAppName }}
+                </span>
             @endif
         </a>
     </div>

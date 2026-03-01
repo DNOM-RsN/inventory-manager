@@ -31,26 +31,77 @@ class DistributionController extends Controller implements HasMiddleware
             new Middleware('can:distributions.edit', only: ['validateDropView', 'confirmDrop']),
         ];
     }
-    public function index()
+    public function index(Request $request)
     {
-        $distributions = Distribution::with(['issuer', 'recipient', 'items.itemable', 'items.dropItems.drop'])
-            ->withCount('items')
-            ->latest()
-            ->paginate(10);
+        if ($request->ajax()) {
+            $distributions = Distribution::authorized()->with(['issuer', 'recipient', 'items.itemable', 'items.dropItems.drop'])
+                ->withCount('items');
 
-        return view('pages.inventory.distributions.index', compact('distributions') + ['title' => 'Distribuciones']);
+            return \Yajra\DataTables\Facades\DataTables::of($distributions)
+                ->addColumn('created_at_fmt', function ($d) {
+                    $date = $d->created_at->format('d/m/Y');
+                    $time = $d->created_at->format('H:i');
+                    return '<div class="flex items-center justify-center gap-3"><div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"><span class="material-symbols-outlined text-lg">calendar_month</span></div><span class="text-sm font-medium text-gray-700 dark:text-gray-300">' . $date . ' ' . $time . '</span></div>';
+                })
+                ->addColumn('recipient', function ($d) {
+                    return '<div class="flex items-center justify-center gap-3"><div class="text-gray-400 flex items-center justify-center"><span class="material-symbols-outlined text-lg">person</span></div><span class="text-sm font-bold text-gray-800 dark:text-gray-200">' . htmlspecialchars($d->recipient->name, ENT_QUOTES) . '</span></div>';
+                })
+                ->addColumn('dest', function ($d) {
+                    return '<div class="flex items-center justify-center gap-2"><span class="material-symbols-outlined text-lg text-gray-400">location_on</span><p class="text-sm text-gray-600 dark:text-gray-400">' . htmlspecialchars($d->destination, ENT_QUOTES) . '</p></div>';
+                })
+                ->addColumn('items_html', function ($d) {
+                    return '<div class="inline-flex h-8 items-center px-4 rounded-full border border-gray-200 dark:border-gray-700"><span class="text-xs font-medium text-gray-700 dark:text-gray-300">' . $d->items_count . ' Items</span></div>';
+                })
+                ->addColumn('issuer', function ($d) {
+                    return '<span class="text-sm font-medium text-gray-600 dark:text-gray-400 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-4">' . htmlspecialchars($d->issuer->name, ENT_QUOTES) . '</span>';
+                })
+                ->addColumn('progress_html', function ($d) {
+                    $total = 0;
+                    $reconciled = 0;
+                    foreach ($d->items as $item) {
+                        $total += $item->quantity;
+                        $reconciled += $item->returned_to_stock;
+                        foreach ($item->dropItems as $di) {
+                            if ($di->drop && ($di->drop->status === 'delivered' || $di->drop->confirmed_at)) {
+                                $reconciled += $di->quantity;
+                            }
+                        }
+                    }
+                    $percent = $total > 0 ? (int)round(($reconciled / $total) * 100) : 0;
+                    
+                    $html = '<div class="flex flex-col items-center gap-1.5">';
+                    if ($percent < 100 && $d->status !== 'distributed') {
+                        $html .= '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-sm shadow-amber-200 dark:shadow-none"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>En Ruta</span>';
+                        $html .= '<div class="flex flex-col items-center"><span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">Progreso: ' . $reconciled . '/' . $total . '</span><div class="w-16 h-1 mt-1 bg-gray-100 rounded-full dark:bg-gray-700 overflow-hidden"><div class="bg-blue-500 h-full transition-all duration-500" style="width: ' . $percent . '%"></div></div></div>';
+                    } else {
+                        $html .= '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500 text-white shadow-sm shadow-emerald-200 dark:shadow-none"><span class="w-2 h-2 rounded-full bg-white"></span>Completado</span>';
+                    }
+                    $html .= '</div>';
+                    return $html;
+                })
+                ->addColumn('action', function ($d) {
+                    $html = '<div class="flex items-center justify-center gap-2 text-gray-500 dark:text-gray-400">';
+                    $html .= '<a href="/inventory/distributions/' . $d->id . '" class="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/[0.03] transition-colors" title="Ver Detalle"><span class="material-symbols-outlined text-xl">visibility</span></a>';
+                    $html .= '<a href="/inventory/distributions/' . $d->id . '/print" target="_blank" class="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-white/[0.03] transition-colors" title="Imprimir Guía"><span class="material-symbols-outlined text-xl">print</span></a>';
+                    $html .= '</div>';
+                    return $html;
+                })
+                ->rawColumns(['created_at_fmt', 'recipient', 'dest', 'items_html', 'issuer', 'progress_html', 'action'])
+                ->make(true);
+        }
+
+        return view('pages.inventory.distributions.index', ['title' => 'Distribuciones']);
     }
 
     public function create()
     {
         $technicians = User::all();
-        $gpsDevices = GpsDevice::with('gpsBatch')->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])->get();
+        // Removed eager load of 100k items, memory leak fix
+        $gpsDevices = collect(); 
         $materials = Material::where('quantity', '>', 0)->get();
 
-        $distributionPoints = DistributionPoint::all();
-        // Handle "Unknown column 'type'" safely by doing collection-level filtering if DB fails,
-        // though ideally we should fix the migration. For now, let's just get the points and extract types.
-        $types = $distributionPoints->whereNotNull('type')->pluck('type')->unique();
+        $distributionPoints = DistributionPoint::authorized()->get();
+        $types = DistributionPoint::whereNotNull('type')->distinct()->pluck('type');
 
         return view('pages.inventory.distributions.create', compact('technicians', 'gpsDevices', 'materials', 'distributionPoints', 'types') + ['title' => 'Nueva Distribución']);
     }
@@ -171,16 +222,108 @@ class DistributionController extends Controller implements HasMiddleware
     }
     public function show(Distribution $distribution)
     {
+        $user = auth()->user();
+        
+        // Authorization check for the distribution itself
+        $isAuthorized = $user->isAdmin() || $user->is_all_locations || 
+                        $distribution->user_id === $user->id || 
+                        $distribution->recipient_id === $user->id ||
+                        $distribution->drops()->whereHas('distributionPoint.users', function($q) use ($user) {
+                            $q->where('users.id', $user->id);
+                        })->exists();
+
+        if (!$isAuthorized) {
+            abort(403, 'No tienes permiso para ver esta distribución.');
+        }
+
+        // Determine if user has full visibility (Admin, Global, or Issuer)
+        // Note: Recipient is now filtered unless they have global access
+        $hasFullVisibility = $user->isAdmin() || $user->is_all_locations || $distribution->user_id === $user->id;
+
         $distribution->load([
             'issuer',
             'recipient',
             'items.itemable',
-            'items.dropItems.drop',
+            'drops' => function($q) use ($user, $hasFullVisibility) {
+                if (!$hasFullVisibility) {
+                    $q->whereHas('distributionPoint.users', function($uq) use ($user) {
+                        $uq->where('users.id', $user->id);
+                    });
+                }
+            },
             'drops.dropItems.distributionItem.itemable',
-            'drops.returns'
+            'drops.returns.item'
         ]);
 
-        return view('pages.inventory.distributions.show', compact('distribution') + ['title' => 'Detalle de Distribución']);
+        $totalVisibleItems = 0;
+        $deliveredConfirmed = 0;
+        $deliveredInTransit = 0;
+        $returnedStock = 0;
+
+        // Calculate totals based ONLY on visible drops for the user
+        // We use the filtered drops collection loaded above
+        $visibleDropIds = $distribution->drops->pluck('id');
+
+        foreach ($distribution->items as $item) {
+            // How many of THIS item belong to the drops the user can see?
+            $qtyInVisibleDrops = $item->dropItems()
+                ->whereIn('distribution_drop_id', $visibleDropIds)
+                ->sum('quantity');
+
+            if ($qtyInVisibleDrops > 0 || $hasFullVisibility) {
+                // If user doesn't have full visibility, we only count what's in their drops
+                $rowTotal = $hasFullVisibility ? $item->quantity : $qtyInVisibleDrops;
+                $totalVisibleItems += $rowTotal;
+
+                // Confirmed drops for this item in visible points
+                $confirmedQty = $item->dropItems()
+                    ->whereIn('distribution_drop_id', $visibleDropIds)
+                    ->filter(function ($di) {
+                        return $di->drop && ($di->drop->status === 'delivered' || $di->drop->confirmed_at);
+                    })
+                    ->sum('quantity');
+
+                // Total dropped (confirmed + transit) in visible points
+                $totalDropped = $item->dropItems()
+                    ->whereIn('distribution_drop_id', $visibleDropIds)
+                    ->sum('quantity');
+
+                $deliveredConfirmed += $confirmedQty;
+                $deliveredInTransit += ($totalDropped - $confirmedQty);
+                
+                // Only count globally returned stock for users with full visibility
+                if ($hasFullVisibility) {
+                    $returnedStock += $item->returned_to_stock;
+                }
+            }
+        }
+
+        // Percentage based on visible items
+        $percent = $totalVisibleItems > 0 ? round((($deliveredConfirmed + $returnedStock) / $totalVisibleItems) * 100) : 0;
+
+        // Remaining in box (Only makes sense for full visibility users, otherwise 0 or restricted)
+        $remainingStock = $hasFullVisibility ? ($totalVisibleItems - $deliveredConfirmed - $deliveredInTransit - $returnedStock) : 0;
+
+        $confirmedReturns = DistributionReturn::whereHas('drop', function ($q) use ($distribution, $visibleDropIds, $hasFullVisibility) {
+            $q->where('distribution_id', $distribution->id);
+            if (!$hasFullVisibility) {
+                $q->whereIn('id', $visibleDropIds);
+            }
+        })
+        ->whereNotNull('confirmed_at')
+        ->get();
+
+        return view('pages.inventory.distributions.show', [
+            'distribution' => $distribution,
+            'total' => $totalVisibleItems,
+            'deliveredConfirmed' => $deliveredConfirmed,
+            'deliveredInTransit' => $deliveredInTransit,
+            'returnedStock' => $returnedStock,
+            'percent' => $percent,
+            'remainingStock' => $remainingStock,
+            'confirmedReturns' => $confirmedReturns,
+            'title' => 'Detalle de Distribución'
+        ]);
     }
 
     public function createDrop(Distribution $distribution)
@@ -283,7 +426,7 @@ class DistributionController extends Controller implements HasMiddleware
                 if ($ret->type === 'gps') {
                     $gps = GpsDevice::find($ret->item_id);
                     if ($gps) {
-                        $gps->update(['status' => 'revision']);
+                        $gps->update(['status' => 'pending_check']);
                     }
                 }
             }
@@ -446,14 +589,60 @@ class DistributionController extends Controller implements HasMiddleware
     }
     public function printManifest(Distribution $distribution)
     {
+        $user = auth()->user();
+        
+        // Full visibility only for Admin, Global access users, or the original Issuer
+        // The recipient (technician) is now subject to location filters if they don't have global access
+        $hasFullVisibility = $user->isAdmin() || $user->is_all_locations || $distribution->user_id == $user->id;
+
         $distribution->load([
             'issuer',
             'recipient',
             'items.itemable',
-            'drops',
-            'drops.dropItems.distributionItem'
+            'drops' => function($q) use ($user, $hasFullVisibility) {
+                if (!$hasFullVisibility) {
+                    $q->whereHas('distributionPoint.users', function($uq) use ($user) {
+                        $uq->where('users.id', $user->id);
+                    });
+                }
+            },
+            'drops.dropItems.distributionItem.itemable'
         ]);
 
-        return view('pages.inventory.distributions.print', compact('distribution') + ['title' => 'Manifiesto de Carga']);
+        // Filter items in the annex (Anexo de Equipos)
+        // Only show items and quantities that correspond to the drops the user is allowed to see
+        if (!$hasFullVisibility) {
+            $allowedDropIds = $distribution->drops->pluck('id');
+            $filteredItems = $distribution->items->map(function($item) use ($allowedDropIds) {
+                // Sum only quantities delivered in the allowed drops
+                $qtyInAllowedDrops = $item->dropItems()->whereIn('distribution_drop_id', $allowedDropIds)->sum('quantity');
+                
+                if ($qtyInAllowedDrops > 0) {
+                    $clonedItem = clone $item;
+                    $clonedItem->quantity = $qtyInAllowedDrops;
+                    return $clonedItem;
+                }
+                return null;
+            })->filter()->values();
+        } else {
+            $filteredItems = $distribution->items;
+        }
+
+        // Calcular conteos de GPS y materiales para cada drop (Evitar lógica en la vista)
+        foreach ($distribution->drops as $drop) {
+            $drop->gps_count = $drop->dropItems
+                ->filter(fn($item) => $item->distributionItem && $item->distributionItem->itemable_type === GpsDevice::class)
+                ->sum('quantity');
+
+            $drop->material_count = $drop->dropItems
+                ->filter(fn($item) => $item->distributionItem && $item->distributionItem->itemable_type === Material::class)
+                ->sum('quantity');
+        }
+
+        return view('pages.inventory.distributions.print', [
+            'distribution' => $distribution,
+            'items' => $filteredItems,
+            'title' => 'Manifiesto de Carga'
+        ]);
     }
 }

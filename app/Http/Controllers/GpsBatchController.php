@@ -9,15 +9,70 @@ use Illuminate\Support\Facades\DB;
 
 class GpsBatchController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $batches = GpsBatch::withCount(['devices', 'devices as received_count' => function ($query) {
-            $query->where('status', 'stock');
-        }])->latest()->get();
+        if ($request->ajax()) {
+            $batches = GpsBatch::query();
 
-        $warehouses = \App\Models\Warehouse::all();
+            return \Yajra\DataTables\Facades\DataTables::of($batches)
+                ->addColumn('created_at_fmt', function ($batch) {
+                    return '<span class="text-xs font-black text-gray-400">' . $batch->created_at->format('Y/m/d H:i') . '</span>';
+                })
+                ->addColumn('name_html', function ($batch) {
+                    return '<div class="flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                                    <span class="material-symbols-outlined">inventory_2</span>
+                                </div>
+                                <span>' . $batch->name . '</span>
+                            </div>';
+                })
+                ->addColumn('brand_html', function ($batch) {
+                    return '<span class="text-xs font-black uppercase text-gray-900 dark:text-gray-300">' . $batch->brand . '</span>';
+                })
+                ->addColumn('model_html', function ($batch) {
+                    return '<span class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">' . $batch->model . '</span>';
+                })
+                ->addColumn('devices_html', function ($batch) {
+                    $count = $batch->devices()->count();
+                    return '<span class="text-sm font-black text-brand-600" data-total="' . $count . '">' . $count . '</span>';
+                })
+                ->addColumn('received_html', function ($batch) {
+                    $count = $batch->devices()->where('status', 'stock')->count();
+                    return '<span class="text-sm font-black text-emerald-600" data-received="' . $count . '">' . $count . '</span>';
+                })
+                ->addColumn('progress_html', function ($batch) {
+                    $total = $batch->devices()->count();
+                    $received = $batch->devices()->where('status', 'stock')->count();
+                    $percentage = $total > 0 ? round(($received / $total) * 100) : 0;
+                    $color = $percentage == 100 ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-brand-500 shadow-[0_0_10px_rgba(37,99,235,0.3)]';
+                    return '<div class="flex flex-col gap-1.5 min-w-[100px]">
+                                <div class="flex items-center justify-between text-[9px] font-black uppercase text-gray-400">
+                                    <span>' . $percentage . '%</span>
+                                </div>
+                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                                    <div class="h-full rounded-full transition-all duration-700 ' . $color . '" style="width: ' . $percentage . '%"></div>
+                                </div>
+                            </div>';
+                })
+                ->addColumn('actions', function ($batch) {
+                    $user = auth()->user();
+                    $btn = '<div class="flex justify-end gap-2">';
+                    $total = $batch->devices()->count();
+                    $received = $batch->devices()->where('status', 'stock')->count();
+                    
+                    if ($received < $total && $user->can('gps_devices.validate')) {
+                        $btn .= '<a href="' . route('gps-batches.validate', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter bg-linear-to-r from-brand-600 to-indigo-600 text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 text-xs h-8"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Validar</a>';
+                    }
+                    
+                    $btn .= '<a href="' . route('gps-batches.show', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
+                    $btn .= '</div>';
+                    return $btn;
+                })
+                ->rawColumns(['created_at_fmt', 'name_html', 'brand_html', 'model_html', 'devices_html', 'received_html', 'progress_html', 'actions'])
+                ->make(true);
+        }
 
-        return view('pages.gps-devices.batches.index', compact('batches', 'warehouses') + ['title' => 'Lotes de GPS']);
+        return view('pages.gps-devices.batches.index', ['title' => 'Lotes de GPS']);
     }
 
     public function create()
@@ -25,17 +80,53 @@ class GpsBatchController extends Controller
         return view('pages.gps-devices.batches.create', ['title' => 'Nuevo Lote GPS']);
     }
 
-    public function show(GpsBatch $gpsBatch)
+    public function show(Request $request, GpsBatch $gpsBatch)
     {
-        $gpsBatch->load(['devices' => function ($query) {
-            $query->with('warehouse');
-        }]);
+        if ($request->ajax()) {
+            $devices = $gpsBatch->devices()->with('warehouse')->select('gps_devices.*');
+            
+            return \Yajra\DataTables\Facades\DataTables::of($devices)
+                ->addColumn('index', function ($row) {
+                    static $index = 0;
+                    $index++;
+                    // Note: Yajra handles pagination offset, but for global index we might just use row id or manual calc
+                    // For now, returning formatted ID or simple increment relative to page is standard, 
+                    // or let Datatables handle the serial number on frontend. We'll pass empty and let JS handle it.
+                    return ''; 
+                })
+                ->addColumn('imei_html', function ($device) {
+                    return '<div class="flex items-center gap-3 font-mono text-sm font-bold tracking-widest text-gray-800 dark:text-gray-200">
+                                <span class="material-symbols-outlined text-gray-300 dark:text-gray-600 text-[18px]">barcode_scanner</span>
+                                ' . $device->imei . '
+                            </div>';
+                })
+                ->addColumn('warehouse_html', function ($device) {
+                    $name = $device->warehouse ? $device->warehouse->name : 'N/A';
+                    return '<span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase">' . $name . '</span>';
+                })
+                ->addColumn('box_html', function ($device) {
+                    if ($device->box_code) {
+                        return '<div class="flex items-center gap-2 text-sm font-black text-blue-500">
+                                    <span class="material-symbols-outlined text-sm">package_2</span>
+                                    ' . $device->box_code . '
+                                </div>';
+                    }
+                    return '<span class="text-[10px] font-bold text-gray-300 uppercase">N/A</span>';
+                })
+                ->addColumn('status_html', function ($device) {
+                    return \App\Helpers\StatusBadge::render($device->status);
+                })
+                ->rawColumns(['imei_html', 'warehouse_html', 'box_html', 'status_html'])
+                ->make(true);
+        }
 
-        $uniqueBoxesCount = $gpsBatch->devices->whereNotNull('box_code')->unique('box_code')->count();
+        $uniqueBoxesCount = $gpsBatch->devices()->whereNotNull('box_code')->distinct()->count('box_code');
+        $devicesCount = $gpsBatch->devices()->count();
 
         return view('pages.gps-devices.batches.show', [
             'batch' => $gpsBatch,
             'uniqueBoxesCount' => $uniqueBoxesCount,
+            'devicesCount' => $devicesCount,
             'title' => 'Detalle de Lote GPS'
         ]);
     }
@@ -168,15 +259,23 @@ class GpsBatchController extends Controller
                 'type' => $type,
             ]);
 
+            $now = now();
+            $insertData = [];
             foreach ($deviceData as $data) {
-                GpsDevice::create([
+                $insertData[] = [
                     'imei' => $data['imei'],
                     'model' => $request->model,
                     'brand' => $request->brand,
                     'status' => 'pending_reception',
                     'gps_batch_id' => $batch->id,
                     'box_code' => $data['box_code'],
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            foreach (array_chunk($insertData, 500) as $chunk) {
+                GpsDevice::insert($chunk);
             }
 
             DB::commit();
@@ -228,7 +327,7 @@ class GpsBatchController extends Controller
                     ->where('status', 'pending_reception') // Only update pending ones? Or re-validate allowed?
                     ->update([
                         'warehouse_id' => $warehouseId,
-                        'status' => 'stock'
+                        'status' => 'pending_check'
                     ]);
 
                 if ($affected == 0) {
@@ -270,7 +369,7 @@ class GpsBatchController extends Controller
                     $device->update([
                         'warehouse_id' => $warehouseId,
                         'box_code' => $boxCode ?? $device->box_code, // Keep existing if null? or update
-                        'status' => 'stock'
+                        'status' => 'pending_check'
                     ]);
                     $updatedCount++;
                 }

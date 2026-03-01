@@ -1,91 +1,5 @@
 @extends('layouts.app')
 
-@push('styles')
-    {{-- DataTables Core --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-    {{-- Buttons Extension --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
-
-    <style>
-        .dataTables_wrapper {
-            padding: 1.5rem !important;
-        }
-
-        .dataTables_filter {
-            color: #4b5563 !important;
-            font-size: 0.875rem !important;
-            font-weight: 500 !important;
-            margin-bottom: 1rem !important;
-        }
-
-        .dark .dataTables_filter {
-            color: #9ca3af !important;
-        }
-
-        .dataTables_filter input {
-            border-radius: 0.75rem !important;
-            border: 1px solid #e5e7eb !important;
-            padding: 0.5rem 1rem !important;
-            background: #f9fafb !important;
-            font-weight: 500 !important;
-            outline: none !important;
-            margin-left: 0.5rem !important;
-        }
-
-        .dark .dataTables_filter input {
-            background: #111827 !important;
-            border-color: #374151 !important;
-            color: #fff !important;
-        }
-
-        .dataTables_info {
-            color: #6b7280 !important;
-            font-size: 0.875rem !important;
-            font-weight: 500 !important;
-        }
-
-        .dark .dataTables_info {
-            color: #9ca3af !important;
-        }
-
-        .dt-buttons {
-            display: flex !important;
-            gap: 0.5rem !important;
-            margin-bottom: 1.5rem !important;
-        }
-
-        .dt-button {
-            border-radius: 0.75rem !important;
-            border: 1px solid #e5e7eb !important;
-            background: #fff !important;
-            padding: 0.5rem 1rem !important;
-            font-size: 0.75rem !important;
-            font-weight: 800 !important;
-            text-transform: uppercase !important;
-            color: #4b5563 !important;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-            cursor: pointer !important;
-            transition: all 0.2s !important;
-        }
-
-        .dark .dt-button {
-            background: #1f2937 !important;
-            border-color: #374151 !important;
-            color: #d1d5db !important;
-        }
-
-        .dt-button:hover {
-            background: #f3f4f6 !important;
-            border-color: #d1d5db !important;
-        }
-
-        .dark .dt-button:hover {
-            background: #374151 !important;
-            border-color: #4b5563 !important;
-        }
-    </style>
-@endpush
-
 @section('content')
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -178,7 +92,7 @@
                         <h3 class="text-lg font-black text-gray-900 dark:text-white">SIM Cards en Lote</h3>
                         <span
                             class="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                            Total: {{ $batch->simCards->count() }}
+                            Total: {{ $simCardsCount }}
                         </span>
                     </div>
                     <div class="max-w-full overflow-x-auto">
@@ -193,56 +107,6 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                @foreach ($batch->simCards as $index => $sim)
-                                    <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-900/10 transition-colors">
-                                        <td class="px-6 py-4 text-xs font-bold text-gray-300 dark:text-gray-600">
-                                            {{ str_pad($index + 1, 3, '0', STR_PAD_LEFT) }}</td>
-                                        <td class="px-6 py-4">
-                                            <div
-                                                class="flex items-center gap-2 font-mono text-sm font-bold tracking-widest text-gray-800 dark:text-gray-200">
-                                                <span
-                                                    class="material-symbols-outlined text-gray-300 dark:text-gray-600 text-[16px]">sim_card</span>
-                                                {{ $sim->iccid }}
-                                            </div>
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            <span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase">
-                                                {{ $sim->warehouse ? $sim->warehouse->name : 'N/A' }}
-                                            </span>
-                                        </td>
-                                        <td class="px-6 py-4">
-                                            @if ($sim->box_no)
-                                                <div class="flex items-center gap-2 text-sm font-black text-blue-500">
-                                                    <span class="material-symbols-outlined text-sm">package_2</span>
-                                                    {{ $sim->box_no }}
-                                                </div>
-                                            @else
-                                                <span class="text-[10px] font-bold text-gray-300 uppercase">N/A</span>
-                                            @endif
-                                        </td>
-
-                                        <td class="px-6 py-4">
-                                            <div class="flex justify-center">
-                                                @php
-                                                    $colors = match ($sim->sim_status) {
-                                                        'stock'
-                                                            => 'bg-blue-50 text-blue-600 ring-1 ring-blue-600/10 dark:bg-blue-400/10 dark:text-blue-400 dark:ring-blue-400/20',
-                                                        'active'
-                                                            => 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-600/10 dark:bg-emerald-400/10 dark:text-emerald-400 dark:ring-emerald-400/20',
-                                                        'inactive'
-                                                            => 'bg-rose-50 text-rose-600 ring-1 ring-rose-600/10 dark:bg-rose-400/10 dark:text-rose-400 dark:ring-rose-400/20',
-                                                        default
-                                                            => 'bg-gray-50 text-gray-600 ring-1 ring-gray-600/10 dark:bg-gray-400/10 dark:text-gray-400 dark:ring-gray-400/20',
-                                                    };
-                                                @endphp
-                                                <span
-                                                    class="inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-black uppercase tracking-tight {{ $colors }}">
-                                                    {{ $sim->sim_status }}
-                                                </span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
                             </tbody>
                         </table>
                     </div>
@@ -251,18 +115,6 @@
         </div>
     </div>
     @push('scripts')
-        {{-- Dependencies --}}
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-        <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-
-        {{-- Extensions --}}
-        <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-        <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-        <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-
         <script>
             $(document).ready(function() {
                 var exportFormatter = {
@@ -274,7 +126,25 @@
                     }
                 };
 
-                $('#sim-table').DataTable({
+                var table = $('#sim-table').DataTable({
+                    processing: true,
+                    serverSide: true,
+                    ajax: '{{ route('sim-cards.show', $batch->id) }}',
+                    columns: [
+                        { 
+                            data: 'index', 
+                            name: 'index', 
+                            orderable: false, 
+                            searchable: false,
+                            render: function (data, type, row, meta) {
+                                return '<span class="px-6 py-4 text-xs font-bold text-gray-300 dark:text-gray-600">' + String(meta.row + meta.settings._iDisplayStart + 1).padStart(3, '0') + '</span>';
+                            }
+                        },
+                        { data: 'iccid_html', name: 'iccid' },
+                        { data: 'warehouse_html', name: 'warehouse.name' },
+                        { data: 'box_html', name: 'box_no' },
+                        { data: 'status_html', name: 'sim_status' }
+                    ],
                     dom: '<"flex flex-wrap justify-between items-center mb-4"Bf>rt<"flex justify-between items-center mt-4"ip>',
                     buttons: [{
                             extend: 'csv',
@@ -311,6 +181,13 @@
                             }
                         }
                     ],
+                    createdRow: function(row, data, dataIndex) {
+                        $(row).addClass('hover:bg-gray-50/50 dark:hover:bg-gray-900/10 transition-colors');
+                        $('td', row).eq(1).addClass('px-6 py-4');
+                        $('td', row).eq(2).addClass('px-6 py-4');
+                        $('td', row).eq(3).addClass('px-6 py-4');
+                        $('td', row).eq(4).addClass('px-6 py-4');
+                    },
                     language: {
                         url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
                     },

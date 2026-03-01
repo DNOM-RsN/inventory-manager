@@ -1,0 +1,408 @@
+@extends('layouts.app')
+
+
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <x-common.page-breadcrumb pageTitle="Detalle de Ubicación" />
+        <x-ui.button variant="outline" size="sm" href="{{ route('distribution-points.index') }}">
+            <span class="material-symbols-outlined !text-sm">arrow_back</span>
+            Regresar a la Lista
+        </x-ui.button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Sidebar Hub -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Point Card -->
+            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-brand-500/5 dark:bg-brand-500/10 blur-2xl"></div>
+                
+                <div class="relative z-10">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="h-12 w-12 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center text-brand-600 dark:text-brand-400">
+                            <span class="material-symbols-outlined text-3xl">store</span>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">{{ $distributionPoint->name }}</h2>
+                            <span class="px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-500/20 text-[10px] font-black uppercase text-brand-800 dark:text-brand-300 tracking-widest">
+                                {{ $distributionPoint->type }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700/60">
+                        <div class="flex items-start gap-3">
+                            <span class="material-symbols-outlined text-gray-400 text-sm mt-0.5">location_on</span>
+                            <p class="text-xs font-medium text-gray-600 dark:text-gray-400 leading-relaxed">{{ $distributionPoint->address ?: 'Sin dirección registrada' }}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-gray-400 text-sm">person</span>
+                            <p class="text-xs font-bold text-gray-700 dark:text-gray-300">{{ $distributionPoint->contact_name ?: 'Sin contacto' }}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-gray-400 text-sm">call</span>
+                            <p class="text-xs font-black text-gray-900 dark:text-white">{{ $distributionPoint->contact_phone ?: 'Sin teléfono' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Stats -->
+            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <h3 class="text-[10px] items-center gap-2 flex font-black uppercase tracking-[2px] text-gray-400 mb-6">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Inventario Activo
+                </h3>
+                
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Dispositivos GPS</span>
+                            <span class="material-symbols-outlined text-emerald-500">router</span>
+                        </div>
+                        <p class="text-3xl font-black text-gray-900 dark:text-white">{{ $activeGps->count() }}</p>
+                    </div>
+
+                    @can('distribution_points.view_materials')
+                    <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Tipos Material</span>
+                            <span class="material-symbols-outlined text-blue-500">inventory_2</span>
+                        </div>
+                        <p class="text-3xl font-black text-gray-900 dark:text-white">{{ $activeMaterials->count() }}</p>
+                    </div>
+                    @endcan
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory List and History -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Tabs Navigation -->
+            <div x-data="{ tab: 'history' }" class="space-y-6">
+                <div class="flex items-center p-1 rounded-xl bg-gray-100 dark:bg-gray-900 w-fit">
+                    <button @click="tab = 'history'" :class="tab === 'history' ? 'bg-white dark:bg-gray-800 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'" class="px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">
+                        Historial Entregas
+                    </button>
+                    <button @click="tab = 'gps'" :class="tab === 'gps' ? 'bg-white dark:bg-gray-800 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'" class="px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">
+                        Listado GPS
+                    </button>
+                    @can('distribution_points.view_materials')
+                    <button @click="tab = 'materials'" :class="tab === 'materials' ? 'bg-white dark:bg-gray-800 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'" class="px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">
+                        Materiales
+                    </button>
+                    @endcan
+                </div>
+
+                <!-- History List -->
+                <div x-show="tab === 'history'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2"
+                     x-data="{
+                        search: '',
+                        filtersOpen: false,
+                        columns: [
+                            { id: 0, name: 'Cód. Entrega', visible: true },
+                            { id: 1, name: 'Cód. Verificación', visible: true },
+                            { id: 2, name: 'Fecha', visible: true },
+                            { id: 3, name: 'Contenido', visible: true },
+                            { id: 4, name: 'Estado', visible: true }
+                        ],
+                        toggleColumn(col) {
+                            const dt = $('#table-history').DataTable();
+                            dt.column(col.id).visible(col.visible);
+                        }
+                     }">
+                    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
+                        <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="material-symbols-outlined text-brand-500">receipt_long</span>
+                                <h3 class="text-xs font-black text-gray-900 dark:text-white uppercase tracking-widest">Relación de Entregas y Despachos</h3>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="relative">
+                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                                    <input type="text" x-model="search"
+                                        @input="$('#table-history').DataTable().search(search).draw()"
+                                        placeholder="Buscar entrega..."
+                                        class="h-10 rounded-lg border border-gray-300 bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 outline-none transition-all">
+                                </div>
+
+                                <div class="relative" @click.away="filtersOpen = false">
+                                    <button @click="filtersOpen = !filtersOpen"
+                                        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 transition-all">
+                                        <span class="material-symbols-outlined text-base">filter_list</span>
+                                        Filtros
+                                    </button>
+
+                                    <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
+                                        class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                                        <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas Visibles</p>
+                                        <div class="space-y-1">
+                                            <template x-for="col in columns" :key="col.id">
+                                                <label class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors">
+                                                    <input type="checkbox" x-model="col.visible" @change="toggleColumn(col)"
+                                                        class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-700">
+                                                    <span class="text-xs font-bold text-gray-700 dark:text-gray-300" x-text="col.name"></span>
+                                                </label>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="header-separator"></div>
+
+                        <div class="max-w-full overflow-x-auto">
+                            <table class="w-full text-left display" id="table-history">
+                                <thead>
+                                    <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                        <th>Cód. Entrega</th>
+                                        <th>Cód. Verificación</th>
+                                        <th>Fecha</th>
+                                        <th>Contenido</th>
+                                        <th>Estado</th>
+                                        <th class="text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                    @foreach($drops as $drop)
+                                        <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                                            <td class="px-5 py-4">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="bg-brand-500 text-white h-9 w-9 rounded-lg flex items-center justify-center font-black text-xs shadow-sm">
+                                                        #{{ $drop->id }}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-5 py-4 font-mono font-bold text-brand-600 dark:text-brand-400 text-sm">
+                                                {{ $drop->verification_code }}
+                                            </td>
+                                            <td class="px-5 py-4 text-xs font-black text-gray-400 uppercase">
+                                                {{ $drop->created_at->format('Y/m/d H:i') }}
+                                            </td>
+                                            <td class="px-5 py-4">
+                                                <div class="flex flex-wrap gap-1 max-w-[250px]">
+                                                    @php
+                                                        $visibleItems = $drop->dropItems;
+                                                        if (!auth()->user()->can('distribution_points.view_materials')) {
+                                                            $visibleItems = $visibleItems->filter(function($item) {
+                                                                return $item->distributionItem->itemable_type === 'App\Models\GpsDevice';
+                                                            });
+                                                        }
+                                                    @endphp
+                                                    @foreach($visibleItems->take(3) as $item)
+                                                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
+                                                            {{ $item->quantity }}x {{ $item->distributionItem->itemable->imei ?? $item->distributionItem->itemable->name }}
+                                                        </span>
+                                                    @endforeach
+                                                    @if($visibleItems->count() > 3)
+                                                        <span class="text-[9px] font-black text-brand-500 uppercase">+{{ $visibleItems->count() - 3 }} más</span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                            <td class="px-5 py-4">
+                                                @if($drop->status === 'confirmed')
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-tighter bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                        Confirmado
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-tighter bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400">
+                                                        Pendiente
+                                                    </span>
+                                                @endif
+                                            </td>
+                                            <td class="px-5 py-4 text-right">
+                                                <a href="{{ route('inventory.distributions.show', $drop->distribution_id) }}" 
+                                                   class="inline-flex items-center gap-2 rounded-xl bg-gray-100 hover:bg-brand-50 hover:text-brand-600 dark:bg-gray-700 dark:hover:bg-brand-500/10 dark:text-gray-300 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all shadow-sm">
+                                                    <span class="material-symbols-outlined text-[16px]">visibility</span>
+                                                    Guía
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GPS Inventory List -->
+                <div x-show="tab === 'gps'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2"
+                     x-data="{
+                        search: '',
+                        filtersOpen: false,
+                        columns: [
+                            { id: 0, name: 'IMEI', visible: true },
+                            { id: 1, name: 'Modelo', visible: true },
+                            { id: 2, name: 'Estado', visible: true }
+                        ],
+                        toggleColumn(col) {
+                            const dt = $('#table-active-gps').DataTable();
+                            dt.column(col.id).visible(col.visible);
+                        }
+                     }">
+                    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
+                        <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="material-symbols-outlined text-brand-500">router</span>
+                                <h3 class="text-xs font-black text-gray-900 dark:text-white uppercase tracking-widest">Equipos en Posesión</h3>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="relative">
+                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                                    <input type="text" x-model="search"
+                                        @input="$('#table-active-gps').DataTable().search(search).draw()"
+                                        placeholder="Buscar equipo..."
+                                        class="h-10 rounded-lg border border-gray-300 bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 outline-none transition-all">
+                                </div>
+
+                                <div class="relative" @click.away="filtersOpen = false">
+                                    <button @click="filtersOpen = !filtersOpen"
+                                        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 transition-all">
+                                        <span class="material-symbols-outlined text-base">filter_list</span>
+                                        Filtros
+                                    </button>
+
+                                    <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
+                                        class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                                        <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas Visibles</p>
+                                        <div class="space-y-1">
+                                            <template x-for="col in columns" :key="col.id">
+                                                <label class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors">
+                                                    <input type="checkbox" x-model="col.visible" @change="toggleColumn(col)"
+                                                        class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-700">
+                                                    <span class="text-xs font-bold text-gray-700 dark:text-gray-300" x-text="col.name"></span>
+                                                </label>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="header-separator"></div>
+
+                        <div class="max-w-full overflow-x-auto">
+                            <table class="w-full text-left display" id="table-active-gps">
+                                <thead>
+                                    <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                        <th class="px-5 py-3">IMEI</th>
+                                        <th class="px-5 py-3">Modelo</th>
+                                        <th class="px-5 py-3 text-right">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60">
+                                    @foreach($activeGps as $gps)
+                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                                            <td class="px-5 py-3.5 text-xs font-bold font-mono text-gray-900 dark:text-white">{{ $gps->imei }}</td>
+                                            <td class="px-5 py-3.5 text-xs font-medium text-gray-600 dark:text-gray-400">{{ $gps->model }}</td>
+                                            <td class="px-5 py-3.5 text-right">
+                                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-tighter bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                    En Ubicación
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                @can('distribution_points.view_materials')
+                <!-- Materials List -->
+                <div x-show="tab === 'materials'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        @forelse($activeMaterials as $name => $qty)
+                            <div class="p-5 rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 shadow-sm flex items-center gap-4 group hover:border-brand-500/30 transition-colors">
+                                <div class="h-12 w-12 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
+                                    <span class="material-symbols-outlined text-2xl">box</span>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-xs font-black text-gray-900 dark:text-white uppercase tracking-tight">{{ $name }}</p>
+                                    <p class="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-0.5">Disponibles: <span class="text-blue-600 dark:text-blue-400">{{ $qty }}</span></p>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="col-span-full p-10 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center justify-center text-gray-400">
+                                <span class="material-symbols-outlined text-4xl mb-2">inventory_2</span>
+                                <p class="text-xs font-black uppercase tracking-widest">Sin materiales registrados</p>
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+                @endcan
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+
+    <script>
+        $(document).ready(function() {
+            var exportFormatter = {
+                body: function(data, row, column, node) {
+                    var $node = $(node);
+                    var $clone = $node.clone();
+                    $clone.find('.material-symbols-outlined, .material-icons').remove();
+                    return $clone.text().replace(/\s+/g, ' ').trim();
+                }
+            };
+
+            const commonConfig = {
+                dom: '<"flex justify-start mb-4"B>rt<"flex justify-between items-center mt-4"ip>',
+                buttons: [
+                    {
+                        extend: 'csv',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                        className: 'dt-button',
+                        exportOptions: { columns: ':visible', format: exportFormatter }
+                    },
+                    {
+                        extend: 'excel',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                        className: 'dt-button',
+                        exportOptions: { columns: ':visible', format: exportFormatter }
+                    },
+                    {
+                        extend: 'pdf',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                        className: 'dt-button',
+                        orientation: 'landscape',
+                        pageSize: 'A4',
+                        exportOptions: { columns: ':visible', format: exportFormatter }
+                    },
+                    {
+                        extend: 'print',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                        className: 'dt-button',
+                        exportOptions: { columns: ':visible', format: exportFormatter }
+                    }
+                ],
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json',
+                    emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
+                                    <span class="material-symbols-outlined text-4xl text-gray-300">inventory_2</span>
+                                    <p class="font-bold text-gray-400 uppercase tracking-tighter">No hay registros</p>
+                                </div>`
+                },
+                pageLength: 10
+            };
+
+            $('#table-history').DataTable({
+                ...commonConfig,
+                order: [[2, "desc"]]
+            });
+
+            $('#table-active-gps').DataTable({
+                ...commonConfig,
+                order: [[0, "asc"]]
+            });
+        });
+    </script>
+@endpush

@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 
 use App\Http\Controllers\GpsDeviceController;
 use App\Http\Controllers\GpsBatchController;
+use App\Http\Controllers\GpsReviewController;
 use App\Http\Controllers\SimCardBatchController;
 
 use App\Http\Controllers\TicketController;
@@ -12,22 +13,21 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\InventoryStockController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DistributionPointController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
 
 use Illuminate\Support\Facades\Auth;
 
-Route::get('/', [AuthController::class, 'index']);
+Route::get('/', function () {
+    return redirect()->route('dashboard');
+});
 
-// authentication pages
-Route::get('/signin', [AuthController::class, 'signin'])->name('login');
-Route::post('/signin', [AuthController::class, 'signinPost'])->name('signin.post');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+// Rutas auxiliares
+Route::get('/refresh-csrf', function () {
+    return csrf_token();
+})->name('csrf.refresh');
 
 Route::middleware(['auth'])->group(function () {
-    // dashboard pages
-    // dashboard pages
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // calender pages
@@ -39,7 +39,6 @@ Route::middleware(['auth'])->group(function () {
     // profile pages
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile');
     Route::post('/profile/avatar', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update-avatar');
-    Route::put('/profile', [\App\Http\Controllers\ProfileController::class, 'updateInfo'])->name('profile.update-info');
 
     // Audit
     Route::get('/audit', [\App\Http\Controllers\AuditController::class, 'index'])->name('audit.index');
@@ -81,6 +80,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/gps-devices/reception', [GpsDeviceController::class, 'storeReception'])->name('gps-devices.reception.store');
     Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
     Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
+    Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
+    Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
+    Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
+    Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
+
+    // GPS Review Module
+    Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index');
+    Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update');
+    Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view');
+    Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown');
+
     Route::resource('gps-batches', GpsBatchController::class);
     Route::get('/gps-batches/{gpsBatch}/validate', [GpsBatchController::class, 'validateView'])->name('gps-batches.validate');
     Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box');
@@ -126,7 +136,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/inventory/drops/{drop}/confirm', [DistributionController::class, 'confirmDrop'])->name('inventory.drops.confirm');
 
     // Distribution Points (Ubicaciones)
-    Route::resource('distribution-points', DistributionPointController::class);
+    Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
 
     // Sales & Clients Module
     Route::resource('clients', \App\Http\Controllers\ClientController::class);

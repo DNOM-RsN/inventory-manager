@@ -41,10 +41,17 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\DistributionDrop::observe(\App\Observers\AuditObserver::class);
         \App\Models\DistributionReturn::observe(\App\Observers\AuditObserver::class);
         \App\Models\Ticket::observe(\App\Observers\AuditObserver::class);
+        \App\Models\TicketMessage::observe(\App\Observers\AuditObserver::class);
         \App\Models\SimCardBatch::observe(\App\Observers\AuditObserver::class);
         \App\Models\GpsBatch::observe(\App\Observers\AuditObserver::class);
+        \App\Models\MaterialBatch::observe(\App\Observers\AuditObserver::class);
         \App\Models\Warehouse::observe(\App\Observers\AuditObserver::class);
         \App\Models\Role::observe(\App\Observers\AuditObserver::class);
         \App\Models\Permission::observe(\App\Observers\AuditObserver::class);
+        \App\Models\Client::observe(\App\Observers\AuditObserver::class);
+        \App\Models\ClientContract::observe(\App\Observers\AuditObserver::class);
+        \App\Models\ContractType::observe(\App\Observers\AuditObserver::class);
+        \App\Models\DistributionPoint::observe(\App\Observers\AuditObserver::class);
+        \App\Models\Sale::observe(\App\Observers\AuditObserver::class);
     }
 }

@@ -63,6 +63,10 @@ class RoleController extends Controller implements HasMiddleware
 
     public function update(Request $request, Role $role)
     {
+        if ($role->name === 'Admin' && $request->input('name') !== 'Admin') {
+            return back()->with('error', 'Por seguridad, no se permite cambiar el nombre del rol "Admin".');
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('roles')->ignore($role->id)],
             'permissions' => ['array'],

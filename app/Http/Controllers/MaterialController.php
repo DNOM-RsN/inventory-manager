@@ -23,18 +23,8 @@ class MaterialController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            if ($file->isValid()) {
-                $filename = $file->hashName();
-                $targetDir = storage_path('app/public/materials');
-
-                if (!file_exists($targetDir)) {
-                    mkdir($targetDir, 0777, true);
-                }
-
-                $file->move($targetDir, $filename);
-                $validated['image_path'] = 'materials/' . $filename;
-            }
+            $path = $request->file('image')->store('materials', 'public');
+            $validated['image_path'] = $path;
         }
 
         Material::create($validated);
@@ -56,18 +46,8 @@ class MaterialController extends Controller
                 Storage::disk('public')->delete($material->image_path);
             }
 
-            $file = $request->file('image');
-            if ($file->isValid()) {
-                $filename = $file->hashName();
-                $targetDir = storage_path('app/public/materials');
-
-                if (!file_exists($targetDir)) {
-                    mkdir($targetDir, 0777, true);
-                }
-
-                $file->move($targetDir, $filename);
-                $validated['image_path'] = 'materials/' . $filename;
-            }
+            $path = $request->file('image')->store('materials', 'public');
+            $validated['image_path'] = $path;
         }
 
         $material->update($validated);

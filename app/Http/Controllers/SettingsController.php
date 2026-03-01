@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use DateTimeZone;
 
 class SettingsController extends Controller
@@ -37,6 +38,7 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'timezone' => 'required|string',
             'app_name' => 'nullable|string',
+            'sidebar_display_style' => 'nullable|in:full,logo_only',
             'app_logo' => 'nullable|image|max:2048', // 2MB Max
             'app_icon' => 'nullable|image|max:1024', // 1MB Max
             'login_logo' => 'nullable|image|max:2048', // 2MB Max - Specific logo for login page
@@ -45,7 +47,7 @@ class SettingsController extends Controller
 
         foreach ($validated as $key => $value) {
             // Skip file processing here, handled separately
-            if ($key === 'app_logo' || $key === 'app_icon' || $key === 'login_logo' || $key === 'login_background') continue;
+            if (in_array($key, ['app_logo', 'app_icon', 'login_logo', 'login_background'])) continue;
 
             AppSetting::updateOrCreate(
                 ['key' => $key],
@@ -53,36 +55,41 @@ class SettingsController extends Controller
             );
         }
 
-        if ($request->hasFile('app_logo')) {
-            $path = $request->file('app_logo')->store('settings', 'public');
-            AppSetting::updateOrCreate(
-                ['key' => 'app_logo'],
-                ['value' => $path]
-            );
+        $imageFields = ['app_logo', 'app_icon', 'login_logo', 'login_background'];
+        $destinationPath = public_path('assets/settings');
+
+        // Create directory if it doesn't exist
+        if (!File::exists($destinationPath)) {
+            File::makeDirectory($destinationPath, 0755, true);
         }
 
-        if ($request->hasFile('app_icon')) {
-            $path = $request->file('app_icon')->store('settings', 'public');
-            AppSetting::updateOrCreate(
-                ['key' => 'app_icon'],
-                ['value' => $path]
-            );
-        }
+        foreach ($imageFields as $field) {
+            if ($request->hasFile($field)) {
+                $file = $request->file($field);
 
-        if ($request->hasFile('login_logo')) {
-            $path = $request->file('login_logo')->store('settings', 'public');
-            AppSetting::updateOrCreate(
-                ['key' => 'login_logo'],
-                ['value' => $path]
-            );
-        }
+                // Retrieve the old setting to delete the old file
+                $oldSetting = AppSetting::where('key', $field)->first();
+                if ($oldSetting && $oldSetting->value) {
+                    $oldPath = public_path($oldSetting->value);
+                    if (File::exists($oldPath) && is_file($oldPath)) {
+                        File::delete($oldPath);
+                    }
+                }
 
-        if ($request->hasFile('login_background')) {
-            $path = $request->file('login_background')->store('settings', 'public');
-            AppSetting::updateOrCreate(
-                ['key' => 'login_background'],
-                ['value' => $path]
-            );
+                // Generate a new unique filename
+                $filename = $field . '_' . time() . '.' . $file->getClientOriginalExtension();
+
+                // Move the file to the destination
+                $file->move($destinationPath, $filename);
+
+                // Save the relative path to the database
+                $path = 'assets/settings/' . $filename;
+
+                AppSetting::updateOrCreate(
+                    ['key' => $field],
+                    ['value' => $path]
+                );
+            }
         }
 
         return back()->with('success', 'Configuración actualizada correctamente.');

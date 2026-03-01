@@ -31,7 +31,8 @@ class UserController extends Controller implements HasMiddleware
     public function create()
     {
         $roles = \App\Models\Role::all();
-        return view('pages.users.create', compact('roles') + ['title' => 'Nuevo Usuario']);
+        $distributionPoints = \App\Models\DistributionPoint::all();
+        return view('pages.users.create', compact('roles', 'distributionPoints') + ['title' => 'Nuevo Usuario']);
     }
 
     public function store(Request $request)
@@ -46,8 +47,13 @@ class UserController extends Controller implements HasMiddleware
 
         $validated['password'] = Hash::make($validated['password']);
         $validated['is_active'] = $request->has('is_active');
+        $validated['is_all_locations'] = $request->has('is_all_locations');
 
-        User::create($validated);
+        $user = User::create($validated);
+
+        if (!$validated['is_all_locations'] && $request->has('distribution_points')) {
+            $user->distributionPoints()->sync($request->input('distribution_points'));
+        }
 
         return redirect()->route('users.index')->with('success', 'User created successfully.');
     }
@@ -55,7 +61,9 @@ class UserController extends Controller implements HasMiddleware
     public function edit(User $user)
     {
         $roles = \App\Models\Role::all();
-        return view('pages.users.edit', compact('user', 'roles') + ['title' => 'Editar Usuario']);
+        $distributionPoints = \App\Models\DistributionPoint::all();
+        $userPoints = $user->distributionPoints->pluck('id')->toArray();
+        return view('pages.users.edit', compact('user', 'roles', 'distributionPoints', 'userPoints') + ['title' => 'Editar Usuario']);
     }
 
     public function update(Request $request, User $user)
@@ -75,8 +83,15 @@ class UserController extends Controller implements HasMiddleware
         }
 
         $validated['is_active'] = $request->has('is_active');
+        $validated['is_all_locations'] = $request->has('is_all_locations');
 
         $user->update($validated);
+
+        if (!$validated['is_all_locations']) {
+            $user->distributionPoints()->sync($request->input('distribution_points', []));
+        } else {
+            $user->distributionPoints()->detach(); // If all locations, empty the pivot
+        }
 
         return redirect()->route('users.index')->with('success', 'User updated successfully.');
     }
@@ -84,14 +99,30 @@ class UserController extends Controller implements HasMiddleware
     public function toggleStatus(User $user)
     {
         if ($user->id === \Illuminate\Support\Facades\Auth::id()) {
-            return back()->with('error', 'You cannot deactivate your own account.');
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No puedes desactivar tu propia cuenta.'
+                ], 403);
+            }
+            return back()->with('error', 'No puedes desactivar tu propia cuenta.');
         }
 
         $user->is_active = !$user->is_active;
         $user->save();
 
-        $status = $user->is_active ? 'activated' : 'deactivated';
-        return back()->with('success', "User has been {$status}.");
+        $status = $user->is_active ? 'activado' : 'desactivado';
+        $message = "Usuario {$status} correctamente.";
+
+        if (request()->ajax() || request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'is_active' => $user->is_active
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function destroy(User $user)

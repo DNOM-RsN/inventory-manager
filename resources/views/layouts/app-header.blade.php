@@ -51,14 +51,16 @@
             <!-- Logo (mobile only) -->
             <a href="/" class="xl:hidden">
                 @php
-                    $appLogo = \App\Models\AppSetting::where('key', 'app_logo')->value('value');
+                    $headerImage = $globalAppLogo ?? $globalAppIcon;
+                    $headerImagePath = $headerImage ? public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $headerImage)) : null;
+                    $headerImageExists = $headerImagePath && file_exists($headerImagePath);
                 @endphp
-                @if ($appLogo)
-                    <img src="{{ asset('storage/' . $appLogo) }}" alt="Logo" class="h-8 w-auto" />
+                @if ($headerImage && $headerImageExists)
+                    <img src="{{ asset($headerImage) }}" alt="Logo" class="h-8 w-auto object-contain" />
                 @else
-                    <img class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" width="100" height="30" />
-                    <img class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" width="100"
-                        height="30" />
+                    <span class="text-lg font-black tracking-tight text-gray-900 dark:text-white">
+                        {{ $globalAppName }}
+                    </span>
                 @endif
             </a>
 

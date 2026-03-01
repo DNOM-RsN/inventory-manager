@@ -12,15 +12,72 @@ use Spatie\SimpleExcel\SimpleExcelReader;
 
 class SimCardBatchController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $batches = SimCardBatch::withCount(['simCards', 'simCards as received_count' => function ($query) {
-            $query->where('sim_status', 'stock');
-        }])->latest()->get();
+        if ($request->ajax()) {
+            $batches = SimCardBatch::query();
 
-        $warehouses = Warehouse::all();
+            return \Yajra\DataTables\Facades\DataTables::of($batches)
+                ->addColumn('created_at_fmt', function ($batch) {
+                    return '<span class="text-xs font-black text-gray-400">' . $batch->created_at->format('Y/m/d H:i') . '</span>';
+                })
+                ->addColumn('name_html', function ($batch) {
+                    return '<div class="flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                                    <span class="material-symbols-outlined">sim_card</span>
+                                </div>
+                                <span>' . $batch->name . '</span>
+                            </div>';
+                })
+                ->addColumn('brand_html', function ($batch) {
+                    return '<span class="text-xs font-black uppercase text-gray-900 dark:text-gray-300">' . $batch->brand . '</span>';
+                })
+                ->addColumn('devices_html', function ($batch) {
+                    $count = $batch->simCards()->count();
+                    return '<span class="text-sm font-black text-brand-600" data-total="' . $count . '">' . $count . '</span>';
+                })
+                ->addColumn('received_html', function ($batch) {
+                    $count = $batch->simCards()->where('sim_status', 'stock')->count();
+                    return '<span class="text-sm font-black text-emerald-600" data-received="' . $count . '">' . $count . '</span>';
+                })
+                ->addColumn('progress_html', function ($batch) {
+                    $total = $batch->simCards()->count();
+                    $received = $batch->simCards()->where('sim_status', 'stock')->count();
+                    $percentage = $total > 0 ? round(($received / $total) * 100) : 0;
+                    $color = $percentage == 100 ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-brand-500 shadow-[0_0_10px_rgba(37,99,235,0.3)]';
+                    return '<div class="flex flex-col gap-1.5 min-w-[100px]">
+                                <div class="flex items-center justify-between text-[9px] font-black uppercase text-gray-400">
+                                    <span>' . $percentage . '%</span>
+                                </div>
+                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                                    <div class="h-full rounded-full transition-all duration-700 ' . $color . '" style="width: ' . $percentage . '%"></div>
+                                </div>
+                            </div>';
+                })
+                ->addColumn('actions', function ($batch) {
+                    $user = auth()->user();
+                    $btn = '<div class="flex justify-end gap-2">';
+                    $total = $batch->simCards()->count();
+                    $received = $batch->simCards()->where('sim_status', 'stock')->count();
+                    
+                    if ($received < $total && $user->can('sim_cards.validate')) {
+                        $btn .= '<a href="' . route('sim-cards.validate', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter bg-linear-to-r from-brand-600 to-indigo-600 text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 text-xs h-8"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Validar</a>';
+                    }
+                    
+                    $btn .= '<a href="' . route('sim-cards.show', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
+                    
+                    if ($user->can('sim_cards.delete')) {
+                        $btn .= '<button type="button" onclick="confirmDelete(\'' . $batch->id . '\', \'' . htmlspecialchars($batch->name, ENT_QUOTES) . '\')" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-red-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-red-200 bg-transparent text-red-600 hover:border-red-300 hover:bg-red-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">delete</span> Eliminar</button>';
+                    }
+                    
+                    $btn .= '</div>';
+                    return $btn;
+                })
+                ->rawColumns(['created_at_fmt', 'name_html', 'brand_html', 'devices_html', 'received_html', 'progress_html', 'actions'])
+                ->make(true);
+        }
 
-        return view('pages.sim-cards.index', compact('batches', 'warehouses') + ['title' => 'Lotes de SIM Cards']);
+        return view('pages.sim-cards.index', ['title' => 'Lotes de SIM Cards']);
     }
 
     public function create()
@@ -28,15 +85,50 @@ class SimCardBatchController extends Controller
         return view('pages.sim-cards.create', ['title' => 'Nuevo Lote SIM']);
     }
 
-    public function show(SimCardBatch $batch)
+    public function show(Request $request, SimCardBatch $batch)
     {
-        $batch->load(['simCards.warehouse']);
+        if ($request->ajax()) {
+            $simCards = $batch->simCards()->with('warehouse')->select('sim_cards.*');
 
-        $uniqueBoxesCount = $batch->simCards->whereNotNull('box_no')->unique('box_no')->count();
+            return \Yajra\DataTables\Facades\DataTables::of($simCards)
+                ->addColumn('index', function ($row) {
+                    static $index = 0;
+                    $index++;
+                    return ''; 
+                })
+                ->addColumn('iccid_html', function ($sim) {
+                    return '<div class="flex items-center gap-2 font-mono text-sm font-bold tracking-widest text-gray-800 dark:text-gray-200">
+                                <span class="material-symbols-outlined text-gray-300 dark:text-gray-600 text-[16px]">sim_card</span>
+                                ' . $sim->iccid . '
+                            </div>';
+                })
+                ->addColumn('warehouse_html', function ($sim) {
+                    $name = $sim->warehouse ? $sim->warehouse->name : 'N/A';
+                    return '<span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase">' . $name . '</span>';
+                })
+                ->addColumn('box_html', function ($sim) {
+                    if ($sim->box_no) {
+                        return '<div class="flex items-center gap-2 text-sm font-black text-blue-500">
+                                    <span class="material-symbols-outlined text-sm">package_2</span>
+                                    ' . $sim->box_no . '
+                                </div>';
+                    }
+                    return '<span class="text-[10px] font-bold text-gray-300 uppercase">N/A</span>';
+                })
+                ->addColumn('status_html', function ($sim) {
+                    return \App\Helpers\StatusBadge::render($sim->sim_status);
+                })
+                ->rawColumns(['iccid_html', 'warehouse_html', 'box_html', 'status_html'])
+                ->make(true);
+        }
+
+        $uniqueBoxesCount = $batch->simCards()->whereNotNull('box_no')->distinct()->count('box_no');
+        $simCardsCount = $batch->simCards()->count();
 
         return view('pages.sim-cards.show', [
             'batch' => $batch,
             'uniqueBoxesCount' => $uniqueBoxesCount,
+            'simCardsCount' => $simCardsCount,
             'title' => 'Detalle de Lote SIM'
         ]);
     }

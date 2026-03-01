@@ -95,4 +95,53 @@ class GpsDeviceApiController extends Controller
             'data' => $data,
         ]);
     }
+
+    public function searchDistributionGps(Request $request)
+    {
+        $query = $request->get('q', '');
+        if (strlen($query) < 2) return response()->json([]);
+
+        $gpsList = GpsDevice::whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+            ->where('imei', 'LIKE', '%' . $query . '%')
+            ->limit(15)
+            ->get(['id', 'imei', 'brand', 'model', 'box_code']);
+
+        return response()->json($gpsList->map(function($g) {
+            return [
+                'value' => $g->id,
+                'text' => $g->imei . ' (' . $g->model . ')' . ($g->box_code ? " [Caja: {$g->box_code}]" : '')
+            ];
+        }));
+    }
+
+    public function availableBoxes()
+    {
+        $boxes = GpsDevice::whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+            ->whereNotNull('box_code')
+            ->select('box_code', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
+            ->groupBy('box_code')
+            ->pluck('count', 'box_code');
+        
+        return response()->json($boxes);
+    }
+
+    public function getByBox(Request $request)
+    {
+        $boxCode = $request->get('box');
+        $devices = GpsDevice::with('gpsBatch')
+            ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+            ->where('box_code', $boxCode)
+            ->get();
+        return response()->json($devices);
+    }
+    
+    public function searchImei(Request $request)
+    {
+        $imei = $request->get('imei');
+        $device = GpsDevice::with('gpsBatch')
+            ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+            ->where('imei', $imei)
+            ->first();
+        return response()->json($device);
+    }
 }

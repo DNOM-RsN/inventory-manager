@@ -1,0 +1,336 @@
+{
+    "roles": [
+        {
+            "id": 1,
+            "name": "Supervisor"
+        },
+        {
+            "id": 2,
+            "name": "Admin"
+        },
+        {
+            "id": 3,
+            "name": "Employee"
+        }
+    ],
+    "permissions": [
+        {
+            "id": 1,
+            "slug": "inventory.validate",
+            "name": "Validar Inventario",
+            "module": "Inventario"
+        },
+        {
+            "id": 2,
+            "slug": "gps_devices.validate",
+            "name": "Validar Dispositivos GPS",
+            "module": "Dispositivos GPS"
+        },
+        {
+            "id": 3,
+            "slug": "sim_cards.validate",
+            "name": "Validar SIM Cards",
+            "module": "SIM Cards"
+        },
+        {
+            "id": 4,
+            "slug": "distributions.view",
+            "name": "Ver Distribución",
+            "module": "Distribución"
+        },
+        {
+            "id": 5,
+            "slug": "distributions.create",
+            "name": "Crear Distribución",
+            "module": "Distribución"
+        },
+        {
+            "id": 6,
+            "slug": "distributions.edit",
+            "name": "Editar Distribución",
+            "module": "Distribución"
+        },
+        {
+            "id": 7,
+            "slug": "distributions.delete",
+            "name": "Eliminar Distribución",
+            "module": "Distribución"
+        },
+        {
+            "id": 8,
+            "slug": "distributions.validate",
+            "name": "Validar Distribución",
+            "module": "Distribución"
+        },
+        {
+            "id": 9,
+            "slug": "users.view",
+            "name": "View Users",
+            "module": "Users"
+        },
+        {
+            "id": 10,
+            "slug": "users.create",
+            "name": "Create Users",
+            "module": "Users"
+        },
+        {
+            "id": 11,
+            "slug": "users.edit",
+            "name": "Edit Users",
+            "module": "Users"
+        },
+        {
+            "id": 12,
+            "slug": "users.delete",
+            "name": "Delete Users",
+            "module": "Users"
+        },
+        {
+            "id": 13,
+            "slug": "materials.view",
+            "name": "View Materials",
+            "module": "Materials"
+        },
+        {
+            "id": 14,
+            "slug": "materials.create",
+            "name": "Create Materials",
+            "module": "Materials"
+        },
+        {
+            "id": 15,
+            "slug": "materials.edit",
+            "name": "Edit Materials",
+            "module": "Materials"
+        },
+        {
+            "id": 16,
+            "slug": "materials.delete",
+            "name": "Delete Materials",
+            "module": "Materials"
+        },
+        {
+            "id": 17,
+            "slug": "sim_cards.view",
+            "name": "View SIM Cards",
+            "module": "SIM Cards"
+        },
+        {
+            "id": 18,
+            "slug": "sim_cards.create",
+            "name": "Create SIM Cards",
+            "module": "SIM Cards"
+        },
+        {
+            "id": 19,
+            "slug": "sim_cards.edit",
+            "name": "Edit SIM Cards",
+            "module": "SIM Cards"
+        },
+        {
+            "id": 20,
+            "slug": "sim_cards.delete",
+            "name": "Delete SIM Cards",
+            "module": "SIM Cards"
+        },
+        {
+            "id": 21,
+            "slug": "gps_devices.view",
+            "name": "View GPS Devices",
+            "module": "GPS Devices"
+        },
+        {
+            "id": 22,
+            "slug": "gps_devices.create",
+            "name": "Create GPS Devices",
+            "module": "GPS Devices"
+        },
+        {
+            "id": 23,
+            "slug": "gps_devices.edit",
+            "name": "Edit GPS Devices",
+            "module": "GPS Devices"
+        },
+        {
+            "id": 24,
+            "slug": "gps_devices.delete",
+            "name": "Delete GPS Devices",
+            "module": "GPS Devices"
+        },
+        {
+            "id": 25,
+            "slug": "tickets.view",
+            "name": "View Tickets",
+            "module": "Tickets"
+        },
+        {
+            "id": 26,
+            "slug": "tickets.create",
+            "name": "Create Tickets",
+            "module": "Tickets"
+        },
+        {
+            "id": 27,
+            "slug": "tickets.edit",
+            "name": "Edit Tickets",
+            "module": "Tickets"
+        },
+        {
+            "id": 28,
+            "slug": "tickets.delete",
+            "name": "Delete Tickets",
+            "module": "Tickets"
+        },
+        {
+            "id": 29,
+            "slug": "inventory.view",
+            "name": "View Inventory",
+            "module": "Inventory"
+        },
+        {
+            "id": 30,
+            "slug": "inventory.create",
+            "name": "Create Inventory",
+            "module": "Inventory"
+        },
+        {
+            "id": 31,
+            "slug": "inventory.edit",
+            "name": "Edit Inventory",
+            "module": "Inventory"
+        },
+        {
+            "id": 32,
+            "slug": "inventory.delete",
+            "name": "Delete Inventory",
+            "module": "Inventory"
+        },
+        {
+            "id": 33,
+            "slug": "roles.view",
+            "name": "View Roles",
+            "module": "Roles"
+        },
+        {
+            "id": 34,
+            "slug": "roles.create",
+            "name": "Create Roles",
+            "module": "Roles"
+        },
+        {
+            "id": 35,
+            "slug": "roles.edit",
+            "name": "Edit Roles",
+            "module": "Roles"
+        },
+        {
+            "id": 36,
+            "slug": "roles.delete",
+            "name": "Delete Roles",
+            "module": "Roles"
+        },
+        {
+            "id": 37,
+            "slug": "inventory.gps.override_link",
+            "name": "Re-vincular GPS (Sobreescribir SIM)",
+            "module": "Inventario"
+        },
+        {
+            "id": 38,
+            "slug": "inventory.gps.view_others_history",
+            "name": "Visualizar registros de otros (Historial GPS)",
+            "module": "Inventario"
+        },
+        {
+            "id": 39,
+            "slug": "sales.view",
+            "name": "Ver Ventas",
+            "module": "Ventas"
+        },
+        {
+            "id": 40,
+            "slug": "sales.create",
+            "name": "Crear Venta",
+            "module": "Ventas"
+        },
+        {
+            "id": 41,
+            "slug": "sales.edit",
+            "name": "Editar Venta",
+            "module": "Ventas"
+        },
+        {
+            "id": 42,
+            "slug": "sales.delete",
+            "name": "Eliminar Venta",
+            "module": "Ventas"
+        },
+        {
+            "id": 43,
+            "slug": "clients.view",
+            "name": "Ver Clientes",
+            "module": "Clientes"
+        },
+        {
+            "id": 44,
+            "slug": "clients.create",
+            "name": "Crear Cliente",
+            "module": "Clientes"
+        },
+        {
+            "id": 45,
+            "slug": "clients.edit",
+            "name": "Editar Cliente",
+            "module": "Clientes"
+        },
+        {
+            "id": 46,
+            "slug": "clients.delete",
+            "name": "Eliminar Cliente",
+            "module": "Clientes"
+        },
+        {
+            "id": 47,
+            "slug": "contract_types.view",
+            "name": "Ver Tipos de Contrato",
+            "module": "Configuración"
+        },
+        {
+            "id": 48,
+            "slug": "contract_types.create",
+            "name": "Crear Tipo de Contrato",
+            "module": "Configuración"
+        },
+        {
+            "id": 49,
+            "slug": "contract_types.edit",
+            "name": "Editar Tipo de Contrato",
+            "module": "Configuración"
+        },
+        {
+            "id": 50,
+            "slug": "contract_types.delete",
+            "name": "Eliminar Tipo de Contrato",
+            "module": "Configuración"
+        },
+        {
+            "id": 51,
+            "slug": "settings.view",
+            "name": "Ver Configuración",
+            "module": "Configuración"
+        },
+        {
+            "id": 52,
+            "slug": "settings.edit",
+            "name": "Editar Configuración",
+            "module": "Configuración"
+        },
+        {
+            "id": 53,
+            "slug": "audit.view",
+            "name": "Ver Auditoría del Sistema",
+            "module": "Auditoría"
+        }
+    ]
+}

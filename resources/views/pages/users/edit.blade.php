@@ -102,8 +102,59 @@
                             @endif
                         </div>
 
+                        <!-- Location Security (Row-Level Security) -->
+                        <div class="col-span-1 md:col-span-2 pt-4 border-t border-gray-100 dark:border-gray-800" x-data="{ isAllLocations: {{ old('is_all_locations', $user->is_all_locations) ? 'true' : 'false' }} }">
+                            <h3 class="text-md font-bold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[20px] text-brand-500">location_on</span>
+                                Alcance de Ubicaciones Logísticas
+                            </h3>
+
+                            <div class="mb-5">
+                                <label class="flex cursor-pointer select-none items-center gap-3 p-4 border border-brand-200 bg-brand-50/50 rounded-xl dark:border-brand-500/30 dark:bg-brand-500/10 transition-colors">
+                                    <div class="relative">
+                                        <input type="checkbox" name="is_all_locations" value="1" class="sr-only" x-model="isAllLocations" />
+                                        <div class="block h-6 w-11 rounded-full" :class="isAllLocations ? 'bg-brand-500' : 'bg-gray-300 dark:bg-gray-700'"></div>
+                                        <div :class="isAllLocations ? 'translate-x-full' : 'translate-x-0'" class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out"></div>
+                                    </div>
+                                    <div>
+                                        <span class="block text-sm font-bold text-gray-900 dark:text-white">Acceso Global (Todas las ubicaciones)</span>
+                                        <span class="block text-xs text-gray-600 dark:text-gray-400">Si se desactiva, deberás seleccionar a qué Puntos de Distribución puede operar este usuario.</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div x-show="!isAllLocations" x-transition:enter="transition ease-out duration-300 transform" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" style="display: none;">
+                                <div class="bg-gray-50 dark:bg-gray-800/50 p-5 rounded-xl border border-gray-200 dark:border-gray-700">
+                                    <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Selecciona los Puntos Habilitados:</h4>
+                                    
+                                    @if($distributionPoints->count() > 0)
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                        @foreach($distributionPoints as $point)
+                                            <label class="flex items-start gap-3 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg cursor-pointer hover:border-brand-500 dark:hover:border-brand-500 hover:shadow-sm transition-all has-[:checked]:border-brand-500 has-[:checked]:ring-1 has-[:checked]:ring-brand-500 has-[:checked]:bg-brand-50/30 dark:has-[:checked]:bg-brand-500/10">
+                                                <div class="flex items-center h-5 mt-0.5">
+                                                    <input type="checkbox" name="distribution_points[]" value="{{ $point->id }}" 
+                                                        {{ in_array($point->id, old('distribution_points', $userPoints ?? [])) ? 'checked' : '' }}
+                                                        class="w-4 h-4 text-brand-600 rounded-sm border-gray-300 focus:ring-brand-500 dark:focus:ring-brand-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600">
+                                                </div>
+                                                <div class="flex flex-col">
+                                                    <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ $point->name }}</span>
+                                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $point->type ?? 'Distribución' }}</span>
+                                                </div>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    @else
+                                        <div class="p-4 bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400 rounded-lg text-sm flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-[18px]">warning</span>
+                                            No hay Puntos de Distribución registrados en la Base de Datos.
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Password (Optional) -->
-                        <div class="col-span-1 md:col-span-2">
+                        <div class="col-span-1 md:col-span-2 mt-4">
                             <h3
                                 class="text-md font-semibold text-gray-800 dark:text-white/90 mb-3 border-b border-gray-200 dark:border-gray-700 pb-2">
                                 Change Password (Optional)</h3>

@@ -10,7 +10,14 @@ class DistributionPointController extends Controller
 {
     public function index()
     {
-        $points = DistributionPoint::latest()->paginate(15);
+        $points = DistributionPoint::authorized()->latest()->get();
+
+        foreach ($points as $point) {
+            $inventory = $point->getInventory();
+            $point->active_gps = $inventory['gps'];
+            $point->active_materials = $inventory['materials'];
+        }
+
         return view('pages.inventory.distribution-points.index', compact('points'));
     }
 
@@ -37,16 +44,35 @@ class DistributionPointController extends Controller
 
     public function show(DistributionPoint $distributionPoint)
     {
-        return view('pages.inventory.distribution-points.show', compact('distributionPoint'));
+        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
+            abort(403, 'No tienes permiso para ver esta ubicación.');
+        }
+
+        $inventory = $distributionPoint->getInventory();
+        $activeGps = $inventory['gps'];
+        $activeMaterials = $inventory['materials'];
+
+        // Get dispatch history
+        $drops = $distributionPoint->drops()->with(['dropItems.distributionItem.itemable', 'returns'])->latest()->get();
+
+        return view('pages.inventory.distribution-points.show', compact('distributionPoint', 'activeGps', 'activeMaterials', 'drops'));
     }
 
     public function edit(DistributionPoint $distributionPoint)
     {
+        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
+            abort(403, 'No tienes permiso para editar esta ubicación.');
+        }
+
         return view('pages.inventory.distribution-points.edit', compact('distributionPoint'));
     }
 
     public function update(Request $request, DistributionPoint $distributionPoint)
     {
+        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
+            abort(403, 'No tienes permiso para actualizar esta ubicación.');
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'nullable|string|max:255',
@@ -61,6 +87,10 @@ class DistributionPointController extends Controller
 
     public function destroy(DistributionPoint $distributionPoint)
     {
+        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
+            abort(403, 'No tienes permiso para eliminar esta ubicación.');
+        }
+
         // Check for dependencies? Drops.
         if ($distributionPoint->drops()->exists()) {
             return back()->with('error', 'No se puede eliminar porque tiene entregas asociadas.');

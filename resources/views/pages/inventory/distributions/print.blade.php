@@ -5,17 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    @php
-        $appLogo = \App\Models\AppSetting::where('key', 'app_logo')->value('value');
-    @endphp
-    @if ($appLogo)
-        <link rel="icon" type="image/png" href="{{ asset('storage/' . $appLogo) }}">
+    @if ($globalAppLogo)
+        <link rel="icon" type="image/png" href="{{ asset($globalAppLogo) }}">
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}">
     @endif
 
     <title>Despacho #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -230,7 +228,7 @@
 <body>
 
     <!-- Floating Print Button -->
-    <div class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 50;">
+    <div class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px;">
         <button onclick="window.print()"
             style="background-color: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background-color 0.2s;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -241,23 +239,23 @@
             </svg>
             Imprimir / Guardar PDF
         </button>
+
+        <button @click="showMaterials = !showMaterials"
+            style="background-color: #10b981; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background-color 0.2s;">
+            <span x-text="showMaterials ? 'Ocultar Materiales' : 'Mostrar Materiales'"></span>
+        </button>
     </div>
 
-    <div class="page flex flex-col">
+    <div class="page flex flex-col" x-data="{ showMaterials: true }">
         <!-- Letterhead (Membrete) -->
         <div class="absolute top-0 left-0 w-full h-4 bg-yellow-400"></div>
 
         <div class="flex justify-between items-start mb-10 pt-8 border-b-2 border-yellow-400 pb-6">
             <div class="flex items-center gap-4">
                 <!-- Logo -->
-                @php
-                    $appLogo = \App\Models\AppSetting::where('key', 'app_logo')->value('value');
-                    $appName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? 'SPS FUELCHECK';
-                @endphp
-
-                @if ($appLogo)
+                @if ($globalAppLogo)
                     <div class="w-16 h-16 flex items-center justify-center">
-                        <img src="{{ asset('storage/' . $appLogo) }}" alt="Logo"
+                        <img src="{{ asset($globalAppLogo) }}" alt="Logo"
                             class="max-w-full max-h-full object-contain rounded-lg">
                     </div>
                 @else
@@ -272,7 +270,7 @@
 
                 <div>
                     <h1 class="text-3xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
-                        {{ $appName }}</h1>
+                        {{ $globalAppName ?? 'SPS FUELCHECK' }}</h1>
                     <h2 class="text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">Multiservice</h2>
                     <div class="text-[10px] text-gray-400 mt-2 font-medium">
                         San Pedro Sula, Honduras<br>
@@ -347,34 +345,20 @@
                                 <th class="py-2 px-3 text-left">#</th>
                                 <th class="py-2 px-3 text-left">Punto de Entrega</th>
                                 <th class="py-2 px-3 text-center">GPS</th>
-                                <th class="py-2 px-3 text-center">Material</th>
+                                <th x-show="showMaterials" class="py-2 px-3 text-center">Material</th>
                                 <th class="py-2 px-3 text-center">Código Validación</th>
                                 <th class="py-2 px-3 text-right">Estado</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($distribution->drops as $index => $drop)
-                                @php
-                                    $gpsCount = $drop->dropItems
-                                        ->filter(
-                                            fn($item) => $item->distributionItem &&
-                                                $item->distributionItem->itemable_type == 'App\Models\GpsDevice',
-                                        )
-                                        ->sum('quantity');
-                                    $matCount = $drop->dropItems
-                                        ->filter(
-                                            fn($item) => $item->distributionItem &&
-                                                $item->distributionItem->itemable_type == 'App\Models\Material',
-                                        )
-                                        ->sum('quantity');
-                                @endphp
                                 <tr>
                                     <td class="py-2 px-3 text-gray-500 font-medium w-8">{{ $index + 1 }}</td>
                                     <td class="py-2 px-3">
                                         <div class="font-bold text-gray-800">{{ $drop->location_name }}</div>
                                     </td>
-                                    <td class="py-2 px-3 text-center font-bold text-blue-600">{{ $gpsCount }}</td>
-                                    <td class="py-2 px-3 text-center font-bold text-emerald-600">{{ $matCount }}
+                                    <td class="py-2 px-3 text-center font-bold text-blue-600">{{ $drop->gps_count }}</td>
+                                    <td x-show="showMaterials" class="py-2 px-3 text-center font-bold text-emerald-600">{{ $drop->material_count }}
                                     </td>
                                     <td class="py-2 px-3 text-center font-mono font-bold text-gray-900 tracking-wider">
                                         {{ $drop->verification_code ?? '---' }}
@@ -437,7 +421,9 @@
             <div class="flex justify-between items-center mb-3">
                 <h3 class="text-base font-bold text-gray-900 uppercase tracking-wide">Anexo: Detalle de Encomienda</h3>
                 <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded">Total Items:
-                    {{ $distribution->items->sum('quantity') }}</span>
+                    <span x-show="showMaterials">{{ $items->sum('quantity') }}</span>
+                    <span x-show="!showMaterials">{{ $items->where('itemable_type', 'App\Models\GpsDevice')->sum('quantity') }}</span>
+                </span>
             </div>
 
             <!-- Context Info Header for Sheet 2 -->
@@ -461,8 +447,8 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @foreach ($distribution->items as $item)
-                            <tr>
+                        @foreach ($items as $item)
+                            <tr x-show="showMaterials || '{{ $item->itemable_type }}' == 'App\\Models\\GpsDevice'">
                                 <td class="py-2.5 px-3">
                                     <span
                                         class="text-xs font-bold uppercase {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'text-blue-600' : 'text-emerald-600' }}">

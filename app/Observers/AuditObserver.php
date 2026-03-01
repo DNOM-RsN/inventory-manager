@@ -99,6 +99,13 @@ class AuditObserver
             'GpsBatch' => 'Lotes GPS',
             'SimCardBatch' => 'Lotes SIM',
             'Warehouse' => 'Almacenes',
+            'Client' => 'Clientes',
+            'ClientContract' => 'Contratos',
+            'ContractType' => 'Tipos de Contrato',
+            'DistributionPoint' => 'Ubicaciones / Distribuidoras',
+            'MaterialBatch' => 'Lotes Material',
+            'Sale' => 'Ventas',
+            'TicketMessage' => 'Mensajes de Ticket',
             default => $className
         };
     }

@@ -185,13 +185,13 @@
             contact_name: {{ Js::from(old('contact_name', '')) }},
             contact_phone: {{ Js::from(old('contact_phone', '')) }}
         },
-    
+
         openCreateForm() {
             this.resetForm();
             this.editMode = false;
             this.showForm = true;
         },
-    
+
         openEditForm(point) {
             this.form.id = point.id;
             this.form.name = point.name;
@@ -202,12 +202,12 @@
             this.editMode = true;
             this.showForm = true;
         },
-    
+
         closeForm() {
             this.showForm = false;
             this.resetForm();
         },
-    
+
         resetForm() {
             this.form = {
                 id: null,
@@ -218,7 +218,7 @@
                 contact_phone: ''
             };
         },
-    
+
         confirmDelete(url) {
             Swal.fire({
                 title: '¿Eliminar Punto?',
@@ -236,20 +236,20 @@
                     const form = document.createElement('form');
                     form.method = 'POST';
                     form.action = url;
-    
+
                     const csrfToken = document.querySelector('meta[name=\'csrf-token\']').getAttribute('content');
                     const csrfInput = document.createElement('input');
                     csrfInput.type = 'hidden';
                     csrfInput.name = '_token';
                     csrfInput.value = csrfToken;
                     form.appendChild(csrfInput);
-    
+
                     const methodInput = document.createElement('input');
                     methodInput.type = 'hidden';
                     methodInput.name = '_method';
                     methodInput.value = 'DELETE';
                     form.appendChild(methodInput);
-    
+
                     document.body.appendChild(form);
                     form.submit();
                 }
@@ -268,10 +268,12 @@
                     </x-ui.button>
                 </div>
                 <div class="flex items-center gap-3">
-                    <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
-                        <span class="material-symbols-outlined">add_location_alt</span>
-                        Nueva Ubicación
-                    </x-ui.button>
+                    @can('distribution_points.create')
+                        <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
+                            <span class="material-symbols-outlined">add_location_alt</span>
+                            Nueva Ubicación
+                        </x-ui.button>
+                    @endcan
                 </div>
             </div>
 
@@ -282,9 +284,13 @@
                 columns: [
                     { id: 0, name: 'Nombre', visible: true },
                     { id: 1, name: 'Tipo', visible: true },
-                    { id: 2, name: 'Dirección', visible: true },
-                    { id: 3, name: 'Contacto', visible: true },
-                    { id: 4, name: 'Acciones', visible: true }
+                    { id: 2, name: 'Stock GPS', visible: true },
+                    @can('distribution_points.view_materials')
+                    { id: 3, name: 'Stock Materiales', visible: true },
+                    @endcan
+                    { id: 4, name: 'Dirección', visible: true },
+                    { id: 5, name: 'Contacto', visible: true },
+                    { id: 6, name: 'Acciones', visible: true }
                 ],
                 toggleColumn(col) {
                     const dt = $('#points-table').DataTable();
@@ -345,9 +351,15 @@
                             <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
                                 <th>Nombre</th>
                                 <th>Tipo</th>
+                                <th>Stock GPS</th>
+                                @can('distribution_points.view_materials')
+                                <th>Stock Materiales</th>
+                                @endcan
                                 <th>Dirección</th>
                                 <th>Contacto</th>
+                                @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
                                 <th class="text-right">Acciones</th>
+                                @endcanany
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -364,6 +376,36 @@
                                         </span>
                                     </td>
                                     <td>
+                                        @php
+                                            $gpsCount = $point->active_gps->count();
+                                        @endphp
+                                        @if ($gpsCount > 0)
+                                            <span
+                                                class="inline-flex items-center gap-1 rounded-md bg-green-50 px-2 py-1 text-xs font-bold text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-green-500/10 dark:text-green-400 dark:ring-green-500/20">
+                                                <span class="material-symbols-outlined text-[14px]">router</span>
+                                                {{ $gpsCount }} Activos
+                                            </span>
+                                        @else
+                                            <span class="text-[10px] font-bold text-gray-400 uppercase">Sin Equipos</span>
+                                        @endif
+                                    </td>
+                                    @can('distribution_points.view_materials')
+                                    <td>
+                                        @if ($point->active_materials->count() > 0)
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach ($point->active_materials as $matName => $qty)
+                                                    <span
+                                                        class="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-inset ring-blue-600/20 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/20">
+                                                        {{ $qty }}x {{ $matName }}
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <span class="text-[10px] font-bold text-gray-400 uppercase">Sin Material</span>
+                                        @endif
+                                    </td>
+                                    @endcan
+                                    <td>
                                         <span
                                             class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ Str::limit($point->address, 50) }}</span>
                                     </td>
@@ -374,21 +416,34 @@
                                             <span class="text-[10px] text-gray-500">{{ $point->contact_phone }}</span>
                                         </div>
                                     </td>
+                                    @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
                                     <td class="text-right">
-                                        <div class="flex justify-end gap-2">
-                                            <button @click="openEditForm({{ $point }})"
-                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                                <span class="material-symbols-outlined text-sm!">edit</span>
-                                                Editar
-                                            </button>
-                                            <button type="button"
-                                                @click="confirmDelete('{{ route('distribution-points.destroy', $point) }}')"
-                                                class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                                <span class="material-symbols-outlined text-sm!">delete</span>
-                                                Eliminar
-                                            </button>
+                                        <div class="flex justify-end gap-2 text-nowrap">
+                                            @can('distribution_points.view')
+                                            <a href="{{ route('distribution-points.show', $point) }}"
+                                                class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-blue-600 shadow-sm transition-all hover:bg-blue-50 hover:border-blue-300 dark:bg-gray-800 dark:border-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/20">
+                                                <span class="material-symbols-outlined text-sm!">visibility</span>
+                                                Visualizar
+                                            </a>
+                                            @endcan
+                                            @can('distribution_points.edit')
+                                                <button @click="openEditForm({{ $point }})"
+                                                    class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
+                                                    <span class="material-symbols-outlined text-sm!">edit</span>
+                                                    Editar
+                                                </button>
+                                            @endcan
+                                            @can('distribution_points.delete')
+                                                <button type="button"
+                                                    @click="confirmDelete('{{ route('distribution-points.destroy', $point) }}')"
+                                                    class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
+                                                    <span class="material-symbols-outlined text-sm!">delete</span>
+                                                    Eliminar
+                                                </button>
+                                            @endcan
                                         </div>
                                     </td>
+                                    @endcanany
                                 </tr>
                             @endforeach
                         </tbody>
@@ -411,7 +466,7 @@
                 </x-ui.button>
             </div>
 
-            <form :action="editMode ? '/distribution-points/' + form.id : '{{ route('distribution-points.store') }}'"
+            <form :action="editMode ? '/inventory/distribution-points/' + form.id : '{{ route('distribution-points.store') }}'"
                 method="POST">
                 @csrf
                 <template x-if="editMode">
@@ -533,7 +588,7 @@
                 },
                 pageLength: 15,
                 columnDefs: [{
-                    targets: 4,
+                    targets: @can('distribution_points.view_materials') 6 @else 5 @endcan,
                     orderable: false
                 }],
                 order: [
@@ -544,36 +599,6 @@
 
         // Flash Message Handling using SweetAlert2
         document.addEventListener('DOMContentLoaded', function() {
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-                background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
-                color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
-                didOpen: (toast) => {
-                    toast.addEventListener('mouseenter', Swal.stopTimer)
-                    toast.addEventListener('mouseleave', Swal.resumeTimer)
-                }
-            });
-
-            @if (session('success'))
-                Toast.fire({
-                    icon: 'success',
-                    title: '{{ session('success') }}'
-                });
-            @endif
-
-            @if (session('error'))
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: '{{ session('error') }}',
-                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
-                    color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
-                });
-            @endif
 
             @if ($errors->any())
                 Swal.fire({

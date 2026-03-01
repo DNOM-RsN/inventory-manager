@@ -6,22 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    @php
-        $appSettings = \App\Models\AppSetting::whereIn('key', ['app_name', 'app_logo', 'app_icon'])->pluck(
-            'value',
-            'key',
-        );
-        $appName = $appSettings['app_name'] ?? config('app.name');
-        $appLogo = $appSettings['app_logo'] ?? null;
-        $appIcon = $appSettings['app_icon'] ?? null;
-    @endphp
+    <title>{{ $title ?? 'Auth' }} | {{ $globalAppName }}</title>
 
-    <title>{{ $title ?? 'Auth' }} | {{ $appName }}</title>
-
-    @if ($appIcon)
-        <link rel="icon" href="{{ asset('storage/' . $appIcon) }}">
-    @elseif ($appLogo)
-        <link rel="icon" href="{{ asset('storage/' . $appLogo) }}">
+    @if ($globalAppIcon)
+        <link rel="icon" href="{{ asset($globalAppIcon) }}">
+    @elseif ($globalAppLogo)
+        <link rel="icon" href="{{ asset($globalAppLogo) }}">
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}">
     @endif
@@ -126,6 +116,25 @@ window.addEventListener('resize', checkMobile);">
 
     @yield('content')
 
+    <!-- Fix 419 Page Expired (Cache Workaround) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let metaCsrf = document.querySelector('meta[name="csrf-token"]');
+            if (metaCsrf) {
+                fetch('{{ route("csrf.refresh") }}', {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(response => response.text())
+                .then(token => {
+                    metaCsrf.setAttribute('content', token);
+                    document.querySelectorAll('input[name="_token"]').forEach(function(input) {
+                        input.value = token;
+                    });
+                })
+                .catch(err => console.error('Failed to refresh CSRF token:', err));
+            }
+        });
+    </script>
 </body>
 
 @stack('scripts')

@@ -15,6 +15,8 @@ class GpsDevice extends Model
         'brand',
         'sim_card_id',
         'status',
+        'status_reason',
+        'reviewed_by',
         'gps_batch_id',
         'warehouse_id',
         'box_code',
@@ -45,5 +47,10 @@ class GpsDevice extends Model
     public function programmer()
     {
         return $this->belongsTo(User::class, 'programmed_by');
+    }
+    
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

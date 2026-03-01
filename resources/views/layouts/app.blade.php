@@ -7,17 +7,15 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $appSettings = \App\Models\AppSetting::whereIn('key', ['app_name', 'app_logo', 'app_icon'])->pluck(
-            'value',
-            'key',
-        );
-        $appName = $appSettings['app_name'] ?? config('app.name');
-        $appLogo = $appSettings['app_logo'] ?? null;
-        $appIcon = $appSettings['app_icon'] ?? null;
+        $faviconImage = $globalAppLogo ?? $globalAppIcon;   
     @endphp
 
-    <title>{{ $title ?? 'Dashboard' }} | {{ $appName }}</title>
-
+    @if ($faviconImage)
+        <link rel="icon" href="{{ asset($faviconImage) }}" />
+    @else
+        <link rel="icon" href="/favicon.ico" />
+    @endif
+    <title>{{ $globalAppName }} | Inventory Management System</title>
     <!-- SEO & Meta Tags -->
     <meta name="description"
         content="Inventory Manager - Sistema profesional de gestión de inventario para hardware GPS y conectividad SIM. Optimizado para logística y control de activos.">
@@ -28,28 +26,28 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="{{ $title ?? 'Dashboard' }} | {{ $appName }}">
+    <meta property="og:title" content="{{ $title ?? 'Dashboard' }} | {{ $globalAppName }}">
     <meta property="og:description" content="Gestión eficiente de hardware GPS y SIM cards con Inventory Manager.">
     <meta property="og:image" content="{{ asset('pwa-192x192.png') }}">
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="{{ url()->current() }}">
-    <meta property="twitter:title" content="{{ $title ?? 'Dashboard' }} | {{ $appName }}">
+    <meta property="twitter:title" content="{{ $title ?? 'Dashboard' }} | {{ $globalAppName }}">
     <meta property="twitter:description" content="Gestión eficiente de hardware GPS y SIM cards con Inventory Manager.">
     <meta property="twitter:image" content="{{ asset('pwa-192x192.png') }}">
 
-    @if ($appIcon)
-        <link rel="icon" href="{{ asset('storage/' . $appIcon) }}">
-    @elseif ($appLogo)
-        <link rel="icon" href="{{ asset('storage/' . $appLogo) }}">
+    @if ($globalAppLogo)
+        <link rel="icon" href="{{ asset('storage/' . $globalAppLogo) }}">
+    @elseif ($globalAppIcon)
+        <link rel="icon" href="{{ asset('storage/' . $globalAppIcon) }}">
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}">
     @endif
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="{{ $appName }}">
+    <meta name="apple-mobile-web-app-title" content="{{ $globalAppName }}">
     <link rel="apple-touch-icon" href="{{ asset('pwa-192x192.png') }}">
     <meta name="theme-color" content="#ffffff">
 
@@ -60,6 +58,44 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    
+    {{-- DataTables Core & Buttons Extension --}}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
+    
+    <style>
+        /* DataTable Global Tailwind Styles */
+        .dataTables_wrapper { padding: 1.5rem !important; padding-top: 0.5rem !important; }
+        .dataTables_filter { color: #4b5563 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-bottom: 1rem !important; }
+        .dark .dataTables_filter { color: #9ca3af !important; }
+        .dataTables_filter input { border-radius: 0.75rem !important; border: 1px solid #e5e7eb !important; padding: 0.5rem 1rem !important; background: #f9fafb !important; font-weight: 600 !important; font-size: 0.875rem !important; outline: none !important; margin-left: 0.5rem !important; }
+        .dark .dataTables_filter input { background: #111827 !important; border-color: #374151 !important; color: #fff !important; }
+        table.dataTable { border-bottom: none !important; border-collapse: collapse !important; width: 100% !important; }
+        table.dataTable thead th { border-bottom: 1px solid #f3f4f6 !important; padding: 1rem 1.5rem !important; background: #f9fafb !important; color: #4b5563 !important; text-align: left; font-size: 0.75rem; text-transform: uppercase; font-weight: 600; }
+        .dark table.dataTable thead th { background: rgba(17, 24, 39, 0.4) !important; border-color: #1f2937 !important; color: #9ca3af !important; }
+        table.dataTable tbody td { padding: 1rem 1.5rem !important; border-bottom: 1px solid #f3f4f6 !important; }
+        .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; padding: 1rem 1.5rem !important;}
+        .dataTables_info { color: #6b7280 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-top: 1rem !important; }
+        .dark .dataTables_info { color: #9ca3af !important; }
+        .dataTables_paginate { margin-top: 1rem !important; }
+        .dataTables_paginate .paginate_button { border-radius: 0.5rem !important; font-weight: 600 !important; padding: 0.4rem 0.8rem !important; }
+        .dark .dataTables_paginate .paginate_button { color: #9ca3af !important; }
+        .dataTables_paginate .paginate_button.current { background: #3b82f6 !important; border-color: #3b82f6 !important; color: #fff !important; }
+        /* DataTable Export Buttons Styles */
+        .dt-buttons { display: flex !important; gap: 0.5rem !important; margin-bottom: 1.5rem !important; }
+        .dt-button { border-radius: 0.75rem !important; border: 1px solid #e5e7eb !important; background: #fff !important; padding: 0.5rem 1rem !important; font-size: 0.75rem !important; font-weight: 800 !important; text-transform: uppercase !important; color: #4b5563 !important; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important; cursor: pointer !important; transition: all 0.2s !important; }
+        .dark .dt-button { background: #1f2937 !important; border-color: #374151 !important; color: #d1d5db !important; }
+        .dt-button:hover { background: #f3f4f6 !important; border-color: #d1d5db !important; }
+        .dark .dt-button:hover { background: #374151 !important; border-color: #4b5563 !important; }
+
+        /* Custom Scrollbar for Dropdowns / Global */
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(107, 114, 128, 0.2); border-radius: 20px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.2); }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(107, 114, 128, 0.4); }
+    </style>
+
     @stack('styles')
 
     <!-- Alpine.js -->
@@ -238,25 +274,50 @@ window.addEventListener('resize', checkMobile);">
             /* gray-700 */
             color: #d1d5db !important;
         }
+
+        /* Fix SweetAlert z-index and positioning to be below sticky header globally */
+        .swal2-container.swal2-top-end {
+            z-index: 100002 !important;
+            padding-top: 80px !important;
+            /* Estar debajo del header */
+        }
+
+        .swal2-container.swal2-center {
+            z-index: 100002 !important;
+        }
     </style>
 
     <script>
+        // Global Toast Notification Function
+        window.showToast = function(icon, title, text = null) {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true,
+                background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+                didOpen: (toast) => {
+                    toast.addEventListener('mouseenter', Swal.stopTimer)
+                    toast.addEventListener('mouseleave', Swal.resumeTimer)
+                }
+            });
+
+            Toast.fire({
+                icon: icon,
+                title: title,
+                text: text
+            });
+        };
+
         document.addEventListener('DOMContentLoaded', function() {
             @if (session('success'))
-                Swal.fire({
-                    icon: 'success',
-                    title: '¡Operación Exitosa!',
-                    text: "{{ session('success') }}",
-                    timer: 3000,
-                    showConfirmButton: false,
-                    toast: true,
-                    position: 'top-end',
-                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
-                    color: document.documentElement.classList.contains('dark') ? '#fff' : '#000',
-                });
+                window.showToast('success', "{{ session('success') }}");
             @endif
 
             @if (session('error') || $errors->any())
+                // Error alerts usually need confirmation, keep them as normal Swal
                 Swal.fire({
                     icon: 'error',
                     title: 'Atención',
@@ -268,6 +329,43 @@ window.addEventListener('resize', checkMobile);">
             @endif
         });
     </script>
+
+    <!-- Fix 419 Page Expired (Cache Workaround) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if page has a CSRF meta tag
+            let metaCsrf = document.querySelector('meta[name="csrf-token"]');
+            if (metaCsrf) {
+                fetch('{{ route('csrf.refresh') }}', {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => response.text())
+                    .then(token => {
+                        // Update meta tag
+                        metaCsrf.setAttribute('content', token);
+
+                        // Update all form inputs
+                        document.querySelectorAll('input[name="_token"]').forEach(function(input) {
+                            input.value = token;
+                        });
+                    })
+                    .catch(err => console.error('Failed to refresh CSRF token:', err));
+            }
+        });
+    </script>
+    
+    {{-- Global DataTables Dependencies --}}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
+    
 </body>
 @stack('scripts')
 

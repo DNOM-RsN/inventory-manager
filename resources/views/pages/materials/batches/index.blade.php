@@ -177,12 +177,14 @@
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Explorador de Lotes de Materiales" />
+            @can('materials.create')
             <div class="flex items-center gap-3">
                 <x-ui.button variant="grad-primary" size="md" href="{{ route('material-batches.create') }}">
                     <span class="material-symbols-outlined">add</span>
                     Recibir Nuevo Lote
                 </x-ui.button>
             </div>
+            @endcan
         </div>
 
         <div x-data="{
@@ -259,7 +261,9 @@
                             <th>Material</th>
                             <th>Cantidad</th>
                             <th>Costo (Ref)</th>
+                            @canany(['materials.edit', 'materials.delete'])
                             <th class="text-right">Gestión</th>
+                            @endcanany
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -293,21 +297,26 @@
                                         {{ $batch->cost ? '$' . number_format($batch->cost, 2) : '-' }}
                                     </span>
                                 </td>
+                                @canany(['materials.edit', 'materials.delete'])
                                 <td class="text-right">
                                     <div class="flex justify-end gap-2 text-right">
+                                        @can('materials.edit')
                                         <x-ui.button href="{{ route('material-batches.edit', $batch) }}" variant="outline"
                                             size="xs"
                                             className="rounded-lg! px-3! font-black uppercase tracking-tighter">
                                             <span class="material-symbols-outlined text-sm!">edit</span>
                                             Editar
                                         </x-ui.button>
-
+                                        @endcan
+ 
+                                        @can('materials.delete')
                                         <button type="button"
                                             onclick="confirmDelete('{{ $batch->id }}', '{{ $batch->name }}')"
                                             class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
                                             <span class="material-symbols-outlined text-sm!">delete</span>
                                             Eliminar
                                         </button>
+                                        @endcan
                                         <form id="delete-form-{{ $batch->id }}"
                                             action="{{ route('material-batches.destroy', $batch) }}" method="POST"
                                             class="hidden">
@@ -316,6 +325,7 @@
                                         </form>
                                     </div>
                                 </td>
+                                @endcanany
                             </tr>
                         @endforeach
                     </tbody>
@@ -361,27 +371,6 @@
         }
 
         $(document).ready(function() {
-            // Global SweetAlert Messages
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-                background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
-                color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
-                didOpen: (toast) => {
-                    toast.addEventListener('mouseenter', Swal.stopTimer)
-                    toast.addEventListener('mouseleave', Swal.resumeTimer)
-                }
-            });
-
-            @if (session('success'))
-                Toast.fire({
-                    icon: 'success',
-                    title: '{{ session('success') }}'
-                });
-            @endif
 
             @if (session('error'))
                 Swal.fire({
@@ -459,10 +448,12 @@
                     url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
                 },
                 pageLength: 15,
+                @canany(['materials.edit', 'materials.delete'])
                 columnDefs: [{
                     targets: 5,
                     orderable: false
                 }],
+                @endcanany
                 order: [
                     [0, 'desc']
                 ]

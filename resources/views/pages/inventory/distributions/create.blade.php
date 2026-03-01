@@ -193,16 +193,13 @@
 
                                             <!-- GPS Selector -->
                                             <template x-if="item.type === 'gps'">
-                                                <div class="flex-1 flex gap-2 items-center">
+                                                <div class="flex-1 flex gap-2 items-center" x-init="initTomSelect($refs.gpsSelect, item)">
                                                     <select :name="'drops[' + index + '][items][' + iIndex + '][id]'"
-                                                        x-model="item.id" required
+                                                        x-model="item.id" required x-ref="gpsSelect"
                                                         class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white">
-                                                        <option value="">Seleccionar GPS...</option>
-                                                        @foreach ($gpsDevices as $gps)
-                                                            <option value="{{ $gps->id }}">{{ $gps->imei }}
-                                                                ({{ $gps->model }})
-                                                            </option>
-                                                        @endforeach
+                                                        <template x-if="item.id && item.imei">
+                                                            <option :value="item.id" x-text="item.imei" selected></option>
+                                                        </template>
                                                     </select>
                                                     <template x-if="item.box_no">
                                                         <span
@@ -285,9 +282,7 @@
                     html5QrcodeScanner: null,
                     scanQuery: '',
                     scanMessage: '',
-                    scanMode: 'barcode', // barcode or qr
-                    gpsList: @json($gpsDevices),
-
+                    scanMode: 'barcode',
                     init() {
                         this.addDrop();
                     },
@@ -296,7 +291,7 @@
                         this.drops.push({
                             point_id: '',
                             notes: '',
-                            target_qty: 1, // Default target
+                            target_qty: 1,
                             items: []
                         });
                     },
@@ -315,6 +310,24 @@
                             type: type,
                             id: '',
                             quantity: 1
+                        });
+                    },
+
+                    initTomSelect(el, item) {
+                        new TomSelect(el, {
+                            valueField: 'value',
+                            labelField: 'text',
+                            searchField: 'text',
+                            load: function(query, callback) {
+                                if(!query.length) return callback();
+                                fetch(`/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}`)
+                                    .then(response => response.json())
+                                    .then(json => {
+                                        callback(json);
+                                    }).catch(()=>{
+                                        callback();
+                                    });
+                            },
                         });
                     },
 
@@ -347,7 +360,6 @@
                     },
 
                     initCamera() {
-                        // ... existing camera init code ...
                         const formats = [
                             Html5QrcodeSupportedFormats.QR_CODE,
                             Html5QrcodeSupportedFormats.CODE_128,
@@ -388,30 +400,28 @@
                         const boxNo = boxMatch ? boxMatch[1] : null;
 
                         if (boxNo) {
-                            // Find all GPS with this boxNo
-                            const gpsInBox = this.gpsList.filter(g => g.box_no === boxNo || (g.gps_batch && g.gps_batch
-                                .box_no === boxNo));
-
-                            let added = 0;
-                            gpsInBox.forEach(gps => {
-                                if (!this.itemExists(gps.id)) {
-                                    // Check if we exceed target? Maybe warning only?
-                                    this.drops[this.activeDropIndex].items.push({
-                                        type: 'gps',
-                                        id: gps.id,
-                                        quantity: 1,
-                                        box_no: boxNo // Metadata
+                            fetch(`/api/gps-devices/by-box?box=${boxNo}`)
+                                .then(res => res.json())
+                                .then(gpsInBox => {
+                                    let added = 0;
+                                    gpsInBox.forEach(gps => {
+                                        if (!this.itemExists(gps.id)) {
+                                            this.drops[this.activeDropIndex].items.push({
+                                                type: 'gps',
+                                                id: gps.id,
+                                                imei: gps.imei,
+                                                quantity: 1,
+                                                box_no: boxNo
+                                            });
+                                            added++;
+                                        }
                                     });
-                                    added++;
-                                }
-                            });
-
-                            if (added > 0) {
-                                this.scanMessage = `Caja ${boxNo}: ${added} GPS agregados.`;
-                                // Play success sound?
-                            } else {
-                                this.scanMessage = `Caja ${boxNo} ya está escaneada o vacía.`;
-                            }
+                                    if (added > 0) {
+                                        this.scanMessage = `Caja ${boxNo}: ${added} GPS agregados.`;
+                                    } else {
+                                        this.scanMessage = `Caja ${boxNo} ya está escaneada o vacía.`;
+                                    }
+                                });
                             return;
                         }
 
@@ -419,22 +429,25 @@
                         const imeiMatch = code.match(/\d{15}/);
                         if (imeiMatch) {
                             const imei = imeiMatch[0];
-                            const gps = this.gpsList.find(g => g.imei === imei);
-
-                            if (gps) {
-                                if (this.itemExists(gps.id)) {
-                                    this.scanMessage = 'Error: GPS ya agregado.';
-                                } else {
-                                    this.drops[this.activeDropIndex].items.push({
-                                        type: 'gps',
-                                        id: gps.id,
-                                        quantity: 1
-                                    });
-                                    this.scanMessage = 'GPS agregado: ' + imei;
-                                }
-                            } else {
-                                this.scanMessage = 'Error: GPS no encontrado en inventario.';
-                            }
+                            fetch(`/api/gps-devices/search-imei?imei=${imei}`)
+                                .then(res => res.json())
+                                .then(gps => {
+                                    if (gps && gps.id) {
+                                        if (this.itemExists(gps.id)) {
+                                            this.scanMessage = 'Error: GPS ya agregado.';
+                                        } else {
+                                            this.drops[this.activeDropIndex].items.push({
+                                                type: 'gps',
+                                                id: gps.id,
+                                                imei: gps.imei,
+                                                quantity: 1
+                                            });
+                                            this.scanMessage = 'GPS agregado: ' + imei;
+                                        }
+                                    } else {
+                                        this.scanMessage = 'Error: GPS no encontrado en inventario.';
+                                    }
+                                });
                         }
                     },
 
@@ -447,77 +460,53 @@
                     },
 
                     addBox(dropIndex) {
-                        // 1. Compute available boxes
-                        const boxes = {};
-                        this.gpsList.forEach(gps => {
-                            // Determine box number (either from gps_batch.box_no or direct box_no/box_code)
-                            const boxNo = gps.gps_batch?.box_no || gps.box_code;
-
-                            if (boxNo) {
-                                if (!boxes[boxNo]) boxes[boxNo] = 0;
-                                // Only count if not used
-                                if (!this.itemExists(gps.id)) {
-                                    boxes[boxNo]++;
+                        fetch('/api/gps-devices/available-boxes')
+                            .then(res => res.json())
+                            .then(boxes => {
+                                const availableBoxes = Object.keys(boxes);
+                                if (availableBoxes.length === 0) {
+                                    Swal.fire('Atención', 'No hay cajas con dispositivos disponibles en stock.', 'warning');
+                                    return;
                                 }
-                            }
-                        });
 
-                        const availableBoxes = Object.entries(boxes)
-                            .filter(([box, count]) => count > 0)
-                            .map(([box, count]) => box);
-
-                        if (availableBoxes.length === 0) {
-                            Swal.fire('Atención', 'No hay cajas con dispositivos disponibles en stock.', 'warning');
-                            return;
-                        }
-
-                        // 2. Show Selection Swal
-                        Swal.fire({
-                            title: 'Seleccionar Caja',
-                            input: 'select',
-                            inputOptions: availableBoxes.reduce((acc, curr) => ({
-                                ...acc,
-                                [curr]: curr + ` (${boxes[curr]} disp.)`
-                            }), {}),
-                            inputPlaceholder: 'Seleccione una caja',
-                            showCancelButton: true,
-                            confirmButtonText: 'Agregar',
-                            cancelButtonText: 'Cancelar'
-                        }).then((result) => {
-                            if (result.isConfirmed && result.value) {
-                                const selectedBox = result.value;
-                                this.addFromBox(dropIndex, selectedBox);
-                            }
-                        });
+                                Swal.fire({
+                                    title: 'Seleccionar Caja',
+                                    input: 'select',
+                                    inputOptions: availableBoxes.reduce((acc, curr) => ({
+                                        ...acc,
+                                        [curr]: curr + ` (${boxes[curr]} disp.)`
+                                    }), {}),
+                                    inputPlaceholder: 'Seleccione una caja',
+                                    showCancelButton: true,
+                                    confirmButtonText: 'Agregar',
+                                    cancelButtonText: 'Cancelar'
+                                }).then((result) => {
+                                    if (result.isConfirmed && result.value) {
+                                        this.addFromBox(dropIndex, result.value);
+                                    }
+                                });
+                            });
                     },
 
                     addFromBox(dropIndex, boxNo) {
-                        const gpsInBox = this.gpsList.filter(g =>
-                            (g.gps_batch?.box_no === boxNo || g.box_code === boxNo) &&
-                            !this.itemExists(g.id)
-                        );
-
-                        if (gpsInBox.length === 0) return;
-
-                        gpsInBox.forEach(gps => {
-                            this.drops[dropIndex].items.push({
-                                type: 'gps',
-                                id: gps.id,
-                                quantity: 1,
-                                box_no: boxNo
+                        fetch(`/api/gps-devices/by-box?box=${boxNo}`)
+                            .then(res => res.json())
+                            .then(gpsInBox => {
+                                let added = 0;
+                                gpsInBox.forEach(gps => {
+                                    if (!this.itemExists(gps.id)) {
+                                        this.drops[dropIndex].items.push({
+                                            type: 'gps',
+                                            id: gps.id,
+                                            imei: gps.imei,
+                                            quantity: 1,
+                                            box_no: boxNo
+                                        });
+                                        added++;
+                                    }
+                                });
+                                window.showToast('success', `${added} GPS agregados de caja ${boxNo}`);
                             });
-                        });
-
-                        const Toast = Swal.mixin({
-                            toast: true,
-                            position: "top-end",
-                            showConfirmButton: false,
-                            timer: 3000
-                        });
-                        Toast.fire({
-                            icon: "success",
-                            title: `${gpsInBox.length} GPS agregados de caja ${boxNo}`
-                        });
                     },
 
                     submitForm(e) {

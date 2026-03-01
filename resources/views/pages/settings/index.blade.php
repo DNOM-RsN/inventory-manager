@@ -8,10 +8,26 @@
 
         @if (session('success'))
             <div
-                class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 mb-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
                 <div class="flex items-center gap-3">
                     <span class="material-symbols-outlined text-emerald-600">check_circle</span>
                     <p class="text-sm font-bold text-emerald-800 dark:text-emerald-400">{{ session('success') }}</p>
+                </div>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-red-200 bg-red-50 p-4 mb-4 dark:border-red-500/30 dark:bg-red-500/10">
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-red-600">error</span>
+                        <p class="text-sm font-bold text-red-800 dark:text-red-400">Hay problemas con su solicitud:</p>
+                    </div>
+                    <ul class="list-disc list-inside text-sm text-red-700 dark:text-red-400 ml-9">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             </div>
         @endif
@@ -61,10 +77,26 @@
                                     class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">expand_more</span>
                             </div>
                         </div>
+
+                        <div class="space-y-2">
+                            <label for="sidebar_display_style"
+                                class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                                Estilo de Visualización del Menú
+                            </label>
+                            <div class="relative">
+                                <select name="sidebar_display_style" id="sidebar_display_style"
+                                    class="w-full h-11 rounded-lg border border-gray-300 bg-white pl-4 pr-10 text-sm font-semibold shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 outline-none transition-all appearance-none">
+                                    <option value="full" {{ ($settings['sidebar_display_style'] ?? 'full') === 'full' ? 'selected' : '' }}>Logo + Nombre de Compañía</option>
+                                    <option value="logo_only" {{ ($settings['sidebar_display_style'] ?? 'full') === 'logo_only' ? 'selected' : '' }}>Solo Logo (Centrado)</option>
+                                </select>
+                                <span
+                                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">expand_more</span>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="space-y-4">
-                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['app_logo']) ? asset('storage/' . $settings['app_logo']) : '' }}' }">
+                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['app_logo']) ? asset($settings['app_logo']) : '' }}' }">
                             <label class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
                                 Logo de Cabecera (Sidebar Expandido)
                             </label>
@@ -89,7 +121,7 @@
                             </div>
                         </div>
 
-                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['app_icon']) ? asset('storage/' . $settings['app_icon']) : '' }}' }">
+                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['app_icon']) ? asset($settings['app_icon']) : '' }}' }">
                             <label class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
                                 Icono del Sistema (Favicon y Sidebar Contraído)
                             </label>
@@ -114,7 +146,7 @@
                             </div>
                         </div>
 
-                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['login_logo']) ? asset('storage/' . $settings['login_logo']) : '' }}' }">
+                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['login_logo']) ? asset($settings['login_logo']) : '' }}' }">
                             <label class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
                                 Logo para Inicio de Sesión
                             </label>
@@ -139,7 +171,7 @@
                             </div>
                         </div>
 
-                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['login_background']) ? asset('storage/' . $settings['login_background']) : '' }}' }">
+                        <div class="space-y-2" x-data="{ preview: '{{ isset($settings['login_background']) ? asset($settings['login_background']) : '' }}' }">
                             <label class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
                                 Fondo de Inicio de Sesión
                             </label>

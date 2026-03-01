@@ -40,47 +40,7 @@
                         <!-- Permissions -->
                         <div>
                             <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">Permisos</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                @foreach ($permissions as $module => $modulePermissions)
-                                    <div class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                                        <h4
-                                            class="mb-3 font-medium text-gray-900 dark:text-white border-b pb-2 dark:border-gray-700">
-                                            {{ $module }}</h4>
-                                        <div class="space-y-2">
-                                            @foreach ($modulePermissions as $permission)
-                                                <div class="flex items-center">
-                                                    <div x-data="{ checkboxToggle: false }">
-                                                        <label for="perm_{{ $permission->id }}"
-                                                            class="flex cursor-pointer items-center text-sm font-normal text-gray-700 select-none dark:text-gray-400">
-                                                            <div class="relative">
-                                                                <input type="checkbox" name="permissions[]"
-                                                                    value="{{ $permission->id }}"
-                                                                    id="perm_{{ $permission->id }}" class="sr-only"
-                                                                    @change="checkboxToggle = !checkboxToggle" />
-                                                                <div :class="checkboxToggle ? 'border-brand-500 bg-brand-500' :
-                                                                    'bg-transparent border-gray-300 dark:border-gray-700'"
-                                                                    class="mr-3 flex h-5 w-5 items-center justify-center rounded-md border-[1.25px]">
-                                                                    <span :class="checkboxToggle ? '' : 'opacity-0'">
-                                                                        <svg width="14" height="14"
-                                                                            viewBox="0 0 14 14" fill="none"
-                                                                            xmlns="http://www.w3.org/2000/svg">
-                                                                            <path d="M11.6666 3.5L5.24992 9.91667L2.33325 7"
-                                                                                stroke="white" stroke-width="1.94437"
-                                                                                stroke-linecap="round"
-                                                                                stroke-linejoin="round" />
-                                                                        </svg>
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                            {{ $permission->name }}
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
+                            <x-roles.permissions-grid :permissions="$permissions" />
                         </div>
                     </div>
 

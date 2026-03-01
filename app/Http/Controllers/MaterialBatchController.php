@@ -26,8 +26,8 @@ class MaterialBatchController extends Controller
         $validated = $request->validate([
             'material_id' => 'required|exists:materials,id',
             'name' => 'required|string|max:255',
-            'quantity' => 'required|integer|min:1',
-            'cost' => 'nullable|numeric|min:0',
+            'quantity' => 'required|integer|min:1|max:999999999',
+            'cost' => 'nullable|numeric|min:0|max:99999999.99',
             'received_at' => 'required|date',
         ]);
 
@@ -61,8 +61,8 @@ class MaterialBatchController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'quantity' => 'required|integer|min:1',
-            'cost' => 'nullable|numeric|min:0',
+            'quantity' => 'required|integer|min:1|max:999999999',
+            'cost' => 'nullable|numeric|min:0|max:99999999.99',
             'received_at' => 'required|date',
         ]);
 

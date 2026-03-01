@@ -192,6 +192,7 @@
         },
 
         openEditForm(material) {
+            this.resetForm();
             this.materialForm.id = material.id;
             this.materialForm.name = material.name;
             this.materialForm.description = material.description;
@@ -276,21 +277,21 @@
             this.materialForm.image_preview = null;
             document.getElementById('image').value = '';
         }
-    }">
-        <x-common.page-breadcrumb pageTitle="Gestión de Tipos de Material" />
+    }" class="space-y-6">
+
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" x-show="!showForm">
+            <x-common.page-breadcrumb pageTitle="Gestión de Tipos de Material" />
+            @can('materials.create')
+            <div class="flex items-center gap-3">
+                <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
+                    <span class="material-symbols-outlined">add</span>
+                    Nuevo Tipo de Material
+                </x-ui.button>
+            </div>
+            @endcan
+        </div>
 
         <div class="space-y-6" x-show="!showForm">
-            <!-- Header -->
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div></div> <!-- Spacer or breadcrumb area if needed, distinct from pageTitle -->
-                <div class="flex items-center gap-3">
-                    <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
-                        <span class="material-symbols-outlined">add</span>
-                        Nuevo Tipo de Material
-                    </x-ui.button>
-                </div>
-            </div>
-
             <!-- Table Card -->
             <div x-data="{
                 search: '',
@@ -359,9 +360,11 @@
                         <thead>
                             <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
                                 <th>Imagen</th>
-                                <th>Nombre</th>
-                                <th>Descripción</th>
+                                <th>Información del Material</th>
+                                <th>Disponibilidad</th>
+                                @canany(['materials.edit', 'materials.delete'])
                                 <th class="text-right">Acciones</th>
+                                @endcanany
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -393,22 +396,28 @@
                                         <span
                                             class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ Str::limit($material->description, 60) }}</span>
                                     </td>
+                                    @canany(['materials.edit', 'materials.delete'])
                                     <td class="text-right">
                                         <div class="flex justify-end gap-2">
+                                            @can('materials.edit')
                                             <button @click="openEditForm({{ $material }})"
                                                 class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
                                                 <span class="material-symbols-outlined text-sm!">edit</span>
                                                 Editar
                                             </button>
-
+                                            @endcan
+                                            
+                                            @can('materials.delete')
                                             <button type="button"
                                                 @click="confirmDelete('{{ route('materials.destroy', $material) }}')"
                                                 class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
                                                 <span class="material-symbols-outlined text-sm!">delete</span>
                                                 Eliminar
                                             </button>
+                                            @endcan
                                         </div>
                                     </td>
+                                    @endcanany
                                 </tr>
                             @endforeach
                         </tbody>
@@ -544,27 +553,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         $(document).ready(function() {
-            // Global SweetAlert Messages
-            const Toast = Swal.mixin({
-                toast: true,
-                position: 'top-end',
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-                background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
-                color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
-                didOpen: (toast) => {
-                    toast.addEventListener('mouseenter', Swal.stopTimer)
-                    toast.addEventListener('mouseleave', Swal.resumeTimer)
-                }
-            });
-
-            @if (session('success'))
-                Toast.fire({
-                    icon: 'success',
-                    title: '{{ session('success') }}'
-                });
-            @endif
 
             @if (session('error'))
                 Swal.fire({
@@ -641,10 +629,12 @@
                     url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
                 },
                 pageLength: 15,
+                @canany(['materials.edit', 'materials.delete'])
                 columnDefs: [{
                     targets: 3, // Action Column
                     orderable: false
                 }],
+                @endcanany
                 order: [
                     [1, 'asc'] // Order by Name
                 ]

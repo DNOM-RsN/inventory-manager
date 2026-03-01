@@ -1,9 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6" x-data="dashboardLayout()" x-init="initSortable()">
-        <!-- SortableJS -->
-        <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <div class="space-y-6" x-data="dashboardLayout()">
         <!-- Header -->
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -21,7 +19,7 @@
             @can('distributions.create')
                 <div data-id="action-entregar">
                     <a href="{{ route('inventory.distributions.create') }}"
-                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-brand-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group cursor-move">
+                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-brand-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group">
                         <div
                             class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 group-hover:scale-110 transition-transform">
                             <span class="material-symbols-outlined text-xl">local_shipping</span>
@@ -35,7 +33,7 @@
             @can('gps_devices.create')
                 <div data-id="action-programar">
                     <a href="{{ route('inventory.gps-devices.programming') }}"
-                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-blue-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group cursor-move">
+                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-blue-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group">
                         <div
                             class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400 group-hover:scale-110 transition-transform">
                             <span class="material-symbols-outlined text-xl">settings_input_component</span>
@@ -49,7 +47,7 @@
             @can('tickets.view')
                 <div data-id="action-ticket">
                     <a href="{{ route('tickets.index', ['create' => 1]) }}"
-                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-red-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group cursor-move">
+                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-red-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group">
                         <div
                             class="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 group-hover:scale-110 transition-transform">
                             <span class="material-symbols-outlined text-xl">confirmation_number</span>
@@ -62,7 +60,7 @@
             @can('audit.view')
                 <div data-id="action-auditoria">
                     <a href="{{ route('audit.index') }}"
-                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-purple-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group cursor-move">
+                        class="flex flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:border-purple-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 group">
                         <div
                             class="flex h-10 w-10 items-center justify-center rounded-full bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400 group-hover:scale-110 transition-transform">
                             <span class="material-symbols-outlined text-xl">analytics</span>
@@ -76,7 +74,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" id="metrics-container">
             <!-- GPS Metric -->
             <div data-id="metric-gps"
-                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900 cursor-move">
+                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                 <div
                     class="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-brand-50/50 blur-2xl transition-all group-hover:bg-brand-500/10 dark:bg-brand-900/10">
                 </div>
@@ -112,7 +110,7 @@
 
             <!-- SIM Metric -->
             <div data-id="metric-sim"
-                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900 cursor-move">
+                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                 <div
                     class="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-orange-50/50 blur-2xl transition-all group-hover:bg-orange-500/10 dark:bg-orange-900/10">
                 </div>
@@ -143,7 +141,7 @@
 
             <!-- Tickets Metric -->
             <div data-id="metric-tickets"
-                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900 cursor-move">
+                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                 <div
                     class="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-red-50/50 blur-2xl transition-all group-hover:bg-red-500/10 dark:bg-red-900/10">
                 </div>
@@ -180,7 +178,7 @@
 
             <!-- Alerts Metric -->
             <div data-id="metric-alerts"
-                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900 cursor-move">
+                class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                 <div
                     class="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-yellow-50/50 blur-2xl transition-all group-hover:bg-yellow-500/10 dark:bg-yellow-900/10">
                 </div>
@@ -218,7 +216,7 @@
             @can('sales.view')
                 <!-- Sales Metric -->
                 <div data-id="metric-sales"
-                    class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900 cursor-move">
+                    class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                     <div
                         class="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-emerald-50/50 blur-2xl transition-all group-hover:bg-emerald-500/10 dark:bg-emerald-900/10">
                     </div>
@@ -240,7 +238,7 @@
 
                 <!-- Revenue Metric -->
                 <div data-id="metric-revenue"
-                    class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900 cursor-move">
+                    class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
                     <div
                         class="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-indigo-50/50 blur-2xl transition-all group-hover:bg-indigo-500/10 dark:bg-indigo-900/10">
                     </div>
@@ -457,33 +455,11 @@
                                             <div class="text-xs text-gray-500">{{ $dist->destination }}</div>
                                         </td>
                                         <td class="px-6 py-4 text-gray-600 dark:text-gray-400">
-                                            {{ $dist->items->sum('quantity') }} items
+                                            {{ $dist->items_sum_quantity ?? 0 }} items
                                         </td>
                                         <td class="px-6 py-4">
-                                            @php
-                                                $total = 0;
-                                                $delivered = 0;
-                                                if ($dist->items) {
-                                                    foreach ($dist->items as $item) {
-                                                        $total += $item->quantity;
-                                                        $delivered += $item->returned_to_stock;
-                                                        if ($item->dropItems) {
-                                                            foreach ($item->dropItems as $di) {
-                                                                if (
-                                                                    $di->drop &&
-                                                                    ($di->drop->status === 'delivered' ||
-                                                                        $di->drop->confirmed_at)
-                                                                ) {
-                                                                    $delivered += $di->quantity;
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                                $percent = $total > 0 ? round(($delivered / $total) * 100) : 0;
-                                            @endphp
                                             <div class="flex flex-col items-start gap-1.5 min-w-[120px]">
-                                                @if ($percent < 100 && $dist->status !== 'distributed')
+                                                @if ($dist->status === 'pending')
                                                     <span
                                                         class="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm shadow-amber-200 dark:shadow-none">
                                                         <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-white"></span>
@@ -495,19 +471,6 @@
                                                         <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
                                                         Completado
                                                     </span>
-                                                @endif
-
-                                                @if ($percent < 100 && $dist->status !== 'distributed')
-                                                    <div class="flex w-full flex-col gap-1">
-                                                        <span class="text-[10px] font-bold text-blue-600 dark:text-blue-400">
-                                                            Progreso: {{ $delivered }}/{{ $total }}
-                                                        </span>
-                                                        <div
-                                                            class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                                                            <div class="h-full bg-blue-500 transition-all duration-500"
-                                                                style="width: {{ $percent }}%"></div>
-                                                        </div>
-                                                    </div>
                                                 @endif
                                             </div>
                                         </td>
@@ -1054,42 +1017,9 @@
             });
         });
 
-        // Dashboard Layout Persistence
         function dashboardLayout() {
             return {
-                initSortable() {
-                    const containers = ['quick-actions-container', 'metrics-container', 'content-container'];
-
-                    containers.forEach(id => {
-                        const el = document.getElementById(id);
-                        if (!el) return;
-
-                        Sortable.create(el, {
-                            animation: 150,
-                            ghostClass: 'bg-brand-50',
-                            dragClass: 'opacity-50',
-                            onEnd: (evt) => {
-                                const order = Array.from(el.children).map(child => child.getAttribute(
-                                    'data-id')).filter(Boolean);
-                                localStorage.setItem('dashboard-layout-' + id, JSON.stringify(order));
-                            }
-                        });
-
-                        // Restore Order
-                        const saved = localStorage.getItem('dashboard-layout-' + id);
-                        if (saved) {
-                            try {
-                                const order = JSON.parse(saved);
-                                order.forEach(itemId => {
-                                    const itemEl = el.querySelector(`[data-id="${itemId}"]`);
-                                    if (itemEl) el.appendChild(itemEl);
-                                });
-                            } catch (e) {
-                                console.error('Error parsing layout for ' + id, e);
-                            }
-                        }
-                    });
-                }
+                // Dashboard layout is now static
             }
         }
     </script>

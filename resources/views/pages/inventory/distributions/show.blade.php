@@ -1,37 +1,6 @@
 @extends('layouts.app')
 
 @section('content')
-    @php
-        $total = 0;
-        $deliveredConfirmed = 0;
-        $deliveredInTransit = 0;
-        $returnedStock = 0;
-
-        foreach ($distribution->items as $item) {
-            $total += $item->quantity;
-
-            // Calculate strictly confirmed drops
-            $confirmedParams = $item->dropItems
-                ->filter(function ($di) {
-                    return $di->drop && ($di->drop->status === 'delivered' || $di->drop->confirmed_at);
-                })
-                ->sum('quantity');
-
-            // Calculate total drops (confirmed + transit)
-            $totalDropped = $item->dropItems->sum('quantity');
-
-            $deliveredConfirmed += $confirmedParams;
-            $deliveredInTransit += $totalDropped - $confirmedParams;
-            $returnedStock += $item->returned_to_stock;
-        }
-
-        // Percentage based on successful completion (Verified Delivered + Returned to Stock)
-        $percent = $total > 0 ? round((($deliveredConfirmed + $returnedStock) / $total) * 100) : 0;
-
-        // Remaining in box
-        $remainingStock = $total - $deliveredConfirmed - $deliveredInTransit - $returnedStock;
-    @endphp
-
     <div class="space-y-6" x-data="{
         isReturning: false,
         confirmAction(title, icon = 'warning', confirmText = 'Sí, confirmar') {
@@ -60,13 +29,15 @@
                     #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</h1>
             </div>
             <div class="flex items-center gap-3">
-                @if ($remainingStock > 0)
-                    <a href="{{ route('inventory.distributions.drops.create', $distribution) }}"
-                        class="flex h-11 items-center gap-3 rounded-full bg-blue-600 px-6 text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-all hover:bg-blue-700 hover:shadow-blue-200 dark:bg-blue-600 dark:hover:bg-blue-500">
-                        <i class="fa-solid fa-truck-fast text-lg"></i>
-                        Registrar Entrega
-                    </a>
-                @endif
+                @can('distributions.create')
+                    @if ($remainingStock > 0)
+                        <a href="{{ route('inventory.distributions.drops.create', $distribution) }}"
+                            class="flex h-11 items-center gap-3 rounded-full bg-blue-600 px-6 text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-all hover:bg-blue-700 hover:shadow-blue-200 dark:bg-blue-600 dark:hover:bg-blue-500">
+                            <i class="fa-solid fa-truck-fast text-lg"></i>
+                            Registrar Entrega
+                        </a>
+                    @endif
+                @endcan
                 <a href="{{ route('inventory.distributions.print', $distribution) }}" target="_blank"
                     class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-5 text-sm font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 dark:border-white/10 dark:bg-white/5 dark:text-white/90">
                     <i class="fa-solid fa-print text-sm"></i>
@@ -91,16 +62,6 @@
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <!-- Left Side: Summary & Items -->
             <div class="lg:col-span-2 space-y-6">
-                @php
-                    $confirmedReturns = App\Models\DistributionReturn::whereHas('drop', function ($q) use (
-                        $distribution,
-                    ) {
-                        $q->where('distribution_id', $distribution->id);
-                    })
-                        ->whereNotNull('confirmed_at')
-                        ->get();
-                @endphp
-
                 @if ($distribution->pending_returns > 0)
                     <!-- Pending Returns Alert -->
                     <x-ui.alert variant="warning" title="Devoluciones Pendientes">
@@ -481,11 +442,15 @@
                                                 Entregado
                                             </div>
                                         @else
-                                            <a href="{{ route('inventory.drops.validate', $drop->id) }}"
-                                                class="flex w-full sm:w-80 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-sm font-black uppercase tracking-widest text-white hover:bg-brand-700 transition shadow-lg shadow-brand-200 dark:shadow-none hover:scale-[1.02] active:scale-[0.98]">
-                                                <i class="fa-solid fa-key text-lg"></i>
-                                                Validar Entrega
-                                            </a>
+                                            @can('distributions.validate')
+                                                <a href="{{ route('inventory.drops.validate', $drop->id) }}"
+                                                    class="flex w-full sm:w-80 items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3.5 text-sm font-black uppercase tracking-widest text-white hover:bg-brand-700 transition shadow-lg shadow-brand-200 dark:shadow-none hover:scale-[1.02] active:scale-[0.98]">
+                                                    <i class="fa-solid fa-key text-lg"></i>
+                                                    Validar Entrega
+                                                </a>
+                                            @else
+                                                <div class="text-xs text-gray-400 italic">Pendiente de validación</div>
+                                            @endcan
                                         @endif
                                     </div>
                                 </div>

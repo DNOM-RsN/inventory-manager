@@ -10,9 +10,7 @@ class MenuHelper
             [
                 'icon' => 'dashboard',
                 'name' => 'Dashboard',
-                'subItems' => [
-                    ['name' => 'Inicio', 'path' => '/'],
-                ],
+                'path' => '/dashboard',
             ],
             [
                 'icon' => 'task',
@@ -21,14 +19,16 @@ class MenuHelper
                 'subItems' => [
                     ['name' => 'GPS Devices', 'path' => '/gps-devices', 'permission' => 'gps_devices.view'],
                     ['name' => 'Recepción GPS', 'path' => '/gps-devices/reception', 'permission' => 'gps_devices.validate'],
+                    ['name' => 'Revisión GPS', 'path' => '/gps-devices/review', 'permission' => 'gps_devices.validate'],
                     ['name' => 'Programar GPS / SIM', 'path' => '/gps-devices/programming', 'permission' => 'gps_devices.create'],
                     ['name' => 'Lotes GPS', 'path' => '/gps-batches', 'permission' => 'gps_devices.view'],
                     ['name' => 'Lotes SIM Cards', 'path' => '/sim-cards', 'permission' => 'sim_cards.view'],
 
                     ['name' => 'Materiales', 'path' => '/materials', 'permission' => 'materials.view'],
                     ['name' => 'Lotes de Materiales', 'path' => '/material-batches', 'permission' => 'materials.view'],
+                    ['name' => 'Ubicaciones', 'path' => '/inventory/distribution-points', 'permission' => 'distribution_points.view'],
                     ['name' => 'Existencias', 'path' => '/inventory/stock', 'permission' => 'inventory.view'],
-                    ['name' => 'Distribución', 'path' => '/inventory/distributions', 'permission' => 'inventory.view'],
+                    ['name' => 'Distribución', 'path' => '/inventory/distributions', 'permission' => 'distributions.view'],
                 ],
             ],
             [

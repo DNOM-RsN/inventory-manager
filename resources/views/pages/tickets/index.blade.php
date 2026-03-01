@@ -199,7 +199,7 @@
 
                 <!-- Table -->
                 <div class="max-w-full overflow-x-auto custom-scrollbar">
-                    <table class="w-full min-w-[1102px]">
+                    <table id="tickets-table" class="w-full min-w-[1102px]">
                         <thead>
                             <tr class="border-b border-gray-100 dark:border-gray-800">
                                 <th class="px-5 py-4 text-left sm:px-6">
@@ -233,120 +233,11 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($tickets as $ticket)
-                                <tr
-                                    class="border-b border-gray-100 last:border-0 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <input type="checkbox"
-                                            class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800">
-                                    </td>
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <span
-                                            class="text-theme-sm font-medium text-gray-500 dark:text-gray-400">#{{ substr($ticket->uuid, 0, 6) }}</span>
-                                    </td>
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <div class="flex flex-col">
-                                            <span class="text-theme-sm font-medium text-gray-800 dark:text-white/90">
-                                                {{ $ticket->user->name ?? 'Unknown' }}
-                                            </span>
-                                            <span class="text-theme-xs text-gray-500 dark:text-gray-400">
-                                                {{ $ticket->user->email ?? '' }}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <span class="text-theme-sm font-medium text-gray-800 dark:text-white/90">
-                                            {{ Str::limit($ticket->subject, 50) }}
-                                        </span>
-                                    </td>
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <span class="text-theme-sm text-gray-500 dark:text-gray-400">
-                                            {{ $ticket->created_at->format('d M, Y') }}
-                                        </span>
-                                    </td>
-                                    <td class="px-5 py-4 sm:px-6">
-                                        @php
-                                            $statusConfig = match ($ticket->status) {
-                                                'open' => [
-                                                    'bg' => 'bg-blue-50 dark:bg-blue-500/15',
-                                                    'text' => 'text-blue-500',
-                                                ],
-                                                'in_progress' => [
-                                                    'bg' => 'bg-orange-50 dark:bg-orange-500/15',
-                                                    'text' => 'text-orange-500',
-                                                ],
-                                                'resolved' => [
-                                                    'bg' => 'bg-green-50 dark:bg-green-500/15',
-                                                    'text' => 'text-green-500',
-                                                ],
-                                                'closed' => [
-                                                    'bg' => 'bg-gray-50 dark:bg-gray-500/15',
-                                                    'text' => 'text-gray-500',
-                                                ],
-                                                default => [
-                                                    'bg' => 'bg-gray-50 dark:bg-gray-500/15',
-                                                    'text' => 'text-gray-500',
-                                                ],
-                                            };
-                                        @endphp
-                                        <span
-                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-theme-xs font-medium {{ $statusConfig['bg'] }} {{ $statusConfig['text'] }}">
-                                            {{ ucfirst(str_replace('_', ' ', $ticket->status)) }}
-                                        </span>
-                                    </td>
-                                    <td class="px-5 py-4 sm:px-6">
-                                        <div class="flex items-center gap-2">
-                                            <button @click="openEditForm({{ $ticket }})"
-                                                class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white">
-                                                <svg class="fill-current" width="18" height="18"
-                                                    viewBox="0 0 18 18" fill="none"
-                                                    xmlns="http://www.w3.org/2000/svg">
-                                                    <path
-                                                        d="M8.99981 8.82135C9.49686 8.82135 9.89981 8.4184 9.89981 7.92135C9.89981 7.4243 9.49686 7.02135 8.99981 7.02135C8.50276 7.02135 8.09981 7.4243 8.09981 7.92135C8.09981 8.4184 8.50276 8.82135 8.99981 8.82135Z"
-                                                        stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
-                                                        stroke-linejoin="round" />
-                                                    <path
-                                                        d="M12.5998 8.82135C13.0969 8.82135 13.4998 8.4184 13.4998 7.92135C13.4998 7.4243 13.0969 7.02135 12.5998 7.02135C12.1028 7.02135 11.6998 7.4243 11.6998 7.92135C11.6998 8.4184 12.1028 8.82135 12.5998 8.82135Z"
-                                                        stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
-                                                        stroke-linejoin="round" />
-                                                    <path
-                                                        d="M5.3998 8.82135C5.89686 8.82135 6.2998 8.4184 6.2998 7.92135C6.2998 7.4243 5.89686 7.02135 5.3998 7.02135C4.90275 7.02135 4.4998 7.4243 4.4998 7.92135C4.4998 8.4184 4.90275 8.82135 5.3998 8.82135Z"
-                                                        stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
-                                                        stroke-linejoin="round" />
-                                                </svg>
-                                            </button>
-                                            <button @click="openDeleteModal('{{ route('tickets.destroy', $ticket) }}')"
-                                                class="text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-500">
-                                                <svg class="fill-current" width="18" height="18"
-                                                    viewBox="0 0 18 18" fill="none"
-                                                    xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M13.75 3.75H4.25" stroke="currentColor" stroke-width="1.5"
-                                                        stroke-linecap="round" stroke-linejoin="round" />
-                                                    <path d="M6.5 6.75V11.25" stroke="currentColor" stroke-width="1.5"
-                                                        stroke-linecap="round" stroke-linejoin="round" />
-                                                    <path d="M11.5 6.75V11.25" stroke="currentColor" stroke-width="1.5"
-                                                        stroke-linecap="round" stroke-linejoin="round" />
-                                                    <path
-                                                        d="M12.25 14.75H5.75C5.19772 14.75 4.75 14.3023 4.75 13.75V4.75H13.25V13.75C13.25 14.3023 12.8023 14.75 12.25 14.75Z"
-                                                        stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                                                        stroke-linejoin="round" />
-                                                    <path d="M9 1.75V3.75" stroke="currentColor" stroke-width="1.5"
-                                                        stroke-linecap="round" stroke-linejoin="round" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- Pagination -->
-            <div>
-                {{ $tickets->links() }}
-            </div>
         </div>
 
         <!-- Create/Edit Form (Content Area) -->
@@ -583,3 +474,44 @@
         @endif
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        $(document).ready(function() {
+            var table = $('#tickets-table').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: '{{ route('tickets.index') }}',
+                columns: [
+                    { 
+                        data: null, 
+                        orderable: false, 
+                        searchable: false,
+                        render: function(data, type, row) {
+                            return '<input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800">';
+                        }
+                    },
+                    { data: 'id_hash', name: 'uuid' },
+                    { data: 'requested_by', name: 'user.name' },
+                    { data: 'subject_fmt', name: 'subject' },
+                    { data: 'created_at_fmt', name: 'created_at' },
+                    { data: 'status_badge', name: 'status', searchable: false },
+                    { data: 'action', name: 'action', orderable: false, searchable: false }
+                ],
+                createdRow: function(row, data, dataIndex) {
+                    $(row).addClass('border-b border-gray-100 last:border-0 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors');
+                },
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
+                },
+                pageLength: 10,
+                order: [[4, 'desc']]
+            });
+            
+            // Link DataTables search to AlpineJS search input
+            $('[x-model="search"]').on('keyup', function() {
+                table.search(this.value).draw();
+            });
+        });
+    </script>
+@endpush

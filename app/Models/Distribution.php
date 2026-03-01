@@ -37,6 +37,28 @@ class Distribution extends Model
         return $this->belongsTo(User::class, 'recipient_id');
     }
 
+    /**
+     * Scope a query to only include authorized distributions for the current user.
+     */
+    public function scopeAuthorized($query)
+    {
+        $user = auth()->user();
+
+        if (!$user || $user->isAdmin() || $user->is_all_locations) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)
+                ->orWhere('recipient_id', $user->id)
+                ->orWhereHas('drops.distributionPoint', function ($sq) use ($user) {
+                    $sq->whereHas('users', function ($ssq) use ($user) {
+                        $ssq->where('users.id', $user->id);
+                    });
+                });
+        });
+    }
+
     public function items()
     {
         return $this->hasMany(DistributionItem::class);

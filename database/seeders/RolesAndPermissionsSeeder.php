@@ -18,28 +18,33 @@ class RolesAndPermissionsSeeder extends Seeder
         app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
 
         $modules = [
-            'users' => 'Users',
-            'materials' => 'Materials',
+            'users' => 'Usuarios',
+            'materials' => 'Materiales',
             'sim_cards' => 'SIM Cards',
-            'gps_devices' => 'GPS Devices',
+            'gps_devices' => 'Dispositivos GPS',
             'tickets' => 'Tickets',
-            'inventory' => 'Inventory',
+            'inventory' => 'Inventario',
             'roles' => 'Roles',
         ];
 
-        $actions = ['view', 'create', 'edit', 'delete'];
+        $actions = [
+            'view' => 'Ver', 
+            'create' => 'Crear', 
+            'edit' => 'Editar', 
+            'delete' => 'Eliminar'
+        ];
 
         $allPermissions = [];
 
-        foreach ($modules as $slug => $name) {
-            foreach ($actions as $action) {
-                $permissionName = $slug . '.' . $action;
-                // Use firstOrCreate to prevent duplicates
-                $permission = Permission::firstOrCreate(
-                    ['slug' => $permissionName],
+        foreach ($modules as $slug => $moduleName) {
+            foreach ($actions as $actionSlug => $actionName) {
+                $permissionSlug = $slug . '.' . $actionSlug;
+                // Use updateOrCreate to translate existing permissions without breaking relations
+                $permission = Permission::updateOrCreate(
+                    ['slug' => $permissionSlug],
                     [
-                        'name' => ucfirst($action) . ' ' . $name,
-                        'module' => $name,
+                        'name' => $actionName . ' ' . $moduleName,
+                        'module' => $moduleName,
                     ]
                 );
                 $allPermissions[] = $permission;
@@ -49,19 +54,19 @@ class RolesAndPermissionsSeeder extends Seeder
         // Create Roles (use firstOrCreate)
         $adminRole = Role::firstOrCreate(['name' => 'Admin']);
         $supervisorRole = Role::firstOrCreate(['name' => 'Supervisor']);
-        $employeeRole = Role::firstOrCreate(['name' => 'Employee']);
+        $employeeRole = Role::firstOrCreate(['name' => 'Empleado']);
 
         // Assign all permissions to Admin
         // syncWithoutDetaching avoids SQL errors if already attached
         $adminRole->permissions()->syncWithoutDetaching(collect($allPermissions)->pluck('id'));
 
         // Create specific validation permissions
-        $validationModules = ['inventory' => 'Inventory', 'gps_devices' => 'GPS Devices', 'sim_cards' => 'SIM Cards'];
+        $validationModules = ['inventory' => 'Inventario', 'gps_devices' => 'Dispositivos GPS', 'sim_cards' => 'SIM Cards'];
         foreach ($validationModules as $slug => $name) {
-            $permission = Permission::firstOrCreate(
+            $permission = Permission::updateOrCreate(
                 ['slug' => $slug . '.validate'],
                 [
-                    'name' => 'Validate ' . $name,
+                    'name' => 'Validar ' . $name,
                     'module' => $name,
                 ]
             );
