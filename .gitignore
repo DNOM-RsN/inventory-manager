@@ -29,8 +29,6 @@ Thumbs.db
 .gemini/
 .brain/
 brain/
-*.webp
-*.png
 logs/
 .system_generated/
 walkthrough.md
