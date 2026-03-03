@@ -93,7 +93,6 @@ class SettingsController extends Controller
             }
         }
 
-        // Clear the global app settings cache so views fetch the newest logos
         Cache::forget('global_app_settings');
 
         return back()->with('success', 'Configuración actualizada correctamente.');
