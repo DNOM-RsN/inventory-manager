@@ -22,47 +22,40 @@
                     </a>
 
                     <div class="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800">
-                        <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 px-3">Módulos Core
-                        </h3>
-                        <a href="#dashboard"
-                            class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span
-                                class="material-symbols-outlined mr-3 text-lg group-hover:scale-110 transition-transform">dashboard</span>
-                            Dashboard
+                        <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 px-3">Módulos Core</h3>
+                        <a href="#dashboard" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">dashboard</span> Dashboard
                         </a>
-                        <a href="#gps"
-                            class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span
-                                class="material-symbols-outlined mr-3 text-lg group-hover:scale-110 transition-transform">satellite_alt</span>
-                            Lotes GPS
+                        <a href="#gps" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">satellite_alt</span> Lotes GPS
                         </a>
-                        <a href="#sim"
-                            class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span
-                                class="material-symbols-outlined mr-3 text-lg group-hover:scale-110 transition-transform">sim_card</span>
-                            SIM Cards
+                        <a href="#sim" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">sim_card</span> SIM Cards
                         </a>
-                        <a href="#inventario"
-                            class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span
-                                class="material-symbols-outlined mr-3 text-lg group-hover:scale-110 transition-transform">inventory_2</span>
-                            Inventario
+                        <a href="#inventario" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">inventory_2</span> Distribuciones
+                        </a>
+                        <a href="#tickets" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">confirmation_number</span> Tickets
+                        </a>
+                        <a href="#materiales" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">build</span> Materiales
                         </a>
                     </div>
 
                     <div class="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800">
-                        <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 px-3">Avanzado</h3>
-                        <a href="#pwa"
-                            class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span
-                                class="material-symbols-outlined mr-3 text-lg group-hover:scale-110 transition-transform">install_mobile</span>
-                            PWA & Offline
+                        <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 px-3">Administración</h3>
+                        <a href="#usuarios" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">group</span> Usuarios & Roles
                         </a>
-                        <a href="#despliegue"
-                            class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span
-                                class="material-symbols-outlined mr-3 text-lg group-hover:scale-110 transition-transform">cloud_upload</span>
-                            Despliegue
+                        <a href="#ventas" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">shopping_cart</span> Ventas
+                        </a>
+                        <a href="#audit" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">history</span> Auditoría
+                        </a>
+                        <a href="#settings" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">settings</span> Ajustes
                         </a>
                     </div>
                 </nav>
@@ -71,152 +64,158 @@
 
         <!-- Main Content Area -->
         <main class="flex-1 max-w-5xl">
-            <div
-                class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 lg:p-12 shadow-sm">
+            <div class="prose prose-slate dark:prose-invert max-w-none bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-8 lg:p-12 shadow-sm">
 
                 <header class="mb-12 pb-12 border-b border-gray-100 dark:border-gray-800">
-                    <div
-                        class="inline-flex items-center px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-6">
-                        Documentación Oficial
+                    <div class="inline-flex items-center px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 text-xs font-bold uppercase tracking-wider mb-6">
+                        Documentación de Sistema
                     </div>
-                    <h1 class="text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white mb-6 tracking-tight">
-                        Centro de Ayuda</h1>
+                    <h1 class="text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white mb-6 tracking-tight">Manual de Usuario</h1>
                     <p class="text-xl text-gray-500 dark:text-gray-400 leading-relaxed max-w-3xl">
-                        Guía completa para la operación y administración de la plataforma <strong>FUELCHECK HN</strong>.
+                        Guía completa para la administración y operación de la plataforma de inventarios.
                     </p>
                 </header>
-
-                <!-- Introducción -->
-                <section id="introduccion" class="mb-20 scroll-mt-28">
-                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg shadow-brand-200 dark:shadow-none font-black text-xl">1</span>
-                        Introducción
-                    </h2>
-                    <p class="text-lg text-gray-600 dark:text-gray-400 leading-relaxed mb-10">
-                        <strong>FUELCHECK HN</strong> es una solución centralizada para la gestión de activos tecnológicos.
-                        Construido con <strong>Laravel 12</strong> y <strong>Tailwind CSS</strong>, ofrece una interfaz
-                        reactiva
-                        y optimizada para la toma de decisiones.
-                    </p>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div
-                            class="p-8 bg-gray-50 dark:bg-gray-800/30 rounded-2xl border border-gray-100 dark:border-gray-800">
-                            <h4 class="font-bold text-gray-900 dark:text-white text-lg mb-4">Core Tecnológico</h4>
-                            <div class="flex flex-wrap gap-2 text-xs font-bold uppercase tracking-widest">
-                                <span class="px-2 py-1 bg-brand-50 dark:bg-brand-500/10 text-brand-600 rounded">PHP
-                                    8.3</span>
-                                <span class="px-2 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 rounded">Vite 6</span>
-                                <span
-                                    class="px-2 py-1 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 rounded">Alpine.js</span>
-                                <span class="px-2 py-1 bg-amber-50 dark:bg-amber-500/10 text-amber-600 rounded">PWA</span>
-                            </div>
-                        </div>
-                        <div
-                            class="p-8 bg-gray-50 dark:bg-gray-800/30 rounded-2xl border border-gray-100 dark:border-gray-800">
-                            <h4 class="font-bold text-gray-900 dark:text-white text-lg mb-4">Funciones Clave</h4>
-                            <ul class="text-sm space-y-2 text-gray-600 dark:text-gray-400">
-                                <li>• Validación de IMEI en tiempo real</li>
-                                <li>• Generación de reportes dinámicos</li>
-                                <li>• Sistema de tickets integrado</li>
-                                <li>• Distribución con firma digital</li>
-                            </ul>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Instalación -->
-                <section id="instalacion" class="mb-20 scroll-mt-28">
-                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">2</span>
-                        Instalación
-                    </h2>
-                    <div class="space-y-6">
-                        <p class="text-gray-600 dark:text-gray-400 leading-relaxed">Pasos para configurar el entorno de
-                            desarrollo y producción:</p>
-                        <div
-                            class="bg-gray-900 rounded-2xl p-6 border border-gray-800 font-mono text-sm text-gray-300 overflow-x-auto shadow-xl">
-                            <p class="text-brand-500 mb-2 font-bold">// 1. Requisitos</p>
-                            <p class="text-gray-500 text-xs mb-2"># PHP 8.2+, Node.js, Composer, PNPM</p>
-
-                            <p class="text-brand-500 mt-4 mb-2 font-bold">// 2. Dependencias</p>
-                            <p>composer install</p>
-                            <p>pnpm install</p>
-
-                            <p class="text-brand-500 mt-4 mb-2 font-bold">// 3. Configuración</p>
-                            <p>cp .env.example .env</p>
-                            <p>php artisan key:generate</p>
-                            <p>php artisan storage:link</p>
-
-                            <p class="text-brand-500 mt-4 mb-2 font-bold">// 4. Base de Datos</p>
-                            <p>php artisan migrate --seed</p>
-
-                            <p class="text-brand-500 mt-4 mb-2 font-bold">// 5. Ejecución</p>
-                            <p>pnpm run dev</p>
-                            <p>php artisan serve</p>
-                        </div>
-                    </div>
-                </section>
 
                 <!-- Dashboard -->
                 <section id="dashboard" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">3</span>
-                        Dashboard
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">1</span>
+                        Dashboard Inteligente
                     </h2>
+                    <p class="text-lg text-gray-600 dark:text-gray-400 mb-8">
+                        El Dashboard proporciona una visión analítica del estado actual de la empresa. Incluye métricas de inventario, gráficos de distribución y alertas de soporte.
+                    </p>
                     <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
                         <img src="{{ asset('images/docs/dashboard.png') }}" alt="Dashboard" class="w-full">
-                        <div
-                            class="bg-gray-50 dark:bg-gray-800/50 p-4 border-t border-gray-200 dark:border-gray-800 text-center italic text-xs text-gray-500 dark:text-gray-400">
-                            Dashboard principal con métricas de stock y actividad.
-                        </div>
                     </div>
                 </section>
 
                 <!-- GPS -->
                 <section id="gps" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">4</span>
-                        Lotes GPS
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">2</span>
+                        Gestión de Lotes GPS
                     </h2>
-                    <p class="mb-8 text-gray-600 dark:text-gray-400">
-                        Permite la recepción masiva de equipos. El sistema soporta validación inteligente para evitar
-                        duplicaciones de IMEI y errores humanos.
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        El módulo de equipos permite la carga masiva y recepción de dispositivos mediante lotes. El sistema valida automáticamente duplicados de IMEI y ID de equipo.
                     </p>
                     <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
-                        <img src="{{ asset('images/docs/gps-batches.png') }}" alt="GPS Lotes" class="w-full">
-                    </div>
-                    <div class="p-6 bg-blue-50 dark:bg-blue-900/10 border-l-4 border-blue-500 rounded-r-xl">
-                        <p class="text-sm text-blue-900 dark:text-blue-300 font-medium">Tip: Usa el botón de visibilidad de
-                            columnas para personalizar tu vista de reporte maestro.</p>
+                        <img src="{{ asset('images/docs/gps-batches.png') }}" alt="Lotes GPS" class="w-full">
                     </div>
                 </section>
 
-                <!-- SIM -->
+                <!-- SIM Cards -->
                 <section id="sim" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">5</span>
-                        Gestión de SIM Cards
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">3</span>
+                        SIM Cards
                     </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Administre el inventario de tarjetas SIM de diversos operadores. Cada SIM puede ser vinculada a un equipo GPS para su control operativo.
+                    </p>
                     <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
                         <img src="{{ asset('images/docs/sim-cards.png') }}" alt="SIM Cards" class="w-full">
                     </div>
                 </section>
 
-                <!-- Inventario -->
+                <!-- Distribuciones -->
                 <section id="inventario" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">6</span>
-                        Distribuciones e Inventario
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">4</span>
+                        Distribuciones y Logística
                     </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Control de salida de equipos hacia técnicos o puntos de distribución. Incluye el proceso de reconciliación y reportes de salida.
+                    </p>
                     <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
                         <img src="{{ asset('images/docs/distributions.png') }}" alt="Distribuciones" class="w-full">
+                    </div>
+                </section>
+
+                <!-- Tickets -->
+                <section id="tickets" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">5</span>
+                        Sistema de Tickets
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Módulo para el seguimiento de garantías, reparaciones y soporte técnico de los dispositivos en campo.
+                    </p>
+                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/tickets.png') }}" alt="Tickets" class="w-full">
+                    </div>
+                </section>
+
+                <!-- Materiales -->
+                <section id="materiales" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">6</span>
+                        Materiales y Repuestos
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Gestione el stock de accesorios, cables y repuestos necesarios para la instalación de equipos GPS.
+                    </p>
+                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/materials.png') }}" alt="Materiales" class="w-full">
+                    </div>
+                </section>
+
+                <!-- Administración -->
+                <section id="usuarios" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">7</span>
+                        Usuarios y Permisos
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Controle el acceso al sistema mediante roles granulares. Puede definir qué módulos son visibles para cada tipo de usuario.
+                    </p>
+                    <div class="mb-6 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/users.png') }}" alt="Usuarios" class="w-full">
+                    </div>
+                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/roles.png') }}" alt="Roles" class="w-full">
+                    </div>
+                </section>
+
+                <!-- Ventas -->
+                <section id="ventas" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">8</span>
+                        Ventas y Clientes
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Administración de contratos, planes de servicio y facturación de equipos instalados.
+                    </p>
+                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/sales.png') }}" alt="Ventas" class="w-full">
+                    </div>
+                </section>
+
+                <!-- Auditoría -->
+                <section id="audit" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">9</span>
+                        Auditoría de Sistema
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Registro histórico de todas las acciones importantes realizadas en la plataforma por cualquier usuario.
+                    </p>
+                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/audit.png') }}" alt="Auditoría" class="w-full">
+                    </div>
+                </section>
+
+                <!-- Ajustes -->
+                <section id="settings" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">10</span>
+                        Personalización
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Configure la identidad visual de su plataforma, incluyendo logos, favicons, nombre del sistema y zona horaria.
+                    </p>
+                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                        <img src="{{ asset('images/docs/settings.png') }}" alt="Ajustes" class="w-full">
                     </div>
                 </section>
 
