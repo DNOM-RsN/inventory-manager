@@ -26,20 +26,14 @@
                         <a href="#dashboard" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
                             <span class="material-symbols-outlined mr-3 text-lg">dashboard</span> Dashboard
                         </a>
-                        <a href="#gps" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span class="material-symbols-outlined mr-3 text-lg">satellite_alt</span> Lotes GPS
+                        <a href="#operaciones" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">settings_suggest</span> Operaciones Técnico
                         </a>
-                        <a href="#sim" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span class="material-symbols-outlined mr-3 text-lg">sim_card</span> SIM Cards
-                        </a>
-                        <a href="#inventario" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span class="material-symbols-outlined mr-3 text-lg">inventory_2</span> Distribuciones
+                        <a href="#inventario-log" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">local_shipping</span> Logística & Stock
                         </a>
                         <a href="#tickets" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
                             <span class="material-symbols-outlined mr-3 text-lg">confirmation_number</span> Tickets
-                        </a>
-                        <a href="#materiales" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span class="material-symbols-outlined mr-3 text-lg">build</span> Materiales
                         </a>
                     </div>
 
@@ -90,45 +84,84 @@
                     </div>
                 </section>
 
-                <!-- GPS -->
-                <section id="gps" class="mb-20 scroll-mt-28">
+                <!-- Operaciones Técnicas -->
+                <section id="operaciones" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">2</span>
-                        Gestión de Lotes GPS
+                        Operaciones de Equipamiento
                     </h2>
-                    <p class="text-gray-600 dark:text-gray-400 mb-8">
-                        El módulo de equipos permite la carga masiva y recepción de dispositivos mediante lotes. El sistema valida automáticamente duplicados de IMEI y ID de equipo.
-                    </p>
-                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
-                        <img src="{{ asset('images/docs/gps-batches.png') }}" alt="Lotes GPS" class="w-full">
+
+                    <div class="space-y-12">
+                        <!-- Recepción -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Recepción de Equipos</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Módulo para el ingreso físico de unidades al laboratorio. Permite registrar el estado inicial y los accesorios con los que llega cada dispositivo.</p>
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                                <img src="{{ asset('images/docs/gps-reception.png') }}" alt="Recepción GPS" class="w-full">
+                            </div>
+                        </div>
+
+                        <!-- Revisión -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Revisión Técnica (QA)</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Proceso de validación funcional de los equipos. Aquí se determina si el equipo está apto para instalación, requiere reparación o debe ser descartado.</p>
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                                <img src="{{ asset('images/docs/gps-review.png') }}" alt="Revisión GPS" class="w-full">
+                            </div>
+                        </div>
+
+                        <!-- Programación -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Programación y Vinculación</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Módulo crítico donde se vincula el IMEI del GPS con la SIM Card y se configura la IP/Puerto de comunicación con el servidor central.</p>
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                                <img src="{{ asset('images/docs/gps-programming.png') }}" alt="Programación GPS" class="w-full">
+                            </div>
+                        </div>
                     </div>
                 </section>
 
-                <!-- SIM Cards -->
-                <section id="sim" class="mb-20 scroll-mt-28">
+                <!-- Inventario y Logística -->
+                <section id="inventario-log" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">3</span>
-                        SIM Cards
+                        Logística & Existencias
                     </h2>
-                    <p class="text-gray-600 dark:text-gray-400 mb-8">
-                        Administre el inventario de tarjetas SIM de diversos operadores. Cada SIM puede ser vinculada a un equipo GPS para su control operativo.
-                    </p>
-                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
-                        <img src="{{ asset('images/docs/sim-cards.png') }}" alt="SIM Cards" class="w-full">
-                    </div>
-                </section>
 
-                <!-- Distribuciones -->
-                <section id="inventario" class="mb-20 scroll-mt-28">
-                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">4</span>
-                        Distribuciones y Logística
-                    </h2>
-                    <p class="text-gray-600 dark:text-gray-400 mb-8">
-                        Control de salida de equipos hacia técnicos o puntos de distribución. Incluye el proceso de reconciliación y reportes de salida.
-                    </p>
-                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
-                        <img src="{{ asset('images/docs/distributions.png') }}" alt="Distribuciones" class="w-full">
+                    <div class="space-y-12">
+                        <!-- Stock -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Existencias (Stock Real)</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Visualización en tiempo real de todo el inventario disponible, clasificado por estado (Nuevo, Usado, Reparado) y ubicación.</p>
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                                <img src="{{ asset('images/docs/inventory-stock.png') }}" alt="Stock de Inventario" class="w-full">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <!-- Almacenes -->
+                            <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                                <h4 class="font-bold mb-3">Ubicaciones (Almacenes)</h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Gestión de depósitos físicos donde se resguarda la mercadería.</p>
+                                <img src="{{ asset('images/docs/warehouses.png') }}" alt="Almacenes" class="rounded-lg shadow">
+                            </div>
+
+                            <!-- Puntos de Distribución -->
+                            <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                                <h4 class="font-bold mb-3">Puntos de Distribución</h4>
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Centros logísticos secundarios o técnicos asignados para despacho.</p>
+                                <img src="{{ asset('images/docs/distribution-points.png') }}" alt="Puntos de Distribución" class="rounded-lg shadow">
+                            </div>
+                        </div>
+
+                        <!-- Distribución -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Distribución y Despachos</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Control de salida de equipos mediante manifiestos de despacho con firma digital.</p>
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                                <img src="{{ asset('images/docs/distributions.png') }}" alt="Distribuciones" class="w-full">
+                            </div>
+                        </div>
                     </div>
                 </section>
 
