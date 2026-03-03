@@ -22,6 +22,9 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
+// PWA Manifest dinámico
+Route::get('/manifest.json', [\App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
+
 // Rutas auxiliares
 Route::get('/refresh-csrf', function () {
     return csrf_token();

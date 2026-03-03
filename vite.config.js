@@ -12,6 +12,7 @@ export default defineConfig({
         tailwindcss(),
         VitePWA({
             registerType: "autoUpdate",
+            injectRegister: 'auto',
             scope: "/",
             base: "/",
             devOptions: {
@@ -19,34 +20,11 @@ export default defineConfig({
             },
             workbox: {
                 cleanupOutdatedCaches: true,
-                globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"], // Patrones a cachear
+                globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
                 navigateFallback: null,
             },
-            manifest: {
-                id: "/",
-                name: "Inventory Manager",
-                short_name: "InvManager",
-                description: "Sistema de Gestión de Inventarios y GPS",
-                theme_color: "#ffffff",
-                background_color: "#ffffff",
-                display: "standalone",
-                scope: "/",
-                start_url: "/",
-                lang: "es",
-                orientation: "portrait",
-                icons: [
-                    {
-                        src: "pwa-192x192.png",
-                        sizes: "192x192",
-                        type: "image/png",
-                    },
-                    {
-                        src: "pwa-512x512.png",
-                        sizes: "512x512",
-                        type: "image/png",
-                    },
-                ],
-            },
+            // El manifiesto es ahora dinámico vía Laravel (/manifest.json)
+            manifest: false,
         }),
     ],
 });
