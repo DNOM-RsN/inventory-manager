@@ -273,7 +273,7 @@
                         </div>
                         <div class="relative min-h-[300px] w-full">
                             <div id="distributionsChart"
-                                class="[&_.apexcharts-tooltip]:!bg-white [&_.apexcharts-tooltip]:!border-gray-200 [&_.apexcharts-tooltip]:!shadow-xl [&_.apexcharts-tooltip]:dark:!bg-gray-800 [&_.apexcharts-tooltip]:dark:!border-gray-700 [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:!bg-gray-50 [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:!border-b-gray-200 [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:!bg-gray-700 [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:!border-b-gray-600">
+                                class="[&_.apexcharts-tooltip]:bg-white! [&_.apexcharts-tooltip]:border-gray-200! [&_.apexcharts-tooltip]:shadow-xl! [&_.apexcharts-tooltip]:dark:bg-gray-800! [&_.apexcharts-tooltip]:dark:border-gray-700! [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:bg-gray-50! [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:border-b-gray-200! [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:bg-gray-700! [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:border-b-gray-600!">
                             </div>
                         </div>
                     </div>
@@ -593,7 +593,7 @@
                             @forelse($recentActivity as $act)
                                 <div class="relative flex gap-4">
                                     <div
-                                        class="relative z-10 mt-1 flex h-2.5 w-2.5 flex-shrink-0 items-center justify-center rounded-full bg-white ring-2 ring-gray-200 dark:bg-gray-900 dark:ring-gray-700">
+                                        class="relative z-10 mt-1 flex h-2.5 w-2.5 shrink-0 items-center justify-center rounded-full bg-white ring-2 ring-gray-200 dark:bg-gray-900 dark:ring-gray-700">
                                         @if ($act->action === 'create')
                                             <div class="h-1.5 w-1.5 rounded-full bg-green-500"></div>
                                         @elseif($act->action === 'update')
