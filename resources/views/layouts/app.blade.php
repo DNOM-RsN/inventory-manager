@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $faviconImage = $globalAppLogo ?? $globalAppIcon;   
+        $faviconImage = $globalAppLogo ?? $globalAppIcon;
     @endphp
 
     @if ($faviconImage)
@@ -37,13 +37,7 @@
     <meta property="twitter:description" content="Gestión eficiente de hardware GPS y SIM cards con Inventory Manager.">
     <meta property="twitter:image" content="{{ asset('pwa-192x192.png') }}">
 
-    @if ($globalAppLogo)
-        <link rel="icon" href="{{ asset('storage/' . $globalAppLogo) }}">
-    @elseif ($globalAppIcon)
-        <link rel="icon" href="{{ asset('storage/' . $globalAppIcon) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -58,11 +52,11 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    
+
     {{-- DataTables Core & Buttons Extension --}}
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
-    
+
     <style>
         /* DataTable Global Tailwind Styles */
         .dataTables_wrapper { padding: 1.5rem !important; padding-top: 0.5rem !important; }
@@ -355,7 +349,7 @@ window.addEventListener('resize', checkMobile);">
             }
         });
     </script>
-    
+
     {{-- Global DataTables Dependencies --}}
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
@@ -365,7 +359,7 @@ window.addEventListener('resize', checkMobile);">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-    
+
 </body>
 @stack('scripts')
 

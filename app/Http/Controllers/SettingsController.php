@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Cache;
 use DateTimeZone;
 
 class SettingsController extends Controller
@@ -91,6 +92,9 @@ class SettingsController extends Controller
                 );
             }
         }
+
+        // Clear the global app settings cache so views fetch the newest logos
+        Cache::forget('global_app_settings');
 
         return back()->with('success', 'Configuración actualizada correctamente.');
     }
