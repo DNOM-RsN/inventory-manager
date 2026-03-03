@@ -30,7 +30,8 @@ class ViewServiceProvider extends ServiceProvider
             'layouts.sidebar',
             'layouts.fullscreen-layout',
             'components.common.preloader',
-            'pages.inventory.distributions.print'
+            'pages.inventory.distributions.print',
+            'pages.auth.*'
         ], function ($view) {
             $globalSettings = Cache::remember('global_app_settings', 60 * 60 * 24, function () {
                 return AppSetting::whereIn('key', [

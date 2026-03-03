@@ -7,12 +7,21 @@
             <div class="flex w-full flex-1 flex-col lg:w-1/2">
                 <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
                     <div>
-                        <div class="mb-5 sm:mb-8">
+                        <div class="mb-5 sm:mb-8 text-center">
+                            @if($globalAppLogo)
+                                <div class="flex justify-center mb-4">
+                                    <img src="{{ asset($globalAppLogo) }}" alt="Logo" class="w-16 h-16 object-contain">
+                                </div>
+                            @else
+                                <div class="flex justify-center mb-4">
+                                    <img src="{{ asset('images/logo/logo.svg') }}" alt="Logo" class="w-16 h-16">
+                                </div>
+                            @endif
                             <h1 class="text-title-sm sm:text-title-md mb-2 font-semibold text-gray-800 dark:text-white/90">
-                                Sign In
+                                Iniciar Sesion
                             </h1>
                             <p class="text-sm text-gray-500 dark:text-gray-400">
-                                Enter your email and password to sign in!
+                                Por favor ingrese sus credenciales para iniciar sesion
                             </p>
                         </div>
                         <div>
@@ -26,7 +35,7 @@
                                         </div>
                                     @endif
 
-                                    <!-- Demo Credentials Hint (For User Convenience) -->
+                                    <!-- Demo Credentials Hint (For User Convenience)
                                     <div
                                         class="mb-4 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-gray-800 dark:text-blue-400 border border-blue-100 dark:border-gray-700">
                                         <p class="font-bold mb-1">Demo Credentials:</p>
@@ -40,12 +49,12 @@
                                                 <span class="font-mono">password</span>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div>-->
 
                                     <!-- Email -->
                                     <div>
                                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                            Email<span class="text-error-500">*</span>
+                                            Correo Electronico<span class="text-error-500">*</span>
                                         </label>
                                         <input type="email" id="email" name="email" placeholder="info@gmail.com"
                                             value="{{ old('email', 'admin@example.com') }}"
@@ -54,7 +63,7 @@
                                     <!-- Password -->
                                     <div>
                                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                            Password<span class="text-error-500">*</span>
+                                            Contraseña<span class="text-error-500">*</span>
                                         </label>
                                         <div x-data="{ showPassword: false }" class="relative">
                                             <input :type="showPassword ? 'text' : 'password'" name="password"
@@ -100,7 +109,7 @@
                                                         </span>
                                                     </div>
                                                 </div>
-                                                Keep me logged in
+                                                Mantener sesion iniciada
                                             </label>
                                         </div>
                                     </div>
@@ -108,16 +117,11 @@
                                     <div>
                                         <button type="submit"
                                             class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-medium text-white transition">
-                                            Sign In
+                                            Iniciar Sesion
                                         </button>
                                     </div>
                                 </div>
                             </form>
-                            <div class="mt-5">
-                                <p class="text-center text-sm font-normal text-gray-700 sm:text-start dark:text-gray-400">
-
-                                </p>
-                            </div>
                         </div>
                     </div>
                 </div>
