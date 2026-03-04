@@ -68,7 +68,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [\App\Http\Controllers\SettingsController::class, 'update'])->name('settings.update');
 
-
+    // Global Search
+    Route::get('/api/global-search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('search.global');
     // GPS Devices
     Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
     Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');

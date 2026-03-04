@@ -399,6 +399,71 @@ window.addEventListener('resize', checkMobile);">
             deferredPrompt = null;
         };
     </script>
+
+    {{-- Global Search Component (Alpine) --}}
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('globalSearch', () => ({
+                query: '',
+                results: {},
+                loading: false,
+                open: false,
+                typingTimer: null,
+
+                init() {
+                    this.$watch('query', (value) => {
+                        clearTimeout(this.typingTimer);
+
+                        if (value.length < 2) {
+                            this.results = {};
+                            this.loading = false;
+                            return;
+                        }
+
+                        this.loading = true;
+                        this.open = true;
+                        this.typingTimer = setTimeout(() => {
+                            this.fetchResults(value);
+                        }, 300);
+                    });
+                },
+
+                fetchResults(value) {
+                    fetch(`/api/global-search?q=${encodeURIComponent(value)}`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        this.results = data;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching search results:', error);
+                        this.results = {};
+                    })
+                    .finally(() => {
+                        this.loading = false;
+                    });
+                },
+
+                focusSearch() {
+                    this.open = true;
+                    // Need small timeout to let Alpine render element if hidden
+                    setTimeout(() => {
+                        this.$refs.searchInput.focus();
+                    }, 50);
+                },
+
+                closeSearch() {
+                    this.open = false;
+                    this.query = '';
+                    this.results = {};
+                }
+            }));
+        });
+    </script>
 </body>
 @stack('scripts')
 
