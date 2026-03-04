@@ -37,12 +37,12 @@ class GpsBatchController extends Controller
                     return '<span class="text-sm font-black text-brand-600" data-total="' . $count . '">' . $count . '</span>';
                 })
                 ->addColumn('received_html', function ($batch) {
-                    $count = $batch->devices()->where('status', 'stock')->count();
+                    $count = $batch->devices()->where('status', '!=', 'pending_reception')->count();
                     return '<span class="text-sm font-black text-emerald-600" data-received="' . $count . '">' . $count . '</span>';
                 })
                 ->addColumn('progress_html', function ($batch) {
                     $total = $batch->devices()->count();
-                    $received = $batch->devices()->where('status', 'stock')->count();
+                    $received = $batch->devices()->where('status', '!=', 'pending_reception')->count();
                     $percentage = $total > 0 ? round(($received / $total) * 100) : 0;
                     $color = $percentage == 100 ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-brand-500 shadow-[0_0_10px_rgba(37,99,235,0.3)]';
                     return '<div class="flex flex-col gap-1.5 min-w-[100px]">
@@ -58,7 +58,7 @@ class GpsBatchController extends Controller
                     $user = auth()->user();
                     $btn = '<div class="flex justify-end gap-2">';
                     $total = $batch->devices()->count();
-                    $received = $batch->devices()->where('status', 'stock')->count();
+                    $received = $batch->devices()->where('status', '!=', 'pending_reception')->count();
 
                     if ($received < $total && $user->can('gps_devices.validate')) {
                         $btn .= '<a href="' . route('gps-batches.validate', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter bg-linear-to-r from-brand-600 to-indigo-600 text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 text-xs h-8"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Validar</a>';
@@ -291,7 +291,7 @@ class GpsBatchController extends Controller
     public function validateView(GpsBatch $gpsBatch)
     {
         $gpsBatch->loadCount(['devices', 'devices as received_count' => function ($query) {
-            $query->where('status', 'stock');
+            $query->where('status', '!=', 'pending_reception');
         }]);
 
         $warehouses = \App\Models\Warehouse::all();
@@ -349,7 +349,9 @@ class GpsBatchController extends Controller
                 // --- INDIVIDUAL MODE (Jimi/QR) ---
 
                 // 1. Extract Box Number
-                if (preg_match('/(?:Boxno:|BOX NO:)\s*([^\s]+)/i', $qrContent, $matches)) {
+                if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
+                    $boxCode = $matches[1];
+                } elseif (preg_match('/(\d{3}-\d{3})/', $qrContent, $matches)) {
                     $boxCode = $matches[1];
                 }
 
@@ -369,7 +371,12 @@ class GpsBatchController extends Controller
                 // Find devices from this batch that match scanned IMEIs
                 $devices = GpsDevice::where('gps_batch_id', $gpsBatch->id)
                     ->whereIn('imei', $scannedImeis)
+                    ->where('status', 'pending_reception') // Prevent double validation
                     ->get();
+
+                if ($devices->isEmpty()) {
+                    throw new \Exception("No se encontraron dispositivos pendientes con estos IMEIs en este lote.");
+                }
 
                 foreach ($devices as $device) {
                     $device->update([
