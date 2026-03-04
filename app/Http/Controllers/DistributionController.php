@@ -81,8 +81,8 @@ class DistributionController extends Controller implements HasMiddleware
                 })
                 ->addColumn('action', function ($d) {
                     $html = '<div class="flex items-center justify-center gap-2 text-gray-500 dark:text-gray-400">';
-                    $html .= '<a href="/inventory/distributions/' . $d->id . '" class="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/[0.03] transition-colors" title="Ver Detalle"><span class="material-symbols-outlined text-xl">visibility</span></a>';
-                    $html .= '<a href="/inventory/distributions/' . $d->id . '/print" target="_blank" class="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-white/[0.03] transition-colors" title="Imprimir Guía"><span class="material-symbols-outlined text-xl">print</span></a>';
+                    $html .= '<a href="/inventory/distributions/' . $d->id . '" class="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-white/3 transition-colors" title="Ver Detalle"><span class="material-symbols-outlined text-xl">visibility</span></a>';
+                    $html .= '<a href="/inventory/distributions/' . $d->id . '/print" target="_blank" class="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-white/3 transition-colors" title="Imprimir Guía"><span class="material-symbols-outlined text-xl">print</span></a>';
                     $html .= '</div>';
                     return $html;
                 })
@@ -271,11 +271,11 @@ class DistributionController extends Controller implements HasMiddleware
                 ->sum('quantity');
 
             if ($qtyInVisibleDrops > 0 || $hasFullVisibility) {
-                // If user doesn't have full visibility, we only count what's in their drops
+                // Si el usuario no tiene visibilidad total, solo contamos lo que está en sus drops
                 $rowTotal = $hasFullVisibility ? $item->quantity : $qtyInVisibleDrops;
                 $totalVisibleItems += $rowTotal;
 
-                // Confirmed drops for this item in visible points
+                // Confirmaciones de drops para este item en puntos visibles
                 $confirmedQty = $item->dropItems()
                     ->whereIn('distribution_drop_id', $visibleDropIds)
                     ->get()
@@ -292,17 +292,17 @@ class DistributionController extends Controller implements HasMiddleware
                 $deliveredConfirmed += $confirmedQty;
                 $deliveredInTransit += ($totalDropped - $confirmedQty);
 
-                // Only count globally returned stock for users with full visibility
+                // Solo contar el stock devuelto globalmente para usuarios con visibilidad total
                 if ($hasFullVisibility) {
                     $returnedStock += $item->returned_to_stock;
                 }
             }
         }
 
-        // Percentage based on visible items
+        // Porcentaje basado en los items visibles
         $percent = $totalVisibleItems > 0 ? round((($deliveredConfirmed + $returnedStock) / $totalVisibleItems) * 100) : 0;
 
-        // Remaining in box (Only makes sense for full visibility users, otherwise 0 or restricted)
+        // Items restantes en caja (Solo tiene sentido para usuarios con visibilidad total, de lo contrario 0 o restringido)
         $remainingStock = $hasFullVisibility ? ($totalVisibleItems - $deliveredConfirmed - $deliveredInTransit - $returnedStock) : 0;
 
         $confirmedReturns = DistributionReturn::whereHas('drop', function ($q) use ($distribution, $visibleDropIds, $hasFullVisibility) {
@@ -331,7 +331,7 @@ class DistributionController extends Controller implements HasMiddleware
     {
         $distribution->load(['items.itemable', 'items.dropItems']);
 
-        // Calculate remaining items for each distribution item
+        // Calcular los items restantes para cada item de la distribución
         $items = $distribution->items->map(function ($item) {
             $delivered = $item->dropItems->sum('quantity');
             $item->remaining = $item->quantity - $delivered;
