@@ -14,7 +14,8 @@ class AuditObserver
 
     public function updated(Model $model)
     {
-        // Only log if there are actual changes
+        // Solo registrar si hay cambios relevantes
+        // Si no hay cambios, no registrar
         if ($model->wasChanged()) {
             $this->log($model, 'update');
         }
@@ -27,21 +28,21 @@ class AuditObserver
 
     protected function log(Model $model, string $action)
     {
-        // Guess module name from class name
+        // Clase base del modelo
         $className = class_basename($model);
         $module = $this->getModuleName($className);
 
-        // Attributes to hide from logs for security/privacy
+        // Atributos ocultos
         $hiddenAttributes = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'avatar'];
 
-        // Customize description
+        //Descripcion
         $description = '';
         if ($action === 'create') {
             $description = "Nuevo registro en {$module}";
         } elseif ($action === 'update') {
             $description = "Actualización en {$module}";
 
-            // Special case for User updates
+            // Caso especial para actualizaciones de usuarios
             if ($className === 'User') {
                 if (auth()->id() === $model->id) {
                     $description = "Actualización de perfil propio";
@@ -58,7 +59,7 @@ class AuditObserver
             $old = collect($model->getOriginal())->except($hiddenAttributes)->toArray();
             $new = collect($model->getChanges())->except($hiddenAttributes)->toArray();
 
-            // Only log if we have relevant changes left
+            // Solo registrar si hay cambios relevantes
             if (empty($new)) {
                 return;
             }

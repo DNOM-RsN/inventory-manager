@@ -59,11 +59,11 @@ class GpsBatchController extends Controller
                     $btn = '<div class="flex justify-end gap-2">';
                     $total = $batch->devices()->count();
                     $received = $batch->devices()->where('status', 'stock')->count();
-                    
+
                     if ($received < $total && $user->can('gps_devices.validate')) {
                         $btn .= '<a href="' . route('gps-batches.validate', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter bg-linear-to-r from-brand-600 to-indigo-600 text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 text-xs h-8"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Validar</a>';
                     }
-                    
+
                     $btn .= '<a href="' . route('gps-batches.show', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
                     $btn .= '</div>';
                     return $btn;
@@ -84,15 +84,15 @@ class GpsBatchController extends Controller
     {
         if ($request->ajax()) {
             $devices = $gpsBatch->devices()->with('warehouse')->select('gps_devices.*');
-            
+
             return \Yajra\DataTables\Facades\DataTables::of($devices)
                 ->addColumn('index', function ($row) {
                     static $index = 0;
                     $index++;
                     // Note: Yajra handles pagination offset, but for global index we might just use row id or manual calc
-                    // For now, returning formatted ID or simple increment relative to page is standard, 
+                    // For now, returning formatted ID or simple increment relative to page is standard,
                     // or let Datatables handle the serial number on frontend. We'll pass empty and let JS handle it.
-                    return ''; 
+                    return '';
                 })
                 ->addColumn('imei_html', function ($device) {
                     return '<div class="flex items-center gap-3 font-mono text-sm font-bold tracking-widest text-gray-800 dark:text-gray-200">
@@ -318,8 +318,14 @@ class GpsBatchController extends Controller
 
             if ($gpsBatch->type === 'box') {
                 // --- BOX MODE ---
-                // Input is simply the Box Code (e.g., "037-654")
-                $boxCode = $qrContent;
+                // Extract Box Number if prefixed, otherwise use as is
+                if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
+                    $boxCode = $matches[1];
+                } elseif (preg_match('/(\d{3}-\d{3})/', $qrContent, $matches)) {
+                    $boxCode = $matches[1];
+                } else {
+                    $boxCode = $qrContent;
+                }
 
                 // Update all devices in this batch with matching box_code
                 $affected = GpsDevice::where('gps_batch_id', $gpsBatch->id)
