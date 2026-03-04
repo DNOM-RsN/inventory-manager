@@ -68,7 +68,7 @@ class DistributionController extends Controller implements HasMiddleware
                         }
                     }
                     $percent = $total > 0 ? (int)round(($reconciled / $total) * 100) : 0;
-                    
+
                     $html = '<div class="flex flex-col items-center gap-1.5">';
                     if ($percent < 100 && $d->status !== 'distributed') {
                         $html .= '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-sm shadow-amber-200 dark:shadow-none"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>En Ruta</span>';
@@ -97,7 +97,7 @@ class DistributionController extends Controller implements HasMiddleware
     {
         $technicians = User::all();
         // Removed eager load of 100k items, memory leak fix
-        $gpsDevices = collect(); 
+        $gpsDevices = collect();
         $materials = Material::where('quantity', '>', 0)->get();
 
         $distributionPoints = DistributionPoint::authorized()->get();
@@ -223,10 +223,10 @@ class DistributionController extends Controller implements HasMiddleware
     public function show(Distribution $distribution)
     {
         $user = auth()->user();
-        
+
         // Authorization check for the distribution itself
-        $isAuthorized = $user->isAdmin() || $user->is_all_locations || 
-                        $distribution->user_id === $user->id || 
+        $isAuthorized = $user->isAdmin() || $user->is_all_locations ||
+                        $distribution->user_id === $user->id ||
                         $distribution->recipient_id === $user->id ||
                         $distribution->drops()->whereHas('distributionPoint.users', function($q) use ($user) {
                             $q->where('users.id', $user->id);
@@ -278,6 +278,7 @@ class DistributionController extends Controller implements HasMiddleware
                 // Confirmed drops for this item in visible points
                 $confirmedQty = $item->dropItems()
                     ->whereIn('distribution_drop_id', $visibleDropIds)
+                    ->get()
                     ->filter(function ($di) {
                         return $di->drop && ($di->drop->status === 'delivered' || $di->drop->confirmed_at);
                     })
@@ -290,7 +291,7 @@ class DistributionController extends Controller implements HasMiddleware
 
                 $deliveredConfirmed += $confirmedQty;
                 $deliveredInTransit += ($totalDropped - $confirmedQty);
-                
+
                 // Only count globally returned stock for users with full visibility
                 if ($hasFullVisibility) {
                     $returnedStock += $item->returned_to_stock;
@@ -590,7 +591,7 @@ class DistributionController extends Controller implements HasMiddleware
     public function printManifest(Distribution $distribution)
     {
         $user = auth()->user();
-        
+
         // Full visibility only for Admin, Global access users, or the original Issuer
         // The recipient (technician) is now subject to location filters if they don't have global access
         $hasFullVisibility = $user->isAdmin() || $user->is_all_locations || $distribution->user_id == $user->id;
@@ -616,7 +617,7 @@ class DistributionController extends Controller implements HasMiddleware
             $filteredItems = $distribution->items->map(function($item) use ($allowedDropIds) {
                 // Sum only quantities delivered in the allowed drops
                 $qtyInAllowedDrops = $item->dropItems()->whereIn('distribution_drop_id', $allowedDropIds)->sum('quantity');
-                
+
                 if ($qtyInAllowedDrops > 0) {
                     $clonedItem = clone $item;
                     $clonedItem->quantity = $qtyInAllowedDrops;
