@@ -333,7 +333,7 @@ class GpsBatchController extends Controller
                     ->where('status', 'pending_reception') // Only update pending ones? Or re-validate allowed?
                     ->update([
                         'warehouse_id' => $warehouseId,
-                        'status' => 'pending_check'
+                        'status' => 'stock'
                     ]);
 
                 if ($affected == 0) {
@@ -347,6 +347,7 @@ class GpsBatchController extends Controller
                 $updatedCount = $affected;
             } else {
                 // --- INDIVIDUAL MODE (Jimi/QR) ---
+                $boxCode = null;
 
                 // 1. Extract Box Number
                 if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
@@ -382,7 +383,7 @@ class GpsBatchController extends Controller
                     $device->update([
                         'warehouse_id' => $warehouseId,
                         'box_code' => $boxCode ?? $device->box_code, // Keep existing if null? or update
-                        'status' => 'pending_check'
+                        'status' => 'stock'
                     ]);
                     $updatedCount++;
                 }
