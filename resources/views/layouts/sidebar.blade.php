@@ -59,11 +59,11 @@
     @mouseleave="$store.sidebar.setHovered(false)">
     <!-- Logo Section -->
     <!-- Logo Section -->
-    <div class="pt-8 pb-7 flex"
+    <div class="pt-8 pb-7 hidden xl:flex"
         :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
         'xl:justify-center' :
         'justify-start'">
-        <a href="/" class="flex items-center gap-3 w-full invisible lg:visible" :class="{ 'justify-center': '{{ $globalSidebarStyle }}' === 'logo_only' && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen) }">
+        <a href="/" class="flex items-center gap-3 w-full" :class="{ 'justify-center': '{{ $globalSidebarStyle }}' === 'logo_only' && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen) }">
             @php
                 // Prioritize logo, then icon
                 $sidebarImage = $globalAppLogo ?? null;
@@ -98,7 +98,7 @@
     </div>
 
     <!-- Navigation Menu -->
-    <div class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar">
+    <div class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar mt-20 lg:mt-24 xl:mt-0">
         <nav class="mb-6">
             <div class="flex flex-col gap-4">
                 @foreach ($menuGroups as $groupIndex => $menuGroup)
