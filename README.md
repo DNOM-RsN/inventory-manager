@@ -4,6 +4,18 @@
 
 ![Dashboard Preview](./public/tailadmin-laravel.png)
 
+## 📍 Tabla de Contenidos
+
+- [✨ Características Principales](#-características-principales)
+- [📋 Requisitos del Sistema](#-requisitos-del-sistema)
+- [🚀 Instalación y Despliegue](#-instalación-y-despliegue)
+- [🛠️ Documentación Técnica](#-documentación-técnica)
+- [📖 Glosario de Términos](#-glosario-de-términos)
+- [🔄 Historial de Versiones](#-historial-de-versiones)
+- [📄 Licencia](#-licencia)
+
+---
+
 ## ✨ Características Principales
 
 ### 🛰️ Gestión de GPS y SIMs
@@ -49,31 +61,38 @@
 
 ## 🚀 Instalación y Despliegue
 
-### 1. Clonar Repositorio
+Sigue estos pasos para configurar el entorno de desarrollo local.
+
+### 1️⃣ Clonar el Repositorio
 
 ```bash
 git clone https://github.com/tu-usuario/inventory-manager.git
 cd inventory-manager
 ```
 
-### 2. Instalar Dependencias
+### 2️⃣ Instalación de Dependencias
+
+Asegúrate de tener instalados **Composer** y **Node.js**:
 
 ```bash
-# Backend
+# Instalar dependencias del Backend (Laravel)
 composer install
 
-# Frontend
+# Instalar dependencias del Frontend (Vite + Tailwind)
 npm install
 ```
 
-### 3. Configuración de Entorno
+### 3️⃣ Configuración de Entorno
+
+Copia el archivo de ejemplo y genera la clave de cifrado de la aplicación:
 
 ```bash
 cp .env.example .env
 php artisan key:generate
 ```
 
-Configura tu base de datos en `.env`:
+> [!IMPORTANT]
+> Configura las credenciales de tu base de datos en el archivo `.env` antes de proceder.
 
 ```env
 DB_CONNECTION=mysql
@@ -84,21 +103,24 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-### 4. Base de Datos
+### 4️⃣ Preparación de Base de Datos
 
-Ejecuta las migraciones y seeders para establecer la estructura y datos iniciales (Roles, Permisos):
+Ejecuta las migraciones para crear las tablas y los seeders para cargar los datos base (Roles, Permisos y configuraciones):
 
 ```bash
 php artisan migrate:fresh --seed
 ```
 
-### 5. Iniciar Desarrollo
+### 5️⃣ Servidor de Desarrollo
+
+Inicia el servidor de desarrollo y el compilador de assets:
 
 ```bash
-composer run dev
+# Iniciar servidor Artisan y compilador Vite simultáneamente
+npm run dev
 ```
 
-Accede a [http://localhost:8000](http://localhost:8000).
+La aplicación estará disponible en [http://localhost:8000](http://localhost:8000).
 
 ---
 
@@ -145,6 +167,24 @@ La aplicación es instalable y soporta funcionamiento offline básico gracias a 
 2.  **In Transit:** En proceso de envío en una distribución.
 3.  **Distributed:** En manos de un técnico.
 4.  **Installed:** Asociado a una Venta Activa.
+
+---
+
+## 📖 Glosario de Términos
+
+Para asegurar una comunicación técnica precisa, se definen los siguientes términos clave utilizados en la plataforma:
+
+| Término | Definición |
+| :--- | :--- |
+| **IMEI** | *International Mobile Equipment Identity*. Código de 15 dígitos pregrabado por el fabricante para identificar cada unidad GPS a nivel mundial. |
+| **ICCID** | *Integrated Circuit Card ID*. Número de serie único de 19 o 20 dígitos que identifica a la tarjeta SIM físicamente. |
+| **MSISDN** | El número de teléfono asociado a la tarjeta SIM del dispositivo GPS. |
+| **Stock** | Estado inicial de un dispositivo en el almacén, disponible para ser asignado o programado. |
+| **In Transit** | Dispositivo que ha sido despachado desde el almacén central pero aún no ha sido confirmado por el receptor (técnico o punto de venta). |
+| **Distributed** | Equipo que se encuentra bajo la custodia y responsabilidad de un técnico o punto de distribución externo. |
+| **Installed** | Estado final del ciclo de vida donde el equipo está operando en un vehículo y vinculado a un contrato de cliente activo. |
+| **RBAC** | *Role-Based Access Control*. Método de regulación de acceso a recursos basado en los roles de usuarios individuales dentro de la organización. |
+| **PWA** | *Progressive Web App*. Aplicación web que utiliza capacidades modernas del navegador para ofrecer una experiencia similar a una app nativa, incluyendo soporte offline. |
 
 ---
 
