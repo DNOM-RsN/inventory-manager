@@ -67,8 +67,8 @@
             @php
                 // Prioritize logo, then icon
                 $sidebarImage = $globalAppLogo ?? $globalAppIcon;
-                
-                // Robust path check using public_path since SettingsController saves to public/assets/settings
+
+                // Robust path check using public_path since SettingsController saves to public/images/logos
                 $sidebarImagePath = $sidebarImage ? public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $sidebarImage)) : null;
                 $sidebarImageExists = $sidebarImagePath && file_exists($sidebarImagePath);
             @endphp
@@ -77,7 +77,7 @@
                 {{-- Dynamic Branding --}}
                 <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
                     src="{{ asset($sidebarImage) }}" alt="Logo" class="max-h-10 w-auto object-contain" />
-                
+
                 <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
                     src="{{ asset($globalAppIcon ?? $globalAppLogo) }}" alt="Icon"
                     class="w-8 h-8 rounded-lg object-contain bg-white shadow-sm" />

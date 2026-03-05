@@ -37,13 +37,7 @@
     <meta property="twitter:description" content="Gestión eficiente de hardware GPS y SIM cards con Inventory Manager.">
     <meta property="twitter:image" content="{{ asset('pwa-192x192.png') }}">
 
-    @if ($globalAppLogo)
-        <link rel="icon" href="{{ asset('storage/' . $globalAppLogo) }}">
-    @elseif ($globalAppIcon)
-        <link rel="icon" href="{{ asset('storage/' . $globalAppIcon) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+
     <link rel="manifest" href="{{ route('pwa.manifest') }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
