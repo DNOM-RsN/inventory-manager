@@ -51,7 +51,7 @@
             <!-- Logo (mobile only) -->
             <a href="/" class="xl:hidden">
                 @php
-                    $headerImage = $globalAppLogo ?? $globalAppIcon;
+                    $headerImage = $globalAppLogo ?? null;
                     $headerImagePath = $headerImage ? public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $headerImage)) : null;
                     $headerImageExists = $headerImagePath && file_exists($headerImagePath);
                 @endphp

@@ -8,9 +8,10 @@
                 <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
                     <div>
                         <div class="mb-5 sm:mb-8 text-center">
-                            @if($globalAppLogo)
+                            @php $loginLogo = $globalLoginLogo ?? $globalAppLogo; @endphp
+                            @if($loginLogo)
                                 <div class="flex justify-center mb-4">
-                                    <img src="{{ asset($globalAppLogo) }}" alt="Logo" class="w-16 h-16 object-contain">
+                                    <img src="{{ asset($loginLogo) }}" alt="Logo" class="w-16 h-16 object-contain">
                                 </div>
                             @else
                                 <div class="flex justify-center mb-4">

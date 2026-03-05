@@ -37,7 +37,8 @@ class ViewServiceProvider extends ServiceProvider
                 return AppSetting::whereIn('key', [
                     'app_name',
                     'app_logo',
-                    'app_icon',
+                    'login_logo',
+                    'login_background',
                     'sidebar_display_style'
                 ])->pluck('value', 'key');
             });
@@ -45,7 +46,8 @@ class ViewServiceProvider extends ServiceProvider
             // Asignar variables globales estándar
             $view->with('globalAppName', $globalSettings['app_name'] ?? config('app.name'));
             $view->with('globalAppLogo', $globalSettings['app_logo'] ?? null);
-            $view->with('globalAppIcon', $globalSettings['app_icon'] ?? null);
+            $view->with('globalLoginLogo', $globalSettings['login_logo'] ?? null);
+            $view->with('globalLoginBackground', $globalSettings['login_background'] ?? null);
             $view->with('globalSidebarStyle', $globalSettings['sidebar_display_style'] ?? 'full');
         });
     }

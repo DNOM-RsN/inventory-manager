@@ -6,7 +6,7 @@ class StatusBadge
 {
     /**
      * Generate a Tailwind CSS colored badge for a specific status string
-     * 
+     *
      * @param string|null $status
      * @return string
      */
@@ -20,9 +20,9 @@ class StatusBadge
         $color = match (strtolower($status)) {
             // Success / Active (Green)
             'active', 'installed', 'distributed', 'delivered', 'resolved', 'closed', 'stock' => 'emerald',
-            
+
             // Pending / Info / Warning (Yellow/Amber)
-            'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending' => 'amber',
+            'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending', 'pending_reception', 'pending_check' => 'amber',
 
             // Danger / Inactive (Red/Rose)
             'inactive', 'damaged', 'lost', 'cancelled', 'failed' => 'rose',

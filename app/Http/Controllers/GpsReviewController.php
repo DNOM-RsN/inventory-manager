@@ -72,8 +72,8 @@ class GpsReviewController extends Controller
 
             DB::commit();
 
-            $message = $request->status === 'stock' 
-                ? 'Dispositivo marcado como Operativo y movido a Stock.' 
+            $message = $request->status === 'stock'
+                ? 'Dispositivo marcado como Operativo y movido a Stock.'
                 : 'Dispositivo marcado como Dañado.';
 
             // Enviar respuesta JSON si es una petición AJAX (opcional, para UI fluida)
@@ -88,7 +88,7 @@ class GpsReviewController extends Controller
             return back()->with('success', $message);
         } catch (\Exception $e) {
             DB::rollBack();
-            
+
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
@@ -103,7 +103,7 @@ class GpsReviewController extends Controller
     public function createUnknownRegistration($return_id)
     {
         $distReturn = DistributionReturn::with('drop')->findOrFail($return_id);
-        
+
         // Safety check to ensure it's actually an unknown GPS return
         if ($distReturn->type !== 'gps' || $distReturn->item_id !== 1) {
             return redirect()->route('gps-devices.review.index')->with('error', 'Registro inválido.');
@@ -150,9 +150,9 @@ class GpsReviewController extends Controller
             $gps = GpsDevice::where('imei', $request->imei)->first();
 
             if ($gps) {
-                // Device exists somewhere, we just take ownership of it and place it in pending_check
+                // Device exists somewhere, we just take ownership of it and place it in pending_reception
                 $gps->update([
-                    'status' => 'pending_check',
+                    'status' => 'pending_reception',
                     'gps_batch_id' => $batch->id,
                     'warehouse_id' => $request->warehouse_id,
                     'model' => $request->model,
@@ -164,7 +164,7 @@ class GpsReviewController extends Controller
                     'imei' => $request->imei,
                     'model' => $request->model,
                     'brand' => $request->brand ?? 'S/M',
-                    'status' => 'pending_check',
+                    'status' => 'pending_reception',
                     'gps_batch_id' => $batch->id,
                     'warehouse_id' => $request->warehouse_id,
                 ]);

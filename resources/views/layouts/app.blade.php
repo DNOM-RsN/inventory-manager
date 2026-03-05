@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @php
-        $faviconImage = $globalAppLogo ?? $globalAppIcon;
+        $faviconImage = $globalAppLogo ?? null;
     @endphp
 
     @if ($faviconImage)

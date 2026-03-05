@@ -37,18 +37,17 @@ class SettingsController extends Controller
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'timezone' => 'required|string',
-            'app_name' => 'nullable|string',
-            'sidebar_display_style' => 'nullable|in:full,logo_only',
-            'app_logo' => 'nullable|image|max:2048', // 2MB Max
-            'app_icon' => 'nullable|image|max:1024', // 1MB Max
-            'login_logo' => 'nullable|image|max:2048', // 2MB Max - Specific logo for login page
-            'login_background' => 'nullable|image|max:3072', // 3MB Max
+            'timezone'             => 'required|string',
+            'app_name'             => 'nullable|string',
+            'sidebar_display_style'=> 'nullable|in:full,logo_only',
+            'app_logo'             => 'nullable|image|max:2048',
+            'login_logo'           => 'nullable|image|max:2048',
+            'login_background'     => 'nullable|image|max:3072',
         ]);
 
         foreach ($validated as $key => $value) {
             // Skip file processing here, handled separately
-            if (in_array($key, ['app_logo', 'app_icon', 'login_logo', 'login_background'])) continue;
+            if (in_array($key, ['app_logo', 'login_logo', 'login_background'])) continue;
 
             AppSetting::updateOrCreate(
                 ['key' => $key],
@@ -56,7 +55,7 @@ class SettingsController extends Controller
             );
         }
 
-        $imageFields = ['app_logo', 'app_icon', 'login_logo', 'login_background'];
+        $imageFields = ['app_logo', 'login_logo', 'login_background'];
         $destinationPath = public_path('images/logos');
 
         // Create directory if it doesn't exist
@@ -68,27 +67,16 @@ class SettingsController extends Controller
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
 
-                // Retrieve the old setting to delete the old file
-                $oldSetting = AppSetting::where('key', $field)->first();
-                if ($oldSetting && $oldSetting->value) {
-                    $oldPath = public_path($oldSetting->value);
-                    if (File::exists($oldPath) && is_file($oldPath)) {
-                        File::delete($oldPath);
-                    }
-                }
+                // Use field name as fixed filename — overwrites previous automatically
+                $filename = $field . '.' . $file->getClientOriginalExtension();
 
-                // Generate a new unique filename
-                $filename = $field . '_' . time() . '.' . $file->getClientOriginalExtension();
-
-                // Move the file to the destination
+                // Move the file to the destination (overwrites existing)
                 $file->move($destinationPath, $filename);
 
                 // Save the relative path to the database
-                $path = 'images/logos/' . $filename;
-
                 AppSetting::updateOrCreate(
                     ['key' => $field],
-                    ['value' => $path]
+                    ['value' => 'images/logos/' . $filename]
                 );
             }
         }

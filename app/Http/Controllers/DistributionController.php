@@ -427,7 +427,7 @@ class DistributionController extends Controller implements HasMiddleware
                 if ($ret->type === 'gps') {
                     $gps = GpsDevice::find($ret->item_id);
                     if ($gps) {
-                        $gps->update(['status' => 'pending_check']);
+                        $gps->update(['status' => 'pending_reception']);
                     }
                 }
             }

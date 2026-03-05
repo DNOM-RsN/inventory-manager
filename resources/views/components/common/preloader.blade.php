@@ -1,5 +1,5 @@
 @php
-    $imageToShow = $globalAppLogo ?? $globalAppIcon;
+    $imageToShow = $globalAppLogo ?? null;
     $imagePath = $imageToShow ? public_path(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $imageToShow)) : null;
     $imageExists = $imagePath && file_exists($imagePath);
 @endphp
@@ -12,7 +12,7 @@
   <div class="relative flex items-center justify-center">
     <!-- Spinner -->
     <div class="h-24 w-24 animate-spin rounded-full border-4 border-solid border-brand-500 border-t-transparent"></div>
-    
+
     <!-- Logo inside spinner -->
     <div class="absolute inset-0 flex items-center justify-center">
       @if($imageToShow && $imageExists)

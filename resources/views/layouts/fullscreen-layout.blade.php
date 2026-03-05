@@ -8,9 +8,7 @@
 
     <title>{{ $title ?? 'Auth' }} | {{ $globalAppName }}</title>
 
-    @if ($globalAppIcon)
-        <link rel="icon" href="{{ asset($globalAppIcon) }}">
-    @elseif ($globalAppLogo)
+    @if ($globalAppLogo)
         <link rel="icon" href="{{ asset($globalAppLogo) }}">
     @else
         <link rel="icon" href="{{ asset('favicon.ico') }}">
