@@ -36,8 +36,7 @@ class GpsDeviceApiController extends Controller
                         $sq->where('name', 'like', "%{$search}%");
                     })
                     ->orWhereHas('simCard', function ($sq) use ($search) {
-                        $sq->where('primary_msisdn', 'like', "%{$search}%")
-                            ->orWhere('iccid', 'like', "%{$search}%");
+                        $sq->where('iccid', 'like', "%{$search}%");
                     });
             });
         }
@@ -79,7 +78,7 @@ class GpsDeviceApiController extends Controller
                 'brand' => $device->brand,
                 'model' => $device->model,
                 'imei' => $device->imei,
-                'msisdn' => $device->simCard ? $device->simCard->primary_msisdn : null,
+                'msisdn' => null,
                 'iccid' => $device->simCard ? $device->simCard->iccid : null,
                 'warehouse_name' => $device->warehouse ? $device->warehouse->name : null,
                 'box_code' => $device->box_code,
@@ -121,7 +120,7 @@ class GpsDeviceApiController extends Controller
             ->select('box_code', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
             ->groupBy('box_code')
             ->pluck('count', 'box_code');
-        
+
         return response()->json($boxes);
     }
 
@@ -134,7 +133,7 @@ class GpsDeviceApiController extends Controller
             ->get();
         return response()->json($devices);
     }
-    
+
     public function searchImei(Request $request)
     {
         $imei = $request->get('imei');
