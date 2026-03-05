@@ -59,7 +59,7 @@
     @mouseleave="$store.sidebar.setHovered(false)">
     <!-- Logo Section -->
     <!-- Logo Section -->
-    <div class="pt-8 pb-7 flex"
+    <div class="hidden md:flex pt-8 pb-7"
         :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
         'xl:justify-center' :
         'justify-start'">
