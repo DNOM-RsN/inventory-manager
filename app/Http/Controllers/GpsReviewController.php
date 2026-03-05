@@ -150,9 +150,9 @@ class GpsReviewController extends Controller
             $gps = GpsDevice::where('imei', $request->imei)->first();
 
             if ($gps) {
-                // Device exists somewhere, we just take ownership of it and place it in pending_reception
+                // Device exists somewhere, we just take ownership of it and place it in pending_check
                 $gps->update([
-                    'status' => 'pending_reception',
+                    'status' => 'pending_check',
                     'gps_batch_id' => $batch->id,
                     'warehouse_id' => $request->warehouse_id,
                     'model' => $request->model,
@@ -164,7 +164,7 @@ class GpsReviewController extends Controller
                     'imei' => $request->imei,
                     'model' => $request->model,
                     'brand' => $request->brand ?? 'S/M',
-                    'status' => 'pending_reception',
+                    'status' => 'pending_check',
                     'gps_batch_id' => $batch->id,
                     'warehouse_id' => $request->warehouse_id,
                 ]);
