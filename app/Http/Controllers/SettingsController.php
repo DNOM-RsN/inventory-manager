@@ -57,7 +57,7 @@ class SettingsController extends Controller
         }
 
         $imageFields = ['app_logo', 'app_icon', 'login_logo', 'login_background'];
-        $destinationPath = public_path('assets/settings');
+        $destinationPath = public_path('images/logos');
 
         // Create directory if it doesn't exist
         if (!File::exists($destinationPath)) {
@@ -84,7 +84,7 @@ class SettingsController extends Controller
                 $file->move($destinationPath, $filename);
 
                 // Save the relative path to the database
-                $path = 'assets/settings/' . $filename;
+                $path = 'images/logos/' . $filename;
 
                 AppSetting::updateOrCreate(
                     ['key' => $field],
