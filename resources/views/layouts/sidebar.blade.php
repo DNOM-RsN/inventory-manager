@@ -59,11 +59,11 @@
     @mouseleave="$store.sidebar.setHovered(false)">
     <!-- Logo Section -->
     <!-- Logo Section -->
-    <div class="hidden md:flex pt-8 pb-7"
+    <div class="pt-8 pb-7 flex"
         :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ?
         'xl:justify-center' :
         'justify-start'">
-        <a href="/" class="flex items-center gap-3 w-full" :class="{ 'justify-center': '{{ $globalSidebarStyle }}' === 'logo_only' && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen) }">
+        <a href="/" class="flex items-center gap-3 w-full invisible lg:visible" :class="{ 'justify-center': '{{ $globalSidebarStyle }}' === 'logo_only' && ($store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen) }">
             @php
                 // Prioritize logo, then icon
                 $sidebarImage = $globalAppLogo ?? null;
