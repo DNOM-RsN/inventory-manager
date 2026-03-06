@@ -19,7 +19,7 @@ class PwaController extends Controller
         $appName = $settings['app_name'] ?? config('app.name');
 
         // Usar el icono de sistema (cuadrado) para todas las tallas del manifiesto PWA
-        $appIcon = $settings['app_icon'] ?? ($settings['app_logo'] ?? 'pwa-192x192.png');
+        $appIcon = $settings['app_icon'] ?? ($settings['app_logo'] ?? 'favicon.ico');
         $iconUrl = str_starts_with($appIcon, 'http') ? $appIcon : asset($appIcon);
 
         $manifest = [
