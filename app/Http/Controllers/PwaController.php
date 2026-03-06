@@ -7,9 +7,7 @@ use Illuminate\Http\Response;
 
 class PwaController extends Controller
 {
-    /**
-     * Generate a dynamic PWA manifest.
-     */
+    // Manifest PWA
     public function manifest(): Response
     {
         $settings = AppSetting::whereIn('key', [
@@ -20,17 +18,14 @@ class PwaController extends Controller
 
         $appName = $settings['app_name'] ?? config('app.name');
 
-        // Determinar logos y asegurar rutas absolutas si es necesario
-        $appLogo = $settings['app_logo'] ?? 'pwa-192x192.png';
-        $appIcon = $settings['app_icon'] ?? ($settings['app_logo'] ?? 'pwa-512x512.png');
-
-        $logoUrl = str_starts_with($appLogo, 'http') ? $appLogo : asset($appLogo);
+        // Usar el icono de sistema (cuadrado) para todas las tallas del manifiesto PWA
+        $appIcon = $settings['app_icon'] ?? ($settings['app_logo'] ?? 'pwa-192x192.png');
         $iconUrl = str_starts_with($appIcon, 'http') ? $appIcon : asset($appIcon);
 
         $manifest = [
             'id' => '/',
             'name' => $appName,
-            'short_name' => substr($appName, 0, 12),
+            'short_name' => substr($appName, 0, 19),
             'description' => 'Sistema de Gestión de Inventarios y GPS',
             'theme_color' => '#3b82f6', // Brand Blue
             'background_color' => '#ffffff',
@@ -41,9 +36,9 @@ class PwaController extends Controller
             'orientation' => 'portrait',
             'icons' => [
                 [
-                    'src' => $logoUrl,
+                    'src' => $iconUrl,
                     'sizes' => '192x192',
-                    'type' => $this->getMimeType($appLogo),
+                    'type' => $this->getMimeType($appIcon),
                     'purpose' => 'any'
                 ],
                 [
@@ -59,36 +54,13 @@ class PwaController extends Controller
                     'purpose' => 'maskable'
                 ],
             ],
-            'screenshots' => [
-                [
-                    'src' => asset('images/docs/dashboard.png'),
-                    'sizes' => '1280x720',
-                    'type' => 'image/png',
-                    'form_factor' => 'wide',
-                    'label' => 'Panel Principal'
-                ],
-                [
-                    'src' => asset('images/docs/inventory-stock.png'),
-                    'sizes' => '1280x720',
-                    'type' => 'image/png',
-                    'label' => 'Control de Stock'
-                ],
-                [
-                    'src' => asset('images/docs/gps-programming.png'),
-                    'sizes' => '1280x720',
-                    'type' => 'image/png',
-                    'label' => 'Programación de Equipos'
-                ],
-            ]
         ];
 
         return response($manifest)
             ->header('Content-Type', 'application/manifest+json');
     }
 
-    /**
-     * Helper to detect mime type from path.
-     */
+    // Helper para detectar el tipo mime desde la ruta.
     private function getMimeType(string $path): string
     {
         $extension = pathinfo($path, PATHINFO_EXTENSION);
