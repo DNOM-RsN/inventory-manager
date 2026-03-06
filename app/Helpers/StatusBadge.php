@@ -19,7 +19,7 @@ class StatusBadge
         // Map status strings to color semantic groups
         $color = match (strtolower($status)) {
             // Success / Active (Green)
-            'active', 'installed', 'distributed', 'delivered', 'resolved', 'closed', 'stock' => 'emerald',
+            'active', 'installed', 'distributed', 'delivered', 'resolved', 'closed', 'stock', 'checked' => 'emerald',
 
             // Pending / Info / Warning (Yellow/Amber)
             'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending', 'pending_reception', 'pending_check' => 'amber',
@@ -48,7 +48,32 @@ class StatusBadge
             default   => 'bg-gray-50 text-gray-600 ring-1 ring-gray-600/10 dark:bg-gray-400/10 dark:text-gray-400 dark:ring-gray-400/20',
         };
 
-        $displayText = str_replace('_', ' ', $status);
+        $translations = [
+            'stock'             => 'En Stock',
+            'programmed'        => 'Programado',
+            'checked'           => 'Revisado',
+            'damaged'           => 'Dañado',
+            'pending_check'     => 'Pendiente Revisión',
+            'pending_reception' => 'Pendiente Recepción',
+            'distributed'       => 'Distribuido',
+            'installed'         => 'Instalado',
+            'active'            => 'Activo',
+            'inactive'          => 'Inactivo',
+            'delivered'         => 'Entregado',
+            'resolved'          => 'Resuelto',
+            'closed'            => 'Cerrado',
+            'open'              => 'Abierto',
+            'pending'           => 'Pendiente',
+            'in_progress'       => 'En Progreso',
+            'in_transit'        => 'En Tránsito',
+            'lost'              => 'Extraviado',
+            'cancelled'         => 'Cancelado',
+            'failed'            => 'Fallido',
+            'received'          => 'Recibido',
+            'new'               => 'Nuevo',
+        ];
+
+        $displayText = $translations[strtolower($status)] ?? str_replace('_', ' ', $status);
 
         return '<div class="flex justify-center">
                     <span class="inline-flex items-center rounded-md px-2.5 py-1 text-[10px] font-black uppercase tracking-tight ' . $classes . '">

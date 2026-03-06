@@ -379,17 +379,33 @@
                                     class: 'bg-blue-50 text-blue-600 ring-1 ring-blue-600/10 dark:bg-blue-500/10 dark:text-blue-400',
                                     label: 'En Stock'
                                 },
+                                'checked': {
+                                    class: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-600/10 dark:bg-emerald-500/10 dark:text-emerald-400',
+                                    label: 'Revisado'
+                                },
+                                'programmed': {
+                                    class: 'bg-indigo-50 text-indigo-600 ring-1 ring-indigo-600/10 dark:bg-indigo-500/10 dark:text-indigo-400',
+                                    label: 'Programado'
+                                },
                                 'installed': {
                                     class: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-600/10 dark:bg-emerald-500/10 dark:text-emerald-400',
                                     label: 'Instalado'
+                                },
+                                'distributed': {
+                                    class: 'bg-purple-50 text-purple-600 ring-1 ring-purple-600/10 dark:bg-purple-500/10 dark:text-purple-400',
+                                    label: 'Distribuido'
                                 },
                                 'damaged': {
                                     class: 'bg-rose-50 text-rose-600 ring-1 ring-rose-600/10 dark:bg-rose-500/10 dark:text-rose-400',
                                     label: 'Dañado'
                                 },
+                                'pending_check': {
+                                    class: 'bg-amber-50 text-amber-600 ring-1 ring-amber-600/10 dark:bg-amber-500/10 dark:text-amber-400',
+                                    label: 'Pendiente Revisión'
+                                },
                                 'pending_reception': {
                                     class: 'bg-amber-50 text-amber-600 ring-1 ring-amber-600/10 dark:bg-amber-500/10 dark:text-amber-400',
-                                    label: 'Pendiente'
+                                    label: 'Pendiente Recepción'
                                 }
                             };
                             const status = statusMap[data] || {

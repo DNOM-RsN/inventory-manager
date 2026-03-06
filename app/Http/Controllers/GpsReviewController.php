@@ -57,7 +57,7 @@ class GpsReviewController extends Controller
     public function updateStatus(Request $request, GpsDevice $device)
     {
         $request->validate([
-            'status' => 'required|in:stock,damaged',
+            'status' => 'required|in:checked,damaged',
             'status_reason' => 'required_if:status,damaged|nullable|string|max:255',
         ]);
 
@@ -72,8 +72,8 @@ class GpsReviewController extends Controller
 
             DB::commit();
 
-            $message = $request->status === 'stock'
-                ? 'Dispositivo marcado como Operativo y movido a Stock.'
+            $message = $request->status === 'checked'
+                ? 'Dispositivo marcado como Revisado y disponible para distribución.'
                 : 'Dispositivo marcado como Dañado.';
 
             // Enviar respuesta JSON si es una petición AJAX (opcional, para UI fluida)

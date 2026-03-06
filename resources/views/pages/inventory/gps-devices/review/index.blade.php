@@ -635,7 +635,7 @@
                                                 </label>
                                                 <select name="status" id="status-select" x-model="status" required
                                                     class="w-full h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold shadow-sm focus:border-brand-500 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-600 dark:bg-gray-700 dark:text-white outline-none transition-all">
-                                                    <option value="stock">Operativo / En Buen Estado</option>
+                                                    <option value="checked">Operativo / En Buen Estado</option>
                                                     <option value="damaged">Dañado / Defectuoso</option>
                                                 </select>
 

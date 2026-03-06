@@ -111,7 +111,7 @@
                                                     'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400': gpsData
                                                         .status.toLowerCase() !== 'stock'
                                                 }"
-                                                x-text="gpsData.status">
+                                                x-text="translateStatus(gpsData.status)">
                                             </span>
                                         </div>
                                     </div>
@@ -223,7 +223,7 @@
                                             'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400': simData
                                                 .status.toLowerCase() !== 'stock'
                                         }"
-                                        x-text="simData.status">
+                                        x-text="translateStatus(simData.status)">
                                     </span>
                                     <span class="text-xs text-gray-500 font-medium">Disponible para enlace</span>
                                 </div>
@@ -283,6 +283,22 @@
         <script>
             function gpsProgramming() {
                 return {
+                    statusTranslations: {
+                        'stock': 'En Stock',
+                        'checked': 'Revisado',
+                        'programmed': 'Programado',
+                        'damaged': 'Dañado',
+                        'pending_check': 'Pendiente Revisión',
+                        'pending_reception': 'Pendiente Recepción',
+                        'distributed': 'Distribuido',
+                        'installed': 'Instalado'
+                    },
+
+                    translateStatus(status) {
+                        if (!status) return 'N/A';
+                        return this.statusTranslations[status.toLowerCase()] || status;
+                    },
+
                     gpsImei: '',
                     simIccid: '',
 

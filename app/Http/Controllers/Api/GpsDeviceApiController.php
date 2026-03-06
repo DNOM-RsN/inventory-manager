@@ -12,7 +12,7 @@ class GpsDeviceApiController extends Controller
     {
         $query = GpsDevice::with(['simCard', 'gpsBatch', 'warehouse']);
 
-        // DataTables sent parameters
+        // DATA TABLES
         $start = $request->input('start', 0);
         $length = $request->input('length', 10);
         $search = $request->input('search.value');
@@ -22,10 +22,10 @@ class GpsDeviceApiController extends Controller
             $orderDir = 'asc';
         }
 
-        // Total count before filtering
+        //  CONTEO TOTAL DE GPS EN STOCK
         $totalRecords = GpsDevice::count();
 
-        // Search Filter
+        // BUSQUEDA DE GPS EN STOCK
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('imei', 'like', "%{$search}%")
@@ -41,10 +41,10 @@ class GpsDeviceApiController extends Controller
             });
         }
 
-        // Filtered count
+        //CONTEO
         $recordsFiltered = $query->count();
 
-        // Ordering
+        // ORDENAMIENTO DE GPS EN STOCK
         $columns = [
             0 => 'gps_batch_id',
             1 => 'brand',
@@ -68,7 +68,8 @@ class GpsDeviceApiController extends Controller
             }
         }
 
-        // Pagination
+        //DATOS DE GPS EN STOCK
+
         $devices = $query->skip($start)->take($length)->get();
 
         $data = $devices->map(function ($device) {

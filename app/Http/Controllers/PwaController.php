@@ -19,15 +19,20 @@ class PwaController extends Controller
         ])->pluck('value', 'key');
 
         $appName = $settings['app_name'] ?? config('app.name');
+
+        // Determinar logos y asegurar rutas absolutas si es necesario
         $appLogo = $settings['app_logo'] ?? 'pwa-192x192.png';
         $appIcon = $settings['app_icon'] ?? ($settings['app_logo'] ?? 'pwa-512x512.png');
+
+        $logoUrl = str_starts_with($appLogo, 'http') ? $appLogo : asset($appLogo);
+        $iconUrl = str_starts_with($appIcon, 'http') ? $appIcon : asset($appIcon);
 
         $manifest = [
             'id' => '/',
             'name' => $appName,
             'short_name' => substr($appName, 0, 12),
             'description' => 'Sistema de Gestión de Inventarios y GPS',
-            'theme_color' => '#ffffff',
+            'theme_color' => '#3b82f6', // Brand Blue
             'background_color' => '#ffffff',
             'display' => 'standalone',
             'scope' => '/',
@@ -36,18 +41,45 @@ class PwaController extends Controller
             'orientation' => 'portrait',
             'icons' => [
                 [
-                    'src' => asset($appLogo),
+                    'src' => $logoUrl,
                     'sizes' => '192x192',
                     'type' => $this->getMimeType($appLogo),
-                    'purpose' => 'any maskable'
+                    'purpose' => 'any'
                 ],
                 [
-                    'src' => asset($appIcon),
+                    'src' => $iconUrl,
                     'sizes' => '512x512',
                     'type' => $this->getMimeType($appIcon),
-                    'purpose' => 'any maskable'
+                    'purpose' => 'any'
+                ],
+                [
+                    'src' => $iconUrl,
+                    'sizes' => '512x512',
+                    'type' => $this->getMimeType($appIcon),
+                    'purpose' => 'maskable'
                 ],
             ],
+            'screenshots' => [
+                [
+                    'src' => asset('images/docs/dashboard.png'),
+                    'sizes' => '1280x720',
+                    'type' => 'image/png',
+                    'form_factor' => 'wide',
+                    'label' => 'Panel Principal'
+                ],
+                [
+                    'src' => asset('images/docs/inventory-stock.png'),
+                    'sizes' => '1280x720',
+                    'type' => 'image/png',
+                    'label' => 'Control de Stock'
+                ],
+                [
+                    'src' => asset('images/docs/gps-programming.png'),
+                    'sizes' => '1280x720',
+                    'type' => 'image/png',
+                    'label' => 'Programación de Equipos'
+                ],
+            ]
         ];
 
         return response($manifest)
