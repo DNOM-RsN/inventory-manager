@@ -159,25 +159,30 @@
                         <!-- Items Section -->
                         <div
                             class="bg-gray-50 rounded-xl p-4 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700">
-                            <div class="flex items-center justify-between mb-3">
-                                <h4 class="text-sm font-bold text-gray-700 dark:text-gray-300">Artículos Asignados (<span
-                                        x-text="drop.items.length"></span>)</h4>
-                                <div class="flex gap-2">
-                                    <button type="button" @click="startScanner(index)"
-                                        class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700">
-                                        <span class="material-symbols-outlined text-sm">qr_code_scanner</span> Escanear
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                                <h4 class="text-sm font-bold text-gray-700 dark:text-gray-300">
+                                    Artículos Asignados (<span x-text="drop.items.length"></span>)
+                                </h4>
+                                <div class="grid grid-cols-4 sm:flex gap-2 w-full sm:w-auto">
+                                    <button type="button" @click="startScanner(index)" title="Escanear QR/Barras"
+                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-white hover:bg-brand-700 transition-colors shadow-sm focus:ring-2 focus:ring-brand-500/50 dark:bg-brand-500/20 dark:text-brand-300 dark:border dark:border-brand-500/30 dark:hover:bg-brand-500/30 dark:shadow-none">
+                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">qr_code_scanner</span>
+                                        <span class="hidden sm:inline">Escanear</span>
                                     </button>
-                                    <button type="button" @click="addBox(index)"
-                                        class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">
-                                        <span class="material-symbols-outlined text-sm">inventory_2</span> Agregar Caja
+                                    <button type="button" @click="addBox(index)" title="Agregar Caja"
+                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition-colors shadow-sm focus:ring-2 focus:ring-indigo-500/50 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border dark:border-indigo-500/30 dark:hover:bg-indigo-500/30 dark:shadow-none">
+                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">inventory_2</span>
+                                        <span class="hidden sm:inline">Caja</span>
                                     </button>
-                                    <button type="button" @click="addManualItem(index, 'gps')"
-                                        class="inline-flex items-center gap-1 rounded-lg bg-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300">
-                                        <span class="material-symbols-outlined text-sm">router</span> GPS
+                                    <button type="button" @click="addManualItem(index, 'gps')" title="Agregar GPS Manual"
+                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-gray-200 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-300 transition-colors shadow-sm dark:bg-gray-700 dark:text-gray-300 dark:border dark:border-gray-600 dark:hover:bg-gray-600 dark:shadow-none">
+                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">router</span>
+                                        <span class="hidden sm:inline">GPS</span>
                                     </button>
-                                    <button type="button" @click="addManualItem(index, 'material')"
-                                        class="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-400">
-                                        <span class="material-symbols-outlined text-sm">category</span> Material
+                                    <button type="button" @click="addManualItem(index, 'material')" title="Agregar Material Manual"
+                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-amber-100 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200 transition-colors shadow-sm dark:bg-amber-500/20 dark:text-amber-300 dark:border dark:border-amber-500/30 dark:hover:bg-amber-500/30 dark:shadow-none">
+                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">category</span>
+                                        <span class="hidden sm:inline">Material</span>
                                     </button>
                                 </div>
                             </div>
@@ -271,6 +276,37 @@
     </div>
 
     @push('scripts')
+        <style>
+            /* Correcciones TomSelect para Modo Oscuro en esta vista */
+            .dark .ts-control {
+                background-color: transparent !important;
+                border: none !important;
+                color: rgba(255, 255, 255, 0.9) !important;
+            }
+            .dark .ts-control input {
+                color: rgba(255, 255, 255, 0.9) !important;
+            }
+            .dark .ts-wrapper.single .ts-control, .dark .ts-wrapper.single .ts-control input {
+                cursor: pointer;
+            }
+            .dark .ts-dropdown {
+                background-color: #1f2937 !important; /* bg-gray-800 */
+                border-color: rgba(255, 255, 255, 0.1) !important;
+                color: rgba(255, 255, 255, 0.9) !important;
+            }
+            .dark .ts-dropdown .option {
+                color: rgba(255, 255, 255, 0.9) !important;
+            }
+            .dark .ts-dropdown .option.active,
+            .dark .ts-dropdown .option:hover {
+                background-color: #374151 !important; /* bg-gray-700 */
+                color: white !important;
+            }
+            .dark .ts-control .item {
+                color: rgba(255, 255, 255, 0.9) !important;
+                background: transparent !important;
+            }
+        </style>
         <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
         <script>
             function distributionCreate() {
@@ -314,7 +350,7 @@
                     },
 
                     initTomSelect(el, item) {
-                        new TomSelect(el, {
+                        const ts = new TomSelect(el, {
                             valueField: 'value',
                             labelField: 'text',
                             searchField: 'text',
@@ -329,6 +365,13 @@
                                     });
                             },
                         });
+
+                        // If item was added programmatically (like from a box scan)
+                        // Make sure TomSelect knows about its pre-existing value and text
+                        if (item.id && item.imei) {
+                            ts.addOption({ value: item.id, text: item.imei });
+                            ts.setValue(item.id, true);
+                        }
                     },
 
                     startScanner(dropIndex) {
@@ -400,28 +443,7 @@
                         const boxNo = boxMatch ? boxMatch[1] : null;
 
                         if (boxNo) {
-                            fetch(`/api/gps-devices/by-box?box=${boxNo}`)
-                                .then(res => res.json())
-                                .then(gpsInBox => {
-                                    let added = 0;
-                                    gpsInBox.forEach(gps => {
-                                        if (!this.itemExists(gps.id)) {
-                                            this.drops[this.activeDropIndex].items.push({
-                                                type: 'gps',
-                                                id: gps.id,
-                                                imei: gps.imei,
-                                                quantity: 1,
-                                                box_no: boxNo
-                                            });
-                                            added++;
-                                        }
-                                    });
-                                    if (added > 0) {
-                                        this.scanMessage = `Caja ${boxNo}: ${added} GPS agregados.`;
-                                    } else {
-                                        this.scanMessage = `Caja ${boxNo} ya está escaneada o vacía.`;
-                                    }
-                                });
+                            this.fetchBoxAndAdd(this.activeDropIndex, boxNo);
                             return;
                         }
 
@@ -430,7 +452,10 @@
                         if (imeiMatch) {
                             const imei = imeiMatch[0];
                             fetch(`/api/gps-devices/search-imei?imei=${imei}`)
-                                .then(res => res.json())
+                                .then(res => {
+                                    if(!res.ok) throw new Error('Error de red');
+                                    return res.json();
+                                })
                                 .then(gps => {
                                     if (gps && gps.id) {
                                         if (this.itemExists(gps.id)) {
@@ -447,6 +472,10 @@
                                     } else {
                                         this.scanMessage = 'Error: GPS no encontrado en inventario.';
                                     }
+                                })
+                                .catch(err => {
+                                    console.error("Error al buscar IMEI", err);
+                                    this.scanMessage = 'Error de conexión al buscar el IMEI.';
                                 });
                         }
                     },
@@ -461,7 +490,10 @@
 
                     addBox(dropIndex) {
                         fetch('/api/gps-devices/available-boxes')
-                            .then(res => res.json())
+                            .then(res => {
+                                if(!res.ok) throw new Error('Error al obtener cajas');
+                                return res.json();
+                            })
                             .then(boxes => {
                                 const availableBoxes = Object.keys(boxes);
                                 if (availableBoxes.length === 0) {
@@ -489,8 +521,15 @@
                     },
 
                     addFromBox(dropIndex, boxNo) {
+                        this.fetchBoxAndAdd(dropIndex, boxNo);
+                    },
+
+                    fetchBoxAndAdd(dropIndex, boxNo) {
                         fetch(`/api/gps-devices/by-box?box=${boxNo}`)
-                            .then(res => res.json())
+                            .then(res => {
+                                if(!res.ok) throw new Error('Network error');
+                                return res.json();
+                            })
                             .then(gpsInBox => {
                                 let added = 0;
                                 gpsInBox.forEach(gps => {
@@ -505,7 +544,25 @@
                                         added++;
                                     }
                                 });
-                                window.showToast('success', `${added} GPS agregados de caja ${boxNo}`);
+
+                                const isScanning = this.showCamera && this.activeDropIndex === dropIndex;
+
+                                if (added > 0) {
+                                    const msg = `Caja ${boxNo}: ${added} GPS agregados.`;
+                                    if (isScanning) this.scanMessage = msg;
+                                    else window.showToast ? window.showToast('success', msg) : Swal.fire('Éxito', msg, 'success');
+                                } else {
+                                    const msg = `Caja ${boxNo} ya está escaneada o vacía.`;
+                                    if (isScanning) this.scanMessage = msg;
+                                    else Swal.fire('Atención', msg, 'warning');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Fetch box error:', error);
+                                const isScanning = this.showCamera && this.activeDropIndex === dropIndex;
+                                const msg = 'Error de red al consultar la caja.';
+                                if (isScanning) this.scanMessage = msg;
+                                else Swal.fire('Error', msg, 'error');
                             });
                     },
 

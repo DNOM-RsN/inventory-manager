@@ -386,13 +386,30 @@
                                     <div class="mt-3 space-y-2">
                                         @foreach ($drop->dropItems as $dropItem)
                                             <div
-                                                class="flex items-center gap-2 bg-emerald-50/50 dark:bg-emerald-500/5 px-3 py-1.5 rounded-lg border border-emerald-100/50 dark:border-emerald-500/10">
-                                                <span
-                                                    class="material-symbols-outlined text-[14px] text-emerald-600 dark:text-emerald-400">local_shipping</span>
-                                                <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                                                    {{ $dropItem->quantity }}x
-                                                    {{ $dropItem->distributionItem->itemable->imei ?? $dropItem->distributionItem->itemable->name }}
-                                                </p>
+                                                class="group relative flex items-center justify-between gap-2 bg-emerald-50/50 dark:bg-emerald-500/5 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-500/10 transition-all hover:bg-emerald-100/50 hover:border-emerald-200">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-emerald-600 shadow-sm dark:bg-emerald-500/20 dark:text-emerald-400">
+                                                        <span class="material-symbols-outlined text-[14px]">local_shipping</span>
+                                                    </span>
+                                                    <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 truncate">
+                                                        {{ $dropItem->quantity }}x
+                                                        <span class="select-all">{{ $dropItem->distributionItem->itemable->imei ?? $dropItem->distributionItem->itemable->name }}</span>
+                                                    </p>
+                                                </div>
+
+                                                <!-- Copy Button -->
+                                                @if($dropItem->distributionItem->itemable_type === 'App\Models\GpsDevice' && isset($dropItem->distributionItem->itemable->imei))
+                                                    <button type="button"
+                                                        x-data="{ copied: false }"
+                                                        @click="
+                                                            navigator.clipboard.writeText('{{ $dropItem->distributionItem->itemable->imei }}');
+                                                            copied = true;
+                                                            setTimeout(() => copied = false, 2000);
+                                                        "
+                                                        class="opacity-0 transition-opacity group-hover:opacity-100 flex h-6 w-6 items-center justify-center rounded-md bg-white text-gray-400 hover:text-emerald-600 shadow-sm dark:bg-gray-800 dark:hover:text-emerald-400">
+                                                        <span class="material-symbols-outlined text-[12px]" x-text="copied ? 'check' : 'content_copy'"></span>
+                                                    </button>
+                                                @endif
                                             </div>
                                         @endforeach
 
@@ -403,22 +420,38 @@
                                                     Equipos Recibidos p/ Soporte</p>
                                                 @foreach ($drop->returns as $ret)
                                                     <div
-                                                        class="flex items-center gap-2 bg-orange-50/50 dark:bg-orange-500/5 px-3 py-1.5 rounded-lg border border-orange-100/50 dark:border-orange-500/10 transition-all hover:bg-orange-100/50">
-                                                        <span
-                                                            class="material-symbols-outlined text-[14px] text-orange-600 dark:text-orange-400">restart_alt</span>
-                                                        <div class="flex-1">
-                                                            <p
-                                                                class="text-[11px] font-bold text-orange-700 dark:text-orange-400">
+                                                        class="group relative flex items-center justify-between gap-2 bg-orange-50/50 dark:bg-orange-500/5 px-3 py-2 rounded-xl border border-orange-100/50 dark:border-orange-500/10 transition-all hover:bg-orange-100/50 hover:border-orange-200">
+                                                        <div class="flex items-center gap-2 min-w-0">
+                                                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-orange-600 shadow-sm dark:bg-orange-500/20 dark:text-orange-400">
+                                                                <span class="material-symbols-outlined text-[14px]">restart_alt</span>
+                                                            </span>
+                                                            <p class="text-[11px] font-bold text-orange-700 dark:text-orange-400 truncate select-all">
                                                                 {{ $ret->item->imei ?? ($ret->notes ?? 'Equipo Desconocido') }}
                                                             </p>
                                                         </div>
-                                                        @if ($ret->confirmed_at)
-                                                            <span
-                                                                class="material-symbols-outlined text-xs text-emerald-500">verified</span>
-                                                        @else
-                                                            <span
-                                                                class="text-[9px] font-black text-orange-400 uppercase">Pendiente</span>
-                                                        @endif
+
+                                                        <div class="flex items-center gap-2">
+                                                            @if($ret->item && isset($ret->item->imei))
+                                                                <button type="button"
+                                                                    x-data="{ copied: false }"
+                                                                    @click="
+                                                                        navigator.clipboard.writeText('{{ $ret->item->imei }}');
+                                                                        copied = true;
+                                                                        setTimeout(() => copied = false, 2000);
+                                                                    "
+                                                                    class="opacity-0 transition-opacity group-hover:opacity-100 flex h-6 w-6 items-center justify-center rounded-md bg-white text-gray-400 hover:text-orange-600 shadow-sm dark:bg-gray-800 dark:hover:text-orange-400">
+                                                                    <span class="material-symbols-outlined text-[12px]" x-text="copied ? 'check' : 'content_copy'"></span>
+                                                                </button>
+                                                            @endif
+
+                                                            @if ($ret->confirmed_at)
+                                                                <span class="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400" title="Confirmado">
+                                                                    <span class="material-symbols-outlined text-[11px]">verified</span>
+                                                                </span>
+                                                            @else
+                                                                <span class="rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-orange-600 dark:bg-orange-500/20 dark:text-orange-400">Pendiente</span>
+                                                            @endif
+                                                        </div>
                                                     </div>
                                                 @endforeach
                                             </div>
