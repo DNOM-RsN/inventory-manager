@@ -47,7 +47,7 @@ class SettingsController extends Controller
 
         foreach ($validated as $key => $value) {
             // Skip file processing here, handled separately
-            if (in_array($key, ['app_logo', 'login_logo', 'login_background'])) continue;
+            if (in_array($key, ['app_logo', 'login_logo', 'login_background', 'sidebar_display_style'])) continue;
 
             AppSetting::updateOrCreate(
                 ['key' => $key],
@@ -55,7 +55,7 @@ class SettingsController extends Controller
             );
         }
 
-        $imageFields = ['app_logo', 'login_logo', 'login_background'];
+        $imageFields = ['app_logo', 'login_logo', 'login_background', 'sidebar_display_style'];
         $destinationPath = public_path('images/logos');
 
         // Create directory if it doesn't exist
