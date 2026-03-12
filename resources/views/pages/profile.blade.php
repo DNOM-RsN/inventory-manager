@@ -98,6 +98,7 @@
                         </label>
                         <p class="text-[10px] text-gray-400 font-medium italic text-center">
                             Click para subir nueva imagen (Max 2MB)<br>PNG, JPG, JPEG
+                            <!-- // TODO: Implementar la funcionalidad de subir imagen -->
                         </p>
                     </form>
                 </div>
@@ -223,9 +224,9 @@
                             </button>
                         </div>
                     </form>
-                    
+
                     <hr class="border-gray-100 dark:border-gray-700/60 w-full" />
-                    
+
                     <!-- 2FA Section -->
                     <div class="space-y-6">
                         <div>
@@ -254,7 +255,7 @@
                                             {!! $user->twoFactorQrCodeSvg() !!}
                                         </div>
                                     </div>
-                                    
+
                                     <form action="{{ route('two-factor.confirm') }}" method="POST" class="mt-4 w-full flex flex-col md:flex-row gap-4 items-start md:items-center">
                                         @csrf
                                         <div class="flex-1 w-full relative">
@@ -269,7 +270,7 @@
                                             Confirmar Activación
                                         </button>
                                     </form>
-                                    
+
                                     <form action="{{ route('two-factor.disable') }}" method="POST" class="mt-8">
                                         @csrf
                                         @method('DELETE')
@@ -283,7 +284,7 @@
                                             <span class="material-symbols-outlined">verified</span>
                                             Ha habilitado satisfactoriamente la autenticación de dos factores.
                                         </p>
-                                        
+
                                         <div class="bg-gray-50 dark:bg-gray-800 p-6 rounded-2xl border border-gray-200 dark:border-gray-700 mb-6 relative overflow-hidden">
                                             <div class="absolute -right-4 -top-4 opacity-5 pointer-events-none">
                                                 <span class="material-symbols-outlined text-[150px]">vpn_key</span>
@@ -298,7 +299,7 @@
                                                 @endforeach
                                             </div>
                                         </div>
-                                        
+
                                         <div class="flex flex-wrap gap-4 items-center">
                                             <form action="{{ route('two-factor.recovery-codes') }}" method="POST">
                                                 @csrf
@@ -307,7 +308,7 @@
                                                     Regenerar Códigos
                                                 </button>
                                             </form>
-                                            
+
                                             <form action="{{ route('two-factor.disable') }}" method="POST" onsubmit="return confirm('¿Está seguro de que desea deshabilitar la Autenticación de Dos Pasos? Esto reducirá la seguridad de su cuenta.');">
                                                 @csrf
                                                 @method('DELETE')

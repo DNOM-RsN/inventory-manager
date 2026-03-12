@@ -15,6 +15,8 @@ use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DistributionPointController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\BrandController;
+use App\Http\Controllers\EquipmentModelController;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -88,6 +90,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
     Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
     Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
+    Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
 
     // GPS Review Module
     Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index');
@@ -141,6 +144,10 @@ Route::middleware(['auth'])->group(function () {
 
     // Distribution Points (Ubicaciones)
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
+
+    // Brands & Models
+    Route::resource('inventory/brands', BrandController::class);
+    Route::resource('inventory/equipment-models', EquipmentModelController::class);
 
     // Sales & Clients Module
     Route::resource('clients', \App\Http\Controllers\ClientController::class);

@@ -94,7 +94,7 @@
                             <th>Total Uds</th>
                             <th>Recibidos</th>
                             <th>Progreso %</th>
-                            @canany(['gps_devices.validate', 'gps_devices.view'])
+                            @canany(['gps_devices.validate', 'gps_devices.view', 'gps_devices.edit', 'gps_devices.delete'])
                             <th class="text-right">Gestión</th>
                             @endcanany
                         </tr>
@@ -104,7 +104,6 @@
                 </table>
             </div>
         </div>
-    </div>
 @endsection
 
 @push('scripts')
@@ -192,5 +191,48 @@
                 ]
             });
         });
+
+        // Delete Batch Logic
+        window.deleteBatch = function(id) {
+            Swal.fire({
+                title: '¿Eliminar Lote?',
+                text: "Esta acción eliminará el lote y TODOS los dispositivos en estado de recepción afiliados a él. ¡No se puede revertir!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sí, Eliminar Todo',
+                cancelButtonText: 'Cancelar',
+                customClass: {
+                    confirmButton: 'rounded-xl font-black uppercase tracking-widest text-xs px-6 py-3',
+                    cancelButton: 'rounded-xl font-black uppercase tracking-widest text-xs px-6 py-3',
+                    popup: 'rounded-2xl dark:bg-gray-800 dark:text-gray-100'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/gps-batches/${id}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            window.showToast('success', data.success);
+                            $('#batches-table').DataTable().ajax.reload(null, false);
+                        } else {
+                            window.showToast('error', data.error || 'Ocurrió un error al eliminar');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        window.showToast('error', 'Error de red o servidor al intentar eliminar.');
+                    });
+                }
+            });
+        };
     </script>
+
 @endpush

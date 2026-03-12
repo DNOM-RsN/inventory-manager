@@ -12,7 +12,7 @@ class GpsBatchController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $batches = GpsBatch::query();
+            $batches = GpsBatch::with('equipmentModel.brand');
 
             return \Yajra\DataTables\Facades\DataTables::of($batches)
                 ->addColumn('created_at_fmt', function ($batch) {
@@ -65,6 +65,14 @@ class GpsBatchController extends Controller
                     }
 
                     $btn .= '<a href="' . route('gps-batches.show', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
+
+                    if ($user->can('gps_devices.edit')) {
+                        $btn .= '<a href="' . route('gps-batches.edit', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">edit</span></a>';
+                    }
+                    if ($user->can('gps_devices.delete')) {
+                        $btn .= '<button onclick="deleteBatch(' . $batch->id . ')" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-red-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-red-600 hover:border-red-300 hover:bg-red-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">delete</span></button>';
+                    }
+
                     $btn .= '</div>';
                     return $btn;
                 })
@@ -77,7 +85,11 @@ class GpsBatchController extends Controller
 
     public function create()
     {
-        return view('pages.gps-devices.batches.create', ['title' => 'Nuevo Lote GPS']);
+        $brands = \App\Models\Brand::all();
+        return view('pages.gps-devices.batches.create', [
+            'title' => 'Nuevo Lote GPS',
+            'brands' => $brands
+        ]);
     }
 
     public function show(Request $request, GpsBatch $gpsBatch)
@@ -135,12 +147,15 @@ class GpsBatchController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'brand' => 'required|string|max:255',
-            'model' => 'required|string|max:255',
+            'equipment_model_id' => 'required|exists:equipment_models,id',
             'imeis' => 'required_without:file|nullable|string',
             'file' => 'required_without:imeis|nullable|file|mimes:xls,xlsx,csv',
             'type' => 'required|in:individual,box',
         ]);
+
+        $equipmentModel = \App\Models\EquipmentModel::with('brand')->find($request->equipment_model_id);
+        $brandName = $equipmentModel->brand->name;
+        $modelName = $equipmentModel->name;
 
         $type = $request->type;
         $deviceData = [];
@@ -253,8 +268,9 @@ class GpsBatchController extends Controller
 
             $batch = GpsBatch::create([
                 'name' => $request->name,
-                'brand' => $request->brand,
-                'model' => $request->model,
+                'equipment_model_id' => $equipmentModel->id,
+                'brand' => $brandName,
+                'model' => $modelName,
                 'quantity' => count($deviceData),
                 'type' => $type,
             ]);
@@ -264,8 +280,9 @@ class GpsBatchController extends Controller
             foreach ($deviceData as $data) {
                 $insertData[] = [
                     'imei' => $data['imei'],
-                    'model' => $request->model,
-                    'brand' => $request->brand,
+                    'equipment_model_id' => $equipmentModel->id,
+                    'model' => $modelName,
+                    'brand' => $brandName,
                     'status' => 'pending_reception',
                     'gps_batch_id' => $batch->id,
                     'box_code' => $data['box_code'],
@@ -415,6 +432,188 @@ class GpsBatchController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Error: ' . $e->getMessage());
+        }
+    }
+
+    public function edit(GpsBatch $gpsBatch)
+    {
+        $gpsBatch->load('equipmentModel');
+        $brands = \App\Models\Brand::all();
+
+        return view('pages.gps-devices.batches.create', [
+            'title' => 'Editar Lote GPS',
+            'brands' => $brands,
+            'batch' => $gpsBatch,
+        ]);
+    }
+
+    public function update(Request $request, GpsBatch $gpsBatch)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'imeis' => 'nullable|string',
+            'file' => 'nullable|file|mimes:xls,xlsx,csv',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $gpsBatch->update([
+                'name' => $request->name,
+            ]);
+
+            // Logic to append IMEIs if provided (reusing store logic partially)
+            $deviceData = [];
+            $type = $gpsBatch->type;
+
+            if ($request->hasFile('file') || !empty($request->imeis)) {
+                if ($request->hasFile('file')) {
+                    $file = $request->file('file');
+                    $path = $file->getRealPath();
+                    $extension = $file->getClientOriginalExtension();
+
+                    $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension);
+                    if ($type === 'box') {
+                        $rows = $reader->getRows();
+                    } else {
+                        $rows = $reader->noHeaderRow()->getRows();
+                    }
+
+                    $rows->each(function (array $row) use (&$deviceData, $type) {
+                        $imei = null;
+                        $boxCode = null;
+
+                        foreach ($row as $col) {
+                            $col = trim((string)$col);
+                            if (empty($col)) continue;
+
+                            if (!$imei && preg_match('/^\d{15}$/', $col)) {
+                                $imei = $col;
+                            }
+
+                            if ($type === 'box' && !$boxCode) {
+                                if (preg_match('/^\d{3}-\d{3}$/', $col)) {
+                                    $boxCode = $col;
+                                } elseif (preg_match('/^Box\s*[:#]?\s*([A-Za-z0-9\-\.]+)/i', $col, $matches)) {
+                                    $boxCode = $matches[1];
+                                }
+                            }
+                        }
+
+                        if ($imei) {
+                            $deviceData[$imei] = [
+                                'imei' => $imei,
+                                'box_code' => $boxCode
+                            ];
+                        }
+                    });
+                } elseif (!empty($request->imeis)) {
+                    $lines = preg_split('/[\r\n]+/', $request->imeis, -1, PREG_SPLIT_NO_EMPTY);
+
+                    foreach ($lines as $line) {
+                        if ($type === 'box') {
+                            if (stripos($line, 'Box No') !== false && stripos($line, 'IMEI') !== false) {
+                                continue;
+                            }
+
+                            $columns = preg_split('/\t+/', trim($line));
+                            $imei = null;
+                            $boxCode = null;
+
+                            foreach ($columns as $col) {
+                                $col = trim($col);
+                                if (empty($col)) continue;
+
+                                if (!$imei && preg_match('/^\d{15}$/', $col)) {
+                                    $imei = $col;
+                                }
+
+                                if (!$boxCode && preg_match('/^\d{3}-\d{3}$/', $col)) {
+                                    $boxCode = $col;
+                                } elseif (!$boxCode && preg_match('/^Box\s*[:#]?\s*([A-Za-z0-9\-\.]+)/i', $col, $matches)) {
+                                    $boxCode = $matches[1];
+                                }
+                            }
+
+                            if (!$imei) {
+                                if (preg_match('/(\d{15})/', $line, $matches)) $imei = $matches[1];
+                            }
+                            if (!$boxCode) {
+                                if (preg_match('/(\d{3}-\d{3})/', $line, $matches)) $boxCode = $matches[1];
+                            }
+
+                            if ($imei) {
+                                $deviceData[$imei] = ['imei' => $imei, 'box_code' => $boxCode];
+                            }
+                        } else {
+                            $imeiList = preg_split('/[\n,\s]+/', $line, -1, PREG_SPLIT_NO_EMPTY);
+                            foreach ($imeiList as $i) {
+                                $i = trim($i);
+                                if (preg_match('/^\d{15}$/', $i)) {
+                                    $deviceData[$i] = ['imei' => $i, 'box_code' => null];
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (!empty($deviceData)) {
+                    $now = now();
+                    $insertData = [];
+                    foreach ($deviceData as $data) {
+                        // Check if exists
+                        if (!GpsDevice::where('imei', $data['imei'])->exists()) {
+                            $insertData[] = [
+                                'imei' => $data['imei'],
+                                'equipment_model_id' => $gpsBatch->equipment_model_id,
+                                'model' => $gpsBatch->model,
+                                'brand' => $gpsBatch->brand,
+                                'status' => 'pending_reception',
+                                'gps_batch_id' => $gpsBatch->id,
+                                'box_code' => $data['box_code'],
+                                'created_at' => $now,
+                                'updated_at' => $now,
+                            ];
+                        }
+                    }
+
+                    if (!empty($insertData)) {
+                        foreach (array_chunk($insertData, 500) as $chunk) {
+                            GpsDevice::insert($chunk);
+                        }
+                        $gpsBatch->increment('quantity', count($insertData));
+                    }
+                }
+            }
+
+            DB::commit();
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => 'Lote actualizado correctamente.']);
+            }
+            return redirect()->route('gps-batches.index')->with('success', 'Lote actualizado correctamente.');
+
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Error al actualizar el lote: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function destroy(GpsBatch $gpsBatch)
+    {
+        try {
+            DB::beginTransaction();
+
+            // Delete associated devices first (if not cascading)
+            $gpsBatch->devices()->delete();
+
+            // Delete the batch
+            $gpsBatch->delete();
+
+            DB::commit();
+            return response()->json(['success' => 'Lote y sus dispositivos eliminados correctamente.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['error' => 'Error al eliminar el lote: ' . $e->getMessage()], 500);
         }
     }
 }

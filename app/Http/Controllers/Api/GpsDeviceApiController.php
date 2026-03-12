@@ -144,4 +144,11 @@ class GpsDeviceApiController extends Controller
             ->first();
         return response()->json($device);
     }
+
+    public function getModelsByBrand(Request $request)
+    {
+        $brandId = $request->get('brand_id');
+        $models = \App\Models\EquipmentModel::where('brand_id', $brandId)->get();
+        return response()->json($models);
+    }
 }
