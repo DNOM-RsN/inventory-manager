@@ -17,6 +17,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\EquipmentModelController;
+use App\Http\Controllers\InventoryTransferController;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -141,6 +142,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/inventory/drops/{drop}/validate', [DistributionController::class, 'validateDropView'])->name('inventory.drops.validate');
     Route::post('/inventory/drops/{drop}/confirm', [DistributionController::class, 'confirmDrop'])->name('inventory.drops.confirm');
+
+    // Transferencias Rápidas
+    Route::get('/inventory/traslados', [InventoryTransferController::class, 'index'])->name('inventory.traslados.index');
+    Route::post('/inventory/traslados/process', [InventoryTransferController::class, 'process'])->name('inventory.traslados.process');
 
     // Distribution Points (Ubicaciones)
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');

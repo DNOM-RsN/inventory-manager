@@ -35,12 +35,12 @@ class MenuHelper
                     ['name' => 'Existencias', 'path' => '/inventory/stock', 'permission' => 'inventory.view'],
                 ],
             ],
-            //GRUPO DE LOGISTICA
             [
                 'icon' => 'fa-truck-fast',
                 'name' => 'Logística y Distribución',
                 'subItems' => [
                     ['name' => 'Asignaciones', 'path' => '/inventory/distributions', 'permission' => 'distributions.view'],
+                    ['name' => 'Traslados Rápidos', 'path' => '/inventory/traslados', 'permission' => 'distributions.view'],
                     ['name' => 'Ubicaciones Base', 'path' => '/inventory/distribution-points', 'permission' => 'distribution_points.view'],
                 ],
             ],
@@ -62,7 +62,7 @@ class MenuHelper
                 'name' => 'Tickets',
                 'path' => '/tickets',
                 'permission' => 'tickets.view',
-            ],  
+            ],
             //GRUPO DE USUARIOS
             [
                 'icon' => 'user-profile',
