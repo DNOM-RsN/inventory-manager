@@ -83,8 +83,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
     Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
     Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
-    Route::get('/gps-devices/reception', [GpsDeviceController::class, 'reception'])->name('gps-devices.reception');
-    Route::post('/gps-devices/reception', [GpsDeviceController::class, 'storeReception'])->name('gps-devices.reception.store');
     Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
     Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
     Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');

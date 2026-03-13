@@ -34,7 +34,7 @@
                     <form @submit.prevent="submitTransfer" class="space-y-8 relative z-10">
                         @csrf
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <!-- Tipo de Dispositivo -->
                             <div class="space-y-2">
                                 <label class="text-xs font-bold uppercase tracking-widest text-gray-400">¿Qué vas a mover?</label>
@@ -64,6 +64,19 @@
                                     <div class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 flex items-center px-1 text-gray-400">
                                         <span class="material-symbols-outlined text-xl">expand_more</span>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Caja Destino (Opcional) -->
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold uppercase tracking-widest text-gray-400 flex items-center justify-between">
+                                    <span>Caja Destino</span>
+                                    <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full dark:bg-gray-800">Opcional</span>
+                                </label>
+                                <div class="relative">
+                                    <input type="text" x-model="formData.box_code" placeholder="Ej: CAJA-001"
+                                        class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 pl-12 text-sm font-medium text-gray-900 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white placeholder:text-gray-400">
+                                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">inventory_2</span>
                                 </div>
                             </div>
                         </div>

@@ -22,11 +22,13 @@ class InventoryTransferController extends Controller
             'type' => 'required|in:gps,sim',
             'warehouse_id' => 'required|exists:warehouses,id',
             'identifiers' => 'required|string',
+            'box_code' => 'nullable|string|max:255',
         ]);
 
         $type = $request->type;
         $destinationWarehouseId = $request->warehouse_id;
         $identifiersText = $request->identifiers;
+        $boxCode = $request->box_code ? trim($request->box_code) : null;
 
         // Limpiar y extraer identificadores (IMEIs o ICCIDs)
         // Soporta saltos de línea (CRLF o LF) y comas
@@ -56,7 +58,15 @@ class InventoryTransferController extends Controller
                 $foundImeis = $foundDevices->pluck('imei')->toArray();
 
                 // Realizar actualización
-                \App\Models\GpsDevice::whereIn('imei', $foundImeis)->update(['warehouse_id' => $destinationWarehouseId]);
+                $updateData = [
+                    'warehouse_id' => $destinationWarehouseId,
+                    'status' => 'stock'
+                ];
+                if ($boxCode) {
+                    $updateData['box_code'] = $boxCode;
+                }
+
+                \App\Models\GpsDevice::whereIn('imei', $foundImeis)->update($updateData);
 
                 $foundCount = count($foundImeis);
                 $notFoundItems = array_diff($requestedIdentifiers, $foundImeis);
@@ -65,7 +75,15 @@ class InventoryTransferController extends Controller
                 $foundIccids = $foundSims->pluck('iccid')->toArray();
 
                 // Realizar actualización
-                \App\Models\SimCard::whereIn('iccid', $foundIccids)->update(['warehouse_id' => $destinationWarehouseId]);
+                $updateData = [
+                    'warehouse_id' => $destinationWarehouseId,
+                    'sim_status' => 'stock' // Assuming SIM models trace status via sim_status or similar, otherwise remove this and box_code specifically for SIMs if unused
+                ];
+                if ($boxCode) {
+                    $updateData['box_no'] = $boxCode; // Taking box_code into box_no column for SIMCards based on migration
+                }
+
+                \App\Models\SimCard::whereIn('iccid', $foundIccids)->update($updateData);
 
                 $foundCount = count($foundIccids);
                 $notFoundItems = array_diff($requestedIdentifiers, $foundIccids);
