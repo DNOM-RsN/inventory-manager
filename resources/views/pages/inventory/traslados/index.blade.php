@@ -42,8 +42,9 @@
                                     <select x-model="formData.type" class="w-full appearance-none rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 pl-12 text-sm font-medium text-gray-900 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                                         <option value="gps">Dispositivos GPS (IMEIs)</option>
                                         <option value="sim">Tarjetas SIM (ICCIDs)</option>
+                                        <option value="box">Cajas Completas</option>
                                     </select>
-                                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" x-text="formData.type === 'gps' ? 'satellite_alt' : 'sim_card'"></span>
+                                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" x-text="formData.type === 'gps' ? 'satellite_alt' : (formData.type === 'sim' ? 'sim_card' : 'inventory_2')"></span>
                                     <div class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 flex items-center px-1 text-gray-400">
                                         <span class="material-symbols-outlined text-xl">expand_more</span>
                                     </div>
@@ -83,20 +84,74 @@
 
                         <!-- Panel de Datos -->
                         <div class="space-y-3">
-                            <div class="flex items-center justify-between px-1">
+                            <div class="flex items-center justify-between px-1" x-show="formData.type !== 'box'">
                                 <label class="text-sm font-bold text-gray-700 dark:text-gray-300">
                                     Listado de <span x-text="formData.type === 'gps' ? 'IMEIs' : 'ICCIDs'"></span>
                                 </label>
                                 <span class="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-bold uppercase text-brand-600 dark:bg-brand-500/10">Pegado Masivo Permitido</span>
                             </div>
 
-                            <textarea x-model="formData.identifiers" rows="10" required
-                                :placeholder="formData.type === 'gps' ? 'Pega los de 15 dígitos aquí...\n861000000000001\n861000000000002' : 'Pega los de 19 dígitos aquí...\n8952140000000000001\n8952140000000000002'"
-                                class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 p-6 font-mono text-sm tracking-widest transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 placeholder:text-gray-300 shadow-inner"></textarea>
+                            <!-- Opción Cajas: Multiselector -->
+                            <div x-show="formData.type === 'box'" class="space-y-4">
+                                <label class="text-sm font-bold text-gray-700 dark:text-gray-300">Seleccionar Cajas a Transferir</label>
 
-                            <div class="flex justify-between items-center text-xs text-gray-500 font-medium px-2 mt-1">
-                                <span>Total detectados: <strong x-text="detectedCount" class="text-brand-600 dark:text-brand-400 font-black">0</strong></span>
-                                <span>No importa si están separados por saltos de línea o comas.</span>
+                                <div class="flex flex-col sm:flex-row gap-3">
+                                    <div class="relative flex-1">
+                                        <input type="text" list="box-source-list" x-model="currentBoxInput" placeholder="Escribe o selecciona una caja para añadir..."
+                                            class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 pl-12 text-sm font-medium text-gray-900 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                                            @keydown.enter.prevent="addBoxToList()">
+                                        <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">search</span>
+                                        <datalist id="box-source-list">
+                                            <template x-for="box in Object.keys(availableBoxes)" :key="box">
+                                                <option :value="box" x-text="box + ' (' + availableBoxes[box] + ' disp.)'"></option>
+                                            </template>
+                                        </datalist>
+                                    </div>
+                                    <button type="button" @click="addBoxToList()" class="rounded-2xl bg-brand-100 px-6 py-3 font-bold text-brand-700 hover:bg-brand-200 dark:bg-brand-900/30 dark:text-brand-400 dark:hover:bg-brand-900/50 transition-colors w-full sm:w-auto">
+                                        Agregar Caja
+                                    </button>
+                                </div>
+
+                                <div class="text-xs text-gray-500 px-2 mt-1">Solo se muestran las cajas que actualmente contienen dispositivos en stock. Presiona Enter para agregar.</div>
+
+                                <!-- Lista de Cajas Agregadas -->
+                                <div class="space-y-2 mt-4 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
+                                    <template x-for="(box, index) in selectedBoxes" :key="box">
+                                        <div class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all">
+                                            <div class="flex items-center gap-3">
+                                                <div class="rounded-full bg-brand-50 p-2 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                                                    <span class="material-symbols-outlined text-sm">inventory_2</span>
+                                                </div>
+                                                <span class="font-bold text-gray-700 dark:text-white" x-text="box"></span>
+                                            </div>
+                                            <div class="flex items-center gap-4">
+                                                <span class="text-xs font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded-full dark:bg-brand-500/10 dark:text-brand-400" x-text="availableBoxes[box] + ' Disp.'"></span>
+                                                <button type="button" @click="removeBoxFromList(index)" class="text-gray-400 hover:text-red-500 transition-colors p-1" title="Quitar Caja">
+                                                    <span class="material-symbols-outlined text-xl">delete</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <div x-show="selectedBoxes.length === 0" class="flex flex-col items-center justify-center py-8 text-center border-2 border-dashed border-gray-200 rounded-2xl dark:border-gray-700">
+                                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600 mb-2">box</span>
+                                        <span class="text-sm font-medium text-gray-500 dark:text-gray-400">No hay cajas seleccionadas</span>
+                                        <span class="text-xs text-gray-400 mt-1">Busca y agrega las cajas que deseas transferir</span>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <!-- Opción GPS/SIM: Textarea Masivo -->
+                            <div x-show="formData.type !== 'box'">
+                                <textarea x-model="formData.identifiers" rows="10" :required="formData.type !== 'box'"
+                                    :placeholder="formData.type === 'gps' ? 'Pega los de 15 dígitos aquí...\n861000000000001\n861000000000002' : 'Pega los de 19 dígitos aquí...\n8952140000000000001\n8952140000000000002'"
+                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 p-6 font-mono text-sm tracking-widest transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 placeholder:text-gray-300 shadow-inner"></textarea>
+
+                                <div class="flex justify-between items-center text-xs text-gray-500 font-medium px-2 mt-1">
+                                    <span>Total detectados: <strong x-text="detectedCount" class="text-brand-600 dark:text-brand-400 font-black">0</strong></span>
+                                    <span>No importa si están separados por saltos de línea o comas.</span>
+                                </div>
                             </div>
                         </div>
 
@@ -109,7 +164,7 @@
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
-                                <span x-text="loading ? 'Procesando Transferencia...' : 'Ejecutar Transferencia Masiva'"></span>
+                                <span x-text="loading ? 'Procesando Transferencia...' : 'Ejecutar Transferencia'"></span>
                             </button>
                         </div>
                     </form>
@@ -129,7 +184,7 @@
                     <ul class="space-y-4 text-sm text-gray-600 dark:text-gray-300">
                         <li class="flex items-start gap-3">
                             <span class="material-symbols-outlined text-gray-400 text-lg shrink-0 mt-0.5">filter_1</span>
-                            <span>Selecciona el <strong>tipo de componente</strong> que vas a transferir (GPS o SIM Card).</span>
+                            <span>Selecciona el <strong>tipo de componente</strong> que vas a transferir (GPS, SIM Card o Caja Completa).</span>
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="material-symbols-outlined text-gray-400 text-lg shrink-0 mt-0.5">filter_2</span>
@@ -137,7 +192,7 @@
                         </li>
                         <li class="flex items-start gap-3">
                             <span class="material-symbols-outlined text-gray-400 text-lg shrink-0 mt-0.5">filter_3</span>
-                            <span>Pega la lista de identificadores. El sistema buscará esos equipos y cambiará su ubicación actual por la nueva.</span>
+                            <span>Pega la lista de identificadores o elige la caja origen. El sistema buscará esos equipos y cambiará su ubicación actual por la nueva.</span>
                         </li>
                     </ul>
 
@@ -165,17 +220,74 @@
                 formData: {
                     type: 'gps',
                     warehouse_id: '',
-                    identifiers: ''
+                    identifiers: '',
+                    box_code: ''
                 },
+                availableBoxes: {},
+                selectedBoxes: [],
+                currentBoxInput: '',
                 loading: false,
 
+                init() {
+                    // Cargar las cajas disponibles al iniciar
+                    this.fetchAvailableBoxes();
+                },
+
+                fetchAvailableBoxes() {
+                    fetch('/api/gps-devices/available-boxes')
+                        .then(res => res.json())
+                        .then(data => {
+                            this.availableBoxes = data;
+                        })
+                        .catch(err => console.error("Error cargando cajas:", err));
+                },
+
+                addBoxToList() {
+                    const box = this.currentBoxInput.trim();
+                    if (!box) return;
+
+                    if (!this.availableBoxes[box]) {
+                        Swal.fire({ icon: 'error', title: 'Caja no encontrada', text: 'Esta caja no existe o no tiene dispositivos en stock.', confirmButtonColor: '#3b82f6' });
+                        return;
+                    }
+
+                    if (this.selectedBoxes.includes(box)) {
+                        Swal.fire({ icon: 'warning', title: 'Caja duplicada', text: 'Ya has agregado esta caja a la lista.', confirmButtonColor: '#3b82f6' });
+                        return;
+                    }
+
+                    this.selectedBoxes.push(box);
+                    this.currentBoxInput = '';
+                },
+
+                removeBoxFromList(index) {
+                    this.selectedBoxes.splice(index, 1);
+                },
+
                 get detectedCount() {
+                    if (this.formData.type === 'box') {
+                        // Sumar los dispositivos de todas las cajas seleccionadas
+                        return this.selectedBoxes.reduce((total, box) => total + (this.availableBoxes[box] || 0), 0);
+                    }
                     if (!this.formData.identifiers.trim()) return 0;
                     return this.formData.identifiers.trim().split(/[\r\n,]+/).filter(item => item.trim() !== '').length;
                 },
 
                 submitTransfer() {
-                    if (this.detectedCount === 0) {
+                    if (this.formData.type === 'box') {
+                        if (this.selectedBoxes.length === 0) {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Oops...',
+                                text: 'Debes añadir al menos una caja a la lista para transferir.',
+                                confirmButtonColor: '#3b82f6',
+                                confirmButtonText: 'Entendido'
+                            });
+                            return;
+                        }
+                        // Unir las cajas seleccionadas en un string para el envío
+                        this.formData.identifiers = this.selectedBoxes.join(',');
+                    } else if (this.detectedCount === 0) {
                         Swal.fire({
                             icon: 'warning',
                             title: 'Oops...',
@@ -230,6 +342,11 @@
                                 confirmButtonText: 'Genial'
                             });
                             this.formData.identifiers = '';
+
+                            // Si era caja, actualizar la lista
+                            if (this.formData.type === 'box') {
+                                this.init();
+                            }
                         }
                     })
                     .catch(error => {

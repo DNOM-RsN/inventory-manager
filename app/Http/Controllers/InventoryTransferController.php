@@ -19,7 +19,7 @@ class InventoryTransferController extends Controller
     public function process(Request $request)
     {
         $request->validate([
-            'type' => 'required|in:gps,sim',
+            'type' => 'required|in:gps,sim,box',
             'warehouse_id' => 'required|exists:warehouses,id',
             'identifiers' => 'required|string',
             'box_code' => 'nullable|string|max:255',
@@ -30,28 +30,64 @@ class InventoryTransferController extends Controller
         $identifiersText = $request->identifiers;
         $boxCode = $request->box_code ? trim($request->box_code) : null;
 
-        // Limpiar y extraer identificadores (IMEIs o ICCIDs)
-        // Soporta saltos de línea (CRLF o LF) y comas
-        $lines = preg_split('/[\r\n,]+/', $identifiersText, -1, PREG_SPLIT_NO_EMPTY);
-
-        $requestedIdentifiers = [];
-        foreach ($lines as $line) {
-            $cleaned = trim($line);
-            if (!empty($cleaned)) {
-                $requestedIdentifiers[] = $cleaned;
-            }
-        }
-
-        if (empty($requestedIdentifiers)) {
-            return response()->json(['error' => 'No se encontraron identificadores válidos en el texto.'], 400);
-        }
-
-        $requestedCount = count($requestedIdentifiers);
-        $foundCount = 0;
-        $notFoundItems = [];
-
         try {
             \Illuminate\Support\Facades\DB::beginTransaction();
+
+            if ($type === 'box') {
+                $lines = preg_split('/[\r\n,]+/', $identifiersText, -1, PREG_SPLIT_NO_EMPTY);
+                $sourceBoxes = [];
+                foreach ($lines as $line) {
+                    $cleaned = trim($line);
+                    if (!empty($cleaned)) {
+                        $sourceBoxes[] = $cleaned;
+                    }
+                }
+
+                if (empty($sourceBoxes)) {
+                    return response()->json(['error' => 'No se seleccionaron cajas válidas para transferir.'], 400);
+                }
+
+                $foundDevices = \App\Models\GpsDevice::whereIn('box_code', $sourceBoxes)->get();
+                $foundCount = $foundDevices->count();
+
+                if ($foundCount === 0) {
+                    return response()->json(['error' => "No se encontraron dispositivos en las cajas seleccionadas."], 404);
+                }
+
+                $updateData = [
+                    'warehouse_id' => $destinationWarehouseId,
+                    'status' => 'stock'
+                ];
+                if ($boxCode) {
+                    $updateData['box_code'] = $boxCode;
+                }
+
+                \App\Models\GpsDevice::whereIn('id', $foundDevices->pluck('id'))->update($updateData);
+
+                \Illuminate\Support\Facades\DB::commit();
+                $cajasText = count($sourceBoxes) === 1 ? 'la caja ' . $sourceBoxes[0] : count($sourceBoxes) . ' cajas';
+                return response()->json(['success' => "Se trasladaron exitosamente {$foundCount} dispositivos de {$cajasText}."]);
+            }
+
+            // Para gps o sim, limpiar y extraer identificadores (IMEIs o ICCIDs)
+            // Soporta saltos de línea (CRLF o LF) y comas
+            $lines = preg_split('/[\r\n,]+/', $identifiersText, -1, PREG_SPLIT_NO_EMPTY);
+
+            $requestedIdentifiers = [];
+            foreach ($lines as $line) {
+                $cleaned = trim($line);
+                if (!empty($cleaned)) {
+                    $requestedIdentifiers[] = $cleaned;
+                }
+            }
+
+            if (empty($requestedIdentifiers)) {
+                return response()->json(['error' => 'No se encontraron identificadores válidos en el texto.'], 400);
+            }
+
+            $requestedCount = count($requestedIdentifiers);
+            $foundCount = 0;
+            $notFoundItems = [];
 
             if ($type === 'gps') {
                 $foundDevices = \App\Models\GpsDevice::whereIn('imei', $requestedIdentifiers)->get();
