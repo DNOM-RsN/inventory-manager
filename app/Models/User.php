@@ -41,6 +41,21 @@ class User extends Authenticatable
         return $this->belongsToMany(DistributionPoint::class);
     }
 
+    public function technicianAssignments()
+    {
+        return $this->hasMany(\App\Models\TechnicianAssignment::class, 'user_id');
+    }
+
+    public function technicianAssignmentItems()
+    {
+        return $this->hasManyThrough(
+            \App\Models\TechnicianAssignmentItem::class,
+            \App\Models\TechnicianAssignment::class,
+            'user_id',
+            'technician_assignment_id'
+        );
+    }
+
     public function isAdmin()
     {
         return $this->role && $this->role->name === 'Admin';

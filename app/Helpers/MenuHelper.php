@@ -43,6 +43,14 @@ class MenuHelper
                     ['name' => 'Ubicaciones Base', 'path' => '/inventory/distribution-points', 'permission' => 'distribution_points.view'],
                 ],
             ],
+            [
+                'icon' => 'fa-hard-hat',
+                'name' => 'Técnicos',
+                'subItems' => [
+                    ['name' => 'Lista de Técnicos', 'path' => '/tecnicos'],
+                    ['name' => 'Asignar Equipos', 'path' => '/tecnicos'],
+                ],
+            ],
             //GRUPO DE VENTAS
             [
                 'icon' => 'ecommerce',

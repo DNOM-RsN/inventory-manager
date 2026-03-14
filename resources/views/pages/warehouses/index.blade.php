@@ -4,9 +4,10 @@
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Gestión de Almacenes" />
+            <!-- Link back to logistics module, maybe inventory.reception or traslados -->
             <div class="flex items-center gap-3">
-                <x-ui.button variant="outline" size="sm" href="{{ route('gps-devices.reception') }}">
-                    <span class="material-symbols-outlined !text-sm">arrow_back</span>
+                <x-ui.button variant="outline" size="sm" href="{{ route('gps-batches.index') }}">
+                    <span class="material-symbols-outlined mr-2">arrow_back</span>
                     Volver a Recepción
                 </x-ui.button>
                 <div class="flex items-center gap-2 border-l border-gray-100 pl-3 dark:border-gray-800">

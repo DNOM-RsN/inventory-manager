@@ -18,6 +18,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\EquipmentModelController;
 use App\Http\Controllers\InventoryTransferController;
+use App\Http\Controllers\TechnicianController;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -144,6 +145,15 @@ Route::middleware(['auth'])->group(function () {
     // Transferencias Rápidas
     Route::get('/inventory/traslados', [InventoryTransferController::class, 'index'])->name('inventory.traslados.index');
     Route::post('/inventory/traslados/process', [InventoryTransferController::class, 'process'])->name('inventory.traslados.process');
+
+    // Módulo Técnicos
+    Route::prefix('tecnicos')->name('tecnicos.')->group(function () {
+        Route::get('/', [TechnicianController::class, 'index'])->name('index');
+        Route::get('/{user}', [TechnicianController::class, 'show'])->name('show');
+        Route::get('/{user}/asignar', [TechnicianController::class, 'assignForm'])->name('assign');
+        Route::post('/{user}/asignar', [TechnicianController::class, 'assignStore'])->name('assign.store');
+        Route::post('/items/{item}/devolver', [TechnicianController::class, 'returnItem'])->name('item.return');
+    });
 
     // Distribution Points (Ubicaciones)
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');

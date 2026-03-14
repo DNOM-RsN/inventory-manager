@@ -3,21 +3,27 @@
 @push('styles')
     <!-- SweetAlert2 -->
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.5/dist/sweetalert2.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 @endpush
 
 @section('content')
     <div class="space-y-6" x-data="transferManager()">
         <!-- Header -->
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
             <x-common.page-breadcrumb pageTitle="Transferencia Rápida de Inventario" />
+
+            <div class="flex gap-3">
+                <a href="{{ route('warehouses.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 transition-all dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700 dark:hover:bg-gray-700">
+                    <span class="material-symbols-outlined text-sm">inventory</span>
+                    Gestionar Almacenes
+                </a>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <!-- Formulario Principal -->
             <div class="lg:col-span-8 space-y-6">
                 <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:p-8 relative overflow-hidden">
-                    <!-- Decoración de fondo -->
-                    <div class="absolute -right-20 -top-20 z-0 h-40 w-40 rounded-full bg-brand-50 blur-3xl dark:bg-brand-900/20"></div>
 
                     <div class="relative z-10 flex items-center justify-between mb-8">
                         <div>
@@ -96,19 +102,40 @@
                                 <label class="text-sm font-bold text-gray-700 dark:text-gray-300">Seleccionar Cajas a Transferir</label>
 
                                 <div class="flex flex-col sm:flex-row gap-3">
-                                    <div class="relative flex-1">
-                                        <input type="text" list="box-source-list" x-model="currentBoxInput" placeholder="Escribe o selecciona una caja para añadir..."
+                                    <div class="relative flex-1" x-data="{ showDropdown: false }" @click.away="showDropdown = false">
+                                        <input type="text" x-model="currentBoxInput" placeholder="Escribe o selecciona una caja para añadir..."
+                                            @focus="showDropdown = true"
+                                            @input="showDropdown = true"
                                             class="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 pl-12 text-sm font-medium text-gray-900 transition-all focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                                            @keydown.enter.prevent="addBoxToList()">
+                                            @keydown.enter.prevent="addBoxToList(); showDropdown = false">
                                         <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">search</span>
-                                        <datalist id="box-source-list">
-                                            <template x-for="box in Object.keys(availableBoxes)" :key="box">
-                                                <option :value="box" x-text="box + ' (' + availableBoxes[box] + ' disp.)'"></option>
+
+                                        <!-- Menú Desplegable Flotante Premium -->
+                                        <div x-show="showDropdown && Object.keys(filteredBoxes).length > 0"
+                                             x-transition:enter="transition ease-out duration-200"
+                                             x-transition:enter-start="opacity-0 translate-y-2"
+                                             x-transition:enter-end="opacity-100 translate-y-0"
+                                             x-transition:leave="transition ease-in duration-150"
+                                             x-transition:leave-start="opacity-100 translate-y-0"
+                                             x-transition:leave-end="opacity-0 translate-y-2"
+                                             style="display: none;"
+                                             class="absolute z-50 w-full mt-2 bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-100 dark:bg-gray-800/90 dark:border-gray-700 overflow-hidden max-h-60 overflow-y-auto custom-scrollbar">
+
+                                            <template x-for="box in Object.keys(filteredBoxes)" :key="box">
+                                                <div @click="currentBoxInput = box; addBoxToList(); showDropdown = false;"
+                                                     class="flex items-center justify-between px-4 py-3 hover:bg-brand-50 cursor-pointer transition-colors dark:hover:bg-gray-700/50 border-b border-gray-50 dark:border-gray-700/50 last:border-0 group">
+                                                    <div class="flex items-center gap-3">
+                                                        <span class="material-symbols-outlined text-gray-400 group-hover:text-brand-500 transition-colors text-lg">inventory_2</span>
+                                                        <span class="font-bold text-gray-700 dark:text-gray-200 group-hover:text-brand-600 dark:group-hover:text-brand-400" x-text="box"></span>
+                                                    </div>
+                                                    <span class="text-[10px] font-black uppercase text-brand-600 bg-brand-50 px-2 py-1 rounded-md dark:bg-brand-500/20 dark:text-brand-400" x-text="'STOCK: ' + filteredBoxes[box]"></span>
+                                                </div>
                                             </template>
-                                        </datalist>
+                                        </div>
                                     </div>
-                                    <button type="button" @click="addBoxToList()" class="rounded-2xl bg-brand-100 px-6 py-3 font-bold text-brand-700 hover:bg-brand-200 dark:bg-brand-900/30 dark:text-brand-400 dark:hover:bg-brand-900/50 transition-colors w-full sm:w-auto">
-                                        Agregar Caja
+                                    <button type="button" @click="addBoxToList()" class="rounded-2xl bg-brand-600 px-6 py-3 font-bold text-white hover:bg-brand-700 hover:-translate-y-0.5 shadow-lg shadow-brand-500/30 transition-all w-full sm:w-auto flex items-center justify-center gap-2">
+                                        <span class="material-symbols-outlined text-sm">add</span>
+                                        Agregar
                                     </button>
                                 </div>
 
@@ -142,18 +169,42 @@
                             </div>
 
 
-                            <!-- Opción GPS/SIM: Textarea Masivo -->
-                            <div x-show="formData.type !== 'box'">
-                                <textarea x-model="formData.identifiers" rows="10" :required="formData.type !== 'box'"
-                                    :placeholder="formData.type === 'gps' ? 'Pega los de 15 dígitos aquí...\n861000000000001\n861000000000002' : 'Pega los de 19 dígitos aquí...\n8952140000000000001\n8952140000000000002'"
-                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 p-6 font-mono text-sm tracking-widest transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 placeholder:text-gray-300 shadow-inner"></textarea>
+                                <div x-show="formData.type !== 'box'" class="space-y-4">
+                                    <div class="flex justify-between items-end">
+                                        <label class="text-xs font-bold uppercase tracking-widest text-gray-400">Detección Manual o Masiva</label>
+                                        <button type="button" :class="showCamera ?
+                                        'bg-rose-600 text-white shadow-lg shadow-rose-200 hover:bg-rose-700' :
+                                        'bg-brand-600 text-white shadow-lg shadow-brand-200 hover:bg-brand-700'" class="inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2" @click="showCamera ? stopScanner() : startScanner()">
+                                            <span class="material-symbols-outlined !text-sm" x-text="showCamera ? 'videocam_off' : 'videocam'">videocam</span>
+                                            <span x-text="showCamera ? 'Detener Cámara' : 'Activar Cámara'">Activar Cámara</span>
+                                        </button>
+                                    </div>
 
-                                <div class="flex justify-between items-center text-xs text-gray-500 font-medium px-2 mt-1">
-                                    <span>Total detectados: <strong x-text="detectedCount" class="text-brand-600 dark:text-brand-400 font-black">0</strong></span>
-                                    <span>No importa si están separados por saltos de línea o comas.</span>
+                                    <!-- Integrated Camera View -->
+                                    <div x-show="showCamera" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 -translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" id="camera-container" class="relative overflow-hidden rounded-2xl border-2 border-dashed border-brand-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50 p-1">
+                                        <div id="qr-reader" class="mx-auto w-full overflow-hidden rounded-xl bg-black min-h-[300px]"></div>
+
+                                        <!-- Success overlay -->
+                                        <div x-show="scanSuccess" x-transition class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-emerald-600/95 text-white backdrop-blur-sm rounded-xl">
+                                            <div class="animate-bounce mb-4">
+                                                <span class="material-symbols-outlined text-6xl">check_circle</span>
+                                            </div>
+                                            <p class="text-xl font-black uppercase tracking-widest">¡CAPTURADO!</p>
+                                            <p class="mt-2 font-mono text-emerald-100" x-text="lastScannedCode"></p>
+                                        </div>
+                                    </div>
+
+                                    <textarea x-model="formData.identifiers" rows="10" :required="formData.type !== 'box'" id="identifiers_textarea"
+                                        :placeholder="formData.type === 'gps' ? 'Pega los de 15 dígitos aquí...\n861000000000001\n861000000000002' : 'Pega los de 19 dígitos aquí...\n8952140000000000001\n8952140000000000002'"
+                                        class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 p-6 font-mono text-sm tracking-widest transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 placeholder:text-gray-300 shadow-inner"></textarea>
+
+                                    <div class="flex justify-between items-center text-xs text-gray-500 font-medium px-2 mt-1">
+                                        <span>Total detectados: <strong x-text="detectedCount" class="text-brand-600 dark:text-brand-400 font-black">0</strong></span>
+                                        <span>No importa si están separados por saltos de línea o comas.</span>
+                                    </div>
+                                    <p class="text-center text-[10px] font-bold text-gray-400 uppercase italic mt-4">Esperando lectura física o de cámara...</p>
                                 </div>
                             </div>
-                        </div>
 
                         <!-- Botón Enviar -->
                         <div class="pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-end">
@@ -173,7 +224,7 @@
 
             <!-- Panel Lateral Instrucciones -->
             <div class="lg:col-span-4 space-y-6">
-                <div class="rounded-3xl border border-gray-200 bg-gradient-to-br from-white to-gray-50 p-6 shadow-sm dark:border-gray-700 dark:from-gray-800 dark:to-gray-800/50">
+                <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                     <div class="mb-4 flex items-center gap-3">
                         <div class="rounded-full bg-yellow-100 p-2 text-yellow-600 dark:bg-yellow-500/20 dark:text-yellow-400">
                             <span class="material-symbols-outlined">lightbulb</span>
@@ -208,6 +259,8 @@
                 </div>
             </div>
         </div>
+
+        </div>
     </div>
 @endsection
 
@@ -227,6 +280,12 @@
                 selectedBoxes: [],
                 currentBoxInput: '',
                 loading: false,
+
+                // Scanner props
+                showCamera: false,
+                scanSuccess: false,
+                lastScannedCode: '',
+                html5QrCode: null,
 
                 init() {
                     // Cargar las cajas disponibles al iniciar
@@ -264,6 +323,79 @@
                     this.selectedBoxes.splice(index, 1);
                 },
 
+                // ------------------
+                // Scanner Methods
+                // ------------------
+                startScanner() {
+                    this.showCamera = true;
+                    this.scanSuccess = false;
+                    this.lastScannedCode = '';
+
+                    // Esperar a que el modal se renderice
+                    setTimeout(() => {
+                        this.html5QrCode = new Html5Qrcode("qr-reader");
+                        const config = {
+                            fps: 10,
+                            qrbox: { width: 250, height: 250 },
+                            aspectRatio: 1.0
+                        };
+
+                        this.html5QrCode.start(
+                            { facingMode: "environment" },
+                            config,
+                            (decodedText, decodedResult) => {
+                                // Evitar duplicados si lo lee muy rápido o seguidos
+                                if (this.lastScannedCode !== decodedText) {
+                                    this.lastScannedCode = decodedText;
+                                    this.scanSuccess = true;
+
+                                    if (window.navigator.vibrate) window.navigator.vibrate(100);
+
+                                    if (this.formData.type === 'box') {
+                                        // Modo Caja: Cerrar el scanner y hacer la busqueda
+                                        this.currentBoxInput = decodedText;
+                                        this.showDropdown = true;
+                                        this.addBoxToList();
+                                        this.stopScanner();
+                                    } else {
+                                        // Añadir al textarea y salto de linea
+                                        const currentText = this.formData.identifiers.trim();
+                                        this.formData.identifiers = currentText ? currentText + '\n' + decodedText : decodedText;
+
+                                        // Flash the success then continue scanning
+                                        setTimeout(() => {
+                                            this.scanSuccess = false;
+                                            this.lastScannedCode = '';
+
+                                            // Scroll to bottom of textarea
+                                            const textarea = document.getElementById('identifiers_textarea');
+                                            if (textarea) {
+                                                textarea.scrollTop = textarea.scrollHeight;
+                                            }
+                                        }, 800);
+                                    }
+                                }
+                            },
+                            (errorMessage) => {
+                                // Ignorar errores de no-read intermedios
+                            }
+                        ).catch((err) => {
+                            console.error("No se pudo iniciar la cámara", err);
+                            Swal.fire('Error de Cámara', 'Verifica permisos o conexión.', 'error');
+                            this.stopScanner();
+                        });
+                    }, 300);
+                },
+
+                stopScanner() {
+                    this.showCamera = false;
+                    if (this.html5QrCode && this.html5QrCode.getState() === 2) { // SCANNING
+                        this.html5QrCode.stop().then(() => {
+                            this.html5QrCode.clear();
+                        }).catch(err => console.error("Error al detener cámara", err));
+                    }
+                },
+
                 get detectedCount() {
                     if (this.formData.type === 'box') {
                         // Sumar los dispositivos de todas las cajas seleccionadas
@@ -271,6 +403,19 @@
                     }
                     if (!this.formData.identifiers.trim()) return 0;
                     return this.formData.identifiers.trim().split(/[\r\n,]+/).filter(item => item.trim() !== '').length;
+                },
+
+                get filteredBoxes() {
+                    const term = this.currentBoxInput.toLowerCase().trim();
+                    if (!term) return this.availableBoxes;
+
+                    const filtered = {};
+                    for (const box in this.availableBoxes) {
+                        if (box.toLowerCase().includes(term)) {
+                            filtered[box] = this.availableBoxes[box];
+                        }
+                    }
+                    return filtered;
                 },
 
                 submitTransfer() {
