@@ -19,6 +19,7 @@ use App\Http\Controllers\BrandController;
 use App\Http\Controllers\EquipmentModelController;
 use App\Http\Controllers\InventoryTransferController;
 use App\Http\Controllers\TechnicianController;
+use App\Http\Controllers\GpsMassUpdateController;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -157,10 +158,15 @@ Route::middleware(['auth'])->group(function () {
 
     // Distribution Points (Ubicaciones)
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
+    Route::post('inventory/distribution-points/{distribution_point}/mass-transfer', [DistributionPointController::class, 'massTransfer'])->name('distribution-points.mass-transfer');
 
     // Brands & Models
     Route::resource('inventory/brands', BrandController::class);
     Route::resource('inventory/equipment-models', EquipmentModelController::class);
+
+    // Gps Mass Update
+    Route::get('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'index'])->name('gps-devices.mass-install.index');
+    Route::post('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'uploadInstalled'])->name('gps-devices.mass-install.process');
 
     // Sales & Clients Module
     Route::resource('clients', \App\Http\Controllers\ClientController::class);
