@@ -640,9 +640,23 @@ class DistributionController extends Controller implements HasMiddleware
                 ->sum('quantity');
         }
 
+        // Obtener todos los dropItems con sus puntos de entrega para el listado detallado
+        $allDropItems = $distribution->drops->flatMap(function($drop) use ($filteredItems) {
+            return $drop->dropItems->map(function($di) use ($drop, $filteredItems) {
+                // Solo incluir si el item base está en los filtrados (por permisos)
+                $exists = $filteredItems->where('id', $di->distribution_item_id)->first();
+                if ($exists) {
+                    $di->location_name = $drop->location_name;
+                    return $di;
+                }
+                return null;
+            })->filter();
+        })->values();
+
         return view('pages.inventory.distributions.print', [
             'distribution' => $distribution,
             'items' => $filteredItems,
+            'allDropItems' => $allDropItems,
             'title' => 'Manifiesto de Carga'
         ]);
     }
