@@ -295,27 +295,34 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <form action="{{ route('users.toggle', $user) }}" method="POST" id="toggle-form-{{ $user->id }}" class="inline-block">
-                                        @csrf
-                                        @method('PATCH')
-                                        <div x-data="{ switcherToggle: {{ $user->is_active ? 'true' : 'false' }} }">
-                                            <label for="toggle-{{ $user->id }}"
-                                                class="flex cursor-pointer select-none items-center">
-                                                <div class="relative">
-                                                    <input type="checkbox" id="toggle-{{ $user->id }}" class="sr-only"
-                                                        {{ $user->is_active ? 'checked' : '' }}
-                                                        {{ $user->id === auth()->id() ? 'disabled' : '' }}
-                                                        @change="switcherToggle = !switcherToggle; document.getElementById('toggle-form-{{ $user->id }}').submit();" />
-                                                    <div class="block h-6 w-11 rounded-full transition-colors duration-300 ease-linear"
-                                                        :class="switcherToggle ? 'bg-brand-500 dark:bg-brand-500' : 'bg-gray-200 dark:bg-white/10'">
-                                                    </div>
-                                                    <div :class="switcherToggle ? 'translate-x-full' : 'translate-x-0'"
-                                                        class="shadow-theme-sm absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white duration-300 ease-linear transition-transform">
-                                                    </div>
+                                    <div x-data="ajaxToggle({{ $user->is_active ? 'true' : 'false' }}, '{{ route('users.toggle', $user) }}')">
+                                        <label for="toggle-{{ $user->id }}"
+                                            class="flex cursor-pointer select-none items-center">
+                                            <div class="relative">
+                                                <input type="checkbox" id="toggle-{{ $user->id }}" class="sr-only"
+                                                    x-model="switcherToggle" @change="toggleStatus()" :disabled="loading || {{ $user->id === auth()->id() ? 'true' : 'false' }}" />
+                                                <div class="block h-6 w-11 rounded-full transition-colors duration-300 ease-linear"
+                                                    :class="switcherToggle ? 'bg-brand-500 dark:bg-brand-500' : 'bg-gray-200 dark:bg-white/10'">
                                                 </div>
-                                            </label>
-                                        </div>
-                                    </form>
+                                                <div :class="switcherToggle ? 'translate-x-full' : 'translate-x-0'"
+                                                    class="shadow-theme-sm absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white duration-300 ease-linear transition-transform">
+                                                </div>
+                                                <!-- Spinner indicando carga -->
+                                                <div x-show="loading"
+                                                    class="absolute inset-0 flex items-center justify-center">
+                                                    <svg class="animate-spin h-3 w-3 text-brand-600 dark:text-brand-400"
+                                                        xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                        viewBox="0 0 24 24">
+                                                        <circle class="opacity-25" cx="12" cy="12" r="10"
+                                                            stroke="currentColor" stroke-width="4"></circle>
+                                                        <path class="opacity-75" fill="currentColor"
+                                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                                        </path>
+                                                    </svg>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
                                 </td>
                                 <td>
                                     <span class="text-xs font-black text-gray-400">
