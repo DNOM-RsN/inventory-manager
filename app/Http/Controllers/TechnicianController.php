@@ -130,7 +130,7 @@ class TechnicianController extends Controller
                     'status'    => 'assigned',
                 ]);
                 // Marcar GPS como "en campo"
-                $gps->update(['status' => 'field']);
+                $gps->update(['status' => 'campo']);
             }
 
             // SIM
