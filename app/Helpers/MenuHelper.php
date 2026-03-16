@@ -18,6 +18,7 @@ class MenuHelper
                 'name' => 'Dispositivos',
                 'subItems' => [
                     ['name' => 'Control General', 'path' => '/gps-devices', 'permission' => 'gps_devices.view'],
+                    ['name' => 'Auditorías Físicas', 'path' => '/inventory-audits', 'permission' => 'gps_devices.view'],
                     ['name' => 'Lotes GPS', 'path' => '/gps-batches', 'permission' => 'gps_devices.view'],
                     ['name' => 'Revisión GPS', 'path' => '/gps-devices/review', 'permission' => 'gps_devices.validate'],
                     ['name' => 'Programación', 'path' => '/gps-devices/programming', 'permission' => 'gps_devices.create'],
