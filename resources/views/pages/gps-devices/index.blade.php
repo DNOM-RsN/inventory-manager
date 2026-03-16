@@ -170,6 +170,8 @@
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: rgba(107, 114, 128, 0.4);
         }
+
+        [x-cloak] { display: none !important; }
     </style>
 @endpush
 
@@ -178,6 +180,10 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Inventario Global de GPS" />
             <div class="flex items-center gap-3">
+                <x-ui.button variant="outline" size="md" href="{{ route('gps-devices.mass-install.index') }}">
+                    <span class="material-symbols-outlined">upload_file</span>
+                    Carga Masiva (Instalado)
+                </x-ui.button>
                 <x-ui.button variant="outline" size="md" href="{{ route('gps-batches.index') }}">
                     <span class="material-symbols-outlined">inventory_2</span>
                     Ver por Lotes
@@ -277,8 +283,10 @@
                 </table>
             </div>
         </div>
+
+        </div>
     </div>
-@endsection
+ @endsection
 
 @push('scripts')
     {{-- Dependencies --}}

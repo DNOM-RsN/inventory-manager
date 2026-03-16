@@ -11,11 +11,17 @@ class GpsBatch extends Model
 
     protected $fillable = [
         'name',
+        'equipment_model_id',
         'brand',
         'model',
         'quantity',
         'type',
     ];
+
+    public function equipmentModel()
+    {
+        return $this->belongsTo(EquipmentModel::class, 'equipment_model_id');
+    }
 
     public function devices()
     {

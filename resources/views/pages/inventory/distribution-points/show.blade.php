@@ -17,7 +17,7 @@
             <!-- Point Card -->
             <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 relative overflow-hidden">
                 <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-brand-500/5 dark:bg-brand-500/10 blur-2xl"></div>
-                
+
                 <div class="relative z-10">
                     <div class="flex items-center gap-3 mb-4">
                         <div class="h-12 w-12 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center text-brand-600 dark:text-brand-400">
@@ -54,7 +54,7 @@
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     Inventario Activo
                 </h3>
-                
+
                 <div class="grid grid-cols-1 gap-4">
                     <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50">
                         <div class="flex items-center justify-between mb-2">
@@ -214,7 +214,7 @@
                                                 @endif
                                             </td>
                                             <td class="px-5 py-4 text-right">
-                                                <a href="{{ route('inventory.distributions.show', $drop->distribution_id) }}" 
+                                                <a href="{{ route('inventory.distributions.show', $drop->distribution_id) }}"
                                                    class="inline-flex items-center gap-2 rounded-xl bg-gray-100 hover:bg-brand-50 hover:text-brand-600 dark:bg-gray-700 dark:hover:bg-brand-500/10 dark:text-gray-300 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all shadow-sm">
                                                     <span class="material-symbols-outlined text-[16px]">visibility</span>
                                                     Guía
@@ -233,14 +233,72 @@
                      x-data="{
                         search: '',
                         filtersOpen: false,
+                        selectedGps: [],
+                        showTransferModal: false,
+                        targetPointId: '',
+                        transferType: 'individual',
+                        boxCode: '',
+                        isProcessing: false,
                         columns: [
-                            { id: 0, name: 'IMEI', visible: true },
-                            { id: 1, name: 'Modelo', visible: true },
-                            { id: 2, name: 'Estado', visible: true }
+                            { id: 0, name: 'Check', visible: true },
+                            { id: 1, name: 'IMEI', visible: true },
+                            { id: 2, name: 'Modelo', visible: true },
+                            { id: 3, name: 'Estado', visible: true }
                         ],
+                        toggleAll(e) {
+                            if (e.target.checked) {
+                                const checkboxes = document.querySelectorAll('.gps-checkbox');
+                                this.selectedGps = Array.from(checkboxes).map(cb => cb.value);
+                            } else {
+                                this.selectedGps = [];
+                            }
+                        },
                         toggleColumn(col) {
                             const dt = $('#table-active-gps').DataTable();
                             dt.column(col.id).visible(col.visible);
+                        },
+                        async processTransfer() {
+                            if (!this.targetPointId) {
+                                Swal.fire('Error', 'Seleccione una ubicación de destino', 'error');
+                                return;
+                            }
+                            if (this.transferType === 'individual' && this.selectedGps.length === 0) {
+                                Swal.fire('Error', 'No hay equipos seleccionados', 'error');
+                                return;
+                            }
+                            if (this.transferType === 'box' && !this.boxCode) {
+                                Swal.fire('Error', 'Ingrese el código de la caja', 'error');
+                                return;
+                            }
+
+                            this.isProcessing = true;
+                            try {
+                                const response = await fetch('{{ route('distribution-points.mass-transfer', $distributionPoint->id) }}', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                    },
+                                    body: JSON.stringify({
+                                        type: this.transferType,
+                                        target_point_id: this.targetPointId,
+                                        gps_ids: this.selectedGps,
+                                        box_code: this.boxCode
+                                    })
+                                });
+                                const result = await response.json();
+                                if (result.success) {
+                                    Swal.fire('Éxito', result.success, 'success').then(() => {
+                                        window.location.reload();
+                                    });
+                                } else {
+                                    Swal.fire('Error', result.error, 'error');
+                                }
+                            } catch (error) {
+                                Swal.fire('Error', 'Ocurrió un error inesperado', 'error');
+                            } finally {
+                                this.isProcessing = false;
+                            }
                         }
                      }">
                     <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
@@ -280,6 +338,11 @@
                                         </div>
                                     </div>
                                 </div>
+
+                                <button @click="showTransferModal = true; transferType = 'box'" class="inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-xs font-black uppercase text-white shadow-lg hover:bg-black transition-all">
+                                    <span class="material-symbols-outlined text-base">inventory_2</span>
+                                    Traslado por Caja
+                                </button>
                             </div>
                         </div>
 
@@ -289,6 +352,9 @@
                             <table class="w-full text-left display" id="table-active-gps">
                                 <thead>
                                     <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                        <th class="px-5 py-3 w-10">
+                                            <input type="checkbox" @change="toggleAll($event)" class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                        </th>
                                         <th class="px-5 py-3">IMEI</th>
                                         <th class="px-5 py-3">Modelo</th>
                                         <th class="px-5 py-3 text-right">Estado</th>
@@ -297,6 +363,9 @@
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60">
                                     @foreach($activeGps as $gps)
                                         <tr class="hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                                            <td class="px-5 py-3.5">
+                                                <input type="checkbox" value="{{ $gps->id }}" x-model="selectedGps" class="gps-checkbox h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                            </td>
                                             <td class="px-5 py-3.5 text-xs font-bold font-mono text-gray-900 dark:text-white">{{ $gps->imei }}</td>
                                             <td class="px-5 py-3.5 text-xs font-medium text-gray-600 dark:text-gray-400">{{ $gps->model }}</td>
                                             <td class="px-5 py-3.5 text-right">
@@ -308,6 +377,94 @@
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
+
+                        <!-- Mass Actions Bar -->
+                        <div x-show="selectedGps.length > 0" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="translate-y-full" x-transition:leave="transition ease-in duration-300" x-transition:leave-end="translate-y-full"
+                            class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-gray-900 dark:bg-brand-600 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-6 border border-white/10 backdrop-blur-md">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-white/20 h-8 w-8 rounded-lg flex items-center justify-center font-black text-sm" x-text="selectedGps.length"></span>
+                                <span class="text-xs font-bold uppercase tracking-widest">Equipos Seleccionados</span>
+                            </div>
+                            <div class="h-8 w-px bg-white/10"></div>
+                            <button @click="showTransferModal = true" class="flex items-center gap-2 bg-white text-gray-900 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-tight hover:bg-gray-100 transition-colors">
+                                <span class="material-symbols-outlined text-base">move_up</span>
+                                Trasladar
+                            </button>
+                            <button @click="selectedGps = []" class="text-xs font-bold uppercase tracking-widest opacity-60 hover:opacity-100 transition-opacity">Cancelar</button>
+                        </div>
+
+                        <!-- Transfer Modal -->
+                        <div x-show="showTransferModal" class="fixed inset-0 z-[60] overflow-y-auto" style="display: none;">
+                            <div class="flex items-center justify-center min-h-screen p-4">
+                                <div @click="showTransferModal = false" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity"></div>
+
+                                <div class="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-md w-full p-8 overflow-hidden">
+                                    <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-brand-500/10 blur-3xl"></div>
+
+                                    <div class="relative shrink-0 flex items-center gap-4 mb-6">
+                                        <div class="h-14 w-14 rounded-2xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center text-brand-600 dark:text-brand-400">
+                                            <span class="material-symbols-outlined text-3xl">move_to_inbox</span>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">Traslado Masivo</h3>
+                                            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mt-0.5">Mover a otra ubicación</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-6">
+                                        <!-- Mode Toggle -->
+                                        <div class="flex p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
+                                            <button @click="transferType = 'individual'" :class="transferType === 'individual' ? 'bg-white dark:bg-gray-700 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500'" class="flex-1 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all">Individual</button>
+                                            <button @click="transferType = 'box'" :class="transferType === 'box' ? 'bg-white dark:bg-gray-700 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500'" class="flex-1 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all">Por Caja</button>
+                                        </div>
+
+                                        <div x-show="transferType === 'individual'">
+                                            <label class="block text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2">Equipos Seleccionados</label>
+                                            <div class="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 border border-gray-100 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300">
+                                                <span x-text="selectedGps.length"></span> equipos marcados en la tabla.
+                                            </div>
+                                        </div>
+
+                                        <div x-show="transferType === 'box'">
+                                            <label class="block text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2">Código de Caja</label>
+                                            <input type="text" x-model="boxCode" placeholder="Ingrese el código de caja" class="w-full rounded-2xl border-2 border-gray-100 bg-gray-50 p-4 text-xs font-bold text-gray-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-800 dark:text-white transition-all uppercase">
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-[10px] font-black uppercase text-gray-400 tracking-widest mb-2">Ubicación de Destino</label>
+                                            <select x-model="targetPointId" class="w-full rounded-2xl border-2 border-gray-100 bg-gray-50 p-4 text-xs font-bold text-gray-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 dark:border-gray-800 dark:bg-gray-800 dark:text-white transition-all">
+                                                <option value="">Seleccione destino...</option>
+                                                @foreach($authorizedPoints as $point)
+                                                    <option value="{{ $point->id }}">{{ $point->name }} ({{ $point->type }})</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+
+                                        <div class="rounded-2xl bg-amber-50 dark:bg-amber-500/10 p-4 border border-amber-100 dark:border-amber-500/20">
+                                            <div class="flex gap-3">
+                                                <span class="material-symbols-outlined text-amber-600 text-xl">warning</span>
+                                                <p class="text-[11px] font-medium text-amber-800 dark:text-amber-400 leading-relaxed">
+                                                    Esta acción moverá los equipos de forma inmediata a la nueva ubicación. Verifique los datos antes de confirmar.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col gap-3 pt-2">
+                                            <button @click="processTransfer()" :disabled="isProcessing"
+                                                class="w-full bg-brand-600 text-white rounded-2xl py-4 text-sm font-black uppercase tracking-widest shadow-xl shadow-brand-500/20 hover:bg-brand-700 transition-all flex items-center justify-center gap-3 disabled:opacity-50">
+                                                <template x-if="isProcessing">
+                                                    <span class="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                                </template>
+                                                <span x-text="isProcessing ? 'Procesando...' : 'Confirmar Traslado'"></span>
+                                            </button>
+                                            <button @click="showTransferModal = false" class="w-full py-4 text-xs font-black uppercase text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 tracking-widest">
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -401,7 +558,7 @@
 
             $('#table-active-gps').DataTable({
                 ...commonConfig,
-                order: [[0, "asc"]]
+                order: [[1, "asc"]]
             });
         });
     </script>

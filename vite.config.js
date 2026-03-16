@@ -27,4 +27,10 @@ export default defineConfig({
             manifest: false,
         }),
     ],
+    server: {
+        host: true,
+        hmr: {
+            host: 'localhost',
+        },
+    },
 });

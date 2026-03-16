@@ -50,8 +50,16 @@
                 margin: 0;
                 box-shadow: none;
                 width: 100%;
-                min-height: auto;
+                min-height: 279mm;
                 padding: 10mm 15mm;
+                page-break-after: always;
+            }
+
+            .page-landscape {
+                width: 279mm;
+                height: 216mm;
+                padding: 10mm;
+                page-break-after: always;
             }
 
             .no-print {
@@ -62,6 +70,21 @@
                 margin: 0;
                 size: Letter portrait;
             }
+
+            @page landscape-page {
+                size: Letter landscape;
+            }
+
+            .landscape-section {
+                page: landscape-page;
+            }
+        }
+
+        /* Excel-style compact tables */
+        .compact-table th, .compact-table td {
+            padding: 4px 8px !important;
+            font-size: 9pt !important;
+            border: 1px solid #e5e7eb !important;
         }
 
         /* Utility Classes */
@@ -427,48 +450,47 @@
             </div>
 
             <!-- Context Info Header for Sheet 2 -->
-            <div class="flex gap-6 text-xs text-gray-500 bg-gray-50 p-3 rounded-lg border border-gray-200 mb-6">
-                <div><span class="font-bold text-gray-700">Guía de Despacho:</span>
-                    #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
-                <div><span class="font-bold text-gray-700">Técnico Receptor:</span>
-                    {{ $distribution->recipient->name }}</div>
-                <div><span class="font-bold text-gray-700">Fecha:</span>
-                    {{ $distribution->created_at->format('d/m/Y') }}</div>
+            <div class="flex gap-6 text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg border border-gray-200 mb-4">
+                <div><span class="font-bold text-gray-700 uppercase">Guía:</span> #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
+                <div><span class="font-bold text-gray-700 uppercase">Técnico:</span> {{ $distribution->recipient->name }}</div>
+                <div><span class="font-bold text-gray-700 uppercase">Fecha:</span> {{ $distribution->created_at->format('d/m/Y') }}</div>
             </div>
 
             <div class="border border-gray-200 rounded overflow-hidden">
-                <table>
-                    <thead class="bg-gray-50 border-b border-gray-200">
+                <table class="compact-table">
+                    <thead class="bg-gray-100 border-b border-gray-300">
                         <tr>
-                            <th width="15%" class="py-2.5 px-3">Tipo</th>
-                            <th width="50%" class="py-2.5 px-3">Descripción / Identificador</th>
-                            <th width="20%" class="py-2.5 px-3">Modelo/Ref</th>
-                            <th width="15%" class="py-2.5 px-3 text-right">Cantidad</th>
+                            <th width="10%">Tipo</th>
+                            <th width="35%">Identificador / Descripción</th>
+                            <th width="20%">Modelo / Ref</th>
+                            <th width="25%">Destino / Punto de Entrega</th>
+                            <th width="10%" class="text-right">Cant.</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @foreach ($items as $item)
-                            <tr x-show="showMaterials || '{{ $item->itemable_type }}' == 'App\\Models\\GpsDevice'">
-                                <td class="py-2.5 px-3">
-                                    <span
-                                        class="text-xs font-bold uppercase {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'text-blue-600' : 'text-emerald-600' }}">
-                                        {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'GPS' : 'MATERIAL' }}
+                    <tbody class="divide-y divide-gray-200">
+                        @foreach ($allDropItems as $di)
+                            <tr x-show="showMaterials || '{{ $di->distributionItem->itemable_type }}' == 'App\\Models\\GpsDevice'">
+                                <td>
+                                    <span class="font-bold uppercase {{ $di->distributionItem->itemable_type == 'App\Models\GpsDevice' ? 'text-blue-700' : 'text-emerald-700' }}">
+                                        {{ $di->distributionItem->itemable_type == 'App\Models\GpsDevice' ? 'GPS' : 'MAT' }}
                                     </span>
                                 </td>
-                                <td class="py-2.5 px-3">
-                                    <div class="font-bold text-gray-800 text-sm">
-                                        {{ $item->itemable->imei ?? $item->itemable->name }}</div>
-                                    @if ($item->itemable_type == 'App\Models\GpsDevice' && $item->itemable->box_code)
-                                        <div class="text-[10px] uppercase font-bold text-gray-400 mt-0.5">Caja:
-                                            {{ $item->itemable->box_code }}
-                                        </div>
+                                <td>
+                                    <div class="font-bold text-gray-900">
+                                        {{ $di->distributionItem->itemable->imei ?? $di->distributionItem->itemable->name }}
+                                    </div>
+                                    @if ($di->distributionItem->itemable_type == 'App\Models\GpsDevice' && $di->distributionItem->itemable->box_code)
+                                        <div class="text-[8px] uppercase font-bold text-gray-400">Box: {{ $di->distributionItem->itemable->box_code }}</div>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 text-xs text-gray-500">
-                                    {{ $item->itemable->model ?? 'N/A' }}
+                                <td class="text-gray-600">
+                                    {{ $di->distributionItem->itemable->model ?? 'N/A' }}
                                 </td>
-                                <td class="py-2.5 px-3 text-right font-black text-gray-900 border-l border-gray-50">
-                                    {{ $item->quantity }}
+                                <td class="font-semibold text-gray-800 italic">
+                                    {{ $di->location_name }}
+                                </td>
+                                <td class="text-right font-black text-gray-900 bg-gray-50/50">
+                                    {{ $di->quantity }}
                                 </td>
                             </tr>
                         @endforeach
@@ -477,9 +499,104 @@
             </div>
         </div>
 
-        <div class="mt-auto pt-6 text-center text-[10px] text-gray-400 border-t border-gray-100">
-            Inventory Manager Pro &bull; Hoja Anexa &bull; Generado {{ now()->format('Y-m-d H:i:s') }}
+        <div class="mt-auto pt-4 text-center text-[9px] text-gray-400 border-t border-gray-100">
+                    Inventory Manager Pro &bull; Hoja Anexa de Detalle &bull; Generado {{ now()->format('Y-m-d H:i:s') }}
         </div>
+    </div>
+
+    <!-- Sheet 3: Large Format (Landscape) -->
+    <div class="page page-landscape landscape-section flex flex-col bg-white" style="page-break-before: always; margin: 0 auto; padding: 10mm 15mm;">
+        <!-- Logo and Header -->
+        <div class="flex justify-between items-center mb-6 border-b-8 border-yellow-400 pb-4">
+            <div class="flex items-center gap-6">
+                <!-- Logo -->
+                @if ($globalAppLogo)
+                    <div class="w-24 h-24 flex items-center justify-center">
+                        <img src="{{ asset($globalAppLogo) }}" alt="Logo"
+                            class="max-w-full max-h-full object-contain rounded-xl">
+                    </div>
+                @else
+                    <div class="w-24 h-24 bg-black rounded-xl flex items-center justify-center text-yellow-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                @endif
+
+                <div>
+                    <h1 class="text-5xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
+                        {{ $globalAppName ?? 'SPS FUELCHECK' }}</h1>
+                    <h2 class="text-2xl font-bold text-gray-500 uppercase tracking-widest mt-1">Multiservice</h2>
+                </div>
+            </div>
+            <div class="text-right">
+                 <div class="text-3xl font-black text-black">
+                        Guía #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
+                 <div class="text-xl text-gray-500 mt-1 font-medium">{{ now()->format('d/m/Y') }}</div>
+            </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div class="grid grid-cols-2 gap-x-12 gap-y-6 mt-4">
+
+            <!-- Origen -->
+            <div class="bg-gray-50 border-2 border-gray-200 rounded-2xl p-6 relative">
+                 <div class="absolute -top-5 left-6 bg-black text-white px-4 py-1.5 text-lg font-black uppercase tracking-widest rounded-lg">ORIGEN</div>
+
+                 <div class="mt-2">
+                     <p class="text-3xl font-black text-gray-900 uppercase">SAN PEDRO SULA</p>
+                     <p class="text-xl font-bold text-gray-500 uppercase mt-1">{{ $globalAppName ?? 'SPS FUELCHECK' }}</p>
+                 </div>
+
+                 <div class="mt-6 pt-6 border-t-2 border-gray-200">
+                     <p class="text-lg font-bold text-gray-400 uppercase tracking-wide">Emitido Por:</p>
+                     <p class="text-2xl font-black text-gray-800 uppercase mt-1">{{ $distribution->issuer->name }}</p>
+
+                     @if($distribution->issuer->phone)
+                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-gray-600">
+                         <span class="material-symbols-outlined text-2xl">call</span>
+                         <span>{{ $distribution->issuer->phone }}</span>
+                     </div>
+                     @else
+                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-gray-600">
+                         <span class="material-symbols-outlined text-2xl">call</span>
+                         <span>TEL: No registrado</span>
+                     </div>
+                     @endif
+                 </div>
+            </div>
+
+            <!-- Destino -->
+             <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6 relative">
+                 <div class="absolute -top-5 left-6 bg-blue-600 text-white px-4 py-1.5 text-lg font-black uppercase tracking-widest rounded-lg">DESTINO</div>
+
+                 <div class="mt-2">
+                     <p class="text-lg font-bold text-gray-400 uppercase tracking-wide">Ruta / Distribución:</p>
+                     <p class="text-3xl font-black text-gray-900 uppercase mt-1">{{ $distribution->type }}</p>
+                 </div>
+
+                 <div class="mt-6 pt-6 border-t-2 border-blue-200">
+                     <p class="text-lg font-bold text-blue-400 uppercase tracking-wide">Asignado A:</p>
+                     <p class="text-2xl font-black text-blue-900 uppercase mt-1">{{ $distribution->recipient->name }}</p>
+
+                     @if($distribution->recipient->phone)
+                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-blue-800">
+                         <span class="material-symbols-outlined text-2xl">call</span>
+                         <span>{{ $distribution->recipient->phone }}</span>
+                     </div>
+                     @else
+                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-blue-800">
+                         <span class="material-symbols-outlined text-2xl">call</span>
+                         <span>TEL: No registrado</span>
+                     </div>
+                     @endif
+                 </div>
+            </div>
+
+        </div>
+
     </div>
 </body>
 

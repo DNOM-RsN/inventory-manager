@@ -12,25 +12,46 @@ class MenuHelper
                 'name' => 'Dashboard',
                 'path' => '/dashboard',
             ],
+            //GRUPO DE DISPOSITIVOS
             [
-                'icon' => 'task',
-                'name' => 'Inventory',
-                'permission' => 'inventory.view',
+                'icon' => 'fa-satellite-dish',
+                'name' => 'Dispositivos',
                 'subItems' => [
-                    ['name' => 'GPS Devices', 'path' => '/gps-devices', 'permission' => 'gps_devices.view'],
-                    ['name' => 'Recepción GPS', 'path' => '/gps-devices/reception', 'permission' => 'gps_devices.validate'],
-                    ['name' => 'Revisión GPS', 'path' => '/gps-devices/review', 'permission' => 'gps_devices.validate'],
-                    ['name' => 'Programar GPS / SIM', 'path' => '/gps-devices/programming', 'permission' => 'gps_devices.create'],
+                    ['name' => 'Control General', 'path' => '/gps-devices', 'permission' => 'gps_devices.view'],
                     ['name' => 'Lotes GPS', 'path' => '/gps-batches', 'permission' => 'gps_devices.view'],
-                    ['name' => 'Lotes SIM Cards', 'path' => '/sim-cards', 'permission' => 'sim_cards.view'],
-
-                    ['name' => 'Materiales', 'path' => '/materials', 'permission' => 'materials.view'],
-                    ['name' => 'Lotes de Materiales', 'path' => '/material-batches', 'permission' => 'materials.view'],
-                    ['name' => 'Ubicaciones', 'path' => '/inventory/distribution-points', 'permission' => 'distribution_points.view'],
-                    ['name' => 'Existencias', 'path' => '/inventory/stock', 'permission' => 'inventory.view'],
-                    ['name' => 'Distribución', 'path' => '/inventory/distributions', 'permission' => 'distributions.view'],
+                    ['name' => 'Revisión GPS', 'path' => '/gps-devices/review', 'permission' => 'gps_devices.validate'],
+                    ['name' => 'Programación', 'path' => '/gps-devices/programming', 'permission' => 'gps_devices.create'],
+                    ['name' => 'Tarjetas SIM', 'path' => '/sim-cards', 'permission' => 'sim_cards.view'],
                 ],
             ],
+            //GRUPO DE ALMACEN
+            [
+                'icon' => 'fa-boxes-stacked',
+                'name' => 'Almacen Materiales',
+                'subItems' => [
+                    ['name' => 'Maestro Materiales', 'path' => '/materials', 'permission' => 'materials.view'],
+                    ['name' => 'Lotes Recibidos', 'path' => '/material-batches', 'permission' => 'materials.view'],
+                    ['name' => 'Existencias', 'path' => '/inventory/stock', 'permission' => 'inventory.view'],
+                ],
+            ],
+            [
+                'icon' => 'fa-truck-fast',
+                'name' => 'Logística y Distribución',
+                'subItems' => [
+                    ['name' => 'Asignaciones', 'path' => '/inventory/distributions', 'permission' => 'distributions.view'],
+                    ['name' => 'Traslados Rápidos', 'path' => '/inventory/traslados', 'permission' => 'distributions.view'],
+                    ['name' => 'Ubicaciones Base', 'path' => '/inventory/distribution-points', 'permission' => 'distribution_points.view'],
+                ],
+            ],
+            [
+                'icon' => 'fa-hard-hat',
+                'name' => 'Técnicos',
+                'subItems' => [
+                    ['name' => 'Lista de Técnicos', 'path' => '/tecnicos'],
+                    ['name' => 'Asignar Equipos', 'path' => '/tecnicos'],
+                ],
+            ],
+            //GRUPO DE VENTAS
             [
                 'icon' => 'ecommerce',
                 'name' => 'Ventas y Clientes',
@@ -42,12 +63,14 @@ class MenuHelper
                     ['name' => 'Planes / Contratos', 'path' => '/contract-types', 'permission' => 'contract_types.view'],
                 ],
             ],
+            //GRUPO DE SOPORTE
             [
                 'icon' => 'support-ticket',
                 'name' => 'Tickets',
                 'path' => '/tickets',
                 'permission' => 'tickets.view',
             ],
+            //GRUPO DE USUARIOS
             [
                 'icon' => 'user-profile',
                 'name' => 'User Management',
@@ -64,6 +87,17 @@ class MenuHelper
     public static function getOthersItems()
     {
         return [
+            //GRUPO DE EQUIPOS
+            [
+                'icon' => 'fa-toolbox',
+                'name' => 'Equipos',
+                'subItems' => [
+                    ['name' => 'Marcas', 'path' => '/inventory/brands', 'permission' => 'gps_devices.view'],
+                    ['name' => 'Modelos', 'path' => '/inventory/equipment-models', 'permission' => 'gps_devices.view'],
+                ],
+            ],
+
+            //GRUPO DE CONFIGURACIONES
             [
                 'icon' => 'forms',
                 'name' => 'Settings',

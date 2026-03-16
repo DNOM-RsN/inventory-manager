@@ -456,6 +456,43 @@ window.addEventListener('resize', checkMobile);">
                     this.results = {};
                 }
             }));
+
+            Alpine.data('ajaxToggle', (initialState, url) => ({
+                switcherToggle: initialState,
+                loading: false,
+
+                async toggleStatus() {
+                    if (this.loading) return;
+                    this.loading = true;
+
+                    try {
+                        const response = await fetch(url, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok && data.success) {
+                            window.showToast('success', data.message);
+                            this.switcherToggle = data.is_active !== undefined ? data.is_active : this.switcherToggle;
+                        } else {
+                            this.switcherToggle = !this.switcherToggle; // Revert error
+                            window.showToast('error', data.message || 'Error al actualizar el estado.');
+                        }
+                    } catch (error) {
+                        this.switcherToggle = !this.switcherToggle; // Revert connection error
+                        window.showToast('error', 'Error de conexión con el servidor.');
+                    } finally {
+                        this.loading = false;
+                    }
+                }
+            }));
         });
     </script>
 </body>

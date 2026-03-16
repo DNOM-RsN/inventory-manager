@@ -1,42 +1,42 @@
 @php
     $campaigns = [
         [
-            'creator' => ['name' => 'Wilson Gouse', 'imageUrl' => '/images/user/user-01.jpg'],
+            'creator' => ['name' => 'Wilson Gouse', 'imageUrl' => '/images/user/user-default.png'],
             'brand' => ['name' => 'Brand 1', 'logo' => '/images/brand/brand-01.svg'],
             'title' => 'Grow your brand by...',
             'type' => 'Ads campaign',
             'status' => 'Success',
         ],
         [
-            'creator' => ['name' => 'Terry Franci', 'imageUrl' => '/images/user/user-02.jpg'],
+            'creator' => ['name' => 'Terry Franci', 'imageUrl' => '/images/user/user-default.png'],
             'brand' => ['name' => 'Brand 2', 'logo' => '/images/brand/brand-02.svg'],
             'title' => 'Make Better Ideas...',
             'type' => 'Ads campaign',
             'status' => 'Pending',
         ],
         [
-            'creator' => ['name' => 'Alena Franci', 'imageUrl' => '/images/user/user-03.jpg'],
+            'creator' => ['name' => 'Alena Franci', 'imageUrl' => '/images/user/user-default.png'],
             'brand' => ['name' => 'Brand 3', 'logo' => '/images/brand/brand-03.svg'],
             'title' => 'Increase your website tra...',
             'type' => 'Ads campaign',
             'status' => 'Success',
         ],
         [
-            'creator' => ['name' => 'Jocelyn Kenter', 'imageUrl' => '/images/user/user-04.jpg'],
+            'creator' => ['name' => 'Jocelyn Kenter', 'imageUrl' => '/images/user/user-default.png'],
             'brand' => ['name' => 'Brand 4', 'logo' => '/images/brand/brand-04.svg'],
             'title' => 'Digital Marketing that...',
             'type' => 'Ads campaign',
             'status' => 'Failed',
         ],
         [
-            'creator' => ['name' => 'Brandon Philips', 'imageUrl' => '/images/user/user-05.jpg'],
+            'creator' => ['name' => 'Brandon Philips', 'imageUrl' => '/images/user/user-default.png'],
             'brand' => ['name' => 'Brand 2', 'logo' => '/images/brand/brand-02.svg'],
             'title' => 'Self branding',
             'type' => 'Ads campaign',
             'status' => 'Success',
         ],
         [
-            'creator' => ['name' => 'James Lipshutz', 'imageUrl' => '/images/user/user-06.jpg'],
+            'creator' => ['name' => 'James Lipshutz', 'imageUrl' => '/images/user/user-default.png'],
             'brand' => ['name' => 'Brand 3', 'logo' => '/images/brand/brand-03.svg'],
             'title' => 'Increase your website tra...',
             'type' => 'Ads campaign',

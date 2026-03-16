@@ -295,51 +295,17 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div x-data="{
-                                        switcherToggle: {{ $user->is_active ? 'true' : 'false' }},
-                                        loading: false,
-                                        async toggleStatus() {
-                                            if (this.loading) return;
-                                            this.loading = true;
-
-                                            try {
-                                                const response = await fetch('{{ route('users.toggle', $user) }}', {
-                                                    method: 'PATCH',
-                                                    headers: {
-                                                        'Content-Type': 'application/json',
-                                                        'Accept': 'application/json',
-                                                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                                                        'X-Requested-With': 'XMLHttpRequest'
-                                                    }
-                                                });
-
-                                                const data = await response.json();
-
-                                                if (data.success) {
-                                                    window.showToast('success', data.message);
-                                                } else {
-                                                    this.switcherToggle = !this.switcherToggle; // Revertir si hay error
-                                                    window.showToast('error', data.message || 'Error al actualizar el estado.');
-                                                }
-                                            } catch (error) {
-                                                this.switcherToggle = !this.switcherToggle; // Revertir si hay error
-                                                window.showToast('error', 'Error de conexión con el servidor.');
-                                            } finally {
-                                                this.loading = false;
-                                            }
-                                        }
-                                    }">
+                                    <div x-data="ajaxToggle({{ $user->is_active ? 'true' : 'false' }}, '{{ route('users.toggle', $user) }}')">
                                         <label for="toggle-{{ $user->id }}"
                                             class="flex cursor-pointer select-none items-center">
                                             <div class="relative">
                                                 <input type="checkbox" id="toggle-{{ $user->id }}" class="sr-only"
-                                                    x-model="switcherToggle" @change="toggleStatus()"
-                                                    :disabled="loading" />
-                                                <div class="block h-6 w-11 rounded-full transition-colors"
-                                                    :class="switcherToggle ? 'bg-brand-500' : 'bg-gray-200 dark:bg-white/10'">
+                                                    x-model="switcherToggle" @change="toggleStatus()" :disabled="loading || {{ $user->id === auth()->id() ? 'true' : 'false' }}" />
+                                                <div class="block h-6 w-11 rounded-full transition-colors duration-300 ease-linear"
+                                                    :class="switcherToggle ? 'bg-brand-500 dark:bg-brand-500' : 'bg-gray-200 dark:bg-white/10'">
                                                 </div>
                                                 <div :class="switcherToggle ? 'translate-x-full' : 'translate-x-0'"
-                                                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out">
+                                                    class="shadow-theme-sm absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white duration-300 ease-linear transition-transform">
                                                 </div>
                                                 <!-- Spinner indicando carga -->
                                                 <div x-show="loading"

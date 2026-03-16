@@ -99,3 +99,4 @@ class GlobalSearchController extends Controller
 
         return response()->json($groupedResults);
     }
+}

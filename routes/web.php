@@ -15,6 +15,11 @@ use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DistributionPointController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\BrandController;
+use App\Http\Controllers\EquipmentModelController;
+use App\Http\Controllers\InventoryTransferController;
+use App\Http\Controllers\TechnicianController;
+use App\Http\Controllers\GpsMassUpdateController;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -80,14 +85,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
     Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
     Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
-    Route::get('/gps-devices/reception', [GpsDeviceController::class, 'reception'])->name('gps-devices.reception');
-    Route::post('/gps-devices/reception', [GpsDeviceController::class, 'storeReception'])->name('gps-devices.reception.store');
     Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
     Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
     Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
     Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
     Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
     Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
+    Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
 
     // GPS Review Module
     Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index');
@@ -139,8 +143,30 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/inventory/drops/{drop}/validate', [DistributionController::class, 'validateDropView'])->name('inventory.drops.validate');
     Route::post('/inventory/drops/{drop}/confirm', [DistributionController::class, 'confirmDrop'])->name('inventory.drops.confirm');
 
+    // Transferencias Rápidas
+    Route::get('/inventory/traslados', [InventoryTransferController::class, 'index'])->name('inventory.traslados.index');
+    Route::post('/inventory/traslados/process', [InventoryTransferController::class, 'process'])->name('inventory.traslados.process');
+
+    // Módulo Técnicos
+    Route::prefix('tecnicos')->name('tecnicos.')->group(function () {
+        Route::get('/', [TechnicianController::class, 'index'])->name('index');
+        Route::get('/{user}', [TechnicianController::class, 'show'])->name('show');
+        Route::get('/{user}/asignar', [TechnicianController::class, 'assignForm'])->name('assign');
+        Route::post('/{user}/asignar', [TechnicianController::class, 'assignStore'])->name('assign.store');
+        Route::post('/items/{item}/devolver', [TechnicianController::class, 'returnItem'])->name('item.return');
+    });
+
     // Distribution Points (Ubicaciones)
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
+    Route::post('inventory/distribution-points/{distribution_point}/mass-transfer', [DistributionPointController::class, 'massTransfer'])->name('distribution-points.mass-transfer');
+
+    // Brands & Models
+    Route::resource('inventory/brands', BrandController::class);
+    Route::resource('inventory/equipment-models', EquipmentModelController::class);
+
+    // Gps Mass Update
+    Route::get('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'index'])->name('gps-devices.mass-install.index');
+    Route::post('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'uploadInstalled'])->name('gps-devices.mass-install.process');
 
     // Sales & Clients Module
     Route::resource('clients', \App\Http\Controllers\ClientController::class);
