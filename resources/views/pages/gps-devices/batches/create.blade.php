@@ -159,10 +159,19 @@
                             @endif
                         </div>
                         
-                        <label class="relative inline-flex cursor-pointer items-center shrink-0">
-                            <input type="checkbox" name="apply_validation" value="1" class="peer sr-only" x-model="applyValidation">
-                            <div class="peer h-7 w-14 rounded-full bg-gray-200 after:absolute after:left-[4px] after:top-[4px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-indigo-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:border-gray-600 dark:bg-gray-700 dark:peer-focus:ring-indigo-800"></div>
-                            <span class="ml-3 text-xs font-bold uppercase {{ isset($batch) ? 'text-orange-700 dark:text-orange-400' : 'text-indigo-700 dark:text-indigo-400' }}" x-text="applyValidation ? 'Activada' : 'Desactivada'"></span>
+                        <label class="flex cursor-pointer select-none items-center gap-3 p-3 border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            <div class="relative">
+                                <input type="checkbox" name="apply_validation" value="1" class="sr-only" x-model="applyValidation" />
+                                <div class="block h-6 w-11 rounded-full"
+                                    :class="applyValidation ? '{{ isset($batch) ? "bg-orange-500" : "bg-indigo-500" }}' : 'bg-gray-200 dark:bg-white/10'">
+                                </div>
+                                <div :class="applyValidation ? 'translate-x-full' : 'translate-x-0'"
+                                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out">
+                                </div>
+                            </div>
+                            <div>
+                                <span class="block text-sm font-bold uppercase {{ isset($batch) ? 'text-orange-700 dark:text-orange-400' : 'text-indigo-700 dark:text-indigo-400' }}" x-text="applyValidation ? 'Activada' : 'Desactivada'"></span>
+                            </div>
                         </label>
                     </div>
 
