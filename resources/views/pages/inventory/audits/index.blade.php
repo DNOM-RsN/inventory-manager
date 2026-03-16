@@ -1,117 +1,143 @@
 @extends('layouts.app')
 
-@push('styles')
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
-    <style>
-        .dataTables_wrapper { padding: 0 !important; }
-        table.dataTable { border-bottom: none !important; border-collapse: collapse !important; width: 100% !important; margin: 0 !important; }
-        table.dataTable thead th { 
-            padding: 1rem 1.5rem !important; 
-            background: #f9fafb !important; 
-            font-size: 10px !important; 
-            font-weight: 900 !important; 
-            text-transform: uppercase !important; 
-            letter-spacing: 0.1em !important;
-            border-bottom: 1px solid #f3f4f6 !important;
-        }
-        .dark table.dataTable thead th { background: rgba(17, 24, 39, 0.4) !important; border-color: #1f2937 !important; color: #9ca3af !important; }
-        table.dataTable tbody td { padding: 1rem 1.5rem !important; border-bottom: 1px solid #f3f4f6 !important; font-size: 0.8125rem !important; }
-        .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; }
-        .dt-buttons { display: flex !important; gap: 0.5rem !important; margin-bottom: 1.5rem !important; }
-        .dt-button { 
-            border-radius: 0.75rem !important; 
-            border: 1px solid #e5e7eb !important; 
-            background: #fff !important; 
-            padding: 0.5rem 1rem !important; 
-            font-size: 0.75rem !important; 
-            font-weight: 800 !important; 
-            text-transform: uppercase !important; 
-            color: #4b5563 !important;
-            box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05) !important;
-            transition: all 0.2s !important;
-        }
-        .dark .dt-button { background: #1f2937 !important; border-color: #374151 !important; color: #d1d5db !important; }
-        .dt-button:hover { background: #f3f4f6 !important; }
-        .dataTables_filter { display: none !important; }
-        .header-separator { height: 1px; width: 100%; background: linear-gradient(to right, transparent, #e5e7eb, transparent); margin: 1.5rem 0; }
-        .dark .header-separator { background: linear-gradient(to right, transparent, #374151, transparent); }
-        
-        /* Dark Mode Fixes for DataTables info and pagination */
-        .dark .dataTables_info { color: #9ca3af !important; font-weight: 600 !important; font-size: 0.75rem !important; }
-        .dark .dataTables_paginate .paginate_button { color: #9ca3af !important; border: none !important; }
-        .dark .dataTables_paginate .paginate_button.current { background: #3b82f6 !important; color: white !important; border-radius: 0.75rem !important; }
-        .dark .dataTables_paginate .paginate_button.disabled { color: #4b5563 !important; }
-        .dark .dataTables_paginate .paginate_button:hover:not(.current) { background: rgba(255,255,255,0.05) !important; color: white !important; }
-        .dark .dataTables_paginate .ellipsis { color: #6b7280 !important; }
-    </style>
-@endpush
-
 @section('content')
-<div class="space-y-6">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <x-common.page-breadcrumb pageTitle="Auditorías de Inventario Físico" />
-        <a href="{{ route('inventory-audits.create') }}"
-            class="inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-brand-600 to-indigo-600 px-5 py-2.5 text-sm font-black text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 transition-all">
-            <span class="material-symbols-outlined text-sm">add_circle</span>
-            Nueva Auditoría
-        </a>
-    </div>
-
-    @if(session('success'))
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10 flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
-            <span class="material-symbols-outlined">check_circle</span>
-            <span class="text-sm font-medium">{{ session('success') }}</span>
-        </div>
-    @endif
-
-    <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
-        
-        <div class="p-6 border-b border-gray-50 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="space-y-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <x-common.page-breadcrumb pageTitle="Auditorías de Inventario Físico" />
             <div class="flex items-center gap-3">
-                <div class="h-10 w-10 rounded-xl bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center text-brand-600 dark:text-brand-400 shadow-sm">
-                    <span class="material-symbols-outlined">inventory_2</span>
-                </div>
-                <div>
+                <x-ui.button variant="grad-primary" size="md" href="{{ route('inventory-audits.create') }}">
+                    <span class="material-symbols-outlined">add</span>
+                    Nueva Auditoría
+                </x-ui.button>
+            </div>
+        </div>
+
+        <div x-data="{
+            search: '',
+            filtersOpen: false,
+            columns: [
+                { id: 0, name: 'Auditoría', visible: true },
+                { id: 1, name: 'Almacén', visible: true },
+                { id: 2, name: 'Estado', visible: true },
+                { id: 3, name: 'Progreso', visible: true },
+                { id: 4, name: 'Creada', visible: true }
+            ],
+            toggleColumn(col) {
+                const dt = $('#audits-table').DataTable();
+                dt.column(col.id).visible(col.visible);
+            }
+        }"
+            class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-brand-500">inventory_2</span>
                     <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Registro General de Auditorías</h3>
-                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5">Control físico de almacenes (Server-Side)</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <span
+                            class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                        <input type="text" x-model="search"
+                            @input="$('#audits-table').DataTable().search(search).draw()"
+                            placeholder="Buscar auditoría..."
+                            class="h-10 rounded-lg border border-gray-300 bg-white pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 outline-none transition-all">
+                    </div>
+
+                    <div class="relative" @click.away="filtersOpen = false">
+                        <button @click="filtersOpen = !filtersOpen"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 transition-all">
+                            <span class="material-symbols-outlined text-base">filter_list</span>
+                            Filtros
+                        </button>
+
+                        <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                            <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
+                                Visibles</p>
+                            <div class="space-y-1">
+                                <template x-for="col in columns" :key="col.id">
+                                    <label
+                                        class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors">
+                                        <input type="checkbox" x-model="col.visible" @change="toggleColumn(col)"
+                                            class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-700">
+                                        <span class="text-xs font-bold text-gray-700 dark:text-gray-300"
+                                            x-text="col.name"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div id="export-buttons-container"></div>
-        </div>
 
-        <div class="max-w-full overflow-x-auto mt-4">
-            <table class="w-full text-left display" id="audits-table">
-                <thead>
-                    <tr>
-                        <th class="pb-4 pr-4 text-left font-black uppercase tracking-widest text-gray-400">Auditoría</th>
-                        <th class="pb-4 pr-4 text-left font-black uppercase tracking-widest text-gray-400">Almacén</th>
-                        <th class="pb-4 pr-4 text-left font-black uppercase tracking-widest text-gray-400">Estado</th>
-                        <th class="pb-4 pr-4 text-left font-black uppercase tracking-widest text-gray-400">Progreso</th>
-                        <th class="pb-4 pr-4 text-left font-black uppercase tracking-widest text-gray-400">Creada</th>
-                        <th class="pb-4 text-center font-black uppercase tracking-widest text-gray-400">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                </tbody>
-            </table>
+            <div class="header-separator"></div>
+
+            <div class="max-w-full overflow-x-auto rounded-b-2xl">
+                <table id="audits-table" class="w-full text-left display">
+                    <thead>
+                        <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            <th>Auditoría</th>
+                            <th>Almacén</th>
+                            <th>Estado</th>
+                            <th>Progreso</th>
+                            <th>Creada</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
 @endsection
 
 @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         $(document).ready(function() {
+
+            @if (session('success'))
+                window.showToast('success', "{{ session('success') }}");
+            @endif
+
+            @if (session('error'))
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: '{{ session('error') }}',
+                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                    color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+                });
+            @endif
+
+            @if ($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Errores Detectados',
+                    html: `
+                        <ul class="text-left text-sm">
+                            @foreach ($errors->all() as $error)
+                                <li>• {{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    `,
+                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                    color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+                });
+            @endif
+
+            var exportFormatter = {
+                body: function(data, row, column, node) {
+                    var $node = $(node);
+                    var $clone = $node.clone();
+                    $clone.find('.material-symbols-outlined, .material-icons').remove();
+                    return $clone.text().replace(/\s+/g, ' ').trim();
+                }
+            };
+
             var table = $('#audits-table').DataTable({
                 processing: true,
                 serverSide: true,
@@ -124,17 +150,53 @@
                     { data: 'created_at_fmt', name: 'created_at', orderable: false },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-center' }
                 ],
-                order: [[4, 'desc']],
-                language: { url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
-                dom: 'Brtip',
-                buttons: [
-                    { extend: 'excel', text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel', className: 'dt-button' },
-                    { extend: 'pdf', text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF', className: 'dt-button' },
-                    { extend: 'csv', text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV', className: 'dt-button' }
+                createdRow: function(row, data, dataIndex) {
+                    $(row).addClass('group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
+                },
+                dom: '<"flex justify-start mb-4 px-5"B>rt<"flex justify-between items-center mt-4 px-5 pb-5"ip>',
+                buttons: [{
+                        extend: 'csv',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: exportFormatter
+                        }
+                    },
+                    {
+                        extend: 'excel',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: exportFormatter
+                        }
+                    },
+                    {
+                        extend: 'pdf',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                        orientation: 'landscape',
+                        pageSize: 'A4',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: exportFormatter
+                        }
+                    },
+                    {
+                        extend: 'print',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: exportFormatter
+                        }
+                    }
+                ],
+                language: {
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
+                },
+                pageLength: 15,
+                order: [
+                    [4, 'desc']
                 ]
             });
-
-            table.buttons().container().appendTo('#export-buttons-container');
         });
     </script>
 @endpush
