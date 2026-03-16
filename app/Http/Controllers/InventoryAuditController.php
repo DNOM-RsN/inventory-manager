@@ -1,0 +1,385 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\GpsDevice;
+use App\Models\InventoryAudit;
+use App\Models\InventoryAuditItem;
+use App\Models\Warehouse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Spatie\SimpleExcel\SimpleExcelReader;
+
+class InventoryAuditController extends Controller
+{
+    // ─── Listing ─────────────────────────────────────────────────
+
+    public function index(Request $request)
+    {
+        if ($request->ajax()) {
+            $audits = InventoryAudit::with('warehouse', 'createdBy')
+                ->withCount([
+                    'items',
+                    'items as matched_count' => fn($q) => $q->where('status', 'matched'),
+                    'items as missing_count' => fn($q) => $q->where('status', 'missing'),
+                    'items as surplus_count' => fn($q) => $q->where('status', 'surplus'),
+                ]);
+
+            return \Yajra\DataTables\Facades\DataTables::of($audits)
+                ->addColumn('warehouse_html', fn($a) => '<span class="text-xs font-black uppercase">' . e($a->warehouse?->name ?? 'N/A') . '</span>')
+                ->addColumn('status_html', fn($a) => \App\Helpers\StatusBadge::render($a->status))
+                ->addColumn('progress_html', function ($a) {
+                    $total = $a->items_count;
+                    $pct = $total > 0 ? round(($a->matched_count / $total) * 100) : 0;
+                    $color = $pct === 100 ? 'bg-emerald-500' : 'bg-brand-500';
+                    return "<div class='flex items-center gap-2'>
+                        <div class='h-1.5 w-24 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden'>
+                            <div class='h-full rounded-full {$color}' style='width:{$pct}%'></div>
+                        </div>
+                        <span class='text-xs font-bold text-gray-500'>{$pct}%</span>
+                    </div>";
+                })
+                ->addColumn('created_at_fmt', fn($a) => '<span class="text-xs text-gray-400">' . $a->created_at->format('Y/m/d H:i') . '</span>')
+                ->addColumn('actions', function ($a) {
+                    $btn = '<div class="flex justify-end gap-2">';
+                    $btn .= '<a href="' . route('inventory-audits.show', $a) . '" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
+                    if ($a->isEditable()) {
+                        $btn .= '<a href="' . route('inventory-audits.scan', $a) . '" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-black text-white hover:bg-emerald-500"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Escanear</a>';
+                    }
+                    $btn .= '</div>';
+                    return $btn;
+                })
+                ->rawColumns(['warehouse_html', 'status_html', 'progress_html', 'created_at_fmt', 'actions'])
+                ->make(true);
+        }
+
+        return view('pages.inventory.audits.index', ['title' => 'Auditorías de Inventario']);
+    }
+
+    // ─── Create / Store (Start an Audit) ─────────────────────────
+
+    public function create()
+    {
+        $warehouses = Warehouse::all();
+        return view('pages.inventory.audits.create', [
+            'title'      => 'Nueva Auditoría',
+            'warehouses' => $warehouses,
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name'         => 'required|string|max:255',
+            'warehouse_id' => 'required|exists:warehouses,id',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $audit = InventoryAudit::create([
+                'name'         => $request->name,
+                'warehouse_id' => $request->warehouse_id,
+                'status'       => 'in_progress',
+                'created_by'   => auth()->id(),
+                'started_at'   => now(),
+            ]);
+
+            // Snapshot: all GPS devices currently in this warehouse
+            $devices = GpsDevice::where('warehouse_id', $request->warehouse_id)
+                ->where('status', 'stock')
+                ->get(['id', 'imei', 'box_code']);
+
+            $now        = now();
+            $insertData = $devices->map(fn($d) => [
+                'inventory_audit_id' => $audit->id,
+                'device_type'        => 'App\Models\GpsDevice',
+                'device_id'          => $d->id,
+                'expected_imei'      => $d->imei,
+                'box_code'           => $d->box_code,
+                'status'             => 'missing', // default until scanned
+                'created_at'         => $now,
+                'updated_at'         => $now,
+            ])->toArray();
+
+            foreach (array_chunk($insertData, 500) as $chunk) {
+                InventoryAuditItem::insert($chunk);
+            }
+
+            DB::commit();
+            return redirect()->route('inventory-audits.show', $audit)
+                ->with('success', 'Auditoría iniciada. Se cargaron ' . count($insertData) . ' dispositivos esperados.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors(['error' => 'Error al crear la auditoría: ' . $e->getMessage()])->withInput();
+        }
+    }
+
+    // ─── Show (Dashboard) ────────────────────────────────────────
+
+    public function show(InventoryAudit $inventoryAudit)
+    {
+        $audit = $inventoryAudit->load('warehouse', 'createdBy');
+
+        $stats = [
+            'total'   => $audit->items()->count(),
+            'matched' => $audit->items()->where('status', 'matched')->count(),
+            'missing' => $audit->items()->where('status', 'missing')->count(),
+            'surplus' => $audit->items()->where('status', 'surplus')->count(),
+        ];
+        $stats['progress'] = $stats['total'] > 0
+            ? round(($stats['matched'] / $stats['total']) * 100)
+            : 0;
+
+        // Last 20 scanned items for the feed
+        $recentItems = $audit->items()
+            ->where('status', '!=', 'missing')
+            ->latest()
+            ->take(20)
+            ->get();
+
+        return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems') + ['title' => 'Auditoría: ' . $audit->name]);
+    }
+
+    // ─── Scan View (Mobile-Optimized) ────────────────────────────
+
+    public function scanView(InventoryAudit $inventoryAudit)
+    {
+        abort_unless($inventoryAudit->isEditable(), 403, 'Esta auditoría ya no acepta cambios.');
+        return view('pages.inventory.audits.scan', [
+            'audit' => $inventoryAudit->load('warehouse'),
+            'title' => 'Escáner — ' . $inventoryAudit->name,
+        ]);
+    }
+
+    // ─── Process Single Scan (AJAX) ──────────────────────────────
+
+    public function processScan(Request $request, InventoryAudit $inventoryAudit)
+    {
+        abort_unless($inventoryAudit->isEditable(), 403);
+
+        $request->validate(['code' => 'required|string|max:100']);
+
+        $code = trim($request->code);
+
+        DB::beginTransaction();
+        try {
+            // Detect Box Code vs IMEI
+            $isImei   = preg_match('/^\d{15}$/', $code);
+            $isBoxCode = !$isImei; // treat anything else as a box code
+
+            $updatedCount = 0;
+            $mode         = '';
+
+            if ($isBoxCode) {
+                // ─── Box Code Mode ───────────────────────────────
+                $mode = 'caja';
+                $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                    ->where('box_code', $code)
+                    ->where('status', 'missing')
+                    ->update(['status' => 'matched', 'scanned_imei' => DB::raw('expected_imei'), 'updated_at' => now()]);
+
+                if ($affected === 0) {
+                    // Check if already matched
+                    $exists = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                        ->where('box_code', $code)->exists();
+                    if (!$exists) {
+                        // Surplus box — add it
+                        $surplusDevices = GpsDevice::where('box_code', $code)
+                            ->where('warehouse_id', $inventoryAudit->warehouse_id)
+                            ->get();
+                        foreach ($surplusDevices as $d) {
+                            InventoryAuditItem::firstOrCreate(
+                                ['inventory_audit_id' => $inventoryAudit->id, 'expected_imei' => $d->imei],
+                                [
+                                    'device_type'   => 'App\Models\GpsDevice',
+                                    'device_id'     => $d->id,
+                                    'scanned_imei'  => $d->imei,
+                                    'box_code'      => $code,
+                                    'status'        => 'surplus',
+                                ]
+                            );
+                            $updatedCount++;
+                        }
+                        // If not found in system at all, insert 1 surplus placeholder
+                        if ($updatedCount === 0) {
+                            InventoryAuditItem::create([
+                                'inventory_audit_id' => $inventoryAudit->id,
+                                'device_type'        => 'App\Models\GpsDevice',
+                                'scanned_imei'       => null,
+                                'box_code'           => $code,
+                                'status'             => 'surplus',
+                            ]);
+                            $updatedCount = 1;
+                        }
+                    }
+                } else {
+                    $updatedCount = $affected;
+                }
+            } else {
+                // ─── IMEI Mode ───────────────────────────────────
+                $mode = 'imei';
+                $item = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                    ->where('expected_imei', $code)
+                    ->first();
+
+                if ($item) {
+                    if ($item->status === 'matched') {
+                        DB::rollBack();
+                        return response()->json(['status' => 'already_scanned', 'message' => "El IMEI {$code} ya fue escaneado.", 'count' => 0]);
+                    }
+                    $item->update(['status' => 'matched', 'scanned_imei' => $code]);
+                    $updatedCount = 1;
+                } else {
+                    // Surplus IMEI — not in the snapshot but physically present
+                    $device = GpsDevice::where('imei', $code)->first();
+                    InventoryAuditItem::create([
+                        'inventory_audit_id' => $inventoryAudit->id,
+                        'device_type'        => 'App\Models\GpsDevice',
+                        'device_id'          => $device?->id,
+                        'expected_imei'      => null,
+                        'scanned_imei'       => $code,
+                        'box_code'           => $device?->box_code,
+                        'status'             => 'surplus',
+                    ]);
+                    $updatedCount = 1;
+                }
+            }
+
+            DB::commit();
+
+            $stats = [
+                'total'   => $inventoryAudit->items()->count(),
+                'matched' => $inventoryAudit->items()->where('status', 'matched')->count(),
+                'missing' => $inventoryAudit->items()->where('status', 'missing')->count(),
+                'surplus' => $inventoryAudit->items()->where('status', 'surplus')->count(),
+            ];
+
+            return response()->json([
+                'status'  => $updatedCount > 0 ? 'ok' : 'already_scanned',
+                'message' => $updatedCount > 0
+                    ? ($isBoxCode ? "Caja {$code}: {$updatedCount} equipos marcados." : "IMEI {$code} registrado.")
+                    : "El código ya fue registrado previamente.",
+                'count'   => $updatedCount,
+                'mode'    => $mode,
+                'stats'   => $stats,
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    // ─── Process Excel Import ─────────────────────────────────────
+
+    public function processExcel(Request $request, InventoryAudit $inventoryAudit)
+    {
+        abort_unless($inventoryAudit->isEditable(), 403);
+
+        $request->validate([
+            'file' => 'required|file|mimes:xls,xlsx,csv',
+        ]);
+
+        $file      = $request->file('file');
+        $path      = $file->getRealPath();
+        $extension = $file->getClientOriginalExtension();
+
+        $reader = SimpleExcelReader::create($path, $extension)->noHeaderRow();
+
+        $codes = [];
+        $reader->getRows()->each(function (array $row) use (&$codes) {
+            foreach ($row as $cell) {
+                $val = trim((string) $cell);
+                if (!empty($val)) {
+                    $codes[] = $val;
+                }
+            }
+        });
+
+        $codes     = array_unique($codes);
+        $results   = ['matched' => 0, 'surplus' => 0, 'already' => 0];
+
+        DB::beginTransaction();
+        try {
+            foreach ($codes as $code) {
+                $isImei = preg_match('/^\d{15}$/', $code);
+
+                if ($isImei) {
+                    $item = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                        ->where('expected_imei', $code)->first();
+
+                    if ($item) {
+                        if ($item->status !== 'matched') {
+                            $item->update(['status' => 'matched', 'scanned_imei' => $code]);
+                            $results['matched']++;
+                        } else {
+                            $results['already']++;
+                        }
+                    } else {
+                        $device = GpsDevice::where('imei', $code)->first();
+                        InventoryAuditItem::create([
+                            'inventory_audit_id' => $inventoryAudit->id,
+                            'device_type'        => 'App\Models\GpsDevice',
+                            'device_id'          => $device?->id,
+                            'scanned_imei'       => $code,
+                            'box_code'           => $device?->box_code,
+                            'status'             => 'surplus',
+                        ]);
+                        $results['surplus']++;
+                    }
+                } else {
+                    // Box Code
+                    $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                        ->where('box_code', $code)
+                        ->where('status', 'missing')
+                        ->update(['status' => 'matched', 'scanned_imei' => DB::raw('expected_imei'), 'updated_at' => now()]);
+
+                    $results['matched'] += $affected;
+                    if ($affected === 0) {
+                        $results['already']++;
+                    }
+                }
+            }
+
+            DB::commit();
+
+            $msg = "Excel procesado: {$results['matched']} coincidencias, {$results['surplus']} sobrantes, {$results['already']} ya estaban registrados.";
+            return redirect()->route('inventory-audits.show', $inventoryAudit)->with('success', $msg);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors(['error' => 'Error al procesar el Excel: ' . $e->getMessage()]);
+        }
+    }
+
+    // ─── Reconcile ───────────────────────────────────────────────
+
+    public function reconcile(InventoryAudit $inventoryAudit)
+    {
+        abort_unless($inventoryAudit->isEditable(), 403);
+
+        DB::beginTransaction();
+        try {
+            // Mark missing GPSs as 'lost'
+            $missingItems = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                ->where('status', 'missing')
+                ->whereNotNull('device_id')
+                ->get();
+
+            foreach ($missingItems as $item) {
+                GpsDevice::where('id', $item->device_id)->update(['status' => 'lost']);
+            }
+
+            $inventoryAudit->update([
+                'status'       => 'reconciled',
+                'completed_by' => auth()->id(),
+                'completed_at' => now(),
+            ]);
+
+            DB::commit();
+            return redirect()->route('inventory-audits.show', $inventoryAudit)
+                ->with('success', 'Auditoría conciliada correctamente. Los equipos faltantes fueron marcados como perdidos.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors(['error' => 'Error al conciliar: ' . $e->getMessage()]);
+        }
+    }
+}

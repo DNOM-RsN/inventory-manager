@@ -20,6 +20,7 @@ use App\Http\Controllers\EquipmentModelController;
 use App\Http\Controllers\InventoryTransferController;
 use App\Http\Controllers\TechnicianController;
 use App\Http\Controllers\GpsMassUpdateController;
+use App\Http\Controllers\InventoryAuditController;
 
 use Illuminate\Support\Facades\Auth;
 
@@ -102,6 +103,13 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('gps-batches', GpsBatchController::class);
     Route::get('/gps-batches/{gpsBatch}/validate', [GpsBatchController::class, 'validateView'])->name('gps-batches.validate');
     Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box');
+
+    // Inventory Audits (Physical Counting)
+    Route::resource('inventory-audits', InventoryAuditController::class)->only(['index','create','store','show']);
+    Route::get('/inventory-audits/{inventoryAudit}/scan',    [InventoryAuditController::class, 'scanView'])->name('inventory-audits.scan');
+    Route::post('/inventory-audits/{inventoryAudit}/scan',   [InventoryAuditController::class, 'processScan'])->name('inventory-audits.scan.process');
+    Route::post('/inventory-audits/{inventoryAudit}/excel',  [InventoryAuditController::class, 'processExcel'])->name('inventory-audits.excel');
+    Route::post('/inventory-audits/{inventoryAudit}/reconcile', [InventoryAuditController::class, 'reconcile'])->name('inventory-audits.reconcile');
 
     // SIM Cards
     Route::get('/sim-cards', [SimCardBatchController::class, 'index'])->name('sim-cards.index');

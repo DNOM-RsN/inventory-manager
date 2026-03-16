@@ -19,13 +19,13 @@ class StatusBadge
         // Map status strings to color semantic groups
         $color = match (strtolower($status)) {
             // Success / Active (Green)
-            'active', 'installed', 'distributed', 'delivered', 'resolved', 'closed', 'stock', 'checked' => 'emerald',
+            'active', 'installed', 'distributed', 'delivered', 'resolved', 'closed', 'stock', 'checked', 'matched', 'reconciled' => 'emerald',
 
             // Pending / Info / Warning (Yellow/Amber)
-            'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending', 'pending_reception', 'pending_check' => 'amber',
+            'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending', 'pending_reception', 'pending_check', 'surplus' => 'amber',
 
             // Danger / Inactive (Red/Rose)
-            'inactive', 'damaged', 'lost', 'cancelled', 'failed' => 'rose',
+            'inactive', 'damaged', 'lost', 'cancelled', 'failed', 'missing' => 'rose',
 
             // Primary / New (Blue)
             'received', 'new' => 'blue',
@@ -71,6 +71,11 @@ class StatusBadge
             'failed'            => 'Fallido',
             'received'          => 'Recibido',
             'new'               => 'Nuevo',
+            // Audit item statuses
+            'matched'           => 'Coincidencia',
+            'missing'           => 'Faltante',
+            'surplus'           => 'Sobrante',
+            'reconciled'        => 'Conciliado',
         ];
 
         $displayText = $translations[strtolower($status)] ?? str_replace('_', ' ', $status);
