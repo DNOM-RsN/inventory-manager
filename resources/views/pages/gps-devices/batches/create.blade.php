@@ -141,6 +141,47 @@
                     </div>
                 </div>
 
+                <!-- Opciones de Validación Inmediata -->
+                <div class="rounded-2xl border-2 {{ isset($batch) ? 'border-orange-200 bg-orange-50/50 dark:border-orange-500/20 dark:bg-orange-500/5' : 'border-indigo-100 bg-indigo-50/30 dark:border-indigo-500/20 dark:bg-indigo-500/5' }} p-5 sm:p-6" x-data="{ applyValidation: {{ old('apply_validation') ? 'true' : 'false' }} }">
+                    <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="space-y-1">
+                            <h4 class="flex items-center gap-2 text-sm font-black uppercase tracking-wider {{ isset($batch) ? 'text-orange-900 dark:text-orange-100' : 'text-indigo-900 dark:text-indigo-100' }}">
+                                <span class="material-symbols-outlined text-lg {{ isset($batch) ? 'text-orange-600 dark:text-orange-400' : 'text-indigo-600 dark:text-indigo-400' }}">task_alt</span>
+                                Aplicar Validación Directa
+                            </h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 max-w-xl">
+                                Si activas esta opción, los equipos ingresados se registrarán automáticamente con estado <b>"En Stock"</b> y se asignarán al almacén que selecciones, saltándose el paso de recepción pendiente.
+                            </p>
+                            @if(isset($batch))
+                            <p class="text-[10px] font-bold text-orange-600 dark:text-orange-400 mt-2 uppercase">
+                                Nota: Esta validación directa solo aplicará a los <b>nuevos equipos</b> agregados en esta edición.
+                            </p>
+                            @endif
+                        </div>
+                        
+                        <label class="relative inline-flex cursor-pointer items-center shrink-0">
+                            <input type="checkbox" name="apply_validation" value="1" class="peer sr-only" x-model="applyValidation">
+                            <div class="peer h-7 w-14 rounded-full bg-gray-200 after:absolute after:left-[4px] after:top-[4px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-indigo-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:border-gray-600 dark:bg-gray-700 dark:peer-focus:ring-indigo-800"></div>
+                            <span class="ml-3 text-xs font-bold uppercase {{ isset($batch) ? 'text-orange-700 dark:text-orange-400' : 'text-indigo-700 dark:text-indigo-400' }}" x-text="applyValidation ? 'Activada' : 'Desactivada'"></span>
+                        </label>
+                    </div>
+
+                    <div x-show="applyValidation" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="mt-6 pt-5 border-t border-indigo-200/50 dark:border-indigo-500/20">
+                        <div class="space-y-1.5 max-w-md">
+                            <label class="px-1 text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">Almacén de Destino <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 z-10 text-gray-400">warehouse</span>
+                                <select name="warehouse_id" :required="applyValidation" class="w-full rounded-2xl border border-gray-200 bg-white/80 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+                                    <option value="">Selecciona el almacén destino</option>
+                                    @foreach($warehouses as $warehouse)
+                                        <option value="{{ $warehouse->id }}" {{ old('warehouse_id') == $warehouse->id ? 'selected' : '' }}>{{ $warehouse->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Input Contextual -->
                 <div class="space-y-3 pt-4">
                     @if(isset($batch))
