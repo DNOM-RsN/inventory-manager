@@ -69,7 +69,7 @@
                 Ingresar Código Manual
             </p>
             <form id="manualForm" class="flex gap-2">
-                <input type="text" id="manualInput" placeholder="IMEI (15 dígitos) o Cód. Caja"
+                <input type="text" id="manualInput" placeholder="IMEI/ICCID o Cód. Caja"
                     class="flex-1 rounded-xl bg-gray-700 border border-gray-600 px-4 py-3 text-sm font-mono text-white placeholder:text-gray-500 focus:ring-2 focus:ring-brand-500 focus:outline-none"
                     autocomplete="off" inputmode="text">
                 <button type="submit"

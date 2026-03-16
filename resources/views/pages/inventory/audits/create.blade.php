@@ -73,6 +73,36 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Tipos de Dispositivos a Auditar -->
+                        <div class="space-y-3 md:col-span-2 mt-2">
+                            <label class="text-xs font-bold uppercase tracking-widest text-gray-400">¿Qué componentes deseas auditar?</label>
+                            <div class="flex flex-col sm:flex-row gap-4">
+                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50 has-[:checked]:ring-1 has-[:checked]:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-brand-500 dark:has-[:checked]:bg-brand-500/10 flex-1">
+                                    <div class="flex h-6 items-center">
+                                        <input type="checkbox" name="audit_gps" value="1" checked class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600 dark:border-gray-600 dark:bg-gray-700">
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-gray-400 text-lg">satellite_alt</span> Dispositivos GPS
+                                        </span>
+                                        <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">Equipos rastreadores y cámaras (IMEIs).</span>
+                                    </div>
+                                </label>
+
+                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/50 has-[:checked]:ring-1 has-[:checked]:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-blue-500 dark:has-[:checked]:bg-blue-500/10 flex-1">
+                                    <div class="flex h-6 items-center">
+                                        <input type="checkbox" name="audit_sims" value="1" checked class="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-700">
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-gray-400 text-lg">sim_card</span> Tarjetas SIM
+                                        </span>
+                                        <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">Líneas de conectividad M2M (ICCIDs).</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="pt-6 border-t border-gray-100 dark:border-gray-800 flex justify-end">

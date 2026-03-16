@@ -72,7 +72,13 @@ class InventoryAuditController extends Controller
         $request->validate([
             'name'         => 'required|string|max:255',
             'warehouse_id' => 'required|exists:warehouses,id',
+            'audit_gps'    => 'nullable|boolean',
+            'audit_sims'   => 'nullable|boolean',
         ]);
+
+        if (!$request->has('audit_gps') && !$request->has('audit_sims')) {
+            return back()->withErrors(['error' => 'Debes seleccionar al menos un tipo de componente a auditar (GPS o SIM Cards).'])->withInput();
+        }
 
         DB::beginTransaction();
         try {
@@ -84,22 +90,48 @@ class InventoryAuditController extends Controller
                 'started_at'   => now(),
             ]);
 
-            // Snapshot: all GPS devices currently in this warehouse
-            $devices = GpsDevice::where('warehouse_id', $request->warehouse_id)
-                ->where('status', 'stock')
-                ->get(['id', 'imei', 'box_code']);
-
             $now        = now();
-            $insertData = $devices->map(fn($d) => [
-                'inventory_audit_id' => $audit->id,
-                'device_type'        => 'App\Models\GpsDevice',
-                'device_id'          => $d->id,
-                'expected_imei'      => $d->imei,
-                'box_code'           => $d->box_code,
-                'status'             => 'missing', // default until scanned
-                'created_at'         => $now,
-                'updated_at'         => $now,
-            ])->toArray();
+            $insertData = [];
+
+            // Snapshot GPS Devices
+            if ($request->has('audit_gps')) {
+                $gpsDevices = GpsDevice::where('warehouse_id', $request->warehouse_id)
+                    ->where('status', 'stock')
+                    ->get(['id', 'imei', 'box_code']);
+
+                foreach ($gpsDevices as $d) {
+                    $insertData[] = [
+                        'inventory_audit_id'  => $audit->id,
+                        'device_type'         => 'App\Models\GpsDevice',
+                        'device_id'           => $d->id,
+                        'expected_identifier' => $d->imei,
+                        'box_code'            => $d->box_code,
+                        'status'              => 'missing',
+                        'created_at'          => $now,
+                        'updated_at'          => $now,
+                    ];
+                }
+            }
+
+            // Snapshot SIM Cards
+            if ($request->has('audit_sims')) {
+                $simCards = \App\Models\SimCard::where('warehouse_id', $request->warehouse_id)
+                    ->where('sim_status', 'stock')
+                    ->get(['id', 'iccid']); // SimCards might not have box_code in all contexts, but they do have `box_no`? Wait, I saw `box_no` in SimCard model!
+
+                foreach ($simCards as $s) {
+                    $insertData[] = [
+                        'inventory_audit_id'  => $audit->id,
+                        'device_type'         => 'App\Models\SimCard',
+                        'device_id'           => $s->id,
+                        'expected_identifier' => $s->iccid,
+                        'box_code'            => $s->box_no,
+                        'status'              => 'missing',
+                        'created_at'          => $now,
+                        'updated_at'          => $now,
+                    ];
+                }
+            }
 
             foreach (array_chunk($insertData, 500) as $chunk) {
                 InventoryAuditItem::insert($chunk);
@@ -107,7 +139,7 @@ class InventoryAuditController extends Controller
 
             DB::commit();
             return redirect()->route('inventory-audits.show', $audit)
-                ->with('success', 'Auditoría iniciada. Se cargaron ' . count($insertData) . ' dispositivos esperados.');
+                ->with('success', 'Auditoría iniciada con ' . count($insertData) . ' componentes esperados.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Error al crear la auditoría: ' . $e->getMessage()])->withInput();
@@ -163,9 +195,9 @@ class InventoryAuditController extends Controller
 
         DB::beginTransaction();
         try {
-            // Detect Box Code vs IMEI
             $isImei   = preg_match('/^\d{15}$/', $code);
-            $isBoxCode = !$isImei; // treat anything else as a box code
+            $isIccid  = preg_match('/^89\d{16,20}$/', $code);
+            $isBoxCode = !$isImei && !$isIccid;
 
             $updatedCount = 0;
             $mode         = '';
@@ -176,38 +208,55 @@ class InventoryAuditController extends Controller
                 $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                     ->where('box_code', $code)
                     ->where('status', 'missing')
-                    ->update(['status' => 'matched', 'scanned_imei' => DB::raw('expected_imei'), 'updated_at' => now()]);
+                    ->update(['status' => 'matched', 'scanned_identifier' => DB::raw('expected_identifier'), 'updated_at' => now()]);
 
                 if ($affected === 0) {
-                    // Check if already matched
                     $exists = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                         ->where('box_code', $code)->exists();
                     if (!$exists) {
-                        // Surplus box — add it
+                        // GPS box surplus
                         $surplusDevices = GpsDevice::where('box_code', $code)
                             ->where('warehouse_id', $inventoryAudit->warehouse_id)
                             ->get();
                         foreach ($surplusDevices as $d) {
                             InventoryAuditItem::firstOrCreate(
-                                ['inventory_audit_id' => $inventoryAudit->id, 'expected_imei' => $d->imei],
+                                ['inventory_audit_id' => $inventoryAudit->id, 'expected_identifier' => $d->imei],
                                 [
-                                    'device_type'   => 'App\Models\GpsDevice',
-                                    'device_id'     => $d->id,
-                                    'scanned_imei'  => $d->imei,
-                                    'box_code'      => $code,
-                                    'status'        => 'surplus',
+                                    'device_type'         => 'App\Models\GpsDevice',
+                                    'device_id'           => $d->id,
+                                    'scanned_identifier'  => $d->imei,
+                                    'box_code'            => $code,
+                                    'status'              => 'surplus',
                                 ]
                             );
                             $updatedCount++;
                         }
-                        // If not found in system at all, insert 1 surplus placeholder
+                        
+                        // SIM box surplus
+                        $surplusSims = \App\Models\SimCard::where('box_no', $code)
+                            ->where('warehouse_id', $inventoryAudit->warehouse_id)
+                            ->get();
+                        foreach ($surplusSims as $s) {
+                            InventoryAuditItem::firstOrCreate(
+                                ['inventory_audit_id' => $inventoryAudit->id, 'expected_identifier' => $s->iccid],
+                                [
+                                    'device_type'         => 'App\Models\SimCard',
+                                    'device_id'           => $s->id,
+                                    'scanned_identifier'  => $s->iccid,
+                                    'box_code'            => $code,
+                                    'status'              => 'surplus',
+                                ]
+                            );
+                            $updatedCount++;
+                        }
+
                         if ($updatedCount === 0) {
                             InventoryAuditItem::create([
-                                'inventory_audit_id' => $inventoryAudit->id,
-                                'device_type'        => 'App\Models\GpsDevice',
-                                'scanned_imei'       => null,
-                                'box_code'           => $code,
-                                'status'             => 'surplus',
+                                'inventory_audit_id'  => $inventoryAudit->id,
+                                'device_type'         => 'App\Models\GpsDevice',
+                                'scanned_identifier'  => null,
+                                'box_code'            => $code,
+                                'status'              => 'surplus',
                             ]);
                             $updatedCount = 1;
                         }
@@ -216,31 +265,42 @@ class InventoryAuditController extends Controller
                     $updatedCount = $affected;
                 }
             } else {
-                // ─── IMEI Mode ───────────────────────────────────
-                $mode = 'imei';
+                // ─── IMEI / ICCID Mode ───────────────────────────────────
+                $mode = $isImei ? 'imei' : 'iccid';
                 $item = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
-                    ->where('expected_imei', $code)
+                    ->where('expected_identifier', $code)
                     ->first();
 
                 if ($item) {
                     if ($item->status === 'matched') {
                         DB::rollBack();
-                        return response()->json(['status' => 'already_scanned', 'message' => "El IMEI {$code} ya fue escaneado.", 'count' => 0]);
+                        return response()->json(['status' => 'already_scanned', 'message' => "El identificador {$code} ya fue escaneado.", 'count' => 0]);
                     }
-                    $item->update(['status' => 'matched', 'scanned_imei' => $code]);
+                    $item->update(['status' => 'matched', 'scanned_identifier' => $code]);
                     $updatedCount = 1;
                 } else {
-                    // Surplus IMEI — not in the snapshot but physically present
-                    $device = GpsDevice::where('imei', $code)->first();
-                    InventoryAuditItem::create([
-                        'inventory_audit_id' => $inventoryAudit->id,
-                        'device_type'        => 'App\Models\GpsDevice',
-                        'device_id'          => $device?->id,
-                        'expected_imei'      => null,
-                        'scanned_imei'       => $code,
-                        'box_code'           => $device?->box_code,
-                        'status'             => 'surplus',
-                    ]);
+                    // Surplus IMEI/ICCID
+                    if ($isImei) {
+                        $device = GpsDevice::where('imei', $code)->first();
+                        InventoryAuditItem::create([
+                            'inventory_audit_id'  => $inventoryAudit->id,
+                            'device_type'         => 'App\Models\GpsDevice',
+                            'device_id'           => $device?->id,
+                            'scanned_identifier'  => $code,
+                            'box_code'            => $device?->box_code,
+                            'status'              => 'surplus',
+                        ]);
+                    } else {
+                        $device = \App\Models\SimCard::where('iccid', $code)->first();
+                        InventoryAuditItem::create([
+                            'inventory_audit_id'  => $inventoryAudit->id,
+                            'device_type'         => 'App\Models\SimCard',
+                            'device_id'           => $device?->id,
+                            'scanned_identifier'  => $code,
+                            'box_code'            => $device?->box_no,
+                            'status'              => 'surplus',
+                        ]);
+                    }
                     $updatedCount = 1;
                 }
             }
@@ -301,29 +361,43 @@ class InventoryAuditController extends Controller
         DB::beginTransaction();
         try {
             foreach ($codes as $code) {
-                $isImei = preg_match('/^\d{15}$/', $code);
+                $isImei   = preg_match('/^\d{15}$/', $code);
+                $isIccid  = preg_match('/^89\d{16,20}$/', $code);
+                $isBoxCode = !$isImei && !$isIccid;
 
-                if ($isImei) {
+                if ($isImei || $isIccid) {
                     $item = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
-                        ->where('expected_imei', $code)->first();
+                        ->where('expected_identifier', $code)->first();
 
                     if ($item) {
                         if ($item->status !== 'matched') {
-                            $item->update(['status' => 'matched', 'scanned_imei' => $code]);
+                            $item->update(['status' => 'matched', 'scanned_identifier' => $code]);
                             $results['matched']++;
                         } else {
                             $results['already']++;
                         }
                     } else {
-                        $device = GpsDevice::where('imei', $code)->first();
-                        InventoryAuditItem::create([
-                            'inventory_audit_id' => $inventoryAudit->id,
-                            'device_type'        => 'App\Models\GpsDevice',
-                            'device_id'          => $device?->id,
-                            'scanned_imei'       => $code,
-                            'box_code'           => $device?->box_code,
-                            'status'             => 'surplus',
-                        ]);
+                        if ($isImei) {
+                            $device = GpsDevice::where('imei', $code)->first();
+                            InventoryAuditItem::create([
+                                'inventory_audit_id' => $inventoryAudit->id,
+                                'device_type'        => 'App\Models\GpsDevice',
+                                'device_id'          => $device?->id,
+                                'scanned_identifier' => $code,
+                                'box_code'           => $device?->box_code,
+                                'status'             => 'surplus',
+                            ]);
+                        } else {
+                            $device = \App\Models\SimCard::where('iccid', $code)->first();
+                            InventoryAuditItem::create([
+                                'inventory_audit_id' => $inventoryAudit->id,
+                                'device_type'        => 'App\Models\SimCard',
+                                'device_id'          => $device?->id,
+                                'scanned_identifier' => $code,
+                                'box_code'           => $device?->box_no,
+                                'status'             => 'surplus',
+                            ]);
+                        }
                         $results['surplus']++;
                     }
                 } else {
@@ -331,7 +405,7 @@ class InventoryAuditController extends Controller
                     $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                         ->where('box_code', $code)
                         ->where('status', 'missing')
-                        ->update(['status' => 'matched', 'scanned_imei' => DB::raw('expected_imei'), 'updated_at' => now()]);
+                        ->update(['status' => 'matched', 'scanned_identifier' => DB::raw('expected_identifier'), 'updated_at' => now()]);
 
                     $results['matched'] += $affected;
                     if ($affected === 0) {
@@ -358,14 +432,18 @@ class InventoryAuditController extends Controller
 
         DB::beginTransaction();
         try {
-            // Mark missing GPSs as 'lost'
+            // Mark missing GPSs/SIMs as 'lost'
             $missingItems = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                 ->where('status', 'missing')
                 ->whereNotNull('device_id')
                 ->get();
 
             foreach ($missingItems as $item) {
-                GpsDevice::where('id', $item->device_id)->update(['status' => 'lost']);
+                if ($item->device_type === 'App\Models\GpsDevice') {
+                    GpsDevice::where('id', $item->device_id)->update(['status' => 'lost']);
+                } elseif ($item->device_type === 'App\Models\SimCard') {
+                    \App\Models\SimCard::where('id', $item->device_id)->update(['sim_status' => 'lost']);
+                }
             }
 
             $inventoryAudit->update([

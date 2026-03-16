@@ -128,7 +128,7 @@
                 <h4 class="text-xs font-black uppercase tracking-wider text-gray-400 mb-3">Últimos Registrados</h4>
                 @forelse($recentItems as $item)
                     <div class="flex items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-700/50 last:border-0">
-                        <span class="font-mono text-xs text-gray-700 dark:text-gray-300">{{ $item->scanned_imei ?? $item->expected_imei }} {{ $item->box_code ? "— Caja {$item->box_code}" : '' }}</span>
+                        <span class="font-mono text-xs text-gray-700 dark:text-gray-300">{{ $item->scanned_identifier ?? $item->expected_identifier }} {{ $item->box_code ? "— Caja {$item->box_code}" : '' }}</span>
                         @php echo \App\Helpers\StatusBadge::render($item->status); @endphp
                     </div>
                 @empty
