@@ -189,6 +189,13 @@ class InventoryAuditController extends Controller
             $breakdown[$modelName][$item->status]++;
         }
 
+        // Last 20 scanned items for the feed
+        $recentItems = $audit->items()
+            ->where('status', '!=', 'missing')
+            ->latest()
+            ->take(20)
+            ->get();
+
         return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems', 'breakdown') + ['title' => 'Auditoría: ' . $audit->name]);
     }
 
