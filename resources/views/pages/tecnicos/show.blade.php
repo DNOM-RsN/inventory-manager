@@ -134,6 +134,11 @@
                             </form>
                         </div>
                     </div>
+                @empty
+                    <div class="flex flex-col items-center justify-center py-12 text-center">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600 mb-2">satellite_alt</span>
+                        <p class="text-xs font-black uppercase text-gray-400">Sin GPS Asignados</p>
+                    </div>
                 @endforelse
             </div>
         </div>
