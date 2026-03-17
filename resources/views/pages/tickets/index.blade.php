@@ -12,7 +12,7 @@
         <x-common.page-breadcrumb pageTitle="Gestión de Tickets" />
         <div class="flex items-center gap-3">
             {{-- PDF Report --}}
-            <button onclick="document.getElementById('reportModal').classList.remove('hidden')"
+            <button onclick="document.getElementById('reportModal').classList.remove('hidden'); document.getElementById('reportModal').classList.add('flex');"
                 class="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
                 <span class="material-symbols-outlined text-sm">picture_as_pdf</span> Reporte PDF
             </button>
@@ -87,9 +87,9 @@
     </div>
 
     {{-- PDF Report Modal --}}
-    <div id="reportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+    <div id="reportModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/50 backdrop-blur-sm">
         <div class="relative w-full max-w-md rounded-3xl bg-white dark:bg-gray-800 p-6 shadow-2xl">
-            <button onclick="document.getElementById('reportModal').classList.add('hidden')" class="absolute right-4 top-4 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            <button onclick="document.getElementById('reportModal').classList.add('hidden'); document.getElementById('reportModal').classList.remove('flex');" class="absolute right-4 top-4 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
                 <span class="material-symbols-outlined">close</span>
             </button>
             <h3 class="text-lg font-black text-gray-900 dark:text-white mb-4 flex items-center gap-2">

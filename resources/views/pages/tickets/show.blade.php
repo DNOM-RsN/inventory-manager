@@ -49,7 +49,7 @@
                         <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
                         <div class="mt-2 flex flex-wrap gap-2">
                             <span class="inline-flex items-center rounded-full bg-{{ $pc }}-50 dark:bg-{{ $pc }}-500/10 px-3 py-1 text-[10px] font-black uppercase text-{{ $pc }}-600 dark:text-{{ $pc }}-400">
-                                {{ Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}
+                                {{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}
                             </span>
                             @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
                         </div>
