@@ -162,14 +162,34 @@ class InventoryAuditController extends Controller
             ? round(($stats['matched'] / $stats['total']) * 100)
             : 0;
 
-        // Last 20 scanned items for the feed
-        $recentItems = $audit->items()
-            ->where('status', '!=', 'missing')
-            ->latest()
-            ->take(20)
-            ->get();
+        // Breakdown by model
+        $allItems = $audit->items()->with('device')->get();
+        $breakdown = [];
+        foreach ($allItems as $item) {
+            $modelName = 'Otros';
 
-        return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems') + ['title' => 'Auditoría: ' . $audit->name]);
+            if ($item->device_type === 'App\Models\GpsDevice') {
+                $modelName = $item->device?->equipmentModel?->name ?? $item->device?->model ?? 'GPS Sin Modelo';
+            } elseif ($item->device_type === 'App\Models\SimCard') {
+                $modelName = 'Tarjetas SIM';
+            }
+
+            if (!isset($breakdown[$modelName])) {
+                $breakdown[$modelName] = [
+                    'expected' => 0,
+                    'matched'  => 0,
+                    'missing'  => 0,
+                    'surplus'  => 0,
+                ];
+            }
+
+            if ($item->status !== 'surplus') {
+                $breakdown[$modelName]['expected']++;
+            }
+            $breakdown[$modelName][$item->status]++;
+        }
+
+        return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems', 'breakdown') + ['title' => 'Auditoría: ' . $audit->name]);
     }
 
     // ─── Scan View (Mobile-Optimized) ────────────────────────────

@@ -11,8 +11,8 @@ class InventoryAuditItem extends Model
         'inventory_audit_id',
         'device_type',
         'device_id',
-        'expected_imei',
-        'scanned_imei',
+        'expected_identifier',
+        'scanned_identifier',
         'box_code',
         'status',
     ];

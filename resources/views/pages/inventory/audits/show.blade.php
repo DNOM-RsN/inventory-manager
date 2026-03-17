@@ -75,6 +75,40 @@
         </div>
     </div>
 
+    {{-- Breakdown by Model --}}
+    @if(count($breakdown) > 0)
+    <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <h3 class="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-gray-700 dark:text-gray-200 mb-4">
+            <span class="material-symbols-outlined text-brand-500">category</span>
+            Desglose por Modelo
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+                <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                    <tr>
+                        <th class="px-4 py-3 rounded-l-xl">Modelo / Tipo</th>
+                        <th class="px-4 py-3 text-center">Esperados</th>
+                        <th class="px-4 py-3 text-center text-emerald-600 dark:text-emerald-400">Coincidencias</th>
+                        <th class="px-4 py-3 text-center text-red-600 dark:text-red-400">Faltantes</th>
+                        <th class="px-4 py-3 text-center text-amber-600 dark:text-amber-400 rounded-r-xl">Sobrantes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
+                    @foreach($breakdown as $modelName => $data)
+                    <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors">
+                        <td class="px-4 py-3 font-bold text-gray-900 dark:text-white">{{ $modelName }}</td>
+                        <td class="px-4 py-3 text-center font-medium">{{ $data['expected'] }}</td>
+                        <td class="px-4 py-3 text-center font-black {{ $data['matched'] > 0 ? 'text-emerald-600 dark:text-emerald-400' : '' }}">{{ $data['matched'] }}</td>
+                        <td class="px-4 py-3 text-center font-black {{ $data['missing'] > 0 ? 'text-red-600 dark:text-red-400 bg-red-50/50 dark:bg-red-500/10 rounded-lg' : '' }}">{{ $data['missing'] }}</td>
+                        <td class="px-4 py-3 text-center font-black {{ $data['surplus'] > 0 ? 'text-amber-600 dark:text-amber-400' : '' }}">{{ $data['surplus'] }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- Excel Import --}}
         @if($audit->isEditable())
