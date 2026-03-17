@@ -8,6 +8,7 @@ use App\Models\MaterialBatch;
 use App\Models\SimCard;
 use App\Models\TechnicianAssignment;
 use App\Models\TechnicianAssignmentItem;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -77,7 +78,12 @@ class TechnicianController extends Controller
             ->take(10)
             ->get();
 
-        return view('pages.tecnicos.show', compact('user', 'gpsItems', 'simItems', 'materialItems', 'history'));
+        $assignedTickets = Ticket::where('assigned_to', $user->id)
+            ->whereNotIn('status', ['resolved', 'closed'])
+            ->orderByDesc('created_at')
+            ->get();
+
+        return view('pages.tecnicos.show', compact('user', 'gpsItems', 'simItems', 'materialItems', 'history', 'assignedTickets'));
     }
 
     /**
