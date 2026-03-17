@@ -225,16 +225,21 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [TicketController::class, 'index'])->name('index');
         Route::get('/create', [TicketController::class, 'create'])->name('create');
         Route::post('/', [TicketController::class, 'store'])->name('store');
+        Route::get('/report/pdf', [TicketController::class, 'reportPdf'])->name('report.pdf');
         Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');
         Route::put('/{ticket}', [TicketController::class, 'update'])->name('update');
         Route::delete('/{ticket}', [TicketController::class, 'destroy'])->name('destroy');
         Route::post('/{ticket}/message', [TicketController::class, 'addMessage'])->name('message');
         Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
         Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');
-        Route::get('/report/pdf', [TicketController::class, 'reportPdf'])->name('report.pdf');
+        
+        // Protocol Validation / Rejection (Admin)
+        Route::post('/{ticket}/validate-close', [TicketController::class, 'validateAndClose'])->name('validate_close');
+        Route::post('/{ticket}/protocol/reject', [TicketController::class, 'rejectProtocol'])->name('protocol.reject');
+
         // GPS Replacement approval (admin)
-        Route::post('/{ticket}/replacement/approve', [TicketController::class, 'approveReplacement'])->name('replacement.approve');
-        Route::post('/{ticket}/replacement/reject', [TicketController::class, 'rejectReplacement'])->name('replacement.reject');
+        Route::post('/{ticket}/replacement/approve', [\App\Http\Controllers\TicketReplacementController::class, 'approve'])->name('replacement.approve');
+        Route::post('/{ticket}/replacement/reject', [\App\Http\Controllers\TicketReplacementController::class, 'reject'])->name('replacement.reject');
         // GPS Replacement request (technician)
         Route::post('/{ticket}/replacement', [\App\Http\Controllers\TicketReplacementController::class, 'store'])->name('replacement.store');
     });
@@ -243,8 +248,8 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
         Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
-        Route::post('/{ticket}/status', [\App\Http\Controllers\TechnicianPortalController::class, 'updateStatus'])->name('status');
-        Route::post('/{ticket}/message', [\App\Http\Controllers\TechnicianPortalController::class, 'addMessage'])->name('message');
+        Route::post('/{ticket}/protocol/start', [\App\Http\Controllers\TicketProtocolController::class, 'start'])->name('protocol.start');
+        Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
     });
 });
 

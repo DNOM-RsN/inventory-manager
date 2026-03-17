@@ -1,164 +1,477 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    @php
+        $globalAppLogo = \App\Models\AppSetting::where('key', 'logo_path')->value('value');
+        $globalAppName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
+    @endphp
+
+    @if ($globalAppLogo)
+        <link rel="icon" type="image/png" href="{{ asset($globalAppLogo) }}">
+    @else
+        <link rel="icon" href="{{ asset('favicon.ico') }}">
+    @endif
+
     <title>Ticket #{{ substr($ticket->uuid, 0, 8) }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #1f2937; background: #fff; }
-        .header { background: linear-gradient(135deg, #0f4c81, #1e7bbc); color: white; padding: 24px 32px; display: flex; justify-content: space-between; align-items: center; }
-        .header .company { font-size: 18px; font-weight: bold; letter-spacing: 0.5px; }
-        .header .ticket-id { font-size: 14px; opacity: 0.85; margin-top: 4px; }
-        .header .date { font-size: 9px; opacity: 0.7; }
-        .content { padding: 24px 32px; }
-        .meta-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
-        .meta-cell { padding: 12px 14px; border-right: 1px solid #e5e7eb; }
-        .meta-cell:last-child { border-right: none; }
-        .meta-label { font-size: 8px; font-weight: bold; text-transform: uppercase; color: #6b7280; letter-spacing: 0.5px; margin-bottom: 4px; }
-        .meta-value { font-size: 11px; font-weight: bold; color: #111827; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 8px; font-weight: bold; text-transform: uppercase; }
-        .badge-red { background: #fef2f2; color: #dc2626; }
-        .badge-orange { background: #fff7ed; color: #ea580c; }
-        .badge-yellow { background: #fefce8; color: #ca8a04; }
-        .badge-gray { background: #f9fafb; color: #6b7280; }
-        .badge-blue { background: #eff6ff; color: #2563eb; }
-        .badge-emerald { background: #ecfdf5; color: #059669; }
-        .badge-amber { background: #fffbeb; color: #d97706; }
-        .section-title { font-size: 10px; font-weight: bold; text-transform: uppercase; color: #374151; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e5e7eb; margin-top: 18px; }
-        .description-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; font-size: 10px; color: #374151; line-height: 1.6; }
-        .message-item { margin-bottom: 14px; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 8px; }
-        .message-author { font-weight: bold; font-size: 10px; color: #111827; }
-        .message-date { font-size: 8px; color: #9ca3af; float: right; }
-        .message-text { margin-top: 6px; font-size: 10px; color: #374151; line-height: 1.5; }
-        .replacement-box { background: #ecfdf5; border: 1px solid #86efac; border-radius: 8px; padding: 14px; margin-top: 14px; }
-        .replacement-box.pending { background: #fffbeb; border-color: #fcd34d; }
-        .replacement-box.rejected { background: #fef2f2; border-color: #fca5a5; }
-        .photo-label { font-size: 8px; font-weight: bold; text-transform: uppercase; color: #6b7280; margin-bottom: 4px; }
-        .photo-img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; }
-        .photos-row { display: flex; gap: 12px; margin-top: 10px; }
-        .footer { margin-top: 24px; padding: 12px 32px; background: #f9fafb; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; }
-        .footer-text { font-size: 8px; color: #9ca3af; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f3f4f6;
+            color: #1f2937;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .page {
+            width: 216mm;
+            /* Letter width */
+            padding: 15mm 20mm;
+            margin: 10mm auto;
+            background: white;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        @media print {
+            body {
+                background: white;
+                margin: 0;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                width: 100%;
+                padding: 10mm 15mm;
+                page-break-after: always;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            @page {
+                margin: 0;
+                size: Letter portrait;
+            }
+        }
+
+        /* Custom Styles for Boxes */
+        .box {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+        }
+
+        .box-title {
+            color: #9ca3af;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 350px;
+            object-fit: contain;
+            background-color: #f3f4f6;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+        }
     </style>
 </head>
+
 <body>
 
-<div class="header">
-    <div>
-        <div class="company">{{ $appName }}</div>
-        <div class="ticket-id">Ticket #{{ substr($ticket->uuid, 0, 8) }}</div>
-    </div>
-    <div class="date" style="text-align:right">
-        Generado: {{ now()->format('d/m/Y H:i') }}<br>
-        Creado: {{ $ticket->created_at->format('d/m/Y H:i') }}
-    </div>
-</div>
-
-<div class="content">
-    {{-- Meta --}}
-    <div class="meta-grid">
-        <div class="meta-cell" style="grid-column: span 3; border-bottom: 1px solid #e5e7eb;">
-            <div style="font-size:13px; font-weight:bold; color:#111827;">{{ $ticket->subject }}</div>
-        </div>
-        <div class="meta-cell">
-            <div class="meta-label">Solicitante</div>
-            <div class="meta-value">{{ $ticket->user?->name ?? '—' }}</div>
-        </div>
-        <div class="meta-cell">
-            <div class="meta-label">Técnico Asignado</div>
-            <div class="meta-value">{{ $ticket->assignedTo?->name ?? 'Sin Asignar' }}</div>
-        </div>
-        <div class="meta-cell">
-            <div class="meta-label">Estado</div>
-            <div class="meta-value">{{ \App\Models\Ticket::STATUSES[$ticket->status] ?? $ticket->status }}</div>
-        </div>
-        <div class="meta-cell">
-            <div class="meta-label">Prioridad</div>
-            <div class="meta-value">{{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}</div>
-        </div>
-        <div class="meta-cell">
-            <div class="meta-label">Placa Vehículo</div>
-            <div class="meta-value">{{ $ticket->vehicle_plate ?? $ticket->license_plate ?? '—' }}</div>
-        </div>
-        <div class="meta-cell">
-            <div class="meta-label">IMEI GPS</div>
-            <div class="meta-value" style="font-family:monospace;">{{ $ticket->imei ?? '—' }}</div>
-        </div>
+    <!-- Floating Print Button -->
+    <div class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px;">
+        <button onclick="window.print()"
+            style="background-color: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background-color 0.2s;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Imprimir / Guardar PDF
+        </button>
     </div>
 
-    {{-- Description --}}
-    <div class="section-title">Descripción del Problema</div>
-    <div class="description-box">{{ $ticket->description }}</div>
+    <!-- Sheet 1: General Ticket Info -->
+    <div class="page flex flex-col">
+        <!-- Letterhead (Membrete) -->
+        <div class="absolute top-0 left-0 w-full h-4 bg-yellow-400"></div>
 
-    {{-- Messages --}}
-    @if($ticket->messages->count() > 0)
-    <div class="section-title">Historial de Actividad</div>
-    @foreach($ticket->messages as $msg)
-    @if(!$msg->is_internal)
-    <div class="message-item">
-        <span class="message-author">{{ $msg->user?->name ?? 'Sistema' }}</span>
-        <span class="message-date">{{ $msg->created_at->format('d/m/Y H:i') }}</span>
-        <div class="message-text">{{ $msg->message }}</div>
-    </div>
-    @endif
-    @endforeach
-    @endif
+        <div class="flex justify-between items-start mb-10 pt-8 border-b-2 border-yellow-400 pb-6">
+            <div class="flex items-center gap-4">
+                <!-- Logo -->
+                @if ($globalAppLogo)
+                    <div class="w-16 h-16 flex items-center justify-center">
+                        <img src="{{ asset($globalAppLogo) }}" alt="Logo" class="max-w-full max-h-full object-contain rounded-lg">
+                    </div>
+                @else
+                    <div class="w-16 h-16 bg-black rounded-lg flex items-center justify-center text-yellow-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                @endif
 
-    {{-- GPS Replacement --}}
-    @if($ticket->replacement)
-    @php $r = $ticket->replacement; @endphp
-    <div class="section-title">Solicitud de Reemplazo de GPS</div>
-    <div class="replacement-box {{ $r->status }}">
-        <table style="width:100%; font-size:10px;">
-            <tr>
-                <td style="width:50%; vertical-align:top; padding-right:12px;">
-                    <div style="font-weight:bold; margin-bottom:6px; color:#374151;">Equipo Original</div>
-                    <div><strong>IMEI:</strong> {{ $r->old_imei }}</div>
-                    <div><strong>ICCID:</strong> {{ $r->old_iccid ?? '—' }}</div>
-                    <div style="margin-top:6px;"><strong>Motivo:</strong> {{ $r->reason }}</div>
-                    <div style="margin-top:4px;"><strong>Solicitado por:</strong> {{ $r->requestedBy?->name }} ({{ $r->created_at?->format('d/m/Y') }})</div>
-                </td>
-                <td style="width:50%; vertical-align:top;">
-                    <div style="font-weight:bold; margin-bottom:6px; color:#374151;">Estado de la Solicitud</div>
-                    <div><strong>Estado:</strong> {{ ucfirst($r->status) }}</div>
-                    @if($r->status === 'approved')
-                    <div><strong>Aprobado por:</strong> {{ $r->approvedBy?->name }}</div>
-                    <div><strong>Fecha:</strong> {{ $r->approved_at?->format('d/m/Y H:i') }}</div>
-                    <div><strong>IMEI Nuevo:</strong> {{ $r->new_imei ?? 'N/A' }}</div>
-                    <div><strong>ICCID Nuevo:</strong> {{ $r->new_iccid ?? 'N/A' }}</div>
-                    @elseif($r->status === 'rejected')
-                    <div><strong>Rechazado por:</strong> {{ $r->approvedBy?->name }}</div>
-                    <div><strong>Motivo:</strong> {{ $r->rejection_reason }}</div>
-                    @else
-                    <div style="color:#d97706;">⏳ Pendiente de aprobación del monitoreador</div>
-                    @endif
-                </td>
-            </tr>
-        </table>
-        @if($r->imei_photo_path || $r->iccid_photo_path)
-        <div class="photos-row">
-            @if($r->imei_photo_path)
-            <div>
-                <div class="photo-label">Foto IMEI Original</div>
-                <img src="{{ storage_path('app/public/' . $r->imei_photo_path) }}" class="photo-img">
+                <div>
+                    <h1 class="text-3xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
+                        {{ $globalAppName }}
+                    </h1>
+                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">Soporte Técnico</h2>
+                    <div class="text-[10px] text-gray-400 mt-2 font-medium">
+                        Sistema de Gestión de Inventario
+                    </div>
+                </div>
             </div>
-            @endif
-            @if($r->iccid_photo_path)
+            <div class="text-right">
+                <div class="inline-block bg-gray-50 border border-gray-200 rounded-lg p-3 text-right">
+                    <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        Reporte de Ticket
+                    </div>
+                    <div class="text-2xl font-black text-black">
+                        #{{ substr($ticket->uuid, 0, 8) }}
+                    </div>
+                    <div class="text-[10px] text-gray-500 mt-1 font-medium">
+                        Creado: {{ $ticket->created_at->format('d/m/Y H:i') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Meta Grid -->
+        <div class="mb-8">
+            <h3 class="text-lg font-black text-gray-900 mb-2">{{ $ticket->subject }}</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
+                <div>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Estado</span>
+                    <span class="text-sm font-bold text-gray-800">{{ \App\Models\Ticket::STATUSES[$ticket->status] ?? $ticket->status }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Prioridad</span>
+                    <span class="text-sm font-bold text-gray-800">{{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Placa Vehículo</span>
+                    <span class="text-sm font-bold text-gray-800">{{ $ticket->vehicle_plate ?? $ticket->license_plate ?? '—' }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">IMEI GPS</span>
+                    <span class="text-sm font-bold text-gray-800 font-mono">{{ $ticket->imei ?? '—' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sender & Recipient -->
+        <div class="grid grid-cols-2 gap-8 mb-8">
+            <div class="box relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-500 rounded-bl">SOLICITANTE</div>
+                <div class="font-bold text-gray-900 text-base mt-2">{{ $ticket->user?->name ?? '—' }}</div>
+                <div class="text-xs text-gray-500 mt-1">ID: #{{ str_pad($ticket->user_id, 4, '0', STR_PAD_LEFT) }}</div>
+            </div>
+            <div class="box relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-600 rounded-bl">TÉCNICO ASIGNADO</div>
+                <div class="font-bold text-blue-900 text-base mt-2">{{ $ticket->assignedTo?->name ?? 'Sin Asignar' }}</div>
+                <div class="text-xs text-blue-700/70 mt-1">ID: #{{ $ticket->assigned_to ? str_pad($ticket->assigned_to, 4, '0', STR_PAD_LEFT) : '—' }}</div>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="mb-8">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2 border-b border-gray-200 pb-2">Descripción Inicial</h3>
+            <div class="text-sm text-gray-700 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                {{ $ticket->description }}
+            </div>
+        </div>
+
+        <!-- Messages History (Only non-internal) -->
+        @php
+            $publicMessages = $ticket->messages->where('is_internal', false);
+        @endphp
+        @if($publicMessages->count() > 0)
+        <div class="mb-8" style="page-break-inside: auto;">
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3 border-b border-gray-200 pb-2">Historial de Comunicación o Validaciones</h3>
+            <div class="space-y-4">
+                @foreach($publicMessages as $msg)
+                <div class="border border-gray-200 rounded-lg p-3 bg-white" style="page-break-inside: avoid;">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-sm text-gray-900">{{ $msg->user?->name ?? 'Sistema' }}</span>
+                        <span class="text-xs text-gray-400">{{ $msg->created_at->format('d/m/Y H:i') }}</span>
+                    </div>
+                    <div class="text-sm text-gray-700">{{ $msg->message }}</div>
+                    
+                    @if(!empty($msg->attachment_paths))
+                        <div class="mt-4 grid grid-cols-2 gap-4">
+                            @foreach($msg->attachment_paths as $i => $path)
+                            <div class="w-full h-64 rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
+                                <img src="{{ Storage::url($path) }}" class="w-full h-full object-contain">
+                            </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        <!-- Footer -->
+        <div class="mt-auto pt-6 text-center">
+            <div class="text-[10px] text-gray-400 border-t border-gray-200 pt-3">
+                {{ $globalAppName }} &bull; Documento Generado {{ now()->format('d/m/Y H:i A') }}
+            </div>
+        </div>
+    </div>
+
+    <!-- PROTOCOL SECTION (IF EXISTS) -->
+    @if($ticket->protocol)
+    @php $p = $ticket->protocol; @endphp
+    
+    <div class="page flex flex-col pt-8" style="page-break-before: always; border-top-width: 0;">
+        <div class="absolute top-0 left-0 w-full h-2 bg-blue-500"></div>
+        
+        <div class="flex justify-between items-end mb-6 border-b border-gray-200 pb-4">
             <div>
-                <div class="photo-label">Foto ICCID / SIM</div>
-                <img src="{{ storage_path('app/public/' . $r->iccid_photo_path) }}" class="photo-img">
+                <h2 class="text-2xl font-black text-gray-900 tracking-tight">Bitácora Técnica</h2>
+                <p class="text-sm text-gray-500 font-medium">Ticket #{{ substr($ticket->uuid, 0, 8) }}</p>
+            </div>
+            <div class="text-right text-xs text-gray-500 font-bold bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
+                Iniciado: {{ $p->started_at?->format('d/m/Y H:i') ?? 'N/A' }} <br>
+                Completado: {{ $p->completed_at?->format('d/m/Y H:i') ?? 'N/A' }}
+            </div>
+        </div>
+
+        <!-- 1. Exterior -->
+        @if($p->exterior_photos)
+        <div class="mb-6">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">1. Inspección Exterior</h3>
+            <div class="photo-grid">
+                @foreach(['front'=>'Frente', 'rear'=>'Trasera', 'left'=>'Izquierdo', 'right'=>'Derecho', 'tachometer'=>'Tacómetro'] as $key => $label)
+                    @if(!empty($p->exterior_photos[$key]))
+                    <div class="photo-card">
+                        <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
+                        <img src="{{ Storage::url($p->exterior_photos[$key]) }}" alt="{{ $label }}">
+                    </div>
+                    @endif
+                @endforeach
+            </div>
+            @if(!empty($p->exterior_photos['tachometer_comment']))
+                <div class="text-xs text-gray-600 bg-gray-50 p-2 rounded relative -mt-3 mb-4"><strong>Nota Tacómetro:</strong> {{ $p->exterior_photos['tachometer_comment'] }}</div>
+            @endif
+        </div>
+        @endif
+
+        <!-- 2. Recepción -->
+        @if($p->reception_observations)
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">2. Recepción del Vehículo</h3>
+            <div class="flex flex-col gap-4">
+                @if(!empty($p->reception_observations['photo']))
+                <div class="w-full photo-card">
+                    <img src="{{ Storage::url($p->reception_observations['photo']) }}" alt="Recepción">
+                </div>
+                @endif
+                <div class="w-full bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700">
+                    <div class="font-bold text-xs text-gray-400 uppercase mb-1">Observaciones:</div>
+                    {{ $p->reception_observations['comment'] ?? 'Sin comentario' }}
+                </div>
+            </div>
+        </div>
+        @endif
+
+        <!-- 3. Instalación -->
+        @if($p->installation_photos)
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">3. Estado de la Instalación (Tal cual se encontró)</h3>
+            
+            <div class="photo-grid mb-4">
+                @foreach($p->installation_photos['photos'] ?? [] as $photo)
+                <div class="photo-card">
+                    <img src="{{ Storage::url($photo) }}" alt="Instalación">
+                </div>
+                @endforeach
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700">
+                <div class="font-bold text-xs text-gray-400 uppercase mb-1">Comentario sobre la instalación:</div>
+                {{ $p->installation_photos['comment'] ?? 'Sin comentario' }}
+            </div>
+        </div>
+        @endif
+
+        <!-- 4. Diagnóstico -->
+        @if($p->diagnostic)
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">4. Diagnóstico</h3>
+            
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                <div class="flex flex-wrap gap-2 mb-3">
+                    @foreach($p->diagnostic['causes'] ?? [] as $cause)
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            {{ $cause }}
+                        </span>
+                    @endforeach
+                </div>
+                <div class="font-bold text-xs text-gray-400 uppercase mb-1">Detalle del diagnóstico:</div>
+                {{ $p->diagnostic['comment'] ?? 'N/A' }}
+            </div>
+        </div>
+        @endif
+
+        <!-- 5. Reemplazo de GPS (Si aplica) -->
+        @if($ticket->replacement)
+        @php $r = $ticket->replacement; @endphp
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-purple-800 uppercase tracking-wide mb-2 bg-purple-50 py-1 px-3 rounded-md border border-purple-100">5. Solicitud de Reemplazo de GPS</h3>
+            <div class="grid grid-cols-2 gap-4 bg-purple-50/50 p-3 rounded-lg border border-purple-100 text-sm mb-3">
+                <div>
+                    <span class="block text-[10px] font-bold text-purple-600 uppercase">Motivo</span>
+                    <span class="font-semibold">{{ $r->reason }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-purple-600 uppercase">Aprobación</span>
+                    <span class="font-semibold">{{ $r->status === 'approved' ? 'Aprobado por '.$r->approvedBy?->name : strtoupper($r->status) }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase">IMEI Antiguo</span>
+                    <span class="font-mono bg-white px-1 py-0.5 rounded border">{{ $r->old_imei }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-emerald-600 uppercase">IMEI Nuevo Instalado</span>
+                    <span class="font-mono bg-white px-1 py-0.5 rounded border">{{ $r->new_imei ?? 'N/A' }}</span>
+                </div>
+            </div>
+
+            @if($r->old_imei_visible_photo || $r->new_imei_visible_photo)
+            <div class="photo-grid mt-4">
+                @if($r->old_imei_visible_photo)
+                <div class="photo-card">
+                    <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">IMEI Original Retirado</span>
+                    <img src="{{ Storage::url($r->old_imei_visible_photo) }}">
+                </div>
+                @endif
+                @if($r->new_imei_visible_photo)
+                <div class="photo-card">
+                    <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">IMEI Nuevo Visible</span>
+                    <img src="{{ Storage::url($r->new_imei_visible_photo) }}">
+                </div>
+                @endif
             </div>
             @endif
         </div>
         @endif
+
+        <!-- 6. Solución -->
+        @if($p->solution)
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">6. Solución Aplicada</h3>
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                <div class="flex flex-wrap gap-2 mb-3">
+                    @foreach($p->solution['solutions'] ?? [] as $sol)
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            {{ $sol }}
+                        </span>
+                    @endforeach
+                </div>
+                <div class="font-bold text-xs text-gray-400 uppercase mb-1">Comentario Técnico:</div>
+                {{ $p->solution['comment'] ?? 'N/A' }}
+            </div>
+        </div>
+        @endif
+
+        <!-- 7. Nuevas Conexiones -->
+        @if($p->new_connections)
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">7. Nuevas Conexiones</h3>
+            @if(!empty($p->new_connections['has_new']) && $p->new_connections['has_new'])
+                <p class="text-xs font-bold text-amber-600 mb-4">Sí se realizaron nuevas modificaciones o conexiones eléctricas.</p>
+                <div class="photo-grid">
+                    @foreach($p->new_connections['photos'] ?? [] as $photo)
+                    <div class="photo-card">
+                        <img src="{{ Storage::url($photo) }}" alt="Nueva Conexión">
+                    </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-sm font-medium text-gray-500 italic bg-gray-50 px-3 py-2 rounded">No se reportaron nuevas modificaciones eléctricas.</p>
+            @endif
+        </div>
+        @endif
+
+        <!-- 8. Finalización -->
+        @if($p->final_photos)
+        <div class="mb-6" style="page-break-inside: avoid;">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-emerald-50 py-1 px-3 rounded-md border border-emerald-100">8. Cierre de Instalación Oficial</h3>
+            <div class="photo-grid">
+                @foreach(['gps_location'=>'Ubicación / Acabado Final', 'dashboard_assembly'=>'Armado de Plásticos', 'final_tachometer'=>'Tacómetro Final'] as $key => $label)
+                    @if(!empty($p->final_photos[$key]))
+                    <div class="photo-card">
+                        <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
+                        <img src="{{ Storage::url($p->final_photos[$key]) }}" alt="{{ $label }}">
+                    </div>
+                    @endif
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        <!-- 9. Validación Administrativa / Cierre -->
+        @php
+            // Search for the validation message that closes the ticket
+            $validationMessage = $ticket->messages->where('is_internal', false)
+                ->filter(function($m) {
+                    return str_contains($m->message, 'TICKET VALIDADO Y CERRADO') && !empty($m->attachment_paths);
+                })->last();
+        @endphp
+
+        @if($validationMessage)
+        <div class="page flex flex-col pt-8 mt-10" style="page-break-before: always; border-top-width: 0; padding-top: 0;">
+            <div class="mb-6">
+                <h3 class="text-xl font-black text-gray-900 uppercase tracking-widest mb-2 border-b-2 border-green-500 pb-2">Validación Final de Cierre en Plataforma</h3>
+                <div class="bg-gray-50 border border-gray-200 rounded-xl overflow-hidden mt-4">
+                    <div class="p-4 border-b border-gray-200 bg-white">
+                        <div class="text-sm font-bold text-gray-800">{{ $validationMessage->user?->name ?? 'Administrador' }}</div>
+                        <div class="text-xs text-gray-500">{{ $validationMessage->created_at->format('d/m/Y H:i:s') }}</div>
+                        <div class="mt-2 text-sm text-gray-700 italic">"{{ $validationMessage->message }}"</div>
+                    </div>
+                    <div class="w-full text-center bg-gray-100 p-4">
+                        <img src="{{ Storage::url($validationMessage->attachment_paths[0]) }}" alt="Validación GPS" class="max-w-full mx-auto shadow-md rounded" style="max-height: 800px; width: auto; object-fit: contain;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
+
     </div>
     @endif
-</div>
-
-<div class="footer">
-    <span class="footer-text">{{ $appName }} — Sistema de Gestión de Inventario</span>
-    <span class="footer-text">Documento generado automáticamente</span>
-</div>
 
 </body>
+
 </html>

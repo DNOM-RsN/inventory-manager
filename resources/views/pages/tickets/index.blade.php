@@ -87,34 +87,57 @@
     </div>
 
     {{-- PDF Report Modal --}}
-    <div id="reportModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/50 backdrop-blur-sm">
+    <div id="reportModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/50 backdrop-blur-sm" x-data="dateRangeSelector()">
         <div class="relative w-full max-w-md rounded-3xl bg-white dark:bg-gray-800 p-6 shadow-2xl">
-            <button onclick="document.getElementById('reportModal').classList.add('hidden'); document.getElementById('reportModal').classList.remove('flex');" class="absolute right-4 top-4 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden'); document.getElementById('reportModal').classList.remove('flex');" class="absolute right-4 top-4 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
                 <span class="material-symbols-outlined">close</span>
             </button>
             <h3 class="text-lg font-black text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                <span class="material-symbols-outlined text-red-500">picture_as_pdf</span> Reporte de Tickets por Fecha
+                <span class="material-symbols-outlined text-red-500">picture_as_pdf</span> Reporte Ejecutivo
             </h3>
-            <form action="{{ route('tickets.report.pdf') }}" method="GET" target="_blank" class="space-y-4">
+            
+            <form action="{{ route('tickets.report.pdf') }}" method="GET" target="_blank" class="space-y-5">
+                
+                <!-- Quick Selectors -->
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Desde</label>
-                    <input type="date" name="from_date" required class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-sm">
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-2">Selección Rápida</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" @click="setRange('this_month')" :class="activeRange === 'this_month' ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300'" class="px-3 py-2 text-xs font-bold rounded-lg border transition-colors">Este Mes</button>
+                        <button type="button" @click="setRange('last_month')" :class="activeRange === 'last_month' ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300'" class="px-3 py-2 text-xs font-bold rounded-lg border transition-colors">Mes Pasado</button>
+                        <button type="button" @click="setRange('this_year')" :class="activeRange === 'this_year' ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300'" class="px-3 py-2 text-xs font-bold rounded-lg border transition-colors">Este Año</button>
+                        <button type="button" @click="setRange('all_time')" :class="activeRange === 'all_time' ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300'" class="px-3 py-2 text-xs font-bold rounded-lg border transition-colors">Histórico</button>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Hasta</label>
-                    <input type="date" name="to_date" required class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-sm">
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Desde</label>
+                        <input type="text" name="from_date" x-model="fromDate"
+                            x-init="let fp = flatpickr($el, { dateFormat: 'Y-m-d', allowInput: true, onChange: (d, s) => { fromDate = s; activeRange = 'custom'; } }); $watch('fromDate', val => fp.setDate(val))"
+                            required placeholder="Seleccione una fecha"
+                            class="w-full rounded-xl border border-gray-200 bg-gray-50/50 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Hasta</label>
+                        <input type="text" name="to_date" x-model="toDate"
+                            x-init="let fp = flatpickr($el, { dateFormat: 'Y-m-d', allowInput: true, onChange: (d, s) => { toDate = s; activeRange = 'custom'; } }); $watch('toDate', val => fp.setDate(val))"
+                            required placeholder="Seleccione una fecha"
+                            class="w-full rounded-xl border border-gray-200 bg-gray-50/50 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
                 </div>
+
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Estado (opcional)</label>
-                    <select name="status" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-sm">
-                        <option value="">Todos</option>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Filtrar por Estado (Opcional)</label>
+                    <select name="status" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500">
+                        <option value="">Todos los Estados</option>
                         @foreach($statuses as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-sm font-black text-white hover:bg-red-700 transition-all">
-                    <span class="material-symbols-outlined text-sm">download</span> Generar PDF
+
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-sm font-black text-white hover:bg-red-700 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 mt-2">
+                    <span class="material-symbols-outlined text-sm">print</span> Generar Reporte PDF
                 </button>
             </form>
         </div>
@@ -155,5 +178,48 @@ function ticketFilters() {
         reload() { this.table?.ajax.reload(); }
     };
 }
+</script>
+<script>
+    function dateRangeSelector() {
+        return {
+            fromDate: '',
+            toDate: '',
+            activeRange: 'this_month',
+            
+            init() {
+                this.setRange('this_month');
+            },
+            
+            setRange(range) {
+                this.activeRange = range;
+                const today = new Date();
+                let start, end;
+                
+                switch(range) {
+                    case 'this_month':
+                        start = new Date(today.getFullYear(), today.getMonth(), 1);
+                        end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                        break;
+                    case 'last_month':
+                        start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                        end = new Date(today.getFullYear(), today.getMonth(), 0);
+                        break;
+                    case 'this_year':
+                        start = new Date(today.getFullYear(), 0, 1);
+                        end = new Date(today.getFullYear(), 11, 31);
+                        break;
+                    case 'all_time':
+                        start = new Date(2020, 0, 1); // Or appropriate early date
+                        end = today;
+                        break;
+                }
+                
+                if (start && end) {
+                    this.fromDate = start.toISOString().split('T')[0];
+                    this.toDate = end.toISOString().split('T')[0];
+                }
+            }
+        }
+    }
 </script>
 @endpush

@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 max-w-5xl mx-auto">
 
     {{-- Header --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <x-common.page-breadcrumb pageTitle="{{ Str::limit($ticket->subject, 50) }}" />
-        <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-700 px-4 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300">
-            <span class="material-symbols-outlined text-sm">arrow_back</span> Mi Panel
+        <x-common.page-breadcrumb pageTitle="Protocolo: #{{ substr($ticket->uuid, 0, 8) }}" />
+        <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm ring-1 ring-inset ring-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">
+            <span class="material-symbols-outlined text-sm">arrow_back</span> Regresar a Mi Panel
         </a>
     </div>
 
@@ -17,228 +17,408 @@
         <span class="text-sm font-medium">{{ session('success') }}</span>
     </div>
     @endif
-
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-
-        {{-- LEFT: Detail + Timeline --}}
-        <div class="lg:col-span-2 space-y-6">
-
-            {{-- Ticket Card --}}
-            <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
-                @php
-                    $pColors = ['urgent'=>'red','high'=>'orange','medium'=>'yellow','low'=>'gray'];
-                    $pc = $pColors[$ticket->priority] ?? 'gray';
-                @endphp
-                <div class="h-2 w-full bg-{{ $pc }}-400 dark:bg-{{ $pc }}-500"></div>
-                <div class="p-6">
-                    <div class="flex flex-wrap items-start gap-3 mb-4">
-                        <div class="flex-1">
-                            <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex rounded-full bg-{{ $pc }}-50 dark:bg-{{ $pc }}-500/10 px-3 py-1 text-[10px] font-black uppercase text-{{ $pc }}-600 dark:text-{{ $pc }}-400">
-                                {{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}
-                            </span>
-                            @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-5">
-                        <div><p class="text-[10px] font-black uppercase text-gray-400">Solicitante</p><p class="text-sm font-bold text-gray-900 dark:text-white">{{ $ticket->user?->name ?? '—' }}</p></div>
-                        @if($ticket->vehicle_plate || $ticket->license_plate)
-                        <div><p class="text-[10px] font-black uppercase text-gray-400">Placa</p><p class="text-sm font-bold text-gray-900 dark:text-white">{{ $ticket->vehicle_plate ?? $ticket->license_plate }}</p></div>
-                        @endif
-                        @if($ticket->imei)
-                        <div><p class="text-[10px] font-black uppercase text-gray-400">IMEI GPS</p><p class="text-sm font-mono font-bold text-gray-900 dark:text-white">{{ $ticket->imei }}</p></div>
-                        @endif
-                    </div>
-
-                    <div class="rounded-2xl bg-gray-50 dark:bg-gray-700/50 p-4">
-                        <p class="text-xs font-black uppercase text-gray-400 mb-2">Descripción del Problema</p>
-                        <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ $ticket->description }}</p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Update Status --}}
-            @if($ticket->isEditable())
-            <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-5">
-                <h3 class="text-xs font-black uppercase text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-2">
-                    <span class="material-symbols-outlined !text-base text-brand-500">update</span> Actualizar Estado
-                </h3>
-                <form action="{{ route('tecnico-portal.status', $ticket) }}" method="POST" class="flex items-center gap-3">
-                    @csrf
-                    <select name="status" class="flex-1 rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
-                        @foreach(['in_progress'=>'En Progreso','waiting_client'=>'Esperando Cliente','planned_review'=>'Revisión Planificada','resolved'=>'Resuelto'] as $key => $label)
-                        <option value="{{ $key }}" {{ $ticket->status === $key ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all">
-                        <span class="material-symbols-outlined !text-sm">save</span> Guardar
-                    </button>
-                </form>
-            </div>
-            @endif
-
-            {{-- Timeline --}}
-            <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
-                <div class="border-b border-gray-100 dark:border-gray-700 p-5">
-                    <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-brand-500">chat</span> Historial
-                    </h3>
-                </div>
-                <div class="divide-y divide-gray-50 dark:divide-gray-700/50">
-                    @forelse($ticket->messages as $msg)
-                    @if(!$msg->is_internal)
-                    <div class="flex gap-4 p-5">
-                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 font-black text-sm">
-                            {{ strtoupper(substr($msg->user?->name ?? 'S', 0, 1)) }}
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="text-sm font-black text-gray-900 dark:text-white">{{ $msg->user?->name ?? 'Sistema' }}</span>
-                                <span class="text-xs text-gray-400 ml-auto">{{ $msg->created_at->format('d/m/Y H:i') }}</span>
-                            </div>
-                            <p class="text-sm text-gray-700 dark:text-gray-300">{{ $msg->message }}</p>
-                            @if($msg->attachment_paths)
-                            <div class="mt-3 flex flex-wrap gap-2">
-                                @foreach($msg->attachment_paths as $i => $path)
-                                <a href="{{ Storage::url($path) }}" target="_blank" class="group">
-                                    <img src="{{ Storage::url($path) }}" class="h-20 w-20 rounded-xl object-cover ring-2 ring-white dark:ring-gray-700 hover:ring-brand-500 transition-all">
-                                    @if(!empty($msg->attachment_descriptions[$i]))
-                                    <p class="text-[10px] text-gray-400 mt-1 text-center max-w-[80px] truncate">{{ $msg->attachment_descriptions[$i] }}</p>
-                                    @endif
-                                </a>
-                                @endforeach
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-                    @endif
-                    @empty
-                    <div class="py-12 text-center">
-                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">chat_bubble_outline</span>
-                        <p class="text-xs font-black uppercase text-gray-400 mt-2">Sin mensajes aún</p>
-                    </div>
-                    @endforelse
-                </div>
-                {{-- Reply form --}}
-                @if($ticket->isEditable())
-                <div class="border-t border-gray-100 dark:border-gray-700 p-5">
-                    <form action="{{ route('tecnico-portal.message', $ticket) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
-                        @csrf
-                        <textarea name="message" rows="3" required placeholder="Escribe tu actualización o respuesta..."
-                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
-                        {{-- Multiple evidence uploads --}}
-                        <div id="evidenceFields" class="space-y-2">
-                            <div class="flex items-center gap-2">
-                                <input type="file" name="attachments[]" accept="image/*" class="flex-1 text-xs text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 dark:file:bg-brand-500/10 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-600">
-                                <input type="text" name="attachment_descriptions[]" placeholder="Descripción foto" class="w-48 rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-1.5 text-xs">
-                            </div>
-                        </div>
-                        <button type="button" onclick="addEvidenceRow()" class="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1">
-                            <span class="material-symbols-outlined !text-sm">add_photo_alternate</span> Agregar otra foto
-                        </button>
-                        <div class="flex justify-end">
-                            <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all">
-                                <span class="material-symbols-outlined text-sm">send</span> Enviar Respuesta
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                @endif
-            </div>
-        </div>
-
-        {{-- RIGHT: GPS Replacement Request --}}
-        <div>
-            @if($ticket->replacement)
-            @php $r = $ticket->replacement; @endphp
-            <div class="rounded-3xl border {{ $r->status === 'approved' ? 'border-emerald-200 dark:border-emerald-500/30' : ($r->status === 'rejected' ? 'border-red-200 dark:border-red-500/30' : 'border-amber-200 dark:border-amber-500/30') }} bg-white dark:bg-gray-800 shadow-sm p-5">
-                <h3 class="text-sm font-black uppercase flex items-center gap-2 mb-4
-                    {{ $r->status === 'approved' ? 'text-emerald-700 dark:text-emerald-400' : ($r->status === 'rejected' ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400') }}">
-                    <span class="material-symbols-outlined">swap_horiz</span>
-                    Solicitud de Reemplazo
-                </h3>
-                @if($r->status === 'pending')
-                <div class="rounded-xl bg-amber-50 dark:bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
-                    <p class="font-bold">⏳ Pendiente de aprobación</p>
-                    <p class="text-xs mt-1">El monitoreador debe revisar y aprobar la solicitud.</p>
-                </div>
-                @elseif($r->status === 'approved')
-                <div class="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-400">
-                    <p class="font-bold">✅ Reemplazo Aprobado</p>
-                    <p class="text-xs mt-1">Aprobado por: {{ $r->approvedBy?->name }}<br>Nuevo IMEI: {{ $r->new_imei ?? 'Por registrar' }}</p>
-                </div>
-                @else
-                <div class="rounded-xl bg-red-50 dark:bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400">
-                    <p class="font-bold">✕ Solicitud Rechazada</p>
-                    <p class="text-xs mt-1">{{ $r->rejection_reason }}</p>
-                </div>
-                @endif
-            </div>
-
-            @elseif($ticket->isEditable())
-            {{-- Request Replacement Form --}}
-            <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
-                <div class="border-b border-gray-100 dark:border-gray-700 p-5">
-                    <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-amber-500">swap_horiz</span> Solicitar Reemplazo GPS
-                    </h3>
-                    <p class="text-xs text-gray-400 mt-1">El monitoreador recibirá la solicitud y deberá aprobarla antes de proceder.</p>
-                </div>
-                <form action="{{ route('tickets.replacement.store', $ticket) }}" method="POST" enctype="multipart/form-data" class="p-5 space-y-4">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">IMEI del GPS Original *</label>
-                        <input type="text" name="old_imei" required placeholder="15 dígitos" value="{{ $ticket->imei }}"
-                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm font-mono focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">ICCID de la SIM (si aplica)</label>
-                        <input type="text" name="old_iccid" placeholder="20 dígitos"
-                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm font-mono focus:ring-2 focus:ring-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Motivo del Reemplazo *</label>
-                        <textarea name="reason" rows="3" required placeholder="¿Por qué se necesita reemplazar el GPS?"
-                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm resize-none focus:ring-2 focus:ring-amber-500"></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">📷 Foto del IMEI Actual *</label>
-                        <input type="file" name="imei_photo" required accept="image/*"
-                            class="w-full text-xs text-gray-500 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-50 dark:file:bg-amber-500/10 file:px-4 file:py-2 file:text-xs file:font-black file:text-amber-600">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1">📷 Foto del ICCID/SIM (opcional)</label>
-                        <input type="file" name="iccid_photo" accept="image/*"
-                            class="w-full text-xs text-gray-500 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-50 dark:file:bg-amber-500/10 file:px-4 file:py-2 file:text-xs file:font-black file:text-amber-600">
-                    </div>
-                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-black text-white hover:bg-amber-600 transition-all">
-                        <span class="material-symbols-outlined !text-sm">send</span> Enviar Solicitud
-                    </button>
-                </form>
-            </div>
+    @if(session('error') || $errors->any())
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/10 flex items-center gap-3 text-rose-700 dark:text-rose-400">
+        <span class="material-symbols-outlined">error</span>
+        <div class="text-sm font-medium">
+            {{ session('error') }}
+            @if($errors->any())
+                <ul class="list-disc pl-4 mt-1">
+                    @foreach($errors->all() as $err)
+                    <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
             @endif
         </div>
     </div>
+    @endif
+
+    {{-- Info Card --}}
+    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6 flex flex-wrap gap-4 items-center justify-between">
+        <div>
+            <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
+            <div class="flex items-center gap-3 mt-2">
+                @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
+                <span class="text-xs font-bold text-gray-500">Placa: {{ $ticket->vehicle_plate ?? $ticket->license_plate ?? 'N/A' }}</span>
+                <span class="text-xs font-bold text-gray-500">IMEI: {{ $ticket->imei ?? 'N/A' }}</span>
+            </div>
+        </div>
+        <p class="text-sm text-gray-600 dark:text-gray-400 max-w-md bg-gray-50 dark:bg-gray-700/50 p-3 rounded-xl border border-gray-100 dark:border-gray-700">{{ $ticket->description }}</p>
+    </div>
+
+    @if(!$ticket->protocol)
+        {{-- Protocol Not Started --}}
+        <div class="rounded-3xl border border-brand-200 bg-gradient-to-br from-white to-brand-50 shadow-sm dark:border-brand-500/30 dark:from-gray-800 dark:to-brand-900/10 p-12 text-center">
+            <span class="material-symbols-outlined text-6xl text-brand-500 mb-4 drop-shadow-sm">checklist_rtl</span>
+            <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">Protocolo de Revisión</h2>
+            <p class="text-gray-500 dark:text-gray-400 max-w-lg mx-auto mb-8">Debes seguir el protocolo paso a paso, tomando las evidencias fotográficas requeridas en cada etapa antes de poder manipular la instalación o marcar el servicio como resuelto.</p>
+
+            <form action="{{ route('tecnico-portal.protocol.start', $ticket) }}" method="POST">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-4 text-lg font-black text-white hover:bg-brand-700 hover:-translate-y-1 transition-all shadow-xl shadow-brand-200 dark:shadow-none">
+                    <span class="material-symbols-outlined">play_arrow</span> Iniciar Protocolo de Revisión
+                </button>
+            </form>
+        </div>
+    @else
+        @php
+            $protocol = $ticket->protocol;
+            $current = $protocol->step_current;
+            $steps = [
+                'exterior' => 'Fotos Exteriores',
+                'reception' => 'Recepción Vehículo',
+                'installation' => 'Inspección Instalación',
+                'diagnostic' => 'Diagnóstico',
+                'solution' => 'Solución',
+                'connections' => 'Nuevas Conexiones',
+                'final' => 'Cierre / Final',
+                'completed' => 'Completado',
+            ];
+            // Si hay solicitud de reemplazo pendiente
+            if($protocol->diagnostic && !empty($protocol->diagnostic['request_gps'])) {
+                $steps = array_slice($steps, 0, 4, true)
+                        + ['replacement' => 'Reemplazo GPS']
+                        + array_slice($steps, 4, null, true);
+            }
+        @endphp
+
+        <div class="flex flex-col lg:flex-row gap-6">
+            {{-- Stepper Sidebar --}}
+            <div class="w-full lg:w-72 shrink-0">
+                <div class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:sticky lg:top-24">
+                    <h3 class="font-black uppercase text-xs text-gray-400 mb-4 px-2 tracking-wider">Pasos del Protocolo</h3>
+                    <nav class="space-y-1">
+                        @php $reached = true; @endphp
+                        @foreach($steps as $key => $label)
+                            @php
+                                $isActive = $current === $key;
+                                $isPast = $reached && !$isActive;
+                                if($isActive) $reached = false;
+                            @endphp
+                            <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {{ $isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400 ring-1 ring-brand-200 dark:ring-brand-500/30' : ($isPast ? 'text-gray-500 dark:text-gray-400' : 'text-gray-300 dark:text-gray-600 opacity-50') }}">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold {{ $isActive ? 'bg-brand-600 text-white' : ($isPast ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400') }}">
+                                    @if($isPast)
+                                        <span class="material-symbols-outlined !text-[14px]">check</span>
+                                    @else
+                                        {{ $loop->iteration }}
+                                    @endif
+                                </span>
+                                <span class="text-sm font-bold">{{ $label }}</span>
+                            </div>
+                        @endforeach
+                    </nav>
+                </div>
+            </div>
+
+            {{-- Main Form Area --}}
+            <div class="flex-1">
+                <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
+
+                    @if($current === 'completed')
+                        <div class="p-12 text-center">
+                            <div class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 mb-6 ring-8 ring-emerald-50 dark:ring-emerald-500/10">
+                                <span class="material-symbols-outlined text-4xl">task_alt</span>
+                            </div>
+                            <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">Protocolo Completado</h2>
+                            <p class="text-gray-500 dark:text-gray-400">Has finalizado todos los pasos de la revisión. El ticket ha sido marcado como Resuelto y está a la espera del cierre por parte del supervisor.</p>
+                            <div class="mt-8">
+                                <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-6 py-3 text-sm font-black text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600 transition-colors">
+                                    <span class="material-symbols-outlined">arrow_back</span> Volver a mi panel
+                                </a>
+                            </div>
+                        </div>
+
+                    @else
+                        {{-- Generic Form Wrapper for active step --}}
+                        <div class="border-b border-gray-100 dark:border-gray-700 p-4 sm:p-6 bg-gray-50/50 dark:bg-gray-800/50">
+                            <h3 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="material-symbols-outlined text-brand-500">add_task</span>
+                                {{ $steps[$current] ?? 'Paso Actual' }}
+                            </h3>
+                            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">Completa la información requerida para avanzar.</p>
+                        </div>
+
+                        @php
+                           $latestCorrection = $ticket->messages()->where('is_internal', false)->latest()->first();
+                        @endphp
+                        @if($latestCorrection)
+                        <div class="mx-4 sm:mx-6 mt-6 p-4 rounded-2xl border-2 border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 flex items-start gap-4 shadow-sm">
+                            <span class="material-symbols-outlined text-red-500 mt-0.5 text-2xl">notification_important</span>
+                            <div>
+                                <h4 class="text-sm font-black text-red-800 dark:text-red-400">Mensaje del Administrador / Monitoreo</h4>
+                                <p class="text-sm text-red-700 dark:text-red-300 mt-1 font-medium">{{ $latestCorrection->message }}</p>
+                                <p class="text-xs text-red-500/80 mt-2 font-bold">{{ $latestCorrection->created_at->diffForHumans() }}</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        <form action="{{ route('tecnico-portal.protocol.step', $ticket) }}" method="POST" enctype="multipart/form-data" class="p-4 sm:p-6">
+                            @csrf
+                            <input type="hidden" name="step" value="{{ $current }}">
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: EXTERIOR --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'exterior')
+                                <div class="space-y-6">
+                                    <div class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-6 text-sm text-blue-800 dark:text-blue-300">
+                                        📸 Sube las 4 fotos obligatorias del exterior del vehículo.
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                        <x-forms.file-upload name="photo_front" label="Foto de EnFrente *" required="true" />
+                                        <x-forms.file-upload name="photo_rear" label="Foto Trasera *" required="true" />
+                                        <x-forms.file-upload name="photo_left" label="Lado Izquierdo *" required="true" />
+                                        <x-forms.file-upload name="photo_right" label="Lado Derecho *" required="true" />
+                                    </div>
+                                    <hr class="border-gray-100 dark:border-gray-700 my-6">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+                                        <x-forms.file-upload name="photo_tachometer" label="Foto Tacómetro (Opcional)" />
+                                        <div class="space-y-1">
+                                            <label class="block text-xs font-bold uppercase text-gray-500">Comentario del Tacómetro</label>
+                                            <input type="text" name="tachometer_comment" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-sm focus:ring-brand-500" placeholder="Ej: Testigo check engine encendido">
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: RECEPTION --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'reception')
+                                <div class="space-y-6">
+                                    <div class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-6 text-sm text-blue-800 dark:text-blue-300">
+                                    <span class="material-symbols-outlined">visibility</span>
+                                     Observaciones de cómo recibe el vehículo <b>antes de tocar la instalación</b>.
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-6">
+                                        <x-forms.file-upload name="photo" label="Foto General / Evidencia Inicial *" required="true" />
+                                        <div class="space-y-1">
+                                            <label class="block text-xs font-bold uppercase text-gray-500">Observaciones Generales *</label>
+                                            <textarea name="comment" required rows="3" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500" placeholder="Describe brevemente el estado inicial..."></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: INSTALLATION --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'installation')
+                                <div class="space-y-6">
+                                    <div class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-6 text-sm text-blue-800 dark:text-blue-300">
+                                        <span class="material-symbols-outlined"></span>
+                                         Documenta el estado actual de la instalación (cables, empalmes, etc).
+                                    </div>
+                                    <div class="space-y-4">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Fotos de la Instalación Actual (Sube al menos 1) *</label>
+                                        <input type="file" name="photos[]" multiple required accept="image/*" class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-gray-50 file:text-gray-700 dark:file:bg-gray-700 dark:file:text-white cursor-pointer ring-1 ring-inset ring-gray-200 dark:ring-gray-600 rounded-xl">
+                                    </div>
+                                    <div class="space-y-1 mt-6">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Comentarios sobre la instalación *</label>
+                                        <textarea name="comment" required rows="3" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500" placeholder="Ej: Empalmes expuestos, relevador suelto..."></textarea>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: DIAGNOSTIC --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'diagnostic')
+                                <div class="space-y-6" x-data="{ requiresGps: false }">
+
+                                    <div class="space-y-3">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Causas del Diagnóstico (Selecciona al menos 1) *</label>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
+                                            @foreach(['GPS dañado','Cambio de SIMCARD','Falso positivo','Falsa tierra','Batería en mal estado','Problema del vehículo','Otro'] as $causa)
+                                                <label class="flex items-center gap-3 cursor-pointer">
+                                                    <input type="checkbox" name="causes[]" value="{{ $causa }}" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600">
+                                                    <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $causa }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Comentario del Diagnóstico *</label>
+                                        <textarea name="comment" required rows="3" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500"></textarea>
+                                    </div>
+
+                                    <hr class="border-gray-100 dark:border-gray-700 my-6">
+
+                                    <div class="space-y-4 rounded-2xl border-2 border-amber-100 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 p-5">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <h4 class="font-black text-amber-800 dark:text-amber-400">¿Requiere cambio de GPS?</h4>
+                                                <p class="text-xs text-amber-700 dark:text-amber-500 mt-1">Activar esto pausará el proceso hasta que monitoreo apruebe el reemplazo.</p>
+                                            </div>
+                                            <select name="request_gps" x-model="requiresGps" class="rounded-xl border border-amber-200 bg-white px-4 py-2 text-sm font-bold text-amber-800 focus:ring-amber-500 dark:border-amber-600 dark:bg-gray-800 dark:text-amber-400">
+                                                <option value="0">No, continuar</option>
+                                                <option value="1">Sí, solicitar reemplazo</option>
+                                            </select>
+                                        </div>
+
+                                        <div x-show="requiresGps == 1" style="display:none;" class="space-y-4 pt-4 border-t border-amber-200 dark:border-amber-500/30 mt-4">
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div>
+                                                    <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">ID o IMEI del Viejo GPS *</label>
+                                                    <input type="text" name="old_imei" x-bind:required="requiresGps == 1" value="{{ $ticket->asset_id ?? '' }}" class="w-full rounded-xl border-amber-200 px-4 py-2 text-sm focus:ring-amber-500 dark:bg-gray-800 dark:border-amber-600">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Motivo Específico *</label>
+                                                    <input type="text" name="replace_reason" x-bind:required="requiresGps == 1" class="w-full rounded-xl border-amber-200 px-4 py-2 text-sm focus:ring-amber-500 dark:bg-gray-800 dark:border-amber-600">
+                                                </div>
+                                            </div>
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <x-forms.file-upload name="imei_photo_path" label="Foto IMEI del Original *" required="false" />
+                                                <x-forms.file-upload name="iccid_photo_path" label="Foto ICCID/SIM Módulo (Opcional)" required="false" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: REPLACEMENT (WAITING/UPLOADING) --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'replacement')
+                                @php $r = $ticket->replacement; @endphp
+                                <div class="space-y-6">
+                                    @if(!$r || $r->status === 'pending')
+                                        <div class="py-12 text-center">
+                                            <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 mb-4 animate-pulse">
+                                                <span class="material-symbols-outlined text-3xl">hourglass_empty</span>
+                                            </div>
+                                            <h3 class="text-xl font-black text-gray-900 dark:text-white">Esperando Aprobación</h3>
+                                            <p class="text-gray-500 mt-2 max-w-sm mx-auto">La solicitud de reemplazo del GPS está pendiente de ser validada por Monitoreo. No puedes avanzar hasta que sea aprobada.</p>
+                                        </div>
+                                    @elseif($r->status === 'approved')
+                                        <div class="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 p-5 mb-6 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                                            <div class="flex items-center gap-3 mb-2">
+                                                <span class="material-symbols-outlined text-emerald-500">check_circle</span>
+                                                <h4 class="font-black text-lg">Solicitud de Reemplazo Aprobada</h4>
+                                            </div>
+                                            <p class="text-sm opacity-90">Por favor, sube las fotos comprobantes de ambos dispositivos para el expediente.</p>
+                                        </div>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <x-forms.file-upload name="old_imei_photo" label="Foto: IMEI del GPS Antiguo Visible *" required="true" />
+                                            <x-forms.file-upload name="new_imei_photo" label="Foto: IMEI del GPS Nuevo Visible *" required="true" />
+                                        </div>
+                                    @elseif($r->status === 'rejected')
+                                        <div class="py-12 text-center">
+                                            <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400 mb-4">
+                                                <span class="material-symbols-outlined text-3xl">cancel</span>
+                                            </div>
+                                            <h3 class="text-xl font-black text-gray-900 dark:text-white">Reemplazo Rechazado</h3>
+                                            <p class="text-red-600 font-bold mb-2">{{ $r->rejection_reason }}</p>
+                                            <p class="text-gray-500 text-sm max-w-sm mx-auto">Debes comunicarte con el administrador si hubo un error. De lo contrario, puedes cancelar este paso.</p>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: SOLUTION --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'solution')
+                                <div class="space-y-6">
+                                    <div class="space-y-3">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Soluciones Aplicadas (Selecciona al menos 1) *</label>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
+                                            @foreach(['Se instaló equipo nuevo','Revisión de cableado','Se resolvió falso contacto','Reubicación de equipo','Sellado de uniones','Cambio porta fusible','Otro'] as $sol)
+                                                <label class="flex items-center gap-3 cursor-pointer">
+                                                    <input type="checkbox" name="solutions[]" value="{{ $sol }}" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600">
+                                                    <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $sol }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Comentario Técnico de la Solución *</label>
+                                        <textarea name="comment" required rows="3" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500"></textarea>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: CONNECTIONS --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'connections')
+                                <div class="space-y-6" x-data="{ hasNew: '0' }">
+                                    <div class="space-y-3">
+                                        <label class="block text-xs font-bold uppercase text-gray-500">¿Realizaste nuevas conexiones o modificaciones eléctricas?</label>
+                                        <div class="flex flex-wrap gap-4">
+                                            <label class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                <input type="radio" name="has_new" value="0" x-model="hasNew" class="h-4 w-4 text-brand-600 focus:ring-brand-600">
+                                                <span class="text-sm font-bold text-gray-800 dark:text-gray-200">No, todo intacto</span>
+                                            </label>
+                                            <label class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700">
+                                                <input type="radio" name="has_new" value="1" x-model="hasNew" class="h-4 w-4 text-brand-600 focus:ring-brand-600">
+                                                <span class="text-sm font-bold text-gray-800 dark:text-gray-200">Sí, se modificaron</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div x-show="hasNew === '1'" style="display:none;" class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                                        <div class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-4 text-sm text-blue-800 dark:text-blue-300">
+                                            ⚠️ Al realizar modificaciones, debes subir las fotos de cómo quedaron los empalmes terminados y aislados.
+                                        </div>
+                                        <label class="block text-xs font-bold uppercase text-gray-500">Fotos de las Nuevas Conexiones *</label>
+                                        <input type="file" name="photos[]" multiple x-bind:required="hasNew === '1'" accept="image/*" class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-gray-50 file:text-gray-700 dark:file:bg-gray-700 dark:file:text-white cursor-pointer ring-1 ring-inset ring-gray-200 dark:ring-gray-600 rounded-xl">
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- ========================================== --}}
+                            {{-- STEP: FINAL --}}
+                            {{-- ========================================== --}}
+                            @if($current === 'final')
+                                <div class="space-y-6">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                        <div class="space-y-3">
+                                            <label class="block text-xs font-bold uppercase text-gray-500">Foto: Ubicación Oculta del GPS *</label>
+                                            <x-forms.file-upload name="photo_gps_location" required="true" />
+                                            <p class="text-xs text-gray-400">Demuestra dónde quedó amarrado/escondido el módulo finalmente antes de armar plásticos.</p>
+                                        </div>
+                                        <div class="space-y-3">
+                                            <label class="block text-xs font-bold uppercase text-gray-500">Foto: Armado de Plásticos *</label>
+                                            <x-forms.file-upload name="photo_dashboard_assembly" required="true" />
+                                            <p class="text-xs text-gray-400">Evidencia de que el tablero/cobertores quedaron bien cerrados y sin daños.</p>
+                                        </div>
+                                        <div class="space-y-3">
+                                            <label class="block text-xs font-bold uppercase text-gray-500">Foto: Tacómetro Final *</label>
+                                            <x-forms.file-upload name="photo_final_tachometer" required="true" />
+                                            <p class="text-xs text-gray-400">Verifica que no hay nuevos testigos de error encendidos.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
+                            {{-- FOOTER BUTTONS --}}
+                            @php
+                                // Disable button if in replacement step and it's not approved yet
+                                $disableSubmitBtn = false;
+                                if($current === 'replacement') {
+                                    $rp = $ticket->replacement;
+                                    if(!$rp || $rp->status !== 'approved') {
+                                        $disableSubmitBtn = true;
+                                    }
+                                }
+                            @endphp
+
+                            @if(!$disableSubmitBtn)
+                            <div class="mt-8 pt-6 border-t border-gray-100 dark:border-gray-700 flex justify-end">
+                                <button type="submit" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3.5 text-sm font-black text-white hover:bg-brand-700 hover:-translate-y-0.5 transition-all shadow-lg shadow-brand-200 dark:shadow-none">
+                                    <span>{{ $current === 'final' ? 'Completar y Resuelto' : 'Siguiente Paso' }}</span>
+                                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                                </button>
+                            </div>
+                            @endif
+                        </form>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
 </div>
 @endsection
-
-@push('scripts')
-<script>
-function addEvidenceRow() {
-    const container = document.getElementById('evidenceFields');
-    const row = document.createElement('div');
-    row.className = 'flex items-center gap-2';
-    row.innerHTML = `
-        <input type="file" name="attachments[]" accept="image/*" class="flex-1 text-xs text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-600">
-        <input type="text" name="attachment_descriptions[]" placeholder="Descripción foto" class="w-48 rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-1.5 text-xs">
-        <button type="button" onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600">
-            <span class="material-symbols-outlined !text-sm">close</span>
-        </button>
-    `;
-    container.appendChild(row);
-}
-</script>
-@endpush

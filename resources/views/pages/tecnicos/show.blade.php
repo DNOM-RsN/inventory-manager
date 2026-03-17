@@ -162,7 +162,7 @@
                                 <span class="material-symbols-outlined text-sm">sell</span>
                             </div>
                             <div>
-                                <a href="{{ route('tickets.show', $ticket) }}" class="text-sm font-black text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 transition-colors">#{{ substr($ticket->uuid, 0, 8) }} - {{ $ticket->subject }}</a>
+                                <a href="{{ auth()->user()->isAdmin() ? route('tickets.show', $ticket) : route('tecnico-portal.show', $ticket) }}" class="text-sm font-black text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 transition-colors">#{{ substr($ticket->uuid, 0, 8) }} - {{ $ticket->subject }}</a>
                                 <div class="flex items-center gap-2 mt-1">
                                     <p class="text-[10px] font-black uppercase text-gray-500 dark:text-gray-400">{{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}</p>
                                     <span class="h-1 w-1 rounded-full bg-gray-300"></span>

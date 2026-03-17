@@ -44,8 +44,9 @@ class TicketController extends Controller
                 ->addColumn('assigned_fmt', fn($t) => '<span class="text-sm text-gray-500">' . e($t->assignedTo?->name ?? '—') . '</span>')
                 ->addColumn('created_at_fmt', fn($t) => '<span class="text-xs text-gray-400">' . $t->created_at->format('d/m/Y H:i') . '</span>')
                 ->addColumn('actions', function ($t) {
+                    $viewRoute = auth()->user()->isAdmin() ? route('tickets.show', $t) : route('tecnico-portal.show', $t);
                     return '<div class="flex gap-2">
-                        <a href="' . route('tickets.show', $t) . '" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500">
+                        <a href="' . $viewRoute . '" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500">
                             <span class="material-symbols-outlined !text-sm">visibility</span> Ver
                         </a>
                         <a href="' . route('tickets.pdf', $t) . '" target="_blank" class="inline-flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-700 px-3 py-1.5 text-xs font-black text-gray-600 dark:text-gray-300 hover:bg-gray-200">
@@ -251,12 +252,9 @@ class TicketController extends Controller
         $ticket->load(['user', 'assignedTo', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
 
         $appName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
-        $logoPath = \App\Models\AppSetting::where('key', 'logo_path')->value('value');
+        $logoPath = \App\Models\AppSetting::where('key', 'login_logo')->value('value') ?? \App\Models\AppSetting::where('key', 'logo_path')->value('value');
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pages.tickets.pdf.ticket', compact('ticket', 'appName', 'logoPath'));
-        $pdf->setPaper('A4', 'portrait');
-
-        return $pdf->stream('ticket-' . substr($ticket->uuid, 0, 8) . '.pdf');
+        return view('pages.tickets.pdf.ticket', compact('ticket', 'appName', 'logoPath'));
     }
 
     // ─── PDF: Date Range Report ────────────────────────────────────────
@@ -267,20 +265,95 @@ class TicketController extends Controller
             'to_date'   => 'required|date|after_or_equal:from_date',
         ]);
 
-        $tickets = Ticket::with(['user', 'assignedTo'])
+        $tickets = Ticket::with(['user', 'assignedTo', 'protocol'])
             ->whereDate('created_at', '>=', $request->from_date)
             ->whereDate('created_at', '<=', $request->to_date)
             ->when($request->status, fn($q) => $q->where('status', $request->status))
             ->orderByDesc('created_at')
             ->get();
 
+        $diagnostics = [];
+        foreach ($tickets as $t) {
+            if ($t->protocol && !empty($t->protocol->diagnostic['causes'])) {
+                foreach ($t->protocol->diagnostic['causes'] as $cause) {
+                    if (!isset($diagnostics[$cause])) {
+                        $diagnostics[$cause] = 0;
+                    }
+                    $diagnostics[$cause]++;
+                }
+            }
+        }
+
         $appName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
+        $logoPath = \App\Models\AppSetting::where('key', 'login_logo')->value('value') ?? \App\Models\AppSetting::where('key', 'logo_path')->value('value');
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pages.tickets.pdf.report', compact('tickets', 'appName', 'request'));
-        $pdf->setPaper('A4', 'landscape');
+        $stats = [
+            'status' => $tickets->groupBy('status')->map->count(),
+            'priority' => $tickets->groupBy('priority')->map->count(),
+            'technicians' => $tickets->groupBy(function($t) { 
+                return $t->assignedTo ? $t->assignedTo->name : 'Sin Asignar'; 
+            })->map->count(),
+            'ranking' => $tickets->whereIn('status', ['resolved', 'closed'])
+                            ->groupBy(function($t) { return $t->assignedTo ? $t->assignedTo->name : 'Sin Asignar'; })
+                            ->map->count()
+                            ->sortDesc(),
+            'diagnostics' => $diagnostics,
+            'total' => $tickets->count()
+        ];
 
-        $filename = 'tickets-' . $request->from_date . '-al-' . $request->to_date . '.pdf';
-        return $pdf->stream($filename);
+        return view('pages.tickets.pdf.report', compact('tickets', 'appName', 'logoPath', 'request', 'stats'));
+    }
+
+    // ─── GPS Validation & Protocol Rejection ───────────────────────────
+    public function validateAndClose(Request $request, Ticket $ticket)
+    {
+        $request->validate([
+            'validation_photo' => 'required|image|max:10240',
+            'message'          => 'nullable|string',
+        ]);
+
+        $photoPath = $request->file('validation_photo')->store('tickets/attachments', 'public');
+
+        // Crea el mensaje visible simulado como el cierre y validación
+        $ticket->messages()->create([
+            'user_id'              => Auth::id(),
+            'message'              => 'TICKET VALIDADO Y CERRADO. ' . ($request->message ?? ''),
+            'is_internal'          => false,
+            'attachment_paths'       => [$photoPath],
+            'attachment_descriptions'=> ['Captura de Validación GPS en Plataforma'],
+        ]);
+
+        // Cambia estado a cerrado y marca protocolo como resuelto (si existe)
+        $ticket->update(['status' => 'closed']);
+        if ($ticket->protocol) {
+            // Check if already completed
+            if (!$ticket->protocol->completed_at) {
+                $ticket->protocol->update(['completed_at' => now()]);
+            }
+        }
+
+        return back()->with('success', 'El ticket ha sido validado y cerrado correctamente con la foto adjunta.');
+    }
+
+    public function rejectProtocol(Request $request, Ticket $ticket)
+    {
+        $request->validate([
+            'step_to_return' => 'required|string',
+            'message'        => 'required|string',
+        ]);
+
+        if ($ticket->protocol) {
+            $ticket->protocol->update(['step_current' => $request->step_to_return]);
+        }
+
+        // Crear nota pública para que el técnico sepa qué corregir y salga en el PDF
+        $ticket->messages()->create([
+            'user_id'     => Auth::id(),
+            'message'     => 'CORRECCIÓN SOLICITADA (' . strtoupper($request->step_to_return) . '): ' . $request->message,
+            'is_internal' => false,
+        ]);
+
+        return back()->with('success', 'Protocolo devuelto al técnico para corrección.');
     }
 
     // ─── Destroy ──────────────────────────────────────────────────────

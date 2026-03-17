@@ -51,7 +51,75 @@ class TicketReplacementController extends Controller
             'message'     => 'Se ha enviado una solicitud de reemplazo de GPS al monitoreador. IMEI del equipo original: ' . $request->old_imei,
             'is_internal' => false,
         ]);
-
         return back()->with('success', 'Solicitud de reemplazo enviada. Esperando aprobación del monitoreador.');
+    }
+
+    /**
+     * Admin/Monitor approves the GPS replacement request.
+     */
+    public function approve(Ticket $ticket)
+    {
+        // Only Admin or specific roles should approve
+        abort_unless(Auth::user()->role?->name === 'Admin', 403, 'No tienes permisos para aprobar reemplazos.');
+
+        $replacement = $ticket->replacement;
+        abort_unless($replacement && $replacement->status === 'pending', 400, 'No hay solicitud pendiente.');
+
+        $replacement->update([
+            'status'      => 'approved',
+            'approved_by' => Auth::id(),
+            'approved_at' => now(),
+        ]);
+
+        TicketMessage::create([
+            'ticket_id'   => $ticket->id,
+            'user_id'     => Auth::id(),
+            'message'     => '✅ Solicitud de reemplazo de GPS Aprobada. El técnico puede proceder con el cambio físico.',
+            'is_internal' => false,
+        ]);
+
+        return back()->with('success', 'Reemplazo de GPS aprobado correctamente.');
+    }
+
+    /**
+     * Admin/Monitor rejects the GPS replacement request.
+     */
+    public function reject(Request $request, Ticket $ticket)
+    {
+        abort_unless(Auth::user()->role?->name === 'Admin', 403, 'No tienes permisos para rechazar reemplazos.');
+
+        $replacement = $ticket->replacement;
+        abort_unless($replacement && $replacement->status === 'pending', 400, 'No hay solicitud pendiente.');
+
+        $request->validate([
+            'rejection_reason' => 'required|string|max:500',
+        ]);
+
+        $replacement->update([
+            'status'           => 'rejected',
+            'rejection_reason' => $request->rejection_reason,
+            'approved_by'      => Auth::id(),
+            'approved_at'      => now(),
+        ]);
+
+        // If rejected, we might need to revert the protocol step back to diagnostic or let the tech resubmit
+        $protocol = $ticket->protocol;
+        if ($protocol && $protocol->step_current === 'replacement') {
+            // Revert back to diagnostic so they can fix or proceed without replacement
+            $protocol->update(['step_current' => 'diagnostic']);
+            
+            // Delete the rejected replacement request so they can create a new one if needed, 
+            // or we keep it for history. Usually better to keep for history but for a simple flow
+            // we will just update it. The view handles showing rejected status.
+        }
+
+        TicketMessage::create([
+            'ticket_id'   => $ticket->id,
+            'user_id'     => Auth::id(),
+            'message'     => '❌ Solicitud de reemplazo de GPS Rechazada. Motivo: ' . $request->rejection_reason,
+            'is_internal' => false,
+        ]);
+
+        return back()->with('success', 'Reemplazo de GPS rechazado.');
     }
 }

@@ -14,6 +14,7 @@ class Ticket extends Model
         'in_progress'    => 'En Progreso',
         'waiting_client' => 'Esperando Cliente',
         'planned_review' => 'Revisión Planificada',
+        'revision_process'=> 'Proceso Revisión',
         'resolved'       => 'Resuelto',
         'closed'         => 'Cerrado',
         'reopened'       => 'Reabierto',
@@ -80,6 +81,11 @@ class Ticket extends Model
         return $this->hasOne(TicketDeviceReplacement::class);
     }
 
+    public function protocol()
+    {
+        return $this->hasOne(TicketProtocol::class);
+    }
+
     public function priorityColor(): string
     {
         return match($this->priority) {
@@ -97,6 +103,7 @@ class Ticket extends Model
             'in_progress'    => 'indigo',
             'waiting_client' => 'amber',
             'planned_review' => 'purple',
+            'revision_process'=> 'fuchsia',
             'resolved'       => 'emerald',
             'closed'         => 'gray',
             'reopened'       => 'rose',

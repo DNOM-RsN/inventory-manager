@@ -66,9 +66,14 @@ class MenuHelper
             //GRUPO DE SOPORTE
             [
                 'icon' => 'support-ticket',
-                'name' => 'Tickets',
+                'name' => 'Gestión Tickets',
                 'path' => '/tickets',
                 'permission' => 'tickets.view',
+            ],
+            [
+                'icon' => 'task',
+                'name' => 'Mis Asignaciones',
+                'path' => '/portal-tecnico',
             ],
             //GRUPO DE USUARIOS
             [
