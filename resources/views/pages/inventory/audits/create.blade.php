@@ -90,9 +90,9 @@
                                     </div>
                                 </label>
 
-                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/50 has-[:checked]:ring-1 has-[:checked]:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-blue-500 dark:has-[:checked]:bg-blue-500/10 flex-1">
+                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50 has-[:checked]:ring-1 has-[:checked]:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-brand-500 dark:has-[:checked]:bg-brand-500/10 flex-1">
                                     <div class="flex h-6 items-center">
-                                        <input type="checkbox" name="audit_sims" value="1" checked class="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-600 dark:border-gray-600 dark:bg-gray-700">
+                                        <input type="checkbox" name="audit_sims" value="1" checked class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600 dark:border-gray-600 dark:bg-gray-700">
                                     </div>
                                     <div class="flex flex-col">
                                         <span class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
