@@ -15,6 +15,7 @@ class InventoryAuditItem extends Model
         'scanned_identifier',
         'box_code',
         'status',
+        'scanned_by',
     ];
 
     // ─── Relations ───────────────────────────────────────────────
@@ -31,5 +32,10 @@ class InventoryAuditItem extends Model
     public function device(): BelongsTo
     {
         return $this->belongsTo($this->device_type ?? GpsDevice::class, 'device_id');
+    }
+
+    public function scannedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'scanned_by');
     }
 }

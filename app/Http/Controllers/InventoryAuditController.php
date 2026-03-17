@@ -191,6 +191,7 @@ class InventoryAuditController extends Controller
 
         // Last 20 scanned items for the feed
         $recentItems = $audit->items()
+            ->with(['scannedBy'])
             ->where('status', '!=', 'missing')
             ->latest()
             ->take(20)
@@ -235,7 +236,12 @@ class InventoryAuditController extends Controller
                 $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                     ->where('box_code', $code)
                     ->where('status', 'missing')
-                    ->update(['status' => 'matched', 'scanned_identifier' => DB::raw('expected_identifier'), 'updated_at' => now()]);
+                    ->update([
+                        'status' => 'matched', 
+                        'scanned_identifier' => DB::raw('expected_identifier'), 
+                        'scanned_by' => auth()->id(),
+                        'updated_at' => now()
+                    ]);
 
                 if ($affected === 0) {
                     $exists = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
@@ -254,6 +260,7 @@ class InventoryAuditController extends Controller
                                     'scanned_identifier'  => $d->imei,
                                     'box_code'            => $code,
                                     'status'              => 'surplus',
+                                    'scanned_by'          => auth()->id(),
                                 ]
                             );
                             $updatedCount++;
@@ -272,6 +279,7 @@ class InventoryAuditController extends Controller
                                     'scanned_identifier'  => $s->iccid,
                                     'box_code'            => $code,
                                     'status'              => 'surplus',
+                                    'scanned_by'          => auth()->id(),
                                 ]
                             );
                             $updatedCount++;
@@ -284,6 +292,7 @@ class InventoryAuditController extends Controller
                                 'scanned_identifier'  => null,
                                 'box_code'            => $code,
                                 'status'              => 'surplus',
+                                'scanned_by'          => auth()->id(),
                             ]);
                             $updatedCount = 1;
                         }
@@ -303,7 +312,11 @@ class InventoryAuditController extends Controller
                         DB::rollBack();
                         return response()->json(['status' => 'already_scanned', 'message' => "El identificador {$code} ya fue escaneado.", 'count' => 0]);
                     }
-                    $item->update(['status' => 'matched', 'scanned_identifier' => $code]);
+                    $item->update([
+                        'status' => 'matched', 
+                        'scanned_identifier' => $code,
+                        'scanned_by' => auth()->id()
+                    ]);
                     $updatedCount = 1;
                 } else {
                     // Surplus IMEI/ICCID
@@ -316,6 +329,7 @@ class InventoryAuditController extends Controller
                             'scanned_identifier'  => $code,
                             'box_code'            => $device?->box_code,
                             'status'              => 'surplus',
+                            'scanned_by'          => auth()->id(),
                         ]);
                     } else {
                         $device = \App\Models\SimCard::where('iccid', $code)->first();
@@ -326,6 +340,7 @@ class InventoryAuditController extends Controller
                             'scanned_identifier'  => $code,
                             'box_code'            => $device?->box_no,
                             'status'              => 'surplus',
+                            'scanned_by'          => auth()->id(),
                         ]);
                     }
                     $updatedCount = 1;
@@ -398,7 +413,11 @@ class InventoryAuditController extends Controller
 
                     if ($item) {
                         if ($item->status !== 'matched') {
-                            $item->update(['status' => 'matched', 'scanned_identifier' => $code]);
+                            $item->update([
+                                'status' => 'matched', 
+                                'scanned_identifier' => $code,
+                                'scanned_by' => auth()->id()
+                            ]);
                             $results['matched']++;
                         } else {
                             $results['already']++;
@@ -413,6 +432,7 @@ class InventoryAuditController extends Controller
                                 'scanned_identifier' => $code,
                                 'box_code'           => $device?->box_code,
                                 'status'             => 'surplus',
+                                'scanned_by'         => auth()->id(),
                             ]);
                         } else {
                             $device = \App\Models\SimCard::where('iccid', $code)->first();
@@ -423,6 +443,7 @@ class InventoryAuditController extends Controller
                                 'scanned_identifier' => $code,
                                 'box_code'           => $device?->box_no,
                                 'status'             => 'surplus',
+                                'scanned_by'         => auth()->id(),
                             ]);
                         }
                         $results['surplus']++;
@@ -432,7 +453,12 @@ class InventoryAuditController extends Controller
                     $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                         ->where('box_code', $code)
                         ->where('status', 'missing')
-                        ->update(['status' => 'matched', 'scanned_identifier' => DB::raw('expected_identifier'), 'updated_at' => now()]);
+                        ->update([
+                            'status' => 'matched', 
+                            'scanned_identifier' => DB::raw('expected_identifier'), 
+                            'scanned_by' => auth()->id(),
+                            'updated_at' => now()
+                        ]);
 
                     $results['matched'] += $affected;
                     if ($affected === 0) {
