@@ -10,11 +10,18 @@ class TicketMessage extends Model
     use HasFactory;
 
     protected $fillable = [
-        'ticket_id', 'user_id', 'message', 'is_internal'
+        'ticket_id',
+        'user_id',
+        'message',
+        'is_internal',
+        'attachment_paths',
+        'attachment_descriptions',
     ];
 
     protected $casts = [
-        'is_internal' => 'boolean',
+        'is_internal'             => 'boolean',
+        'attachment_paths'        => 'array',
+        'attachment_descriptions' => 'array',
     ];
 
     public function ticket()

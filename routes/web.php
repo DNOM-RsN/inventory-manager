@@ -219,6 +219,33 @@ Route::middleware(['auth'])->group(function () {
             return view('pages.docs.index', ['title' => 'Documentación']);
         })->name('index');
     });
+
+    // ─── Tickets Module (Admin/Supervisor) ────────────────────────────
+    Route::prefix('tickets')->name('tickets.')->group(function () {
+        Route::get('/', [TicketController::class, 'index'])->name('index');
+        Route::get('/create', [TicketController::class, 'create'])->name('create');
+        Route::post('/', [TicketController::class, 'store'])->name('store');
+        Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');
+        Route::put('/{ticket}', [TicketController::class, 'update'])->name('update');
+        Route::delete('/{ticket}', [TicketController::class, 'destroy'])->name('destroy');
+        Route::post('/{ticket}/message', [TicketController::class, 'addMessage'])->name('message');
+        Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
+        Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');
+        Route::get('/report/pdf', [TicketController::class, 'reportPdf'])->name('report.pdf');
+        // GPS Replacement approval (admin)
+        Route::post('/{ticket}/replacement/approve', [TicketController::class, 'approveReplacement'])->name('replacement.approve');
+        Route::post('/{ticket}/replacement/reject', [TicketController::class, 'rejectReplacement'])->name('replacement.reject');
+        // GPS Replacement request (technician)
+        Route::post('/{ticket}/replacement', [\App\Http\Controllers\TicketReplacementController::class, 'store'])->name('replacement.store');
+    });
+
+    // ─── Technician Portal ────────────────────────────────────────────
+    Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
+        Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
+        Route::post('/{ticket}/status', [\App\Http\Controllers\TechnicianPortalController::class, 'updateStatus'])->name('status');
+        Route::post('/{ticket}/message', [\App\Http\Controllers\TechnicianPortalController::class, 'addMessage'])->name('message');
+    });
 });
 
 // error pages (Public)
