@@ -15,7 +15,8 @@
         </div>
 
         <!-- Quick Actions -->
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4" id="quick-actions-container">
+        @canany(['distributions.create', 'gps_devices.create', 'tickets.view', 'audit.view'])
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-4" id="quick-actions-container">
             @can('distributions.create')
                 <div data-id="action-entregar">
                     <a href="{{ route('inventory.distributions.create') }}"
@@ -71,7 +72,11 @@
                 </div>
             @endcan
         </div>
+        @endcanany
+
+        @canany(['inventory.view', 'tickets.view', 'sales.view'])
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" id="metrics-container">
+            @can('inventory.view')
             <!-- GPS Metric -->
             <div data-id="metric-gps"
                 class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
@@ -138,7 +143,9 @@
                     </span>
                 </div>
             </div>
+            @endcan
 
+            @can('tickets.view')
             <!-- Tickets Metric -->
             <div data-id="metric-tickets"
                 class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
@@ -175,7 +182,9 @@
                     </span>
                 </div>
             </div>
+            @endcan
 
+            @can('inventory.view')
             <!-- Alerts Metric -->
             <div data-id="metric-alerts"
                 class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
@@ -212,6 +221,7 @@
                     @endif
                 </div>
             </div>
+            @endcan
 
             @can('sales.view')
                 <!-- Sales Metric -->
@@ -256,6 +266,7 @@
                 </div>
             @endcan
         </div>
+        @endcanany
 
         <!-- Main Content Area (Sortable) -->
         <div id="content-container" class="space-y-6">

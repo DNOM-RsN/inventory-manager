@@ -27,10 +27,18 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles' => 'Roles',
         ];
 
+        // Custom Explicit Permissions for Técnicos
+        $techPermissions = [
+            'tecnicos.lista' => 'Listar Técnicos',
+            'tecnicos.asignar' => 'Asignar Equipos',
+            'tecnicos.perfil' => 'Mi Perfil Técnico',
+            'tecnicos.asignaciones' => 'Mis Asignaciones',
+        ];
+
         $actions = [
-            'view' => 'Ver', 
-            'create' => 'Crear', 
-            'edit' => 'Editar', 
+            'view' => 'Ver',
+            'create' => 'Crear',
+            'edit' => 'Editar',
             'delete' => 'Eliminar'
         ];
 
@@ -51,10 +59,22 @@ class RolesAndPermissionsSeeder extends Seeder
             }
         }
 
+        foreach ($techPermissions as $slug => $label) {
+            $permission = Permission::updateOrCreate(
+                ['slug' => $slug],
+                [
+                    'name' => 'Técnicos ' . $label,
+                    'module' => 'Técnicos',
+                ]
+            );
+            $allPermissions[] = $permission;
+        }
+
         // Create Roles (use firstOrCreate)
         $adminRole = Role::firstOrCreate(['name' => 'Admin']);
         $supervisorRole = Role::firstOrCreate(['name' => 'Supervisor']);
         $employeeRole = Role::firstOrCreate(['name' => 'Empleado']);
+        $technicianRole = Role::firstOrCreate(['name' => 'Técnico']);
 
         // Assign all permissions to Admin
         // syncWithoutDetaching avoids SQL errors if already attached
@@ -83,5 +103,14 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $employeeRole->permissions()->syncWithoutDetaching($viewPermissionIds);
         $supervisorRole->permissions()->syncWithoutDetaching($viewPermissionIds);
+
+        // Assign specific permissions to Technician
+        $technicianPermissionIds = collect($allPermissions)
+            ->filter(fn($p) => in_array($p->slug, [
+                'tecnicos.perfil',
+                'tecnicos.asignaciones',
+            ]))
+            ->pluck('id');
+        $technicianRole->permissions()->syncWithoutDetaching($technicianPermissionIds);
     }
 }

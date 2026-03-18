@@ -164,6 +164,10 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/items/{item}/devolver', [TechnicianController::class, 'returnItem'])->name('item.return');
     });
 
+    Route::get('/mi-perfil-tecnico', function () {
+        return redirect()->route('tecnicos.show', auth()->user());
+    })->name('tecnicos.mi-perfil');
+
     // Distribution Points (Ubicaciones)
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
     Route::post('inventory/distribution-points/{distribution_point}/mass-transfer', [DistributionPointController::class, 'massTransfer'])->name('distribution-points.mass-transfer');

@@ -48,8 +48,10 @@ class MenuHelper
                 'icon' => 'fa-hard-hat',
                 'name' => 'Técnicos',
                 'subItems' => [
-                    ['name' => 'Lista de Técnicos', 'path' => '/tecnicos'],
-                    ['name' => 'Asignar Equipos', 'path' => '/tecnicos'],
+                    ['name' => 'Lista de Técnicos', 'path' => '/tecnicos', 'permission' => 'tecnicos.lista'],
+                    ['name' => 'Asignar Equipos', 'path' => '/tecnicos', 'permission' => 'tecnicos.asignar'],
+                    ['name' => 'Mi Perfil Técnico', 'path' => '/mi-perfil-tecnico', 'permission' => 'tecnicos.perfil'],
+                    ['name' => 'Mis Asignaciones', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
                 ],
             ],
             //GRUPO DE VENTAS
@@ -70,11 +72,6 @@ class MenuHelper
                 'name' => 'Gestión Tickets',
                 'path' => '/tickets',
                 'permission' => 'tickets.view',
-            ],
-            [
-                'icon' => 'task',
-                'name' => 'Mis Asignaciones',
-                'path' => '/portal-tecnico',
             ],
             //GRUPO DE USUARIOS
             [
@@ -126,14 +123,38 @@ class MenuHelper
 
     public static function getMenuGroups()
     {
+        $user = auth()->user();
+
+        $filterMenu = function ($items) use (&$filterMenu, $user) {
+            $filtered = [];
+            foreach ($items as $item) {
+                // If the item itself has a required permission and the user lacks it, skip
+                if (isset($item['permission']) && !$user->hasPermission($item['permission'])) {
+                    continue;
+                }
+
+                // If it has subItems, filter them recursively
+                if (isset($item['subItems'])) {
+                    $item['subItems'] = $filterMenu($item['subItems']);
+                    // If no subItems remain after filtering (and it was supposed to have them), skip this group completely
+                    if (empty($item['subItems'])) {
+                        continue;
+                    }
+                }
+
+                $filtered[] = $item;
+            }
+            return $filtered;
+        };
+
         return [
             [
                 'title' => 'Menu',
-                'items' => self::getMainNavItems()
+                'items' => $filterMenu(self::getMainNavItems())
             ],
             [
                 'title' => 'Others',
-                'items' => self::getOthersItems()
+                'items' => $filterMenu(self::getOthersItems())
             ]
         ];
     }

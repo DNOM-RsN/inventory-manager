@@ -17,26 +17,37 @@ class DashboardController extends Controller
         /** @var \App\Models\User $user */
         $user = auth()->user();
 
-        // Cache Basic Metrics for 5 minutes
-        $metrics = \Illuminate\Support\Facades\Cache::remember('dashboard.metrics', 300, function () {
-            return [
-                'gpsTotal' => GpsDevice::count(),
-                'gpsStock' => GpsDevice::where('status', 'stock')->count(),
-                'gpsDistributed' => GpsDevice::where('status', 'distributed')->count(),
-                'simTotal' => SimCard::count(),
-                'simStock' => SimCard::where('sim_status', 'stock')->count(),
-                'ticketOpen' => Ticket::whereIn('status', ['open', 'in_process'])->count(),
-                'ticketResolved' => Ticket::whereIn('status', ['resolved', 'closed'])->count(),
-            ];
-        });
+        $gpsTotal = 0;
+        $gpsStock = 0;
+        $gpsDistributed = 0;
+        $simTotal = 0;
+        $simStock = 0;
+        $ticketOpen = 0;
+        $ticketResolved = 0;
 
-        $gpsTotal = $metrics['gpsTotal'];
-        $gpsStock = $metrics['gpsStock'];
-        $gpsDistributed = $metrics['gpsDistributed'];
-        $simTotal = $metrics['simTotal'];
-        $simStock = $metrics['simStock'];
-        $ticketOpen = $metrics['ticketOpen'];
-        $ticketResolved = $metrics['ticketResolved'];
+        // Only fetch global metrics if the user has inventory or ticket permissions
+        if ($user->hasPermission('inventory.view') || $user->hasPermission('tickets.view')) {
+            // Cache Basic Metrics for 5 minutes
+            $metrics = \Illuminate\Support\Facades\Cache::remember('dashboard.metrics', 300, function () {
+                return [
+                    'gpsTotal' => GpsDevice::count(),
+                    'gpsStock' => GpsDevice::where('status', 'stock')->count(),
+                    'gpsDistributed' => GpsDevice::where('status', 'distributed')->count(),
+                    'simTotal' => SimCard::count(),
+                    'simStock' => SimCard::where('sim_status', 'stock')->count(),
+                    'ticketOpen' => Ticket::whereIn('status', ['open', 'in_process'])->count(),
+                    'ticketResolved' => Ticket::whereIn('status', ['resolved', 'closed'])->count(),
+                ];
+            });
+
+            $gpsTotal = $metrics['gpsTotal'];
+            $gpsStock = $metrics['gpsStock'];
+            $gpsDistributed = $metrics['gpsDistributed'];
+            $simTotal = $metrics['simTotal'];
+            $simStock = $metrics['simStock'];
+            $ticketOpen = $metrics['ticketOpen'];
+            $ticketResolved = $metrics['ticketResolved'];
+        }
 
         // Monthly Sales Metrics
         $salesCount = 0;

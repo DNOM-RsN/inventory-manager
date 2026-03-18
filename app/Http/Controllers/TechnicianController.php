@@ -21,6 +21,11 @@ class TechnicianController extends Controller
      */
     public function index(Request $request)
     {
+        // Only allow users with proper permissions to view the technician list
+        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.lista')) {
+            abort(403, 'No tienes permiso para ver esta sección.');
+        }
+
         $search = $request->get('search', '');
 
         $technicians = User::with(['role'])
@@ -48,6 +53,14 @@ class TechnicianController extends Controller
      */
     public function show(User $user)
     {
+        $currentUser = Auth::user();
+
+        // A user can always see their own profile.
+        // If they are trying to see someone else's profile, they need users.view or tecnicos.lista
+        if ($currentUser->id !== $user->id && !$currentUser->hasPermission('users.view') && !$currentUser->hasPermission('tecnicos.lista')) {
+            abort(403, 'No puedes visualizar perfiles ajenos.');
+        }
+
         $activeItems = TechnicianAssignmentItem::with(['assignment', 'assignment.assignedByUser'])
             ->whereHas('assignment', fn($q) => $q->where('user_id', $user->id))
             ->where('status', 'assigned')
@@ -91,6 +104,10 @@ class TechnicianController extends Controller
      */
     public function assignForm(User $user)
     {
+        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.asignar')) {
+            abort(403, 'No tienes permiso para asignar equipos a técnicos.');
+        }
+
         $materials = Material::orderBy('name')->get();
         return view('pages.tecnicos.assign', compact('user', 'materials'));
     }
@@ -100,6 +117,10 @@ class TechnicianController extends Controller
      */
     public function assignStore(Request $request, User $user)
     {
+        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.asignar')) {
+            abort(403, 'No tienes permiso para asignar equipos a técnicos.');
+        }
+
         $request->validate([
             'notes'       => 'nullable|string|max:500',
             'gps_imeis'   => 'nullable|string',
@@ -172,6 +193,10 @@ class TechnicianController extends Controller
      */
     public function returnItem(Request $request, TechnicianAssignmentItem $item)
     {
+        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.asignar')) {
+            abort(403, 'No tienes permiso para devolver equipos de técnicos.');
+        }
+
         $item->update([
             'status'      => 'returned',
             'returned_at' => now(),

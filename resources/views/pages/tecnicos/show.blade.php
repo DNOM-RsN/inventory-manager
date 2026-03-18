@@ -11,14 +11,19 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <x-common.page-breadcrumb pageTitle="Perfil del Técnico" />
         <div class="flex gap-3">
+            @canany(['users.view', 'tecnicos.lista'])
             <a href="{{ route('tecnicos.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 transition-all dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700">
                 <span class="material-symbols-outlined text-sm">arrow_back</span>
                 Todos los Técnicos
             </a>
+            @endcanany
+            
+            @canany(['users.view', 'tecnicos.asignar'])
             <a href="{{ route('tecnicos.assign', $user) }}" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-black text-white shadow-lg shadow-brand-200 dark:shadow-none hover:bg-brand-700 hover:-translate-y-0.5 transition-all">
                 <span class="material-symbols-outlined text-sm">add_circle</span>
                 Nueva Asignación
             </a>
+            @endcanany
         </div>
     </div>
 
@@ -125,6 +130,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <span class="text-[10px] font-black text-gray-400">{{ $item->created_at->format('d/m/Y') }}</span>
+                            @canany(['users.view', 'tecnicos.asignar'])
                             <form action="{{ route('tecnicos.item.return', $item) }}" method="POST" class="inline" onsubmit="return confirm('¿Devolver este GPS al inventario?')">
                                 @csrf
                                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all">
@@ -132,6 +138,7 @@
                                     Devolver
                                 </button>
                             </form>
+                            @endcanany
                         </div>
                     </div>
                 @empty
@@ -208,6 +215,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <span class="text-[10px] font-black text-gray-400">{{ $item->created_at->format('d/m/Y') }}</span>
+                            @canany(['users.view', 'tecnicos.asignar'])
                             <form action="{{ route('tecnicos.item.return', $item) }}" method="POST" class="inline" onsubmit="return confirm('¿Devolver esta SIM al inventario?')">
                                 @csrf
                                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all">
@@ -215,6 +223,7 @@
                                     Devolver
                                 </button>
                             </form>
+                            @endcanany
                         </div>
                     </div>
                 @empty
@@ -251,6 +260,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <span class="text-[10px] font-black text-gray-400">{{ $item->created_at->format('d/m/Y') }}</span>
+                            @canany(['users.view', 'tecnicos.asignar'])
                             <form action="{{ route('tecnicos.item.return', $item) }}" method="POST" class="inline" onsubmit="return confirm('¿Devolver este material?')">
                                 @csrf
                                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10 px-3 py-1.5 text-xs font-black text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all">
@@ -258,6 +268,7 @@
                                     Devolver
                                 </button>
                             </form>
+                            @endcanany
                         </div>
                     </div>
                 @empty
