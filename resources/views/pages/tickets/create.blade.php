@@ -9,7 +9,7 @@
         </a>
     </div>
 
-    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6">
+    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6" x-data="ticketForm()">
         <form action="{{ route('tickets.store') }}" method="POST" class="space-y-6">
             @csrf
 
@@ -48,7 +48,22 @@
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Placa del Vehículo</label>
                     <input type="text" name="vehicle_plate" value="{{ old('vehicle_plate') }}" placeholder="ABC-123"
+                        x-model="plate" @input.debounce.500ms="checkPlate()"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                        
+                    <!-- History Alert -->
+                    <template x-if="history.count > 0 && plate.trim().length > 3">
+                        <div class="mt-2 p-3 rounded-lg bg-yellow-50 border border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-700/50 transform transition-all">
+                            <div class="flex items-start gap-2">
+                                <span class="material-symbols-outlined text-yellow-600 dark:text-yellow-500 text-lg">history</span>
+                                <div class="text-xs text-yellow-800 dark:text-yellow-400">
+                                    <strong class="font-bold">¡Atención!</strong> Este vehículo tiene <strong x-text="history.count"></strong> ticket(s) previos.
+                                    El último: <strong x-text="history.last_date"></strong> (<span x-text="history.last_status"></span>).
+                                    <a :href="history.history_url" target="_blank" class="font-bold underline hover:text-yellow-900 dark:hover:text-yellow-300">Ver historial completo</a>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">IMEI del GPS</label>
@@ -84,3 +99,36 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    function ticketForm() {
+        return {
+            plate: '{{ old("vehicle_plate") }}',
+            history: { count: 0 },
+            
+            init() {
+                if (this.plate) {
+                    this.checkPlate();
+                }
+            },
+            
+            async checkPlate() {
+                if (!this.plate || this.plate.trim().length < 4) {
+                    this.history = { count: 0 };
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`{{ route('tickets.check-plate') }}?plate=${encodeURIComponent(this.plate.trim())}`);
+                    if (response.ok) {
+                        this.history = await response.json();
+                    }
+                } catch (error) {
+                    console.error("Error al consultar historial", error);
+                }
+            }
+        }
+    }
+</script>
+@endpush

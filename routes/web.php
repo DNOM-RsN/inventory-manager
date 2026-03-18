@@ -224,6 +224,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('tickets')->name('tickets.')->group(function () {
         Route::get('/', [TicketController::class, 'index'])->name('index');
         Route::get('/create', [TicketController::class, 'create'])->name('create');
+        Route::get('/check-plate', [TicketController::class, 'checkPlateHistory'])->name('check-plate');
         Route::post('/', [TicketController::class, 'store'])->name('store');
         Route::get('/report/pdf', [TicketController::class, 'reportPdf'])->name('report.pdf');
         Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');

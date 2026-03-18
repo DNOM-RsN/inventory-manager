@@ -22,6 +22,7 @@ class TicketController extends Controller
                 ->when($request->status, fn($q) => $q->where('status', $request->status))
                 ->when($request->priority, fn($q) => $q->where('priority', $request->priority))
                 ->when($request->assigned_to, fn($q) => $q->where('assigned_to', $request->assigned_to))
+                ->when($request->vehicle_plate, fn($q) => $q->where('vehicle_plate', 'like', '%' . trim($request->vehicle_plate) . '%'))
                 ->when($request->from_date, fn($q) => $q->whereDate('created_at', '>=', $request->from_date))
                 ->when($request->to_date, fn($q) => $q->whereDate('created_at', '<=', $request->to_date));
 
@@ -30,6 +31,26 @@ class TicketController extends Controller
                 ->addColumn('requested_by', function ($t) {
                     $name = e($t->user?->name ?? 'N/A');
                     return '<div class="flex flex-col"><span class="text-sm font-bold text-gray-900 dark:text-white">' . $name . '</span></div>';
+                })
+                ->addColumn('vehicle_plate_fmt', function($t) {
+                    if (!$t->vehicle_plate) return '<span class="text-xs text-gray-400">—</span>';
+                    
+                    $plate = strtoupper(trim($t->vehicle_plate));
+                    $historyCount = \App\Models\Ticket::where('vehicle_plate', $plate)
+                                        ->where('id', '!=', $t->id)
+                                        ->count();
+                    
+                    $html = '<div class="flex flex-col items-start gap-1">';
+                    $html .= '<span class="font-bold text-gray-800 dark:text-gray-200">' . e($plate) . '</span>';
+                    
+                    if ($historyCount > 0) {
+                        $html .= '<a href="' . route('tickets.index', ['vehicle_plate' => $plate]) . '" title="Ver Historial (' . $historyCount . ' previos)" class="inline-flex items-center justify-center bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400 rounded-lg py-0.5 px-2 text-[10px] font-black hover:bg-yellow-200 transition-colors cursor-pointer border border-yellow-200 dark:border-yellow-700/50">';
+                        $html .= '<span class="material-symbols-outlined !text-[11px] mr-1">history</span>' . $historyCount . ' Previos';
+                        $html .= '</a>';
+                    }
+                    
+                    $html .= '</div>';
+                    return $html;
                 })
                 ->addColumn('subject_fmt', fn($t) => '<a href="' . route('tickets.show', $t) . '" class="text-sm font-semibold text-brand-600 hover:underline">' . e(Str::limit($t->subject, 55)) . '</a>')
                 ->addColumn('priority_badge', function ($t) {
@@ -54,7 +75,7 @@ class TicketController extends Controller
                         </a>
                     </div>';
                 })
-                ->rawColumns(['id_hash', 'requested_by', 'subject_fmt', 'priority_badge', 'status_badge', 'assigned_fmt', 'created_at_fmt', 'actions'])
+                ->rawColumns(['id_hash', 'requested_by', 'vehicle_plate_fmt', 'subject_fmt', 'priority_badge', 'status_badge', 'assigned_fmt', 'created_at_fmt', 'actions'])
                 ->make(true);
         }
 
@@ -80,6 +101,27 @@ class TicketController extends Controller
         $priorities = Ticket::PRIORITIES;
         $gpsDevices = GpsDevice::where('status', 'campo')->orWhere('status', 'stock')->orderBy('imei')->get(['id', 'imei', 'model']);
         return view('pages.tickets.create', compact('users', 'statuses', 'priorities', 'gpsDevices') + ['title' => 'Nuevo Ticket']);
+    }
+
+    public function checkPlateHistory(Request $request)
+    {
+        $plate = strtoupper(trim($request->plate));
+        if (!$plate) return response()->json(['count' => 0]);
+
+        $count = Ticket::where('vehicle_plate', $plate)->count();
+        if ($count == 0) return response()->json(['count' => 0]);
+
+        $lastTicket = Ticket::where('vehicle_plate', $plate)->latest()->first();
+        $localizedStatus = Ticket::STATUSES[$lastTicket->status] ?? $lastTicket->status;
+
+        return response()->json([
+            'count' => $count,
+            'last_ticket_id' => $lastTicket->id,
+            'last_subject' => Str::limit($lastTicket->subject, 50),
+            'last_date' => $lastTicket->created_at->format('d/m/Y'),
+            'last_status' => $localizedStatus,
+            'history_url' => route('tickets.index', ['vehicle_plate' => $plate])
+        ]);
     }
 
     public function store(Request $request)

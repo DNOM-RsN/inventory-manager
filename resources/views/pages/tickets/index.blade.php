@@ -48,6 +48,14 @@
     <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800" x-data="ticketFilters()">
         <div class="border-b border-gray-100 dark:border-gray-700 p-5 flex flex-wrap items-center gap-3">
             <h3 class="text-sm font-black uppercase tracking-wider text-gray-700 dark:text-gray-200 mr-auto">Listado de Tickets</h3>
+            
+            <template x-if="filters.vehicle_plate">
+                <span class="inline-flex items-center gap-1 bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-yellow-200 dark:border-yellow-700/50">
+                    Historial Placa: <span class="font-black" x-text="filters.vehicle_plate"></span>
+                    <button type="button" @click="filters.vehicle_plate = ''; reload(); window.history.replaceState({}, '', window.location.pathname);" class="hover:text-red-500 flex items-center ml-1"><span class="material-symbols-outlined !text-[14px]">close</span></button>
+                </span>
+            </template>
+
             <select x-model="filters.status" @change="reload()" class="rounded-xl border-gray-200 dark:border-gray-600 dark:bg-gray-700 text-xs font-bold px-3 py-2">
                 <option value="">Todos los estados</option>
                 @foreach($statuses as $key => $label)
@@ -73,6 +81,7 @@
                     <tr>
                         <th class="px-4 py-3 text-left rounded-l-xl">#ID</th>
                         <th class="px-4 py-3 text-left">Asunto</th>
+                        <th class="px-4 py-3 text-left">Placa / Vehículo</th>
                         <th class="px-4 py-3 text-left">Solicitante</th>
                         <th class="px-4 py-3 text-left">Técnico</th>
                         <th class="px-4 py-3 text-left">Prioridad</th>
@@ -149,8 +158,12 @@
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script>
 function ticketFilters() {
+    const urlParams = new URLSearchParams(window.location.search);
     return {
-        filters: { status: '', priority: '', assigned_to: '' },
+        filters: { 
+            status: '', priority: '', assigned_to: '',
+            vehicle_plate: urlParams.get('vehicle_plate') || ''
+        },
         table: null,
         init() {
             this.table = $('#ticketsTable').DataTable({
@@ -162,7 +175,8 @@ function ticketFilters() {
                 },
                 columns: [
                     { data: 'id_hash', orderable: false },
-                    { data: 'subject_fmt', orderable: true },
+                    { data: 'subject_fmt', orderable: true, name: 'subject' },
+                    { data: 'vehicle_plate_fmt', orderable: true, name: 'vehicle_plate' },
                     { data: 'requested_by', orderable: false },
                     { data: 'assigned_fmt', orderable: false },
                     { data: 'priority_badge', orderable: false },
