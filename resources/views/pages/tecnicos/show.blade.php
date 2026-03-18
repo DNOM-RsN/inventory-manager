@@ -65,6 +65,10 @@
                     <p class="text-2xl font-black text-amber-600 dark:text-amber-400">{{ $materialItems->count() }}</p>
                     <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Materiales</p>
                 </div>
+                <div>
+                    <p class="text-2xl font-black text-rose-600 dark:text-rose-400">{{ $assignedTickets->count() }}</p>
+                    <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Tickets</p>
+                </div>
             </div>
         </div>
     </div>
@@ -85,6 +89,10 @@
             <button @click="tab = 'material'" :class="tab === 'material' ? 'bg-amber-500 text-white shadow-lg shadow-amber-200' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'" class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-tight transition-all whitespace-nowrap">
                 <span class="material-symbols-outlined text-sm">inventory_2</span>
                 Materiales ({{ $materialItems->count() }})
+            </button>
+            <button @click="tab = 'tickets'" :class="tab === 'tickets' ? 'bg-rose-600 text-white shadow-lg shadow-rose-200' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'" class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-tight transition-all whitespace-nowrap">
+                <span class="material-symbols-outlined text-sm">confirmation_number</span>
+                Tickets Activos ({{ $assignedTickets->count() }})
             </button>
             <button @click="tab = 'history'" :class="tab === 'history' ? 'bg-gray-700 text-white shadow-lg shadow-gray-300 dark:shadow-none' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'" class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-tight transition-all whitespace-nowrap">
                 <span class="material-symbols-outlined text-sm">history</span>
@@ -130,6 +138,46 @@
                     <div class="flex flex-col items-center justify-center py-12 text-center">
                         <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600 mb-2">satellite_alt</span>
                         <p class="text-xs font-black uppercase text-gray-400">Sin GPS Asignados</p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Tickets Tab --}}
+        <div x-show="tab === 'tickets'" style="display: none;" class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
+            <div class="border-b border-gray-100 dark:border-gray-700 p-5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10">
+                        <span class="material-symbols-outlined text-sm text-rose-600 dark:text-rose-400">confirmation_number</span>
+                    </div>
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Tickets Asignados</h3>
+                </div>
+                <span class="rounded-full bg-rose-50 dark:bg-rose-500/10 px-3 py-1 text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase">{{ $assignedTickets->count() }} abiertos</span>
+            </div>
+            <div class="divide-y divide-gray-100 dark:divide-gray-700">
+                @forelse($assignedTickets as $ticket)
+                    <div class="flex items-center justify-between px-6 py-4 hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                        <div class="flex items-center gap-4">
+                            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600">
+                                <span class="material-symbols-outlined text-sm">sell</span>
+                            </div>
+                            <div>
+                                <a href="{{ auth()->user()->isAdmin() ? route('tickets.show', $ticket) : route('tecnico-portal.show', $ticket) }}" class="text-sm font-black text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300 transition-colors">#{{ substr($ticket->uuid, 0, 8) }} - {{ $ticket->subject }}</a>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <p class="text-[10px] font-black uppercase text-gray-500 dark:text-gray-400">{{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}</p>
+                                    <span class="h-1 w-1 rounded-full bg-gray-300"></span>
+                                    <p class="text-[10px] font-bold text-gray-400">Creado hace {{ $ticket->created_at->diffForHumans() }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
+                        </div>
+                    </div>
+                @empty
+                    <div class="flex flex-col items-center justify-center py-12 text-center">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600 mb-2">confirmation_number</span>
+                        <p class="text-xs font-black uppercase text-gray-400">Sin Tickets Asignados</p>
                     </div>
                 @endforelse
             </div>

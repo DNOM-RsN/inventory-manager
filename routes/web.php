@@ -227,6 +227,39 @@ Route::middleware(['auth'])->group(function () {
             return view('pages.docs.index', ['title' => 'Documentación']);
         })->name('index');
     });
+
+    // ─── Tickets Module (Admin/Supervisor) ────────────────────────────
+    Route::prefix('tickets')->name('tickets.')->group(function () {
+        Route::get('/', [TicketController::class, 'index'])->name('index');
+        Route::get('/create', [TicketController::class, 'create'])->name('create');
+        Route::get('/check-plate', [TicketController::class, 'checkPlateHistory'])->name('check-plate');
+        Route::post('/', [TicketController::class, 'store'])->name('store');
+        Route::get('/report/pdf', [TicketController::class, 'reportPdf'])->name('report.pdf');
+        Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');
+        Route::put('/{ticket}', [TicketController::class, 'update'])->name('update');
+        Route::delete('/{ticket}', [TicketController::class, 'destroy'])->name('destroy');
+        Route::post('/{ticket}/message', [TicketController::class, 'addMessage'])->name('message');
+        Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
+        Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');
+        
+        // Protocol Validation / Rejection (Admin)
+        Route::post('/{ticket}/validate-close', [TicketController::class, 'validateAndClose'])->name('validate_close');
+        Route::post('/{ticket}/protocol/reject', [TicketController::class, 'rejectProtocol'])->name('protocol.reject');
+
+        // GPS Replacement approval (admin)
+        Route::post('/{ticket}/replacement/approve', [\App\Http\Controllers\TicketReplacementController::class, 'approve'])->name('replacement.approve');
+        Route::post('/{ticket}/replacement/reject', [\App\Http\Controllers\TicketReplacementController::class, 'reject'])->name('replacement.reject');
+        // GPS Replacement request (technician)
+        Route::post('/{ticket}/replacement', [\App\Http\Controllers\TicketReplacementController::class, 'store'])->name('replacement.store');
+    });
+
+    // ─── Technician Portal ────────────────────────────────────────────
+    Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
+        Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
+        Route::post('/{ticket}/protocol/start', [\App\Http\Controllers\TicketProtocolController::class, 'start'])->name('protocol.start');
+        Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
+    });
 });
 
 // error pages (Public)

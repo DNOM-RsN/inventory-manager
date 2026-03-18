@@ -1,0 +1,239 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Ticket;
+use App\Models\TicketProtocol;
+use App\Models\TicketDeviceReplacement;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class TicketProtocolController extends Controller
+{
+    /**
+     * Start the revision process for a ticket.
+     */
+    public function start(Ticket $ticket)
+    {
+        abort_unless($ticket->assigned_to === Auth::id(), 403, 'No tienes acceso a este ticket.');
+
+        if (!$ticket->protocol) {
+            TicketProtocol::create([
+                'ticket_id'      => $ticket->id,
+                'started_at'     => now(),
+                'step_current'   => 'exterior',
+            ]);
+
+            $ticket->update(['status' => 'revision_process']);
+        }
+
+        return redirect()->route('tecnico-portal.show', $ticket)->with('success', 'Proceso de revisión iniciado.');
+    }
+
+    /**
+     * Process wizard step submissions.
+     */
+    public function storeStep(Request $request, Ticket $ticket)
+    {
+        abort_unless($ticket->assigned_to === Auth::id(), 403);
+        $protocol = $ticket->protocol;
+        abort_unless($protocol, 400, 'El protocolo no ha sido iniciado.');
+        
+        $step = $request->input('step');
+
+        // Prevent submitting steps out of order (basic enforcement)
+        if ($step !== $protocol->step_current) {
+            return back()->with('error', 'Paso incorrecto o fuera de secuencia.');
+        }
+
+        switch ($step) {
+            case 'exterior':
+                $request->validate([
+                    'photo_front'        => 'required|image|max:5120',
+                    'photo_rear'         => 'required|image|max:5120',
+                    'photo_left'         => 'required|image|max:5120',
+                    'photo_right'        => 'required|image|max:5120',
+                    'photo_tachometer'   => 'nullable|image|max:5120',
+                    'tachometer_comment' => 'nullable|string|max:255',
+                ]);
+
+                $data = [
+                    'front'              => $request->file('photo_front')->store('protocol-evidence', 'public'),
+                    'rear'               => $request->file('photo_rear')->store('protocol-evidence', 'public'),
+                    'left'               => $request->file('photo_left')->store('protocol-evidence', 'public'),
+                    'right'              => $request->file('photo_right')->store('protocol-evidence', 'public'),
+                    'tachometer'         => $request->hasFile('photo_tachometer') ? $request->file('photo_tachometer')->store('protocol-evidence', 'public') : null,
+                    'tachometer_comment' => $request->input('tachometer_comment'),
+                ];
+                
+                $protocol->update([
+                    'exterior_photos' => $data,
+                    'step_current'    => 'reception',
+                ]);
+                break;
+
+            case 'reception':
+                $request->validate([
+                    'photo'   => 'required|image|max:5120',
+                    'comment' => 'required|string',
+                ]);
+
+                $protocol->update([
+                    'reception_observations' => [
+                        'photo'   => $request->file('photo')->store('protocol-evidence', 'public'),
+                        'comment' => $request->input('comment'),
+                    ],
+                    'step_current' => 'installation',
+                ]);
+                break;
+
+            case 'installation':
+                $request->validate([
+                    'photos'    => 'required|array|min:1',
+                    'photos.*'  => 'image|max:5120',
+                    'comment'   => 'required|string',
+                ]);
+
+                $photos = [];
+                foreach ($request->file('photos') as $file) {
+                    $photos[] = $file->store('protocol-evidence', 'public');
+                }
+
+                $protocol->update([
+                    'installation_photos' => [
+                        'photos'  => $photos,
+                        'comment' => $request->input('comment'),
+                    ],
+                    'step_current' => 'diagnostic',
+                ]);
+                break;
+
+            case 'diagnostic':
+                $request->validate([
+                    'causes'       => 'required|array|min:1',
+                    'causes.*'     => 'string',
+                    'comment'      => 'required|string',
+                    'request_gps'  => 'required|boolean',
+                    
+                    // Extra validation if they request GPS but didn't fill the replacement form
+                    // I.e. old_imei, reason, photo etc.
+                    'old_imei'        => 'required_if:request_gps,1|string|max:255',
+                    'replace_reason'  => 'required_if:request_gps,1|string',
+                    'imei_photo_path' => 'required_if:request_gps,1|image|max:5120',
+                    'iccid_photo_path'=> 'nullable|image|max:5120',
+                ]);
+
+                // Update protocol diagnostic
+                $protocol->update([
+                    'diagnostic' => [
+                        'causes'      => $request->input('causes'),
+                        'comment'     => $request->input('comment'),
+                        'request_gps' => $request->input('request_gps'),
+                    ],
+                    'step_current' => $request->input('request_gps') ? 'replacement' : 'solution',
+                ]);
+
+                // Create replacement request if requested
+                if ($request->input('request_gps')) {
+                    TicketDeviceReplacement::create([
+                        'ticket_id'        => $ticket->id,
+                        'old_imei'         => $request->input('old_imei'),
+                        'reason'           => $request->input('replace_reason'),
+                        'imei_photo_path'  => $request->file('imei_photo_path')->store('replacements', 'public'),
+                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? $request->file('iccid_photo_path')->store('replacements', 'public') : null,
+                        'requested_by'     => Auth::id(),
+                        'status'           => 'pending',
+                    ]);
+                }
+                break;
+
+            case 'replacement':
+                // In the UI, replacement step expects the replacement request to be 'approved' by admin.
+                // The technician comes back, sees it's approved, and uploads the new and old IMEI photos.
+                $replacement = $ticket->replacement;
+                abort_unless($replacement && $replacement->status === 'approved', 400, 'Reemplazo no aprobado aún.');
+
+                $request->validate([
+                    'old_imei_photo' => 'required|image|max:5120',
+                    'new_imei_photo' => 'required|image|max:5120',
+                ]);
+
+                $replacement->update([
+                    'old_imei_visible_photo' => $request->file('old_imei_photo')->store('replacements', 'public'),
+                    'new_imei_visible_photo' => $request->file('new_imei_photo')->store('replacements', 'public'),
+                ]);
+
+                $protocol->update(['step_current' => 'solution']);
+                break;
+
+            case 'solution':
+                $request->validate([
+                    'solutions' => 'required|array|min:1',
+                    'solutions.*' => 'string',
+                    'comment'   => 'required|string',
+                ]);
+
+                $protocol->update([
+                    'solution' => [
+                        'solutions' => $request->input('solutions'),
+                        'comment'   => $request->input('comment'),
+                    ],
+                    'step_current' => 'connections',
+                ]);
+                break;
+
+            case 'connections':
+                $request->validate([
+                    'has_new'  => 'required|boolean',
+                    'photos'   => 'required_if:has_new,1|array',
+                    'photos.*' => 'image|max:5120',
+                ]);
+
+                $photos = [];
+                if ($request->input('has_new') && $request->hasFile('photos')) {
+                    foreach ($request->file('photos') as $file) {
+                        $photos[] = $file->store('protocol-evidence', 'public');
+                    }
+                }
+
+                $protocol->update([
+                    'new_connections' => [
+                        'has_new' => $request->input('has_new'),
+                        'photos'  => $photos,
+                    ],
+                    'step_current' => 'final',
+                ]);
+                break;
+
+            case 'final':
+                $request->validate([
+                    'photo_gps_location'       => 'required|image|max:5120',
+                    'photo_dashboard_assembly' => 'required|image|max:5120',
+                    'photo_final_tachometer'   => 'required|image|max:5120',
+                ]);
+
+                $protocol->update([
+                    'final_photos' => [
+                        'gps_location'       => $request->file('photo_gps_location')->store('protocol-evidence', 'public'),
+                        'dashboard_assembly' => $request->file('photo_dashboard_assembly')->store('protocol-evidence', 'public'),
+                        'final_tachometer'   => $request->file('photo_final_tachometer')->store('protocol-evidence', 'public'),
+                    ],
+                    'step_current' => 'completed',
+                    'completed_at' => now(),
+                ]);
+
+                // Also update the ticket status
+                $ticket->update([
+                    'status'      => 'resolved',
+                    'resolved_at' => now(),
+                ]);
+                
+                return redirect()->route('tecnico-portal.index')->with('success', 'Ticket resuelto y protocolo completado.');
+
+            default:
+                return back()->with('error', 'Paso desconocido.');
+        }
+
+        return redirect()->route('tecnico-portal.show', $ticket)->with('success', 'Paso guardado correctamente.');
+    }
+}
