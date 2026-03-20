@@ -10,7 +10,7 @@
     </div>
 
     <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6" x-data="ticketForm()">
-        <form action="{{ route('tickets.store') }}" method="POST" class="space-y-6">
+        <form action="{{ route('tickets.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
             {{-- Subject --}}
@@ -50,7 +50,7 @@
                     <input type="text" name="vehicle_plate" value="{{ old('vehicle_plate') }}" placeholder="ABC-123"
                         x-model="plate" @input.debounce.500ms="checkPlate()"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
-                        
+
                     <!-- History Alert -->
                     <template x-if="history.count > 0 && plate.trim().length > 3">
                         <div class="mt-2 p-3 rounded-lg bg-yellow-50 border border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-700/50 transform transition-all">
@@ -89,6 +89,14 @@
                 @error('description') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
 
+            {{-- Evidence (Optional) --}}
+            <div>
+                <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Evidencia / Captura de Plataforma (Opcional)</label>
+                <input type="file" name="evidence" accept="image/*,.pdf" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                <p class="text-[10px] text-gray-400 mt-1">Sube una captura de pantalla que demuestre el reporte o fallo en plataforma.</p>
+                @error('evidence') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+            </div>
+
             <div class="flex justify-end gap-3">
                 <a href="{{ route('tickets.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-600 px-5 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300">Cancelar</a>
                 <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-black text-white hover:bg-brand-700 shadow-lg shadow-brand-200 dark:shadow-none transition-all">
@@ -106,19 +114,19 @@
         return {
             plate: '{{ old("vehicle_plate") }}',
             history: { count: 0 },
-            
+
             init() {
                 if (this.plate) {
                     this.checkPlate();
                 }
             },
-            
+
             async checkPlate() {
                 if (!this.plate || this.plate.trim().length < 4) {
                     this.history = { count: 0 };
                     return;
                 }
-                
+
                 try {
                     const response = await fetch(`{{ route('tickets.check-plate') }}?plate=${encodeURIComponent(this.plate.trim())}`);
                     if (response.ok) {

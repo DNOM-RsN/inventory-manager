@@ -27,7 +27,7 @@ class DistributionController extends Controller implements HasMiddleware
             new Middleware('can:distributions.view', only: ['index', 'show', 'printManifest']),
             new Middleware('can:distributions.create', only: ['create', 'store', 'createDrop', 'storeDrop']),
             new Middleware('can:distributions.validate', only: ['reconcile', 'returnStock']),
-            // 'validateDropView' and 'confirmDrop' might be creating/editing depending on flow, let's allow 'distributions.create' or 'distributions.edit'
+            // 'validateDropView' y 'confirmDrop' podrían considerarse como edición, por lo que requerimos permiso de crear o editar
             new Middleware('can:distributions.edit', only: ['validateDropView', 'confirmDrop']),
         ];
     }
@@ -96,7 +96,7 @@ class DistributionController extends Controller implements HasMiddleware
     public function create()
     {
         $technicians = User::all();
-        // Removed eager load of 100k items, memory leak fix
+        // Ya no cargamos los 100k items preventivamente para evitar fuga de memoria
         $gpsDevices = collect();
         $materials = Material::where('quantity', '>', 0)->get();
 
@@ -140,7 +140,7 @@ class DistributionController extends Controller implements HasMiddleware
                 foreach ($request->drops as $dropData) {
                     $point = DistributionPoint::find($dropData['point_id']);
 
-                    // Generate unique verification code
+                    // Generamos un código único de verificación
                     $verificationCode = strtoupper(Str::random(8));
 
                     $drop = $distribution->drops()->create([
@@ -148,7 +148,7 @@ class DistributionController extends Controller implements HasMiddleware
                         'location_name' => $point->name,
                         'notes' => $dropData['notes'] ?? null,
                         'verification_code' => $verificationCode,
-                        'status' => 'pending' // Default status
+                        'status' => 'pending' // Estado por defecto
                     ]);
 
                     foreach ($dropData['items'] as $itemData) {
@@ -186,7 +186,7 @@ class DistributionController extends Controller implements HasMiddleware
                     }
                 }
             } elseif ($request->has('items')) {
-                // FALLBACK: Old single-destination logic
+                // FALLBACK: Lógica anterior de un solo destino
                 foreach ($request->items as $itemData) {
                     if ($itemData['type'] === 'gps') {
                         $gps = GpsDevice::findOrFail($itemData['id']);
@@ -224,7 +224,7 @@ class DistributionController extends Controller implements HasMiddleware
     {
         $user = auth()->user();
 
-        // Authorization check for the distribution itself
+        // Verificación de autorización para ver esta distribución
         $isAuthorized = $user->isAdmin() || $user->is_all_locations ||
                         $distribution->user_id === $user->id ||
                         $distribution->recipient_id === $user->id ||
@@ -236,8 +236,8 @@ class DistributionController extends Controller implements HasMiddleware
             abort(403, 'No tienes permiso para ver esta distribución.');
         }
 
-        // Determine if user has full visibility (Admin, Global, or Issuer)
-        // Note: Recipient is now filtered unless they have global access
+        // Determinamos si el usuario tiene visión total (Admin, Global o fue el creador)
+        // Nota: Los destinatarios tienen vistas filtradas a menos que tengan acceso global
         $hasFullVisibility = $user->isAdmin() || $user->is_all_locations || $distribution->user_id === $user->id;
 
         $distribution->load([
@@ -260,12 +260,12 @@ class DistributionController extends Controller implements HasMiddleware
         $deliveredInTransit = 0;
         $returnedStock = 0;
 
-        // Calculate totals based ONLY on visible drops for the user
-        // We use the filtered drops collection loaded above
+        // Calculamos los totales basados SOLO en las entregas visibles para el usuario
+        // Usamos la colección filtrada que cargamos arriba
         $visibleDropIds = $distribution->drops->pluck('id');
 
         foreach ($distribution->items as $item) {
-            // How many of THIS item belong to the drops the user can see?
+            // ¿Cuántas unidades de este item pertenecen a las entregas que el usuario puede ver?
             $qtyInVisibleDrops = $item->dropItems()
                 ->whereIn('distribution_drop_id', $visibleDropIds)
                 ->sum('quantity');
@@ -284,7 +284,7 @@ class DistributionController extends Controller implements HasMiddleware
                     })
                     ->sum('quantity');
 
-                // Total dropped (confirmed + transit) in visible points
+                // Total entregado (confirmado + en tránsito) en puntos visibles
                 $totalDropped = $item->dropItems()
                     ->whereIn('distribution_drop_id', $visibleDropIds)
                     ->sum('quantity');
@@ -389,7 +389,7 @@ class DistributionController extends Controller implements HasMiddleware
                 ]);
             }
 
-            // Check if all items are distributed to auto-update status
+            // Revisamos si todos los items han sido distribuidos para actualizar el estado automáticamente
             $totalItems = $distribution->items->sum('quantity');
             $totalDelivered = $distribution->load('items.dropItems')->items->flatMap->dropItems->sum('quantity');
 
@@ -410,7 +410,7 @@ class DistributionController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            // Find all pending returns for this distribution
+            // Buscamos todas las devoluciones pendientes de esta distribución
             $pendingReturns = DistributionReturn::whereHas('drop', function ($q) use ($distribution) {
                 $q->where('distribution_id', $distribution->id);
             })->whereNull('confirmed_at')->get();
@@ -423,7 +423,7 @@ class DistributionController extends Controller implements HasMiddleware
             foreach ($pendingReturns as $ret) {
                 $ret->update(['confirmed_at' => now()]);
 
-                // If it's a GPS, update its status in the main inventory
+                // Si es un GPS, actualizamos su estado en el inventario principal
                 if ($ret->type === 'gps') {
                     $gps = GpsDevice::find($ret->item_id);
                     if ($gps) {
@@ -432,7 +432,7 @@ class DistributionController extends Controller implements HasMiddleware
                 }
             }
 
-            // IMPORTANT: Sync with legacy counter used for UI alerting
+            // IMPORTANTE: Sincronizar con el contador antiguo para las alertas de UI
             $distribution->increment('confirmed_returned_gps_count', $count);
 
             DB::commit();
@@ -456,7 +456,7 @@ class DistributionController extends Controller implements HasMiddleware
             $materialCount = 0;
 
             foreach ($items as $item) {
-                // Calculation: Total - Delivered - Already Returned
+                // Cálculo: Total en la caja - Entregado - Ya Reintegrado
                 $delivered = $item->dropItems->sum('quantity');
                 $alreadyReturned = (int) $item->returned_to_stock;
                 $remaining = $item->quantity - $delivered - $alreadyReturned;
@@ -468,7 +468,7 @@ class DistributionController extends Controller implements HasMiddleware
                         $itemable->update(['status' => 'stock']);
                         $gpsCount++;
 
-                        // Also record return to stock in item
+                        // Registramos también el reintegro individual en el distrib_item
                         $item->increment('returned_to_stock', $remaining);
                     } elseif ($itemable instanceof Material) {
                         $itemable->increment('quantity', $remaining);
@@ -479,7 +479,7 @@ class DistributionController extends Controller implements HasMiddleware
                 }
             }
 
-            // Mark distribution as completed/distributed if not already
+            // Marcamos la distribución como completada si aún no lo está
             $distribution->update(['status' => 'distributed']);
 
             DB::commit();
@@ -522,35 +522,35 @@ class DistributionController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            // 1. Mark drop as delivered
+            // 1. Marcar como entregado
             $drop->update([
                 'status' => 'delivered',
                 'confirmed_at' => now(),
             ]);
 
-            // 2. Process GPS Delivery
-            // User can uncheck a GPS if it wasn't actually delivered.
-            // Items NOT in delivered_gps remain "distributed" (with tech) but not "dropped".
+            // 2. Procesar entrega de equipos GPS
+            // El usuario puede desmarcar un GPS si finalmente no se entregó.
+            // Los equipos NO marcados se mantienen como "distribuidos" (en poder del técnico) pero no "entregados" aquí.
             if ($request->has('delivered_gps')) {
-                // If we want to strictly track ONLY what was delivered in the drop,
-                // we should remove the ones not checked.
+                // Si queremos que el registro cuadre exacto con lo que se entregó en caja,
+                // debemos eliminar de este "drop" los que no fueron marcados.
                 $drop->dropItems()
                     ->whereHas('distributionItem', fn($q) => $q->where('itemable_type', GpsDevice::class))
                     ->whereNotIn('id', $request->delivered_gps)
                     ->delete();
             } else {
-                // If NO GPS was checked, we remove all GPS from this drop (staying with technician)
+                // Si NO se marcó ningún GPS, quitamos todos los GPS de esta entrega (se quedan con el técnico)
                 $drop->dropItems()
                     ->whereHas('distributionItem', fn($q) => $q->where('itemable_type', GpsDevice::class))
                     ->delete();
             }
 
-            // 3. Process Material Delivery Quantities
+            // 3. Procesar las cantidades entregadas de materiales
             if ($request->has('delivered_materials')) {
                 foreach ($request->delivered_materials as $dropItemId => $qty) {
                     $item = $drop->dropItems()->find($dropItemId);
                     if ($item) {
-                        // If qty is 0, we could remove the dropItem record.
+                        // Si la cantidad final es 0, podríamos eliminar este registro.
                         if ($qty <= 0) {
                             $item->delete();
                         } else {
@@ -560,7 +560,7 @@ class DistributionController extends Controller implements HasMiddleware
                 }
             }
 
-            // 4. Track Returns (GPS for revision taken by distributor)
+            // 4. Registrar devoluciones o retornos (ej. GPS recogidos por revisión)
             if ($request->has('returns')) {
                 $gpsReturns = collect($request->returns)->filter(fn($r) => !empty($r['item_id']));
                 foreach ($gpsReturns as $returnData) {
@@ -592,8 +592,8 @@ class DistributionController extends Controller implements HasMiddleware
     {
         $user = auth()->user();
 
-        // Full visibility only for Admin, Global access users, or the original Issuer
-        // The recipient (technician) is now subject to location filters if they don't have global access
+        // Visibilidad completa solo para Admin, usuarios globales, o el creador del despacho
+        // El técnico receptor ahora se filtra según su ubicación si no tiene acceso global
         $hasFullVisibility = $user->isAdmin() || $user->is_all_locations || $distribution->user_id == $user->id;
 
         $distribution->load([
@@ -610,12 +610,12 @@ class DistributionController extends Controller implements HasMiddleware
             'drops.dropItems.distributionItem.itemable'
         ]);
 
-        // Filter items in the annex (Anexo de Equipos)
-        // Only show items and quantities that correspond to the drops the user is allowed to see
+        // Filtramos items del Anexo de Equipos
+        // Solo mostramos items y cantidades que el usuario tiene acceso a visualizar
         if (!$hasFullVisibility) {
             $allowedDropIds = $distribution->drops->pluck('id');
             $filteredItems = $distribution->items->map(function($item) use ($allowedDropIds) {
-                // Sum only quantities delivered in the allowed drops
+                // Sumamos solo las cantidades dentro de los puntos de entrega válidos para él
                 $qtyInAllowedDrops = $item->dropItems()->whereIn('distribution_drop_id', $allowedDropIds)->sum('quantity');
 
                 if ($qtyInAllowedDrops > 0) {

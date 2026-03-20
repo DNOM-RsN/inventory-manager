@@ -39,44 +39,43 @@ Route::get('/refresh-csrf', function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // calender pages
+    // Página de Calendario
     Route::get('/calendar', function () {
         return view('pages.calender', ['title' => 'Calendar']);
     })->name('calendar');
 
-    // profile pages
-    // profile pages
+    // Páginas de Perfil
     Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile');
     Route::post('/profile/avatar', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update-avatar');
 
     // Audit
     Route::get('/audit', [\App\Http\Controllers\AuditController::class, 'index'])->name('audit.index');
 
-    // form pages
+    // Páginas de Formularios
     Route::get('/form-elements', function () {
         return view('pages.form.form-elements', ['title' => 'Form Elements']);
     })->name('form-elements');
 
-    // tables pages
+    // Páginas de Tablas DataTables
     Route::get('/basic-tables', function () {
         return view('pages.tables.basic-tables', ['title' => 'Basic Tables']);
     })->name('basic-tables');
 
-    // Users
+    // Usuarios
     Route::resource('users', UserController::class);
     Route::patch('/users/{user}/toggle', [UserController::class, 'toggleStatus'])->name('users.toggle');
-    // Roles
+    // Roles de Sistema
     Route::resource('roles', RoleController::class);
-    // Warehouses
+    // Almacenes / Depósitos
     Route::resource('warehouses', \App\Http\Controllers\WarehouseController::class);
 
-    // Settings
+    // Ajustes Generales / Configuración
     Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [\App\Http\Controllers\SettingsController::class, 'update'])->name('settings.update');
 
-    // Global Search
+    // Buscador Global
     Route::get('/api/global-search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('search.global');
-    // GPS Devices
+    // Gestión de Dispositivos GPS
     Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
     Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
     Route::post('/gps-devices/programming/autocomplete-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
@@ -94,7 +93,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
     Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
 
-    // GPS Review Module
+    // Módulo de Revisión de GPS (Técnico Interno)
     Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index');
     Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update');
     Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view');
@@ -104,14 +103,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/gps-batches/{gpsBatch}/validate', [GpsBatchController::class, 'validateView'])->name('gps-batches.validate');
     Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box');
 
-    // Inventory Audits (Physical Counting)
+    // Auditorías de Inventario (Conteos Físicos)
     Route::resource('inventory-audits', InventoryAuditController::class)->only(['index','create','store','show']);
     Route::get('/inventory-audits/{inventoryAudit}/scan',    [InventoryAuditController::class, 'scanView'])->name('inventory-audits.scan');
     Route::post('/inventory-audits/{inventoryAudit}/scan',   [InventoryAuditController::class, 'processScan'])->name('inventory-audits.scan.process');
     Route::post('/inventory-audits/{inventoryAudit}/excel',  [InventoryAuditController::class, 'processExcel'])->name('inventory-audits.excel');
     Route::post('/inventory-audits/{inventoryAudit}/reconcile', [InventoryAuditController::class, 'reconcile'])->name('inventory-audits.reconcile');
 
-    // SIM Cards
+    // Tarjetas SIM (Chip)
     Route::get('/sim-cards', [SimCardBatchController::class, 'index'])->name('sim-cards.index');
     Route::get('/sim-cards/create', [SimCardBatchController::class, 'create'])->name('sim-cards.create');
     Route::post('/sim-cards', [SimCardBatchController::class, 'store'])->name('sim-cards.store');
@@ -126,14 +125,14 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
     Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
 
-    // Materials
+    // Módulo de Materiales
     Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
     Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store');
     Route::put('/materials/{material}', [MaterialController::class, 'update'])->name('materials.update');
     Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])->name('materials.destroy');
     Route::resource('material-batches', \App\Http\Controllers\MaterialBatchController::class);
 
-    // Inventory Stock & Distribution
+    // Inventario Físico (Stock) y Distribución
     Route::get('/inventory/stock', [InventoryStockController::class, 'index'])->name('inventory.stock.index');
     Route::get('/inventory/distributions', [DistributionController::class, 'index'])->name('inventory.distributions.index');
     Route::get('/inventory/distributions/create', [DistributionController::class, 'create'])->name('inventory.distributions.create');
@@ -172,25 +171,25 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
     Route::post('inventory/distribution-points/{distribution_point}/mass-transfer', [DistributionPointController::class, 'massTransfer'])->name('distribution-points.mass-transfer');
 
-    // Brands & Models
+    // Marcas y Modelos de Equipos
     Route::resource('inventory/brands', BrandController::class);
     Route::resource('inventory/equipment-models', EquipmentModelController::class);
 
-    // Gps Mass Update
+    // Actualización masiva de GPS
     Route::get('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'index'])->name('gps-devices.mass-install.index');
     Route::post('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'uploadInstalled'])->name('gps-devices.mass-install.process');
 
-    // Sales & Clients Module
+    // Módulo de Clientes y Ventas
     Route::resource('clients', \App\Http\Controllers\ClientController::class);
     Route::resource('contract-types', \App\Http\Controllers\ContractTypeController::class);
     Route::resource('sales', \App\Http\Controllers\SaleController::class);
 
-    // pages
+    // Páginas estáticas / plantillas
     Route::get('/blank', function () {
         return view('pages.blank', ['title' => 'Blank']);
     })->name('blank');
 
-    // chart pages
+    // Páginas de gráficos
     Route::get('/line-chart', function () {
         return view('pages.chart.line-chart', ['title' => 'Line Chart']);
     })->name('line-chart');
@@ -200,7 +199,7 @@ Route::middleware(['auth'])->group(function () {
     })->name('bar-chart');
 
 
-    // ui elements pages
+    // Páginas de elementos de Interfaz (UI)
     Route::get('/alerts', function () {
         return view('pages.ui-elements.alerts', ['title' => 'Alerts']);
     })->name('alerts');
@@ -232,32 +231,35 @@ Route::middleware(['auth'])->group(function () {
         })->name('index');
     });
 
-    // ─── Tickets Module (Admin/Supervisor) ────────────────────────────
+    // ─── Módulo de Tickets (Admin/Supervisor) ─────────────────────────
     Route::prefix('tickets')->name('tickets.')->group(function () {
         Route::get('/', [TicketController::class, 'index'])->name('index');
         Route::get('/create', [TicketController::class, 'create'])->name('create');
         Route::get('/check-plate', [TicketController::class, 'checkPlateHistory'])->name('check-plate');
         Route::post('/', [TicketController::class, 'store'])->name('store');
         Route::get('/report/pdf', [TicketController::class, 'reportPdf'])->name('report.pdf');
+        Route::get('/check-index-updates', [TicketController::class, 'checkIndexUpdates'])->name('check-index-updates');
         Route::get('/{ticket}', [TicketController::class, 'show'])->name('show');
         Route::put('/{ticket}', [TicketController::class, 'update'])->name('update');
         Route::delete('/{ticket}', [TicketController::class, 'destroy'])->name('destroy');
         Route::post('/{ticket}/message', [TicketController::class, 'addMessage'])->name('message');
+        Route::post('/{ticket}/attachments', [TicketController::class, 'storeAttachment'])->name('attachments.store');
         Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
         Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');
+        Route::get('/{ticket}/check-updates', [TicketController::class, 'checkUpdates'])->name('check-updates');
         
-        // Protocol Validation / Rejection (Admin)
+        // Validación y Rechazo de Protocolos (Admin)
         Route::post('/{ticket}/validate-close', [TicketController::class, 'validateAndClose'])->name('validate_close');
         Route::post('/{ticket}/protocol/reject', [TicketController::class, 'rejectProtocol'])->name('protocol.reject');
 
-        // GPS Replacement approval (admin)
+        // Aprobación de Reemplazos de GPS (Admin)
         Route::post('/{ticket}/replacement/approve', [\App\Http\Controllers\TicketReplacementController::class, 'approve'])->name('replacement.approve');
         Route::post('/{ticket}/replacement/reject', [\App\Http\Controllers\TicketReplacementController::class, 'reject'])->name('replacement.reject');
-        // GPS Replacement request (technician)
+        // Solicitud de Reemplazo de GPS (Técnico)
         Route::post('/{ticket}/replacement', [\App\Http\Controllers\TicketReplacementController::class, 'store'])->name('replacement.store');
     });
 
-    // ─── Technician Portal ────────────────────────────────────────────
+    // ─── Portal del Técnico ───────────────────────────────────────────
     Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
         Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
@@ -266,7 +268,7 @@ Route::middleware(['auth'])->group(function () {
     });
 });
 
-// error pages (Public)
+// Páginas de error (Públicas)
 Route::get('/error-404', function () {
     return view('pages.errors.error-404', ['title' => 'Error 404']);
 })->name('error-404');

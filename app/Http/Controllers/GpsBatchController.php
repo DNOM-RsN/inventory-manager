@@ -101,9 +101,7 @@ class GpsBatchController extends Controller
                 ->addColumn('index', function ($row) {
                     static $index = 0;
                     $index++;
-                    // Note: Yajra handles pagination offset, but for global index we might just use row id or manual calc
-                    // For now, returning formatted ID or simple increment relative to page is standard,
-                    // or let Datatables handle the serial number on frontend. We'll pass empty and let JS handle it.
+                    // Datatables maneja la paginación
                     return '';
                 })
                 ->addColumn('imei_html', function ($device) {
@@ -169,9 +167,9 @@ class GpsBatchController extends Controller
 
                 $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension);
 
-                // For Teltonika/Box mode, we might need a specific header row or no headers
+                // En modo Teltonika/Caja, podemos necesitar detectar la fila de encabezados o leer directamente
                 if ($type === 'box') {
-                    // Try to detect headers or just iterate all rows if it's a raw dump
+                    // Intentamos detectar encabezados o simplemente iterar todas las filas
                     $rows = $reader->getRows();
                 } else {
                     $rows = $reader->noHeaderRow()->getRows();
@@ -185,12 +183,12 @@ class GpsBatchController extends Controller
                         $col = trim((string)$col);
                         if (empty($col)) continue;
 
-                        // Identify IMEI (15 digits)
+                        // Identificar IMEI (15 dígitos)
                         if (!$imei && preg_match('/^\d{15}$/', $col)) {
                             $imei = $col;
                         }
 
-                        // Identify Box Code (only for box mode)
+                        // Identificar Código de Caja (solo para modo caja)
                         if ($type === 'box' && !$boxCode) {
                             if (preg_match('/^\d{3}-\d{3}$/', $col)) {
                                 $boxCode = $col;
@@ -208,7 +206,7 @@ class GpsBatchController extends Controller
                     }
                 });
             } else {
-                // Parse from textarea (existing logic)
+                // Procesar desde área de texto (lógica de copia y pega)
                 $lines = preg_split('/[\r\n]+/', $request->imeis, -1, PREG_SPLIT_NO_EMPTY);
 
                 foreach ($lines as $line) {
@@ -236,7 +234,7 @@ class GpsBatchController extends Controller
                             }
                         }
 
-                        // Fallback: Loose Regex
+                        // Respaldo (Fallback): Expresión regular flexible
                         if (!$imei) {
                             if (preg_match('/(\d{15})/', $line, $matches)) $imei = $matches[1];
                         }
@@ -248,7 +246,7 @@ class GpsBatchController extends Controller
                             $deviceData[$imei] = ['imei' => $imei, 'box_code' => $boxCode];
                         }
                     } else {
-                        // Individual mode
+                        // Modo individual (lista de IMEIs uno por línea o comas)
                         $imeiList = preg_split('/[\n,\s]+/', $line, -1, PREG_SPLIT_NO_EMPTY);
                         foreach ($imeiList as $i) {
                             $i = trim($i);
@@ -334,8 +332,8 @@ class GpsBatchController extends Controller
             DB::beginTransaction();
 
             if ($gpsBatch->type === 'box') {
-                // --- BOX MODE ---
-                // Extract Box Number if prefixed, otherwise use as is
+                // --- MODO CAJA COMPLETA ---
+                // Extraer Número de Caja si tiene prefijo, si no, usar texto tal cual
                 if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
                     $boxCode = $matches[1];
                 } elseif (preg_match('/(\d{3}-\d{3})/', $qrContent, $matches)) {
@@ -344,41 +342,41 @@ class GpsBatchController extends Controller
                     $boxCode = $qrContent;
                 }
 
-                // Update all devices in this batch with matching box_code
+                // Actualizar todos los dispositivos de este lote que coincidan con la caja
                 $affected = GpsDevice::where('gps_batch_id', $gpsBatch->id)
                     ->where('box_code', $boxCode)
-                    ->where('status', 'pending_reception') // Only update pending ones? Or re-validate allowed?
+                    ->where('status', 'pending_reception') // Solo actualizamos los que estén pendientes
                     ->update([
                         'warehouse_id' => $warehouseId,
                         'status' => 'stock'
                     ]);
 
                 if ($affected == 0) {
-                    // Check if they exist but are already validated
+                    // Revisamos si existen pero ya fueron validados (evitando falsos errores)
                     $exists = GpsDevice::where('gps_batch_id', $gpsBatch->id)->where('box_code', $boxCode)->exists();
                     if (!$exists) {
                         throw new \Exception("No se encontró ninguna caja con el código '{$boxCode}' en este lote.");
                     }
-                    // If exists but 0 affected, maybe they are already validated.
+                    // Si existen pero no actualizó nada, significa que ya están validados
                 }
                 $updatedCount = $affected;
             } else {
-                // --- INDIVIDUAL MODE (Jimi/QR) ---
+                // --- MODO INDIVIDUAL (Jimi/Lectura QR directa) ---
                 $boxCode = null;
 
-                // 1. Extract Box Number
+                // 1. Extracción de Código de Caja
                 if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
                     $boxCode = $matches[1];
                 } elseif (preg_match('/(\d{3}-\d{3})/', $qrContent, $matches)) {
                     $boxCode = $matches[1];
                 }
 
-                // 2. Extract IMEIs
+                // 2. Extracción de IMEIs escaneados
                 preg_match_all('/\d{15}/', $qrContent, $matches);
                 $scannedImeis = $matches[0] ?? [];
 
                 if (empty($scannedImeis)) {
-                    // Maybe user scanned just one IMEI text?
+                    // Quizá el usuario escaneó un solo IMEI en formato de texto puro
                     if (preg_match('/^\d{15}$/', $qrContent)) {
                         $scannedImeis = [$qrContent];
                     } else {
@@ -386,10 +384,10 @@ class GpsBatchController extends Controller
                     }
                 }
 
-                // Find devices from this batch that match scanned IMEIs
+                // Buscamos dispositivos de este lote que coincidan con los IMEIs leídos
                 $devices = GpsDevice::where('gps_batch_id', $gpsBatch->id)
                     ->whereIn('imei', $scannedImeis)
-                    ->where('status', 'pending_reception') // Prevent double validation
+                    ->where('status', 'pending_reception') // Evitar doble validación accidental
                     ->get();
 
                 if ($devices->isEmpty()) {
@@ -399,14 +397,14 @@ class GpsBatchController extends Controller
                 foreach ($devices as $device) {
                     $device->update([
                         'warehouse_id' => $warehouseId,
-                        'box_code' => $boxCode ?? $device->box_code, // Keep existing if null? or update
+                        'box_code' => $boxCode ?? $device->box_code, // Mantenemos el existente si no viene en el QR
                         'status' => 'stock'
                     ]);
                     $updatedCount++;
                 }
             }
 
-            // Update session history
+            // Actualizamos el historial visible de validaciones de la sesión actual
             $historyItem = [
                 'id' => uniqid(),
                 'time' => now()->format('H:i:s'),
@@ -419,7 +417,7 @@ class GpsBatchController extends Controller
 
             $history = session('reception_history', []);
             array_unshift($history, $historyItem);
-            $history = array_slice($history, 0, 10); // Keep last 10
+            $history = array_slice($history, 0, 10); // Conservar solo los últimos 10
             session(['reception_history' => $history]);
 
             DB::commit();
@@ -462,7 +460,7 @@ class GpsBatchController extends Controller
                 'name' => $request->name,
             ]);
 
-            // Logic to append IMEIs if provided (reusing store logic partially)
+            // Lógica para añadir más IMEIs si es necesario (reutilizando lógica de creacion parcial)
             $deviceData = [];
             $type = $gpsBatch->type;
 
@@ -561,7 +559,7 @@ class GpsBatchController extends Controller
                     $now = now();
                     $insertData = [];
                     foreach ($deviceData as $data) {
-                        // Check if exists
+                        // Verificamos si no está registrado previamente
                         if (!GpsDevice::where('imei', $data['imei'])->exists()) {
                             $insertData[] = [
                                 'imei' => $data['imei'],
@@ -603,10 +601,10 @@ class GpsBatchController extends Controller
         try {
             DB::beginTransaction();
 
-            // Delete associated devices first (if not cascading)
+            // Eliminamos dispositivos asociados primero
             $gpsBatch->devices()->delete();
 
-            // Delete the batch
+            // Eliminamos el lote base
             $gpsBatch->delete();
 
             DB::commit();

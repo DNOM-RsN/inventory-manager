@@ -12,7 +12,7 @@ class GpsDeviceApiController extends Controller
     {
         $query = GpsDevice::with(['simCard', 'gpsBatch', 'warehouse']);
 
-        // DATA TABLES
+        // PARÁMETROS DE DATATABLES
         $start = $request->input('start', 0);
         $length = $request->input('length', 10);
         $search = $request->input('search.value');

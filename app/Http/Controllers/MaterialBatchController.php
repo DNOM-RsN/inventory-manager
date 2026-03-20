@@ -52,7 +52,6 @@ class MaterialBatchController extends Controller
 
     public function edit(MaterialBatch $materialBatch)
     {
-        // Parameter binding name defaults to model name in camelCase
         $materials = Material::orderBy('name')->get();
         return view('pages.materials.batches.edit', compact('materialBatch', 'materials'));
     }

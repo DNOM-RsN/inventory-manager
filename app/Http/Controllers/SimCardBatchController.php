@@ -150,7 +150,7 @@ class SimCardBatchController extends Controller
             DB::disableQueryLog();
 
             if ($request->has('data') && !empty($request->input('data'))) {
-                // Create temp file manually to ensure it persists during read
+                // Crear archivo temporal manualmente para asegurar su captura
                 $tempPath = tempnam(sys_get_temp_dir(), 'sim_csv_');
                 file_put_contents($tempPath, $request->input('data'));
                 $path = $tempPath;
@@ -161,14 +161,14 @@ class SimCardBatchController extends Controller
                 $originalExtension = $file->getClientOriginalExtension();
             }
 
-            // --- 1. Read Batch Name (Row 1) ---
+            // --- 1. Leer Nombre del Lote (Fila 1) ---
             $batchName = 'Lote ' . now()->format('d/m/Y H:i');
 
-            // Create reader for Row 1
+            // Crear lector para la Fila 1
             $reader1 = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $originalExtension)
                 ->noHeaderRow();
 
-            // Allow tab delimiter for copy-paste data
+            // Permitir separador de tabulaciones si la data fue copiada y pegada
             if ($originalExtension === 'csv' || $originalExtension === 'txt') {
                 $reader1->useDelimiter("\t");
             }
@@ -179,14 +179,14 @@ class SimCardBatchController extends Controller
                 $firstRow = $firstRows->first();
                 if (isset($firstRow[0]) && !empty($firstRow[0])) {
                     $cleanedName = trim($firstRow[0]);
-                    // Basic sanity check for name length
+                    // Validación básica para garantizar nombres legibles
                     if (strlen($cleanedName) > 2 && strlen($cleanedName) < 100) {
                         $batchName = $cleanedName;
                     }
                 }
             }
 
-            // --- 2. Read Data (Header on Row 2, Data starts Row 3) ---
+            // --- 2. Leer Datos (Encabezados en la Fila 2, Datos inician en la Fila 3) ---
             $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $originalExtension)
                 ->headerOnRow(1); // Row 2 is header
 
@@ -201,15 +201,14 @@ class SimCardBatchController extends Controller
             $now = now();
 
             $rows->each(function (array $row) use (&$simData, &$seenIccids) {
-                // Determine keys from the row (Spatie uses keys from header row)
-                // User said: "Box No.", "IccId".
-                // We'll normalize key search.
+                // Determinar las claves a partir de los encabezados de la fila (Spatie los extrae)
+                // "Box No.", "IccId". Buscaremos normalizarlos para evitar errores comunes de digitación.
 
-                // Helper to find key case-insensitively
+                // Función auxiliar para buscar ignorando mayúsculas/minúsculas
                 $findKey = function ($target) use ($row) {
                     foreach (array_keys($row) as $key) {
                         if (strcasecmp(trim($key), $target) === 0) return $key;
-                        // Handle "Box No." vs "Box No"
+                        // Manejar "Box No." versus "Box No"
                         if (strcasecmp(str_replace('.', '', trim($key)), str_replace('.', '', $target)) === 0) return $key;
                     }
                     return null;
@@ -218,7 +217,7 @@ class SimCardBatchController extends Controller
                 $boxKey = $findKey('Box No') ?? $findKey('BoxNo');
                 $iccidKey = $findKey('IccId') ?? $findKey('ICCID');
 
-                if (!$boxKey || !$iccidKey) return; // Skip if mandatory cols missing
+                if (!$boxKey || !$iccidKey) return; // Omitir si faltan columnas indispensables
 
                 $iccid = trim($row[$iccidKey] ?? '');
                 $boxNo = trim($row[$boxKey] ?? '');
@@ -239,7 +238,7 @@ class SimCardBatchController extends Controller
                 return back()->withErrors(['file' => 'No se encontraron registros válidos (IccId, Box No).']);
             }
 
-            // Filter Duplicates in DB
+            // Filtramos duplicados en la Base de Datos
             $allIccids = array_column($simData, 'iccid');
             $existing_iccids = SimCard::whereIn('iccid', $allIccids)->pluck('iccid')->flip()->toArray();
 
@@ -294,7 +293,7 @@ class SimCardBatchController extends Controller
 
     public function destroy(SimCardBatch $batch)
     {
-        // Check if any SIM Card in this batch is associated with a GPS Device
+        // Verificar si alguna SIM en este lote está asignada a un GPS
         $associatedSimsCount = SimCard::where('batch_id', $batch->id)
             ->has('gpsDevice')
             ->count();
@@ -326,32 +325,32 @@ class SimCardBatchController extends Controller
 
     public function validateAction(Request $request, SimCardBatch $batch)
     {
-        // Similar to validateBox in GPS but for ICCIDs
+        // Implementación similar a validateBox para GPS pero enfocada en números ICCID
         $request->validate([
             'warehouse_id' => 'required|exists:warehouses,id',
             'qr_content' => 'required|string', // We call it qr_content to match GPS form name, or 'iccids'
         ]);
 
-        // Input can be a list of QRs (ICCIDs) or Box Codes?
-        // SIM Cards don't strictly follow "Box Mode" validation in the same way GPS does (where one QR = one Box).
-        // But if user pastes CSV of ICCIDs, we validate them.
+        // La entrada puede ser una lista de lectura QR (ICCIDs) o Códigos de Caja.
+        // Las tarjetas SIM no siguen un modo tan estricto con las cajas, 
+        // pero si el usuario pega ICCIDs, debemos validarlos de igual forma.
 
         $lines = preg_split('/[\r\n]+/', trim($request->qr_content), -1, PREG_SPLIT_NO_EMPTY);
         $iccidsToValidate = [];
         $boxCode = null;
 
-        // Auto-detect mode: Box or List of ICCIDs?
-        // Box Codes are usually short (e.g. "001", "037-654"). ICCIDs are long (19-22 digits).
+        // Detectar Modo automáticamente: ¿Es Código de Caja o Lista de ICCIDs?
+        // Los Códigos de Caja suelen ser cortos ("001", "037-654"). Los ICCIDs son largos (19-22 dígitos)
         $firstLine = trim($lines[0] ?? '');
 
         if (count($lines) === 1 && strlen($firstLine) < 15) {
-            // Treat as Box Code
+            // Interpretar como Código de Caja
             $boxCode = $firstLine;
         } else {
-            // Treat as list of ICCIDs
+            // Interpretar como Lista de ICCIDs
             foreach ($lines as $line) {
                 $line = trim($line);
-                // Extract ICCID: simple regex for long numeric strings
+                // Extraer el ICCID con expresión regular para cadenas largas
                 if (preg_match('/(\d{18,22})/', $line, $matches)) {
                     $iccidsToValidate[] = $matches[1];
                 }
@@ -363,16 +362,16 @@ class SimCardBatchController extends Controller
             $updated = 0;
 
             if ($boxCode) {
-                // Update by Box
+                // Actualizar validación completa para la Caja
                 $updated = $batch->simCards()
-                    ->where('box_no', $boxCode) // Ensure column name matches 'box_no'
+                    ->where('box_no', $boxCode) // Asegurar filtro específico con el nombre oficial 'box_no'
                     ->where('sim_status', 'pending_reception')
                     ->update([
                         'sim_status' => 'stock',
                         'warehouse_id' => $request->warehouse_id,
                     ]);
             } else {
-                // Update by ICCIDs
+                // Validar mediante lista individual de ICCIDs
                 if (count($iccidsToValidate) > 0) {
                     $updated = $batch->simCards()
                         ->whereIn('iccid', $iccidsToValidate)

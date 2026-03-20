@@ -19,7 +19,7 @@ use App\Models\User;
 class FortifyServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Registra servicios de la aplicación.
      */
     public function register(): void
     {
@@ -27,7 +27,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Inicializa los servicios de la aplicación (al procesar cada petición).
      */
     public function boot(): void
     {
@@ -56,7 +56,7 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         Fortify::confirmPasswordView(function () {
-            // Reusing the two-factor view but adapted for a simpler password confirm
+            // Reutilizamos la vista de autenticación de dos factores, adaptándola para confirmar la contraseña
             return view('pages.auth.confirm-password');
         });
 
@@ -65,7 +65,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if ($user && Hash::check($request->password, $user->password)) {
                 if (!$user->is_active) {
-                    // Do not log in inactive users, let Fortify handle it as invalid credentials
+                    // Bloqueamos el inicio de sesión para usuarios inactivos; Fortify lo maneja como error de credenciales
                     return null;
                 }
 

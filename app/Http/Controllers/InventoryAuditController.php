@@ -12,7 +12,7 @@ use Spatie\SimpleExcel\SimpleExcelReader;
 
 class InventoryAuditController extends Controller
 {
-    // ─── Listing ─────────────────────────────────────────────────
+    // ─── Listado Principal ───────────────────────────────────────
 
     public function index(Request $request)
     {
@@ -56,7 +56,7 @@ class InventoryAuditController extends Controller
         return view('pages.inventory.audits.index', ['title' => 'Auditorías de Inventario']);
     }
 
-    // ─── Create / Store (Start an Audit) ─────────────────────────
+    // ─── Crear e Iniciar Auditoría ───────────────────────────────
 
     public function create()
     {
@@ -93,7 +93,7 @@ class InventoryAuditController extends Controller
             $now        = now();
             $insertData = [];
 
-            // Snapshot GPS Devices
+            // Capturamos el estado actual de los Equipos GPS en stock
             if ($request->has('audit_gps')) {
                 $gpsDevices = GpsDevice::where('warehouse_id', $request->warehouse_id)
                     ->where('status', 'stock')
@@ -113,11 +113,11 @@ class InventoryAuditController extends Controller
                 }
             }
 
-            // Snapshot SIM Cards
+            // Capturamos el estado actual de las Tarjetas SIM en stock
             if ($request->has('audit_sims')) {
                 $simCards = \App\Models\SimCard::where('warehouse_id', $request->warehouse_id)
                     ->where('sim_status', 'stock')
-                    ->get(['id', 'iccid']); // SimCards might not have box_code in all contexts, but they do have `box_no`? Wait, I saw `box_no` in SimCard model!
+                    ->get(['id', 'iccid']); // Las SIM Cards usan 'box_no' en lugar de 'box_code'
 
                 foreach ($simCards as $s) {
                     $insertData[] = [
@@ -146,7 +146,7 @@ class InventoryAuditController extends Controller
         }
     }
 
-    // ─── Show (Dashboard) ────────────────────────────────────────
+    // ─── Vista de Detalle y Estadísticas ─────────────────────────
 
     public function show(InventoryAudit $inventoryAudit)
     {
@@ -162,7 +162,7 @@ class InventoryAuditController extends Controller
             ? round(($stats['matched'] / $stats['total']) * 100)
             : 0;
 
-        // Breakdown by model
+        // Desglose por modelo de dispositivo
         $allItems = $audit->items()->with('device')->get();
         $breakdown = [];
         foreach ($allItems as $item) {
@@ -189,7 +189,7 @@ class InventoryAuditController extends Controller
             $breakdown[$modelName][$item->status]++;
         }
 
-        // Last 20 scanned items for the feed
+        // Últimos 20 elementos escaneados para mostrar en tiempo real
         $recentItems = $audit->items()
             ->with(['scannedBy'])
             ->where('status', '!=', 'missing')
@@ -200,7 +200,7 @@ class InventoryAuditController extends Controller
         return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems', 'breakdown') + ['title' => 'Auditoría: ' . $audit->name]);
     }
 
-    // ─── Scan View (Mobile-Optimized) ────────────────────────────
+    // ─── Vista del Escáner (Optimizada para Móviles) ─────────────
 
     public function scanView(InventoryAudit $inventoryAudit)
     {
@@ -211,7 +211,7 @@ class InventoryAuditController extends Controller
         ]);
     }
 
-    // ─── Process Single Scan (AJAX) ──────────────────────────────
+    // ─── Procesar Escaneo Individual (AJAX) ──────────────────────
 
     public function processScan(Request $request, InventoryAudit $inventoryAudit)
     {
@@ -231,7 +231,7 @@ class InventoryAuditController extends Controller
             $mode         = '';
 
             if ($isBoxCode) {
-                // ─── Box Code Mode ───────────────────────────────
+                // ─── Modo Código de Caja ─────────────────────────────────
                 $mode = 'caja';
                 $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                     ->where('box_code', $code)
@@ -247,7 +247,7 @@ class InventoryAuditController extends Controller
                     $exists = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                         ->where('box_code', $code)->exists();
                     if (!$exists) {
-                        // GPS box surplus
+                        // GPS en la caja que no estaban en la expectativa (Sobrantes)
                         $surplusDevices = GpsDevice::where('box_code', $code)
                             ->where('warehouse_id', $inventoryAudit->warehouse_id)
                             ->get();
@@ -266,7 +266,7 @@ class InventoryAuditController extends Controller
                             $updatedCount++;
                         }
                         
-                        // SIM box surplus
+                        // SIM Cards sobrantes en la caja
                         $surplusSims = \App\Models\SimCard::where('box_no', $code)
                             ->where('warehouse_id', $inventoryAudit->warehouse_id)
                             ->get();
@@ -301,7 +301,7 @@ class InventoryAuditController extends Controller
                     $updatedCount = $affected;
                 }
             } else {
-                // ─── IMEI / ICCID Mode ───────────────────────────────────
+                // ─── Modo IMEI / ICCID Individual ────────────────────────
                 $mode = $isImei ? 'imei' : 'iccid';
                 $item = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                     ->where('expected_identifier', $code)
@@ -319,7 +319,7 @@ class InventoryAuditController extends Controller
                     ]);
                     $updatedCount = 1;
                 } else {
-                    // Surplus IMEI/ICCID
+                    // IMEI o ICCID Sobrante (No esperado)
                     if ($isImei) {
                         $device = GpsDevice::where('imei', $code)->first();
                         InventoryAuditItem::create([
@@ -371,7 +371,7 @@ class InventoryAuditController extends Controller
         }
     }
 
-    // ─── Process Excel Import ─────────────────────────────────────
+    // ─── Procesamiento de Importación por Excel ──────────────────
 
     public function processExcel(Request $request, InventoryAudit $inventoryAudit)
     {
@@ -449,7 +449,7 @@ class InventoryAuditController extends Controller
                         $results['surplus']++;
                     }
                 } else {
-                    // Box Code
+                    // Si es Código de Caja
                     $affected = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                         ->where('box_code', $code)
                         ->where('status', 'missing')
@@ -477,7 +477,7 @@ class InventoryAuditController extends Controller
         }
     }
 
-    // ─── Reconcile ───────────────────────────────────────────────
+    // ─── Conciliación ────────────────────────────────────────────
 
     public function reconcile(InventoryAudit $inventoryAudit)
     {
@@ -485,7 +485,7 @@ class InventoryAuditController extends Controller
 
         DB::beginTransaction();
         try {
-            // Mark missing GPSs/SIMs as 'lost'
+            // Marcamos los equipos (GPS y SIMs) faltantes como "Perdidos" ('lost')
             $missingItems = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                 ->where('status', 'missing')
                 ->whereNotNull('device_id')

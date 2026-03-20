@@ -20,6 +20,8 @@ class TicketDeviceReplacement extends Model
         'iccid_photo_path',
         'old_imei_visible_photo',
         'new_imei_visible_photo',
+        'old_iccid_visible_photo',
+        'new_iccid_visible_photo',
         'requested_by',
         'approved_by',
         'status',

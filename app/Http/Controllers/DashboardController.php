@@ -25,9 +25,9 @@ class DashboardController extends Controller
         $ticketOpen = 0;
         $ticketResolved = 0;
 
-        // Only fetch global metrics if the user has inventory or ticket permissions
+        // Solo obtenemos métricas globales si el usuario tiene permisos en inventario o tickets
         if ($user->hasPermission('inventory.view') || $user->hasPermission('tickets.view')) {
-            // Cache Basic Metrics for 5 minutes
+            // Guardamos las métricas básicas en caché por 5 minutos para ahorrar consultas
             $metrics = \Illuminate\Support\Facades\Cache::remember('dashboard.metrics', 300, function () {
                 return [
                     'gpsTotal' => GpsDevice::count(),
@@ -49,7 +49,7 @@ class DashboardController extends Controller
             $ticketResolved = $metrics['ticketResolved'];
         }
 
-        // Monthly Sales Metrics
+        // Métricas de Ventas del Mes Actual
         $salesCount = 0;
         $salesRevenue = 0;
         if ($user->hasPermission('sales.view')) {
@@ -64,7 +64,7 @@ class DashboardController extends Controller
             $salesRevenue = $salesData['revenue'];
         }
 
-        // Correct Top Technicians
+        // Top 5 de Técnicos con Mayor Número de Asignaciones
         $topTechnicians = collect();
         if ($user->hasPermission('inventory.view')) {
             $topTechnicians = \Illuminate\Support\Facades\Cache::remember('dashboard.top_technicians', 900, function () {
@@ -77,7 +77,7 @@ class DashboardController extends Controller
             });
         }
 
-        // Top GPS Programmers
+        // Top 5 de Programadores de GPS
         $topProgrammers = collect();
         if ($user->hasPermission('gps_devices.create') || $user->hasPermission('inventory.view')) {
             $topProgrammers = \Illuminate\Support\Facades\Cache::remember('dashboard.top_programmers', 900, function () {
@@ -90,7 +90,7 @@ class DashboardController extends Controller
             });
         }
 
-        // Ticket Priority Metrics
+        // Métricas de Prioridad de Tickets Abiertos
         $priorityChartData = ['labels' => [], 'data' => [], 'colors' => []];
         if ($user->hasPermission('tickets.view')) {
             $priorityCounts = Ticket::whereIn('status', ['open', 'in_process'])
@@ -109,7 +109,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // Recent Sales
+        // Últimas 5 Ventas Registradas
         $recentSales = collect();
         if ($user->hasPermission('sales.view')) {
             $recentSales = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_sales', 60, function () {
@@ -121,11 +121,11 @@ class DashboardController extends Controller
             });
         }
 
-        // Recent Activity
+        // Registros de Actividad Reciente y Entregas
         $recentDistributions = collect();
         if ($user->hasPermission('inventory.view')) {
             $recentDistributions = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_distributions_' . $user->id, 60, function () {
-                // Avoid heavy deep relations like items.dropItems if only basic list is shown
+                // Evitamos traer relaciones profundas y pesadas ya que solo listamos información básica
                 return Distribution::authorized()->with(['recipient:id,name,avatar'])
                     ->withSum('items', 'quantity')
                     ->select('id', 'user_id', 'recipient_id', 'destination', 'type', 'status', 'created_at')
@@ -146,14 +146,14 @@ class DashboardController extends Controller
             });
         }
 
-        // Chart Data: GPS Status
+        // Datos para Gráfica de Torta: Estado de los Equipos GPS
         $gpsChartData = [
             'labels' => ['En Stock', 'Asignados', 'Otros'],
             'data' => [$gpsStock, $gpsDistributed, max(0, $gpsTotal - ($gpsStock + $gpsDistributed))],
             'colors' => ['#10B981', '#3B82F6', '#6B7280']
         ];
 
-        // Chart Data: Distributions Last 7 Days
+        // Datos para Gráfica de Barras: Distribuciones de los últimos 7 días
         $distributionChartData = ['categories' => [], 'data' => []];
         if ($user->hasPermission('inventory.view')) {
             $dates = collect();

@@ -104,7 +104,7 @@ class GpsReviewController extends Controller
     {
         $distReturn = DistributionReturn::with('drop')->findOrFail($return_id);
 
-        // Safety check to ensure it's actually an unknown GPS return
+        // Comprobación de seguridad para asegurar que realmente es una devolución de equipo desconocido
         if ($distReturn->type !== 'gps' || $distReturn->item_id !== 1) {
             return redirect()->route('gps-devices.review.index')->with('error', 'Registro inválido.');
         }
@@ -135,7 +135,7 @@ class GpsReviewController extends Controller
 
             $distReturn = DistributionReturn::findOrFail($return_id);
 
-            // Create or Find Daily Batch
+            // Crear o Buscar el Lote Diario
             $batchName = 'R-[DESC]-' . date('dmyY'); // example: R-[DESC]-26022026
             $batch = \App\Models\GpsBatch::firstOrCreate(
                 ['name' => $batchName],
@@ -146,11 +146,11 @@ class GpsReviewController extends Controller
                     'type' => 'manual',
                 ]
             );
-            // Check if IMEI already exists in the system
+            // Verificamos si el IMEI ya existe en el sistema
             $gps = GpsDevice::where('imei', $request->imei)->first();
 
             if ($gps) {
-                // Device exists somewhere, we just take ownership of it and place it in pending_check
+                // El equipo ya existe en otra parte; tomamos posesión de él y lo pasamos a pendiente de revisión
                 $gps->update([
                     'status' => 'pending_check',
                     'gps_batch_id' => $batch->id,
@@ -159,7 +159,7 @@ class GpsReviewController extends Controller
                     'brand' => $request->brand ?? $gps->brand,
                 ]);
             } else {
-                // Truly new device not registered before
+                // Es un dispositivo completamente nuevo que nunca se ha registrado
                 $gps = GpsDevice::create([
                     'imei' => $request->imei,
                     'model' => $request->model,
@@ -170,7 +170,7 @@ class GpsReviewController extends Controller
                 ]);
             }
 
-            // Remove it from the "unknown" returns queue now that it is identified and queued for review
+            // Lo eliminamos de la cola de devoluciones "desconocidas" puesto que ya se identificó y pasará a revisión
             $distReturn->delete();
 
             DB::commit();

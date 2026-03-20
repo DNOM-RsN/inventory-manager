@@ -174,8 +174,22 @@
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
                         Módulo para el seguimiento de garantías, reparaciones y soporte técnico de los dispositivos en campo.
                     </p>
-                    <div class="mb-10 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
+                    <div class="mb-8 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-2xl">
                         <img src="{{ asset('images/docs/tickets.png') }}" alt="Tickets" class="w-full">
+                    </div>
+
+                    <div class="bg-blue-50 dark:bg-blue-900/20 p-8 rounded-2xl border border-blue-100 dark:border-blue-800/30 shadow-sm mt-8">
+                        <h4 class="font-bold text-blue-900 dark:text-blue-300 text-lg flex items-center gap-2 mb-3">
+                            <span class="material-symbols-outlined">bolt</span> Actualizaciones en Tiempo Real
+                        </h4>
+                        <p class="text-sm text-blue-800 dark:text-blue-200 leading-relaxed mb-4">
+                            El sistema de tickets de Fuelcheck HN cuenta con un motor de actualizaciones en vivo (<i>AJAX Polling Inteligente</i>). Funcionalidades asíncronas soportadas:
+                        </p>
+                        <ul class="list-disc pl-5 text-sm text-blue-800 dark:text-blue-200 space-y-2 font-medium">
+                            <li><strong>Panel General de Casos:</strong> Recarga la tabla de datos de forma discreta si un técnico u operador abre un nuevo ticket o modifica un estado.</li>
+                            <li><strong>Chat de Soporte (Admin):</strong> Los mensajes nuevos aparecen de forma continua y automática, desplazando la ventana para no perder hilo de la conversación (tipo WhatsApp).</li>
+                            <li><strong>Sincronización de Protocolos:</strong> El portal del técnico (aplicación en terreno) es capaz de ver si una solicitud de cambio físico de hardware fue validada/rechazada por un supervisor y recargar el paso exacto en tiempo real.</li>
+                        </ul>
                     </div>
                 </section>
 

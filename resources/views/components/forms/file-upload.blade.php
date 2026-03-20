@@ -7,17 +7,17 @@
             @if($required) <span class="text-brand-500">*</span> @endif
         </label>
     @endif
-    <div 
-        x-data="{ 
-            photoName: null, 
+    <div
+        x-data="{
+            photoName: null,
             photoPreview: null,
             isDragging: false,
             handleFileSelect(event) {
                 const file = event.target.files[0];
                 if (!file) return;
-                
+
                 this.photoName = file.name;
-                
+
                 // Only create preview for images
                 if (file.type.startsWith('image/')) {
                     const reader = new FileReader();
@@ -33,10 +33,10 @@
                 this.isDragging = false;
                 const file = event.dataTransfer.files[0];
                 if (!file) return;
-                
+
                 // Manually set the file to the input
                 this.$refs.fileInput.files = event.dataTransfer.files;
-                
+
                 // Trigger change event to reuse logic
                 const changeEvent = new Event('change');
                 this.$refs.fileInput.dispatchEvent(changeEvent);
@@ -60,24 +60,51 @@
                         break;
                     }
                 }
+            },
+            async pasteFromClipboard() {
+                try {
+                    const clipboardItems = await navigator.clipboard.read();
+                    for (const clipboardItem of clipboardItems) {
+                        const imageType = clipboardItem.types.find(type => type.startsWith('image/'));
+                        if (imageType) {
+                            const blob = await clipboardItem.getType(imageType);
+                            const file = new File([blob], 'imagen-pegada.png', { type: blob.type });
+                            
+                            const dataTransfer = new DataTransfer();
+                            dataTransfer.items.add(file);
+                            
+                            this.$refs.fileInput.files = dataTransfer.files;
+                            const changeEvent = new Event('change');
+                            this.$refs.fileInput.dispatchEvent(changeEvent);
+                            return;
+                        }
+                    }
+                    alert('No se encontró ninguna imagen en el portapapeles.');
+                } catch (error) {
+                    console.error('Error al leer el portapapeles:', error);
+                    alert('Debes conceder permisos de lectura del portapapeles al navegador para usar este botón, o simplemente presiona Ctrl+V sobre el recuadro de subida.');
+                }
             }
-        }" 
+
+
+        }"
         class="w-full"
     >
         <!-- The invisible file input -->
-        <input 
-            type="file" 
-            id="{{ $name }}" 
-            name="{{ $name }}" 
+        <input
+            type="file"
+            id="{{ $name }}"
+            name="{{ $name }}"
             accept="{{ $accept }}"
             {{ $required ? 'required' : '' }}
+            {{ $attributes->whereStartsWith('x-') }}
             class="hidden"
             x-ref="fileInput"
             @change="handleFileSelect"
         >
 
         <!-- Dropzone / Clickable Area -->
-        <div 
+        <div
             tabindex="0"
             @click="$refs.fileInput.click()"
             @dragover.prevent="isDragging = true"
@@ -104,7 +131,7 @@
         <div x-show="photoPreview" style="display: none;" class="relative w-full rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-gray-50 dark:bg-gray-800">
             <div class="aspect-video w-full relative">
                 <img :src="photoPreview" class="absolute inset-0 w-full h-full object-contain bg-black/5 dark:bg-black/20" alt="Preview">
-                
+
                 <!-- Overlay with actions -->
                 <div class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
                     <button type="button" @click.stop="$refs.fileInput.click()" class="flex items-center gap-2 rounded-xl bg-white/90 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-white transition-colors">
@@ -145,6 +172,11 @@
             </div>
         </div>
 
+        <div class="flex justify-center mt-3">
+            <button type="button" @click="pasteFromClipboard()" class="flex items-center gap-2 rounded-xl bg-brand-50 dark:bg-brand-500/10 border border-brand-200 dark:border-brand-500/30 px-4 py-2 text-sm font-bold text-brand-700 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-500/20 transition-colors shadow-sm">
+                <span class="material-symbols-outlined text-[18px]">content_paste</span> Pegar imagen
+            </button>
+        </div>
         @error($name)
             <p class="mt-2 text-xs font-bold text-red-500 flex items-center gap-1">
                 <span class="material-symbols-outlined text-[14px]">error</span>

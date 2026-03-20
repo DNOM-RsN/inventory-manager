@@ -188,8 +188,57 @@ function ticketFilters() {
                 language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' },
                 dom: '<"flex justify-between items-center mb-4"lf>rt<"flex justify-between items-center mt-4"ip>',
             });
+
+            this.startPolling();
         },
-        reload() { this.table?.ajax.reload(); }
+        reload() { this.table?.ajax.reload(null, false); },
+        startPolling() {
+            let lastChecked = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            const endpoint = '{{ route("tickets.check-index-updates", [], false) }}';
+            let timeoutId = null;
+
+            const poll = async () => {
+                // Buena Práctica 1: Pausar si la pestaña está oculta (ahorra recursos del servidor)
+                if (document.hidden) {
+                    timeoutId = setTimeout(poll, 10000);
+                    return;
+                }
+
+                try {
+                    const url = new URL(endpoint, window.location.origin);
+                    url.searchParams.append('last_checked', lastChecked);
+
+                    const response = await fetch(url.toString(), {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    
+                    // Buena Práctica 2: Detectar caducidad de sesión
+                    if (response.status === 401 || response.status === 419) {
+                        window.location.reload();
+                        return; // Detiene el polling
+                    }
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.has_updates) {
+                            this.reload();
+                        }
+                        if (data.timestamp) {
+                            lastChecked = data.timestamp;
+                        }
+                    }
+                } catch (err) {
+                    // Ignoramos silenciosamente errores de red para reintentar luego
+                    console.error("Error polling index updates:", err);
+                }
+
+                // Buena Práctica 3: setTimeout recursivo en lugar de setInterval evita cuello de botella si el servidor está lento
+                timeoutId = setTimeout(poll, 10000);
+            };
+
+            // Iniciar el polling
+            poll();
+        }
     };
 }
 </script>

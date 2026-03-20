@@ -151,7 +151,8 @@
                             </div>
                         </div>
                         @endif
-
+                        {{--si se ha cerrado el ticket condicionar en no mostrar  --}}
+                        @if($ticket->status !== 'closed')
                         <form action="{{ route('tecnico-portal.protocol.step', $ticket) }}" method="POST" enctype="multipart/form-data" class="p-4 sm:p-6">
                             @csrf
                             <input type="hidden" name="step" value="{{ $current }}">
@@ -224,14 +225,21 @@
                             {{-- STEP: DIAGNOSTIC --}}
                             {{-- ========================================== --}}
                             @if($current === 'diagnostic')
-                                <div class="space-y-6" x-data="{ requiresGps: false }">
+                                <div class="space-y-6" x-data="{
+                                    selectedCauses: {{ json_encode($ticket->protocol->diagnostic['causes'] ?? []) }},
+                                    requiresGps: '{{ $ticket->protocol->diagnostic['request_gps'] ?? 0 }}',
+                                    get needsGps() { return this.selectedCauses.includes('GPS dañado'); },
+                                    get needsSim() { return this.selectedCauses.includes('Cambio de SIMCARD'); },
+                                    get showReplacementBlock() { return this.needsGps || this.needsSim; },
+                                    get isRequestingReplacement() { return this.showReplacementBlock && this.requiresGps == '1'; }
+                                }">
 
                                     <div class="space-y-3">
                                         <label class="block text-xs font-bold uppercase text-gray-500">Causas del Diagnóstico (Selecciona al menos 1) *</label>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
                                             @foreach(['GPS dañado','Cambio de SIMCARD','Falso positivo','Falsa tierra','Batería en mal estado','Problema del vehículo','Otro'] as $causa)
                                                 <label class="flex items-center gap-3 cursor-pointer">
-                                                    <input type="checkbox" name="causes[]" value="{{ $causa }}" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600">
+                                                    <input type="checkbox" name="causes[]" value="{{ $causa }}" x-model="selectedCauses" class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600">
                                                     <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $causa }}</span>
                                                 </label>
                                             @endforeach
@@ -245,32 +253,45 @@
 
                                     <hr class="border-gray-100 dark:border-gray-700 my-6">
 
-                                    <div class="space-y-4 rounded-2xl border-2 border-amber-100 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 p-5">
-                                        <div class="flex items-center justify-between">
-                                            <div>
-                                                <h4 class="font-black text-amber-800 dark:text-amber-400">¿Requiere cambio de GPS?</h4>
-                                                <p class="text-xs text-amber-700 dark:text-amber-500 mt-1">Activar esto pausará el proceso hasta que monitoreo apruebe el reemplazo.</p>
+                                    <div x-show="showReplacementBlock" x-transition class="space-y-4 rounded-2xl border-2 border-amber-100 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 p-5 mt-6">
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                            <div class="flex items-start sm:items-center gap-3">
+                                                <span class="material-symbols-outlined text-amber-500 text-3xl shrink-0">warning</span>
+                                                <div>
+                                                    <h4 class="font-black text-amber-800 dark:text-amber-400">¿Requiere cambio físico (Reemplazo)?</h4>
+                                                    <p class="text-xs text-amber-700 dark:text-amber-500 mt-1">Has indicado que hay daño en GPS o SIMCARD. Selecciona si requieres autorización para hacer el cambio.</p>
+                                                </div>
                                             </div>
-                                            <select name="request_gps" x-model="requiresGps" class="rounded-xl border border-amber-200 bg-white px-4 py-2 text-sm font-bold text-amber-800 focus:ring-amber-500 dark:border-amber-600 dark:bg-gray-800 dark:text-amber-400">
-                                                <option value="0">No, continuar</option>
+                                            <select name="request_gps" x-model="requiresGps" class="shrink-0 rounded-xl border border-amber-200 bg-white px-4 py-2 text-sm font-bold text-amber-800 focus:ring-amber-500 dark:border-amber-600 dark:bg-gray-800 dark:text-amber-400">
+                                                <option value="0">No, continuar sin reemplazo</option>
                                                 <option value="1">Sí, solicitar reemplazo</option>
                                             </select>
                                         </div>
 
-                                        <div x-show="requiresGps == 1" style="display:none;" class="space-y-4 pt-4 border-t border-amber-200 dark:border-amber-500/30 mt-4">
+                                        <div x-show="isRequestingReplacement" x-transition class="space-y-4 pt-4 border-t border-amber-200 dark:border-amber-500/30 mt-4">
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div>
-                                                    <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">ID o IMEI del Viejo GPS *</label>
-                                                    <input type="text" name="old_imei" x-bind:required="requiresGps == 1" value="{{ $ticket->asset_id ?? '' }}" class="w-full rounded-xl border-amber-200 px-4 py-2 text-sm focus:ring-amber-500 dark:bg-gray-800 dark:border-amber-600">
+                                                    <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">ID o IMEI Antiguo / Falla <span x-show="isRequestingReplacement">*</span></label>
+                                                    <input type="text" name="old_imei" x-bind:required="isRequestingReplacement" value="{{ $ticket->asset_id ?? '' }}" class="w-full rounded-xl border-amber-200 px-4 py-2 text-sm focus:ring-amber-500 dark:bg-gray-800 dark:border-amber-600">
                                                 </div>
                                                 <div>
-                                                    <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Motivo Específico *</label>
-                                                    <input type="text" name="replace_reason" x-bind:required="requiresGps == 1" class="w-full rounded-xl border-amber-200 px-4 py-2 text-sm focus:ring-amber-500 dark:bg-gray-800 dark:border-amber-600">
+                                                    <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Motivo Específico <span x-show="isRequestingReplacement">*</span></label>
+                                                    <input type="text" name="replace_reason" x-bind:required="isRequestingReplacement" class="w-full rounded-xl border-amber-200 px-4 py-2 text-sm focus:ring-amber-500 dark:bg-gray-800 dark:border-amber-600">
                                                 </div>
                                             </div>
                                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                <x-forms.file-upload name="imei_photo_path" label="Foto IMEI del Original *" required="false" />
-                                                <x-forms.file-upload name="iccid_photo_path" label="Foto ICCID/SIM Módulo (Opcional)" required="false" />
+                                                <template x-if="needsGps && isRequestingReplacement">
+                                                    <div>
+                                                        <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Foto IMEI del Original *</label>
+                                                        <input type="file" name="imei_photo_path" accept="image/*" class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-amber-100 file:text-amber-800 dark:file:bg-amber-500/20 dark:file:text-amber-400 cursor-pointer ring-1 ring-inset ring-amber-200 dark:ring-amber-500/30 rounded-xl bg-white dark:bg-gray-800">
+                                                    </div>
+                                                </template>
+                                                <template x-if="needsSim && isRequestingReplacement">
+                                                    <div>
+                                                        <label class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Foto ICCID/SIM Módulo *</label>
+                                                        <input type="file" name="iccid_photo_path" accept="image/*" class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-amber-100 file:text-amber-800 dark:file:bg-amber-500/20 dark:file:text-amber-400 cursor-pointer ring-1 ring-inset ring-amber-200 dark:ring-amber-500/30 rounded-xl bg-white dark:bg-gray-800">
+                                                    </div>
+                                                </template>
                                             </div>
                                         </div>
                                     </div>
@@ -295,13 +316,26 @@
                                         <div class="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 p-5 mb-6 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
                                             <div class="flex items-center gap-3 mb-2">
                                                 <span class="material-symbols-outlined text-emerald-500">check_circle</span>
-                                                <h4 class="font-black text-lg">Solicitud de Reemplazo Aprobada</h4>
+                                                <h4 class="font-black text-lg">Reemplazo Aprobado</h4>
                                             </div>
-                                            <p class="text-sm opacity-90">Por favor, sube las fotos comprobantes de ambos dispositivos para el expediente.</p>
+                                            <p class="text-sm opacity-90">Por favor, sube las fotos comprobantes de la instalación del nuevo hardware para el expediente.</p>
                                         </div>
+
+                                        @php
+                                            $rDiag = $ticket->protocol->diagnostic ?? [];
+                                            $causes = $rDiag['causes'] ?? [];
+                                            $reqGps = in_array('GPS dañado', $causes);
+                                            $reqSim = in_array('Cambio de SIMCARD', $causes);
+                                        @endphp
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            <x-forms.file-upload name="old_imei_photo" label="Foto: IMEI del GPS Antiguo Visible *" required="true" />
-                                            <x-forms.file-upload name="new_imei_photo" label="Foto: IMEI del GPS Nuevo Visible *" required="true" />
+                                            @if($reqGps)
+                                            <x-forms.file-upload name="old_imei_photo" label="Foto: IMEI Antiguo Físico Removido *" required="true" />
+                                            <x-forms.file-upload name="new_imei_photo" label="Foto: IMEI Nuevo Físico Instalado *" required="true" />
+                                            @endif
+                                            @if($reqSim)
+                                            <x-forms.file-upload name="old_iccid_photo" label="Foto: SIM/ICCID Antiguo Removido *" required="true" />
+                                            <x-forms.file-upload name="new_iccid_photo" label="Foto: SIM/ICCID Nuevo Instalado *" required="true" />
+                                            @endif
                                         </div>
                                     @elseif($r->status === 'rejected')
                                         <div class="py-12 text-center">
@@ -415,6 +449,21 @@
                             </div>
                             @endif
                         </form>
+                        @endif
+                        @if($ticket->status === 'closed')
+                        <div class="p-12 text-center">
+                            <div class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 mb-6 ring-8 ring-emerald-50 dark:ring-emerald-500/10">
+                                <span class="material-symbols-outlined text-4xl">task_alt</span>
+                            </div>
+                            <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">Ticket Cerrado</h2>
+                            <p class="text-gray-500 dark:text-gray-400">Este ticket ha sido cerrado por el supervisor.</p>
+                            <div class="mt-8">
+                                <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-6 py-3 text-sm font-black text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600 transition-colors">
+                                    <span class="material-symbols-outlined">arrow_back</span> Volver a mi panel
+                                </a>
+                            </div>
+                        </div>
+                        @endif
                     @endif
                 </div>
             </div>
@@ -422,3 +471,66 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let lastMessageId = {{ $ticket->messages->last()?->id ?? 0 }};
+        let currentStatus = '{{ $ticket->status }}';
+        let updatesUrl = '{{ route("tickets.check-updates", $ticket, false) }}';
+        let timeoutId = null;
+
+        const poll = async () => {
+            if (document.hidden) {
+                timeoutId = setTimeout(poll, 10000);
+                return;
+            }
+
+            try {
+                const url = new URL(updatesUrl, window.location.origin);
+                url.searchParams.append('last_message_id', lastMessageId);
+                url.searchParams.append('current_status', currentStatus);
+
+                const response = await fetch(url.toString(), {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+
+                if (response.status === 401 || response.status === 419) {
+                    window.location.reload();
+                    return;
+                }
+
+                if (response.ok) {
+                    const data = await response.json();
+
+                    if (data.correction_requested) {
+                        Swal.fire({
+                            title: '¡Atención!',
+                            text: "El supervisor ha evaluado tu reporte: " + data.correction_message,
+                            icon: 'warning',
+                            confirmButtonText: 'Revisar y corregir',
+                            confirmButtonColor: '#4f46e5', // brand-600
+                            allowOutsideClick: false
+                        }).then(() => {
+                            window.location.reload();
+                        });
+                        return; // Se detiene el polling hasta que confirme y recargue
+                    }
+
+                    if (data.status_changed || data.has_new_messages) {
+                        window.location.reload();
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error("Error polling ticket updates:", err);
+            }
+
+            timeoutId = setTimeout(poll, 10000);
+        };
+
+        poll();
+    });
+</script>
+@endpush
+

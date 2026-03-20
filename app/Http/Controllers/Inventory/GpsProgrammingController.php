@@ -67,8 +67,8 @@ class GpsProgrammingController extends Controller
             ], 400);
         }
 
-        // Must be available essentially (since we check stock)
-        // Adjust if there is a 'status' column indicating usage
+        // Debe estar disponible (ya verificamos que el estado es stock)
+        // Se puede ajustar si existe otra columna que indique el estado de uso de la SIM
         $isLinked = \App\Models\GpsDevice::where('sim_card_id', $sim->id)->exists();
 
         if ($isLinked) {
@@ -118,7 +118,7 @@ class GpsProgrammingController extends Controller
             return response()->json([]);
         }
 
-        // Only return SIMs that are not already linked to another GPS
+        // Solo devolvemos las tarjetas SIM que no estén enlazadas a otro GPS
         $linkedSimIds = \App\Models\GpsDevice::whereNotNull('sim_card_id')->pluck('sim_card_id')->toArray();
 
         $simList = \App\Models\SimCard::where('iccid', 'LIKE', '%' . $query . '%')
@@ -145,8 +145,8 @@ class GpsProgrammingController extends Controller
 
         $gps = \App\Models\GpsDevice::findOrFail($request->gps_id);
 
-        // Authorization check: If the device is already programmed/linked,
-        // only users with override permission can change it.
+        // Verificación de Autorización: Si el dispositivo ya fue programado/vinculado,
+        // solo los usuarios con el permiso 'override_link' pueden modificarlo.
         if ($gps->sim_card_id !== null && !auth()->user()->hasPermission('inventory.gps.override_link')) {
             return response()->json([
                 'status' => 'error',
@@ -154,7 +154,7 @@ class GpsProgrammingController extends Controller
             ], 403);
         }
 
-        // Final sanity check
+        // Última comprobación de sanidad
         $simTaken = \App\Models\GpsDevice::where('sim_card_id', $request->sim_id)
             ->where('id', '!=', $gps->id)
             ->exists();
@@ -163,7 +163,7 @@ class GpsProgrammingController extends Controller
             return response()->json(['status' => 'error', 'message' => 'SIM ya ocupada por otro equipo.'], 400);
         }
 
-        // If the GPS already had a SIM card, revert its status to stock
+        // Si el equipo GPS ya tenía una SIM vinculada, revertimos su estado a stock
         if ($gps->sim_card_id && $gps->sim_card_id !== $request->sim_id) {
             $oldSim = \App\Models\SimCard::find($gps->sim_card_id);
             if ($oldSim) {
@@ -173,12 +173,12 @@ class GpsProgrammingController extends Controller
         }
 
         $gps->sim_card_id = $request->sim_id;
-        $gps->status = 'Programado'; // Update GPS status
-        $gps->programmed_by = auth()->id(); // Record who programmed it
-        $gps->programmed_at = now(); // Record when it was programmed
+        $gps->status = 'Programado'; // Actualizar estado del GPS
+        $gps->programmed_by = auth()->id(); // Registrar qué usuario la programó
+        $gps->programmed_at = now(); // Registrar cuándo se programó
         $gps->save();
 
-        // Update SIM status
+        // Actualizar el estado de la Tarjeta SIM
         $sim = \App\Models\SimCard::find($request->sim_id);
         if ($sim) {
             $sim->sim_status = 'Programada';

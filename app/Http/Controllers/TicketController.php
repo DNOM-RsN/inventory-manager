@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 class TicketController extends Controller
 {
-    // ─── Index / DataTable ────────────────────────────────────────────
+    // ─── Listado Principal y Tabla de Datos ───────────────────────────
     public function index(Request $request)
     {
         if ($request->ajax()) {
@@ -34,21 +34,21 @@ class TicketController extends Controller
                 })
                 ->addColumn('vehicle_plate_fmt', function($t) {
                     if (!$t->vehicle_plate) return '<span class="text-xs text-gray-400">—</span>';
-                    
+
                     $plate = strtoupper(trim($t->vehicle_plate));
                     $historyCount = \App\Models\Ticket::where('vehicle_plate', $plate)
                                         ->where('id', '!=', $t->id)
                                         ->count();
-                    
+
                     $html = '<div class="flex flex-col items-start gap-1">';
                     $html .= '<span class="font-bold text-gray-800 dark:text-gray-200">' . e($plate) . '</span>';
-                    
+
                     if ($historyCount > 0) {
                         $html .= '<a href="' . route('tickets.index', ['vehicle_plate' => $plate]) . '" title="Ver Historial (' . $historyCount . ' previos)" class="inline-flex items-center justify-center bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400 rounded-lg py-0.5 px-2 text-[10px] font-black hover:bg-yellow-200 transition-colors cursor-pointer border border-yellow-200 dark:border-yellow-700/50">';
                         $html .= '<span class="material-symbols-outlined !text-[11px] mr-1">history</span>' . $historyCount . ' Previos';
                         $html .= '</a>';
                     }
-                    
+
                     $html .= '</div>';
                     return $html;
                 })
@@ -93,7 +93,7 @@ class TicketController extends Controller
         return view('pages.tickets.index', compact('stats', 'users', 'statuses', 'priorities') + ['title' => 'Gestión de Tickets']);
     }
 
-    // ─── Create / Store ────────────────────────────────────────────────
+    // ─── Creación y Guardado de Tickets ───────────────────────────────
     public function create()
     {
         $users     = User::where('is_active', true)->orderBy('name')->get();
@@ -135,18 +135,142 @@ class TicketController extends Controller
             'imei'          => 'nullable|string|max:20',
             'cut_type'      => 'nullable|string|max:50',
             'vehicle_info'  => 'nullable|string|max:255',
+            'evidence'      => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
         ]);
 
         $validated['user_id'] = Auth::id();
         $validated['uuid']    = (string) Str::uuid();
         $validated['status']  = 'open';
 
-        Ticket::create($validated);
+        // Extraer 'evidence' para que no falle al intentar crear el Ticket
+        $evidence = null;
+        if ($request->hasFile('evidence')) {
+            $evidence = $request->file('evidence')->store('ticket-evidence', 'public');
+        }
+        unset($validated['evidence']);
+
+        $ticket = Ticket::create($validated);
+
+        if ($evidence) {
+            TicketMessage::create([
+                'ticket_id'               => $ticket->id,
+                'user_id'                 => Auth::id(),
+                'message'                 => 'Adjunto evidencia del reporte original en plataforma.',
+                'is_internal'             => false,
+                'attachment_paths'        => [$evidence],
+                'attachment_descriptions' => ['Evidencia Inicial'],
+            ]);
+        }
 
         return redirect()->route('tickets.index')->with('success', 'Ticket creado correctamente.');
     }
 
-    // ─── Show ──────────────────────────────────────────────────────────
+    // ─── Endpoints para Actualizaciones en Tiempo Real (Polling) ──────
+    public function checkIndexUpdates(Request $request)
+    {
+        $lastChecked = $request->get('last_checked');
+        if (!$lastChecked) {
+            return response()->json(['has_updates' => false, 'timestamp' => now()->toDateTimeString()]);
+        }
+
+        // Verificamos si algún ticket se creó o actualizó desde nuestro último chequeo
+        $hasUpdates = Ticket::where('updated_at', '>', $lastChecked)->exists();
+
+        return response()->json([
+            'has_updates' => $hasUpdates,
+            'timestamp'   => now()->toDateTimeString(),
+        ]);
+    }
+
+    public function checkUpdates(Request $request, Ticket $ticket)
+    {
+        // Debes ser un administrador o el técnico propiamente asignado
+        if (!Auth::user()->isAdmin() && $ticket->assigned_to !== Auth::id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $lastMessageId = $request->get('last_message_id', 0);
+        $currentStatus = $request->get('current_status', '');
+
+        $newMessages = $ticket->messages()
+            ->with(['user'])
+            ->where('id', '>', $lastMessageId)
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $html = '';
+        $correctionMessage = null;
+        if ($newMessages->isNotEmpty()) {
+            $html = view('pages.tickets.partials.messages', ['messages' => $newMessages])->render();
+
+            // Buscar si alguno de los mensajes nuevos es una solicitud de corrección
+            $lastMsg = $newMessages->last();
+            if (Str::startsWith($lastMsg->message, 'CORRECCIÓN SOLICITADA')) {
+                $correctionMessage = $lastMsg->message;
+            }
+        }
+
+        $statusChanged = $ticket->status !== $currentStatus;
+        $statusHtml = '';
+        if ($statusChanged) {
+            $statusHtml = \App\Helpers\StatusBadge::render($ticket->status);
+        }
+
+        // --- Dynamic Protocol & Replacement Render ---
+        $protocolUpdatedClient = $request->get('protocol_updated_at', '');
+        $replacementUpdatedClient = $request->get('replacement_updated_at', '');
+
+        $protocolUpdated = false;
+        $protocolHtml = '';
+        $newProtocolTime = '';
+
+        if ($ticket->protocol) {
+            $serverProtocolTime = $ticket->protocol->updated_at->toIso8601String();
+            if ($serverProtocolTime !== $protocolUpdatedClient) {
+                $protocolUpdated = true;
+                $newProtocolTime = $serverProtocolTime;
+                $protocolHtml = view('pages.tickets.partials.protocol_details', ['ticket' => $ticket])->render();
+            }
+        } elseif ($protocolUpdatedClient !== '') {
+            $protocolUpdated = true;
+        }
+
+        $replacementUpdated = false;
+        $replacementHtml = '';
+        $newReplacementTime = '';
+
+        if ($ticket->replacement) {
+            $serverReplacementTime = $ticket->replacement->updated_at->toIso8601String();
+            if ($serverReplacementTime !== $replacementUpdatedClient) {
+                $replacementUpdated = true;
+                $newReplacementTime = $serverReplacementTime;
+                $replacementHtml = view('pages.tickets.partials.replacement_details', ['ticket' => $ticket])->render();
+            }
+        } elseif ($replacementUpdatedClient !== '') {
+            $replacementUpdated = true;
+            $replacementHtml = view('pages.tickets.partials.replacement_details', ['ticket' => $ticket])->render();
+        }
+
+        return response()->json([
+            'has_new_messages' => $newMessages->isNotEmpty(),
+            'correction_requested' => $correctionMessage !== null,
+            'correction_message'   => $correctionMessage,
+            'html'           => $html,
+            'latest_id'      => $newMessages->last()?->id ?? $lastMessageId,
+            'status_changed' => $statusChanged,
+            'new_status'     => $ticket->status,
+            'status_html'    => $statusHtml,
+            'protocol_updated' => $protocolUpdated,
+            'protocol_html'    => $protocolHtml,
+            'protocol_updated_at' => $newProtocolTime,
+            'replacement_updated' => $replacementUpdated,
+            'replacement_html'    => $replacementHtml,
+            'replacement_updated_at' => $newReplacementTime,
+        ]);
+    }
+
+
+    // ─── Vista de Detalle (Show) ──────────────────────────────────────
     public function show(Ticket $ticket)
     {
         $ticket->load(['user', 'assignedTo', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
@@ -156,30 +280,55 @@ class TicketController extends Controller
         return view('pages.tickets.show', compact('ticket', 'users', 'statuses', 'priorities') + ['title' => 'Ticket #' . substr($ticket->uuid, 0, 8)]);
     }
 
-    // ─── Update Status / Assignment ────────────────────────────────────
+    // ─── Actualización de Estado y Asignación ─────────────────────────
     public function update(Request $request, Ticket $ticket)
     {
-        $validated = $request->validate([
+        $rules = [
             'status'      => 'required|in:open,in_progress,waiting_client,planned_review,resolved,closed,reopened',
             'priority'    => 'required|in:low,medium,high,urgent',
             'assigned_to' => 'nullable|exists:users,id',
             'subject'     => 'required|string|max:255',
-        ]);
+        ];
 
-        // Auto-timestamps
+        // Solo exigimos evidencia y solución si realmente el estado cambia a cerrado desde otro estado
+        if ($request->status === 'closed' && $ticket->status !== 'closed') {
+            $rules['evidence'] = 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:10240';
+            $rules['closure_reason'] = 'required|string|max:1000';
+        }
+
+        $validated = $request->validate($rules);
+
+        // Generación automática de fechas de cierre/resolución según el estado
         if ($validated['status'] === 'resolved' && $ticket->status !== 'resolved') {
             $validated['resolved_at'] = now();
         }
+
         if ($validated['status'] === 'closed' && $ticket->status !== 'closed') {
             $validated['closed_at'] = now();
+
+            // Guardar evidencia si fue proveída
+            if ($request->hasFile('evidence')) {
+                $evidencePath = $request->file('evidence')->store('ticket-evidence', 'public');
+
+                \App\Models\TicketMessage::create([
+                    'ticket_id'               => $ticket->id,
+                    'user_id'                 => \Illuminate\Support\Facades\Auth::id(),
+                    'message'                 => 'Cierre del ticket por parte de: ' . \Illuminate\Support\Facades\Auth::user()->name . '. Motivo/Solución: ' . $validated['closure_reason'],
+                    'is_internal'             => false,
+                    'attachment_paths'        => [$evidencePath],
+                    'attachment_descriptions' => ['Evidencia de Cierre'],
+                ]);
+            }
         }
+
+        unset($validated['evidence'], $validated['closure_reason']);
 
         $ticket->update($validated);
 
         return back()->with('success', 'Ticket actualizado.');
     }
 
-    // ─── Add Message / Evidence ────────────────────────────────────────
+    // ─── Añadir Mensajes y Evidencias ─────────────────────────────────
     public function addMessage(Request $request, Ticket $ticket)
     {
         $request->validate([
@@ -210,7 +359,7 @@ class TicketController extends Controller
         return back()->with('success', 'Respuesta agregada.');
     }
 
-    // ─── Reopen ────────────────────────────────────────────────────────
+    // ─── Reabrir Ticket ───────────────────────────────────────────────
     public function reopen(Ticket $ticket)
     {
         abort_unless($ticket->canBeReopened(), 403, 'Este ticket no puede reabrirse.');
@@ -230,7 +379,7 @@ class TicketController extends Controller
         return back()->with('success', 'Ticket reabierto.');
     }
 
-    // ─── Approve / Reject GPS Replacement ─────────────────────────────
+    // ─── Aprobar / Rechazar Reemplazo de GPS ──────────────────────────
     public function approveReplacement(Ticket $ticket)
     {
         $replacement = $ticket->replacement;
@@ -244,7 +393,7 @@ class TicketController extends Controller
                 'approved_at' => now(),
             ]);
 
-            // If new GPS IMEI provided, look it up and link
+            // Si el técnico ingresó un nuevo IMEI, lo buscamos y lo vinculamos directamente
             if ($replacement->new_imei) {
                 $newGps = GpsDevice::where('imei', $replacement->new_imei)->first();
                 if ($newGps) {
@@ -253,7 +402,7 @@ class TicketController extends Controller
                 }
             }
 
-            // Mark old GPS as replaced/lost if ID available
+            // Si tenemos un GPS viejo cargado, lo marcamos como perdido o reemplazado
             if ($replacement->old_gps_id) {
                 GpsDevice::find($replacement->old_gps_id)?->update(['status' => 'lost']);
             }
@@ -288,7 +437,7 @@ class TicketController extends Controller
         return back()->with('success', 'Solicitud de reemplazo rechazada.');
     }
 
-    // ─── PDF: Individual Ticket ────────────────────────────────────────
+    // ─── Generación de PDF: Ticket Individual ─────────────────────────
     public function generatePdf(Ticket $ticket)
     {
         $ticket->load(['user', 'assignedTo', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
@@ -299,7 +448,7 @@ class TicketController extends Controller
         return view('pages.tickets.pdf.ticket', compact('ticket', 'appName', 'logoPath'));
     }
 
-    // ─── PDF: Date Range Report ────────────────────────────────────────
+    // ─── Generación de PDF: Reporte por Rango de Fechas ───────────────
     public function reportPdf(Request $request)
     {
         $request->validate([
@@ -332,8 +481,8 @@ class TicketController extends Controller
         $stats = [
             'status' => $tickets->groupBy('status')->map->count(),
             'priority' => $tickets->groupBy('priority')->map->count(),
-            'technicians' => $tickets->groupBy(function($t) { 
-                return $t->assignedTo ? $t->assignedTo->name : 'Sin Asignar'; 
+            'technicians' => $tickets->groupBy(function($t) {
+                return $t->assignedTo ? $t->assignedTo->name : 'Sin Asignar';
             })->map->count(),
             'ranking' => $tickets->whereIn('status', ['resolved', 'closed'])
                             ->groupBy(function($t) { return $t->assignedTo ? $t->assignedTo->name : 'Sin Asignar'; })
@@ -346,7 +495,7 @@ class TicketController extends Controller
         return view('pages.tickets.pdf.report', compact('tickets', 'appName', 'logoPath', 'request', 'stats'));
     }
 
-    // ─── GPS Validation & Protocol Rejection ───────────────────────────
+    // ─── Validación de GPS y Rechazo de Protocolos ────────────────────
     public function validateAndClose(Request $request, Ticket $ticket)
     {
         $request->validate([
@@ -368,7 +517,7 @@ class TicketController extends Controller
         // Cambia estado a cerrado y marca protocolo como resuelto (si existe)
         $ticket->update(['status' => 'closed']);
         if ($ticket->protocol) {
-            // Check if already completed
+            // Verificamos si de casualidad ya estaba completado para no sobreescribir la fecha
             if (!$ticket->protocol->completed_at) {
                 $ticket->protocol->update(['completed_at' => now()]);
             }
@@ -388,17 +537,45 @@ class TicketController extends Controller
             $ticket->protocol->update(['step_current' => $request->step_to_return]);
         }
 
-        // Crear nota pública para que el técnico sepa qué corregir y salga en el PDF
+        // NO MOSTRARA EN PDF
+        // Crear nota interna para que el técnico sepa qué corregir
         $ticket->messages()->create([
             'user_id'     => Auth::id(),
             'message'     => 'CORRECCIÓN SOLICITADA (' . strtoupper($request->step_to_return) . '): ' . $request->message,
-            'is_internal' => false,
+            'is_internal' => true,
         ]);
 
         return back()->with('success', 'Protocolo devuelto al técnico para corrección.');
     }
 
-    // ─── Destroy ──────────────────────────────────────────────────────
+    // ─── Añadir Adjunto a Mensaje Interno ─────────────────────────────
+    public function storeAttachment(Request $request, Ticket $ticket)
+    {
+        $request->validate([
+            'attachment' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
+            'message_id' => 'required|exists:ticket_messages,id'
+        ]);
+
+        $msg = \App\Models\TicketMessage::where('ticket_id', $ticket->id)->findOrFail($request->message_id);
+
+        if ($request->hasFile('attachment')) {
+            $path = $request->file('attachment')->store('ticket-attachments', 'public');
+
+            $paths = $msg->attachment_paths ?? [];
+            $paths[] = $path;
+
+            $descs = $msg->attachment_descriptions ?? [];
+            $descs[] = 'Adjunto';
+
+            $msg->attachment_paths = $paths;
+            $msg->attachment_descriptions = $descs;
+            $msg->save();
+        }
+
+        return back()->with('success', 'Archivo adjuntado correctamente al mensaje interno.');
+    }
+
+    // ─── Eliminar Ticket ──────────────────────────────────────────────
     public function destroy(Ticket $ticket)
     {
         $ticket->delete();

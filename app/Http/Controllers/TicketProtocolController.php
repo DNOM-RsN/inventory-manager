@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 class TicketProtocolController extends Controller
 {
     /**
-     * Start the revision process for a ticket.
+     * Iniciar el proceso de revisión de un ticket.
      */
     public function start(Ticket $ticket)
     {
@@ -31,17 +31,17 @@ class TicketProtocolController extends Controller
     }
 
     /**
-     * Process wizard step submissions.
+     * Procesar los datos enviados en cada paso del protocolo.
      */
     public function storeStep(Request $request, Ticket $ticket)
     {
         abort_unless($ticket->assigned_to === Auth::id(), 403);
         $protocol = $ticket->protocol;
         abort_unless($protocol, 400, 'El protocolo no ha sido iniciado.');
-        
+
         $step = $request->input('step');
 
-        // Prevent submitting steps out of order (basic enforcement)
+        // Prevenir envío de pasos en desorden o fuera de secuencia
         if ($step !== $protocol->step_current) {
             return back()->with('error', 'Paso incorrecto o fuera de secuencia.');
         }
@@ -65,7 +65,7 @@ class TicketProtocolController extends Controller
                     'tachometer'         => $request->hasFile('photo_tachometer') ? $request->file('photo_tachometer')->store('protocol-evidence', 'public') : null,
                     'tachometer_comment' => $request->input('tachometer_comment'),
                 ];
-                
+
                 $protocol->update([
                     'exterior_photos' => $data,
                     'step_current'    => 'reception',
@@ -113,33 +113,44 @@ class TicketProtocolController extends Controller
                     'causes'       => 'required|array|min:1',
                     'causes.*'     => 'string',
                     'comment'      => 'required|string',
-                    'request_gps'  => 'required|boolean',
-                    
-                    // Extra validation if they request GPS but didn't fill the replacement form
-                    // I.e. old_imei, reason, photo etc.
-                    'old_imei'        => 'required_if:request_gps,1|string|max:255',
-                    'replace_reason'  => 'required_if:request_gps,1|string',
-                    'imei_photo_path' => 'required_if:request_gps,1|image|max:5120',
-                    'iccid_photo_path'=> 'nullable|image|max:5120',
+                    'request_gps'  => 'nullable|boolean',
                 ]);
 
-                // Update protocol diagnostic
+                $needsGps = in_array('GPS dañado', $request->input('causes', []));
+                $needsSim = in_array('Cambio de SIMCARD', $request->input('causes', []));
+                $showsReplacementBlock = $needsGps || $needsSim;
+                
+                $isRequestingReplacement = $showsReplacementBlock ? (bool) $request->input('request_gps', 0) : false;
+
+                if ($isRequestingReplacement) {
+                    $request->validate([
+                        'old_imei'        => 'required|string|max:255',
+                        'replace_reason'  => 'required|string',
+                        'imei_photo_path' => $needsGps ? 'required|image|max:5120' : 'nullable|image|max:5120',
+                        'iccid_photo_path'=> $needsSim ? 'required|image|max:5120' : 'nullable|image|max:5120',
+                    ], [
+                        'imei_photo_path.required' => 'La foto del IMEI es obligatoria al solicitar reemplazar GPS.',
+                        'iccid_photo_path.required' => 'La foto del ICCID es obligatoria al solicitar reemplazar SIMCARD.',
+                    ]);
+                }
+
+                // Actualizar diagnóstico del protocolo
                 $protocol->update([
                     'diagnostic' => [
                         'causes'      => $request->input('causes'),
                         'comment'     => $request->input('comment'),
-                        'request_gps' => $request->input('request_gps'),
+                        'request_gps' => $isRequestingReplacement ? 1 : 0,
                     ],
-                    'step_current' => $request->input('request_gps') ? 'replacement' : 'solution',
+                    'step_current' => $isRequestingReplacement ? 'replacement' : 'solution',
                 ]);
 
-                // Create replacement request if requested
-                if ($request->input('request_gps')) {
+                // Crear solicitud de reemplazo si fue solicitado
+                if ($isRequestingReplacement) {
                     TicketDeviceReplacement::create([
                         'ticket_id'        => $ticket->id,
                         'old_imei'         => $request->input('old_imei'),
                         'reason'           => $request->input('replace_reason'),
-                        'imei_photo_path'  => $request->file('imei_photo_path')->store('replacements', 'public'),
+                        'imei_photo_path'  => $request->hasFile('imei_photo_path') ? $request->file('imei_photo_path')->store('replacements', 'public') : null,
                         'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? $request->file('iccid_photo_path')->store('replacements', 'public') : null,
                         'requested_by'     => Auth::id(),
                         'status'           => 'pending',
@@ -148,20 +159,39 @@ class TicketProtocolController extends Controller
                 break;
 
             case 'replacement':
-                // In the UI, replacement step expects the replacement request to be 'approved' by admin.
-                // The technician comes back, sees it's approved, and uploads the new and old IMEI photos.
                 $replacement = $ticket->replacement;
                 abort_unless($replacement && $replacement->status === 'approved', 400, 'Reemplazo no aprobado aún.');
 
-                $request->validate([
-                    'old_imei_photo' => 'required|image|max:5120',
-                    'new_imei_photo' => 'required|image|max:5120',
-                ]);
+                $pDiag = $protocol->diagnostic ?? [];
+                $causes = $pDiag['causes'] ?? [];
+                $reqGps = in_array('GPS dañado', $causes);
+                $reqSim = in_array('Cambio de SIMCARD', $causes);
 
-                $replacement->update([
-                    'old_imei_visible_photo' => $request->file('old_imei_photo')->store('replacements', 'public'),
-                    'new_imei_visible_photo' => $request->file('new_imei_photo')->store('replacements', 'public'),
-                ]);
+                $rules = [];
+                if ($reqGps) {
+                    $rules['old_imei_photo'] = 'required|image|max:30120';
+                    $rules['new_imei_photo'] = 'required|image|max:30120';
+                }
+                if ($reqSim) {
+                    $rules['old_iccid_photo'] = 'required|image|max:30120';
+                    $rules['new_iccid_photo'] = 'required|image|max:30120';
+                }
+
+                $request->validate($rules);
+
+                $updateData = [];
+                if ($reqGps) {
+                    $updateData['old_imei_visible_photo'] = $request->file('old_imei_photo')->store('replacements', 'public');
+                    $updateData['new_imei_visible_photo'] = $request->file('new_imei_photo')->store('replacements', 'public');
+                }
+                if ($reqSim) {
+                    $updateData['old_iccid_visible_photo'] = $request->file('old_iccid_photo')->store('replacements', 'public');
+                    $updateData['new_iccid_visible_photo'] = $request->file('new_iccid_photo')->store('replacements', 'public');
+                }
+
+                if (!empty($updateData)) {
+                    $replacement->update($updateData);
+                }
 
                 $protocol->update(['step_current' => 'solution']);
                 break;
@@ -186,7 +216,7 @@ class TicketProtocolController extends Controller
                 $request->validate([
                     'has_new'  => 'required|boolean',
                     'photos'   => 'required_if:has_new,1|array',
-                    'photos.*' => 'image|max:5120',
+                    'photos.*' => 'image|max:30120',
                 ]);
 
                 $photos = [];
@@ -207,9 +237,9 @@ class TicketProtocolController extends Controller
 
             case 'final':
                 $request->validate([
-                    'photo_gps_location'       => 'required|image|max:5120',
-                    'photo_dashboard_assembly' => 'required|image|max:5120',
-                    'photo_final_tachometer'   => 'required|image|max:5120',
+                    'photo_gps_location'       => 'required|image|max:30120',
+                    'photo_dashboard_assembly' => 'required|image|max:30120',
+                    'photo_final_tachometer'   => 'required|image|max:30120',
                 ]);
 
                 $protocol->update([
@@ -222,12 +252,12 @@ class TicketProtocolController extends Controller
                     'completed_at' => now(),
                 ]);
 
-                // Also update the ticket status
+                // Actualizar también el estado general del ticket
                 $ticket->update([
                     'status'      => 'resolved',
                     'resolved_at' => now(),
                 ]);
-                
+
                 return redirect()->route('tecnico-portal.index')->with('success', 'Ticket resuelto y protocolo completado.');
 
             default:

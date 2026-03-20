@@ -225,7 +225,7 @@
                         <span class="text-xs text-gray-400">{{ $msg->created_at->format('d/m/Y H:i') }}</span>
                     </div>
                     <div class="text-sm text-gray-700">{{ $msg->message }}</div>
-                    
+
                     @if(!empty($msg->attachment_paths))
                         <div class="mt-4 grid grid-cols-2 gap-4">
                             @foreach($msg->attachment_paths as $i => $path)
@@ -252,10 +252,10 @@
     <!-- PROTOCOL SECTION (IF EXISTS) -->
     @if($ticket->protocol)
     @php $p = $ticket->protocol; @endphp
-    
+
     <div class="page flex flex-col pt-8" style="page-break-before: always; border-top-width: 0;">
         <div class="absolute top-0 left-0 w-full h-2 bg-blue-500"></div>
-        
+
         <div class="flex justify-between items-end mb-6 border-b border-gray-200 pb-4">
             <div>
                 <h2 class="text-2xl font-black text-gray-900 tracking-tight">Bitácora Técnica</h2>
@@ -309,7 +309,7 @@
         @if($p->installation_photos)
         <div class="mb-6" style="page-break-inside: avoid;">
             <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">3. Estado de la Instalación (Tal cual se encontró)</h3>
-            
+
             <div class="photo-grid mb-4">
                 @foreach($p->installation_photos['photos'] ?? [] as $photo)
                 <div class="photo-card">
@@ -329,7 +329,7 @@
         @if($p->diagnostic)
         <div class="mb-6" style="page-break-inside: avoid;">
             <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">4. Diagnóstico</h3>
-            
+
             <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
                 <div class="flex flex-wrap gap-2 mb-3">
                     @foreach($p->diagnostic['causes'] ?? [] as $cause)
@@ -344,11 +344,11 @@
         </div>
         @endif
 
-        <!-- 5. Reemplazo de GPS (Si aplica) -->
-        @if($ticket->replacement)
+        <!-- 5. Reemplazo de GPS o SIM (Si fue aprobado) -->
+        @if($ticket->replacement && $ticket->replacement->status === 'approved')
         @php $r = $ticket->replacement; @endphp
         <div class="mb-6" style="page-break-inside: avoid;">
-            <h3 class="text-sm font-bold text-purple-800 uppercase tracking-wide mb-2 bg-purple-50 py-1 px-3 rounded-md border border-purple-100">5. Solicitud de Reemplazo de GPS</h3>
+            <h3 class="text-sm font-bold text-purple-800 uppercase tracking-wide mb-2 bg-purple-50 py-1 px-3 rounded-md border border-purple-100">5. Evidencia de Reemplazo Autorizado</h3>
             <div class="grid grid-cols-2 gap-4 bg-purple-50/50 p-3 rounded-lg border border-purple-100 text-sm mb-3">
                 <div>
                     <span class="block text-[10px] font-bold text-purple-600 uppercase">Motivo</span>
@@ -359,16 +359,18 @@
                     <span class="font-semibold">{{ $r->status === 'approved' ? 'Aprobado por '.$r->approvedBy?->name : strtoupper($r->status) }}</span>
                 </div>
                 <div>
-                    <span class="block text-[10px] font-bold text-gray-500 uppercase">IMEI Antiguo</span>
+                    <span class="block text-[10px] font-bold text-gray-500 uppercase">ID/IMEI Antiguo</span>
                     <span class="font-mono bg-white px-1 py-0.5 rounded border">{{ $r->old_imei }}</span>
                 </div>
+                @if($r->new_imei)
                 <div>
-                    <span class="block text-[10px] font-bold text-emerald-600 uppercase">IMEI Nuevo Instalado</span>
-                    <span class="font-mono bg-white px-1 py-0.5 rounded border">{{ $r->new_imei ?? 'N/A' }}</span>
+                    <span class="block text-[10px] font-bold text-emerald-600 uppercase">IMEI/Nuevo ID Instalado</span>
+                    <span class="font-mono bg-white px-1 py-0.5 rounded border">{{ $r->new_imei }}</span>
                 </div>
+                @endif
             </div>
 
-            @if($r->old_imei_visible_photo || $r->new_imei_visible_photo)
+            @if($r->old_imei_visible_photo || $r->new_imei_visible_photo || $r->old_iccid_visible_photo || $r->new_iccid_visible_photo)
             <div class="photo-grid mt-4">
                 @if($r->old_imei_visible_photo)
                 <div class="photo-card">
@@ -382,6 +384,18 @@
                     <img src="{{ Storage::url($r->new_imei_visible_photo) }}">
                 </div>
                 @endif
+                @if($r->old_iccid_visible_photo)
+                <div class="photo-card">
+                    <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">SIM Original Retirado</span>
+                    <img src="{{ Storage::url($r->old_iccid_visible_photo) }}">
+                </div>
+                @endif
+                @if($r->new_iccid_visible_photo)
+                <div class="photo-card">
+                    <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">SIM Nuevo Registrado</span>
+                    <img src="{{ Storage::url($r->new_iccid_visible_photo) }}">
+                </div>
+                @endif
             </div>
             @endif
         </div>
@@ -390,7 +404,13 @@
         <!-- 6. Solución -->
         @if($p->solution)
         <div class="mb-6" style="page-break-inside: avoid;">
-            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">6. Solución Aplicada</h3>
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">
+                <!-- condicion si hay reemplazo aprobado mostrar 6. Solución y Evidencia de Reemplazo Aplicada, si no mostrar 5. Solución Aplicada -->
+                @if($ticket->replacement && $ticket->replacement->status === 'approved')
+                6. Solución y Evidencia de Reemplazo Aplicada</h3>
+                @else
+                5. Solución Aplicada</h3>
+                @endif
             <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
                 <div class="flex flex-wrap gap-2 mb-3">
                     @foreach($p->solution['solutions'] ?? [] as $sol)
@@ -408,7 +428,13 @@
         <!-- 7. Nuevas Conexiones -->
         @if($p->new_connections)
         <div class="mb-6" style="page-break-inside: avoid;">
-            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">7. Nuevas Conexiones</h3>
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-blue-50 py-1 px-3 rounded-md border border-blue-100">
+                <!-- condicion si hay reemplazo aprobado mostrar 6. Solución y Evidencia de Reemplazo Aplicada, si no mostrar 5. Solución Aplicada -->
+                @if($ticket->replacement && $ticket->replacement->status === 'approved')
+                7. Nuevas Conexiones</h3>
+                @else
+                6. Nuevas Conexiones</h3>
+                @endif
             @if(!empty($p->new_connections['has_new']) && $p->new_connections['has_new'])
                 <p class="text-xs font-bold text-amber-600 mb-4">Sí se realizaron nuevas modificaciones o conexiones eléctricas.</p>
                 <div class="photo-grid">
@@ -427,7 +453,13 @@
         <!-- 8. Finalización -->
         @if($p->final_photos)
         <div class="mb-6" style="page-break-inside: avoid;">
-            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-emerald-50 py-1 px-3 rounded-md border border-emerald-100">8. Cierre de Instalación Oficial</h3>
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-emerald-50 py-1 px-3 rounded-md border border-emerald-100">
+                <!-- condicion si hay reemplazo aprobado mostrar 8. Cierre de Instalación Oficial, si no mostrar 7. Cierre de Instalación Oficial -->
+                @if($ticket->replacement && $ticket->replacement->status === 'approved')
+                8. Cierre de Instalación Oficial</h3>
+                @else
+                7. Cierre de Instalación Oficial</h3>
+                @endif
             <div class="photo-grid">
                 @foreach(['gps_location'=>'Ubicación / Acabado Final', 'dashboard_assembly'=>'Armado de Plásticos', 'final_tachometer'=>'Tacómetro Final'] as $key => $label)
                     @if(!empty($p->final_photos[$key]))
@@ -443,17 +475,29 @@
 
         <!-- 9. Validación Administrativa / Cierre -->
         @php
-            // Search for the validation message that closes the ticket
-            $validationMessage = $ticket->messages->where('is_internal', false)
-                ->filter(function($m) {
-                    return str_contains($m->message, 'TICKET VALIDADO Y CERRADO') && !empty($m->attachment_paths);
-                })->last();
+            // condicion si hay reemplazo aprobado mostrar 9. Validación Administrativa / Cierre, si no mostrar 8. Validación Administrativa / Cierre
+            if($ticket->replacement && $ticket->replacement->status === 'approved') {
+                $validationMessage = $ticket->messages->where('is_internal', false)
+                    ->filter(function($m) {
+                        return str_contains($m->message, 'TICKET VALIDADO Y CERRADO') && !empty($m->attachment_paths);
+                    })->last();
+            } else {
+                $validationMessage = $ticket->messages->where('is_internal', false)
+                    ->filter(function($m) {
+                        return str_contains($m->message, 'TICKET VALIDADO Y CERRADO') && !empty($m->attachment_paths);
+                    })->last();
+            }
         @endphp
 
         @if($validationMessage)
         <div class="page flex flex-col pt-8 mt-10" style="page-break-before: always; border-top-width: 0; padding-top: 0;">
             <div class="mb-6">
+                <!-- condicion si hay reemplazo aprobado mostrar 9. Validación Administrativa / Cierre, si no mostrar 8. Validación Administrativa / Cierre -->
+                @if($ticket->replacement && $ticket->replacement->status === 'approved')
                 <h3 class="text-xl font-black text-gray-900 uppercase tracking-widest mb-2 border-b-2 border-green-500 pb-2">Validación Final de Cierre en Plataforma</h3>
+                @else
+                <h3 class="text-xl font-black text-gray-900 uppercase tracking-widest mb-2 border-b-2 border-green-500 pb-2">Validación Final de Cierre en Plataforma</h3>
+                @endif
                 <div class="bg-gray-50 border border-gray-200 rounded-xl overflow-hidden mt-4">
                     <div class="p-4 border-b border-gray-200 bg-white">
                         <div class="text-sm font-bold text-gray-800">{{ $validationMessage->user?->name ?? 'Administrador' }}</div>
