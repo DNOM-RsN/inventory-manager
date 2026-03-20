@@ -66,6 +66,16 @@
                     </template>
                 </div>
                 <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Modelo de Vehículo</label>
+                    <input type="text" name="vehicle_info" value="{{ old('vehicle_info') }}" placeholder="Ej: Toyota Hilux 2024"
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Ubicación Actual</label>
+                    <input type="text" name="location" value="{{ old('location') }}" placeholder="Ej: Predio SPS"
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">IMEI del GPS</label>
                     <input type="text" name="imei" value="{{ old('imei') }}" placeholder="15 dígitos"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
@@ -78,6 +88,34 @@
                         <option value="{{ $cut }}" {{ old('cut_type') == $cut ? 'selected' : '' }}>{{ ucfirst($cut) }}</option>
                         @endforeach
                     </select>
+                </div>
+            </div>
+
+            {{-- Client Info --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Pertenencia / Cliente *</label>
+                    <select name="client_type" x-model="clientType" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                        <option value="interno">Cliente Interno (Propio)</option>
+                        <option value="financiera">Financiera / Ubicación Base</option>
+                        <option value="externo">Tercero / Cliente Externo</option>
+                    </select>
+                </div>
+
+                <div x-show="clientType === 'financiera'" style="display: none;" x-transition>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Seleccionar Financiera *</label>
+                    <select name="client_id" :required="clientType === 'financiera'" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                        <option value="">— Seleccionar —</option>
+                        @foreach($clients as $client)
+                            <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>{{ $client->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div x-show="clientType === 'externo'" style="display: none;" x-transition>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Cliente Externo *</label>
+                    <input type="text" name="client_name" :required="clientType === 'externo'" value="{{ old('client_name') }}" placeholder="Ej: Juan Pérez"
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
             </div>
 
@@ -114,6 +152,7 @@
         return {
             plate: '{{ old("vehicle_plate") }}',
             history: { count: 0 },
+            clientType: '{{ old("client_type", "interno") }}',
 
             init() {
                 if (this.plate) {

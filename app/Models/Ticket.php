@@ -26,7 +26,7 @@ class Ticket extends Model
         'high'   => 'Alta',
         'urgent' => 'Urgente',
     ];
-
+//Tabla de tickets
     protected $fillable = [
         'uuid',
         'user_id',
@@ -36,8 +36,11 @@ class Ticket extends Model
         'image_path',
         'priority',
         'status',
-        'asset_type',
         'asset_id',
+        'client_type',
+        'client_id',
+        'client_name',
+        'location',
         'license_plate',
         'vehicle_plate',
         'imei',
@@ -64,6 +67,11 @@ class Ticket extends Model
     public function assignedTo()
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
     }
 
     public function asset()
@@ -109,6 +117,19 @@ class Ticket extends Model
             'reopened'       => 'rose',
             default          => 'gray',
         };
+    }
+
+    public function getClientLabelAttribute(): string
+    {
+        if ($this->client_type === 'financiera' && $this->client) {
+            return $this->client->name;
+        }
+
+        if ($this->client_type === 'externo' && !empty($this->client_name)) {
+            return $this->client_name;
+        }
+
+        return 'Cliente Interno';
     }
 
     public function canBeReopened(): bool
