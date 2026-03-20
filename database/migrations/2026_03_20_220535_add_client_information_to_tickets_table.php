@@ -12,12 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('tickets', function (Blueprint $table) {
-            $table->unsignedBigInteger('client_id')->nullable()->after('user_id');
-            $table->string('client_name')->nullable()->after('client_id');
-            $table->string('client_phone')->nullable()->after('client_name');
-            $table->string('vehicle_model')->nullable()->after('vehicle_plate');
-
-            $table->foreign('client_id')->references('id')->on('clients')->nullOnDelete();
+            $table->foreignId('distribution_point_id')->nullable()->constrained('distribution_points')->nullOnDelete();
+            $table->string('client_name')->nullable();
+            $table->string('client_phone')->nullable();
+            $table->string('vehicle_model')->nullable();
         });
     }
 
@@ -27,8 +25,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('tickets', function (Blueprint $table) {
-            $table->dropForeign(['client_id']);
-            $table->dropColumn(['client_id', 'client_name', 'client_phone', 'vehicle_model']);
+            $table->dropForeign(['distribution_point_id']);
+            $table->dropColumn(['distribution_point_id', 'client_name', 'client_phone', 'vehicle_model']);
         });
     }
 };

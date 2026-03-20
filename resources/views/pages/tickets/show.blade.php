@@ -64,10 +64,10 @@
                         ['label'=>'Técnico','value'=>$ticket->assignedTo?->name ?? 'Sin Asignar'],
                         ['label'=>'Placa','value'=>$ticket->vehicle_plate ?? $ticket->license_plate ?? '—'],
                         ['label'=>'IMEI GPS','value'=>$ticket->imei ?? '—'],
-                        ['label'=>'Ubicación / Base','value'=>$ticket->client?->name ?? '—'],
-                        ['label'=>'Nombre Cliente','value'=>$ticket->client_name ?? '—'],
+                        ['label'=>'Punto Destino','value'=>$ticket->distributionPoint?->name ?? '—'],
+                        ['label'=>'Cliente','value'=>$ticket->client_name ?? '—'],
                         ['label'=>'Teléfono','value'=>$ticket->client_phone ?? '—'],
-                        ['label'=>'Modelo Vehículo','value'=>$ticket->vehicle_model ?? '—'],
+                        ['label'=>'Modelo Veh.','value'=>$ticket->vehicle_model ?? '—'],
                     ] as $m)
                     <div class="bg-white dark:bg-gray-800 p-4">
                         <p class="text-[10px] font-black uppercase text-gray-400">{{ $m['label'] }}</p>
@@ -100,24 +100,27 @@
                             </select>
                         </div>
 
-                        <!-- Ubicacion/Cliente -->
+                        <!-- Punto de Ubicación -->
                         <div>
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Ubicación Base</label>
-                            <select name="client_id" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
-                                <option value="">— Ninguno —</option>
-                                @foreach($clients as $client)
-                                    <option value="{{ $client->id }}" {{ $ticket->client_id === $client->id ? 'selected' : '' }}>{{ $client->name }}</option>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Punto de Ubicación</label>
+                            <select name="distribution_point_id" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                                <option value="">— N/A —</option>
+                                @foreach($distributionPoints as $dp)
+                                    <option value="{{ $dp->id }}" {{ $ticket->distribution_point_id == $dp->id ? 'selected' : '' }}>{{ $dp->name }}</option>
                                 @endforeach
                             </select>
                         </div>
+                        <!-- Nombre Cliente -->
                         <div>
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Nombre Solicitante</label>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Nombre Cliente</label>
                             <input type="text" name="client_name" value="{{ $ticket->client_name }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                         </div>
+                        <!-- Teléfono Cliente -->
                         <div>
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Teléfono</label>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Teléfono Cliente</label>
                             <input type="text" name="client_phone" value="{{ $ticket->client_phone }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                         </div>
+                        <!-- Modelo de Vehículo -->
                         <div>
                             <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Modelo de Vehículo</label>
                             <input type="text" name="vehicle_model" value="{{ $ticket->vehicle_model }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">

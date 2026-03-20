@@ -102,7 +102,8 @@ class TicketController extends Controller
         $priorities = Ticket::PRIORITIES;
         $gpsDevices = GpsDevice::where('status', 'campo')->orWhere('status', 'stock')->orderBy('imei')->get(['id', 'imei', 'model']);
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        return view('pages.tickets.create', compact('users', 'statuses', 'priorities', 'gpsDevices', 'clients') + ['title' => 'Nuevo Ticket']);
+        $distributionPoints = \App\Models\DistributionPoint::where('is_active', true)->orderBy('name')->get();
+        return view('pages.tickets.create', compact('users', 'statuses', 'priorities', 'gpsDevices', 'clients', 'distributionPoints') + ['title' => 'Nuevo Ticket']);
     }
 
     public function checkPlateHistory(Request $request)
@@ -125,7 +126,7 @@ class TicketController extends Controller
             'history_url' => route('tickets.index', ['vehicle_plate' => $plate])
         ]);
     }
-    // ─── Guardado de Tickets ───────────────────────────────────────────────
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -136,12 +137,12 @@ class TicketController extends Controller
             'vehicle_plate' => 'nullable|string|max:20',
             'imei'          => 'nullable|string|max:20',
             'cut_type'      => 'nullable|string|max:50',
-            'vehicle_info'  => 'nullable|string|max:255',
-            'client_id'     => 'nullable|exists:clients,id',
-            'client_name'   => 'nullable|string|max:255',
-            'client_phone'  => 'nullable|string|max:50',
-            'vehicle_model' => 'nullable|string|max:255',
-            'evidence'      => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
+            'vehicle_info'          => 'nullable|string|max:255',
+            'evidence'              => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
+            'distribution_point_id' => 'nullable|exists:distribution_points,id',
+            'client_name'           => 'nullable|string|max:255',
+            'client_phone'          => 'nullable|string|max:50',
+            'vehicle_model'         => 'nullable|string|max:255',
         ]);
 
         $validated['user_id'] = Auth::id();
@@ -284,7 +285,8 @@ class TicketController extends Controller
         $statuses   = Ticket::STATUSES;
         $priorities = Ticket::PRIORITIES;
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        return view('pages.tickets.show', compact('ticket', 'users', 'statuses', 'priorities', 'clients') + ['title' => 'Ticket #' . substr($ticket->uuid, 0, 8)]);
+        $distributionPoints = \App\Models\DistributionPoint::where('is_active', true)->orderBy('name')->get();
+        return view('pages.tickets.show', compact('ticket', 'users', 'statuses', 'priorities', 'clients', 'distributionPoints') + ['title' => 'Ticket #' . substr($ticket->uuid, 0, 8)]);
     }
 
     // ─── Actualización de Estado y Asignación ─────────────────────────
@@ -292,13 +294,15 @@ class TicketController extends Controller
     {
         $rules = [
             'status'      => 'required|in:open,in_progress,waiting_client,planned_review,resolved,closed,reopened',
-            'priority'    => 'required|in:low,medium,high,urgent',
-            'assigned_to' => 'nullable|exists:users,id',
-            'subject'     => 'required|string|max:255',
-            'client_id'     => 'nullable|exists:clients,id',
-            'client_name'   => 'nullable|string|max:255',
-            'client_phone'  => 'nullable|string|max:50',
-            'vehicle_model' => 'nullable|string|max:255',
+            'priority'              => 'required|in:low,medium,high,urgent',
+            'assigned_to'           => 'nullable|exists:users,id',
+            'subject'               => 'required|string|max:255',
+            'distribution_point_id' => 'nullable|exists:distribution_points,id',
+            'client_name'           => 'nullable|string|max:255',
+            'client_phone'          => 'nullable|string|max:50',
+            'vehicle_model'         => 'nullable|string|max:255',
+            'vehicle_plate'         => 'nullable|string|max:20',
+            'imei'                  => 'nullable|string|max:50',
         ];
 
         // Solo exigimos evidencia y solución si realmente el estado cambia a cerrado desde otro estado

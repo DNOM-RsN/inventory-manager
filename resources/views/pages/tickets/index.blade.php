@@ -81,7 +81,6 @@
                     <tr>
                         <th class="px-4 py-3 text-left rounded-l-xl">#ID</th>
                         <th class="px-4 py-3 text-left">Asunto</th>
-                        <th class="px-4 py-3 text-left">Cliente</th>
                         <th class="px-4 py-3 text-left">Placa / Vehículo</th>
                         <th class="px-4 py-3 text-left">Solicitante</th>
                         <th class="px-4 py-3 text-left">Técnico</th>
@@ -177,7 +176,6 @@ function ticketFilters() {
                 columns: [
                     { data: 'id_hash', orderable: false },
                     { data: 'subject_fmt', orderable: true, name: 'subject' },
-                    { data: 'client_fmt', orderable: false, name: 'client_type' },
                     { data: 'vehicle_plate_fmt', orderable: true, name: 'vehicle_plate' },
                     { data: 'requested_by', orderable: false },
                     { data: 'assigned_fmt', orderable: false },

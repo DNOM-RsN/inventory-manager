@@ -80,33 +80,31 @@
                     </select>
                 </div>
             </div>
-            {{-- Información Cliente y Ubicación --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {{-- cliente informacion --}}
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Ubicación Base (Cliente/Empresa)</label>
-                    <select name="client_id" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
-                        <option value="">— Ninguno / N/A —</option>
-                        @foreach($clients as $client)
-                        <option value="{{ $client->id }}" {{ old('client_id') == $client->id ? 'selected' : '' }}>{{ $client->name }}</option>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Punto de Ubicación</label>
+                    <select name="distribution_point_id" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                        <option value="">— N/A —</option>
+                        @foreach($distributionPoints as $dp)
+                        <option value="{{ $dp->id }}" {{ old('distribution_point_id') == $dp->id ? 'selected' : '' }}>{{ $dp->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Solicitante / Cliente</label>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Cliente</label>
                     <input type="text" name="client_name" value="{{ old('client_name') }}" placeholder="Ej: Juan Pérez"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Número de Teléfono</label>
-                    <input type="text" name="client_phone" value="{{ old('client_phone') }}" placeholder="Ej: +504 9999-9999"
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Teléfono</label>
+                    <input type="text" name="client_phone" value="{{ old('client_phone') }}" placeholder="Ej: 9999-9999"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Modelo de Vehículo</label>
-                    <input type="text" name="vehicle_model" value="{{ old('vehicle_model') }}" placeholder="Ej: Toyota Hilux 2024"
+                    <input type="text" name="vehicle_model" value="{{ old('vehicle_model') }}" placeholder="Ej: Toyota Hilux"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
             </div>

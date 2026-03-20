@@ -27,8 +27,6 @@ class Ticket extends Model
         'urgent' => 'Urgente',
     ];
 
-    // ─── Campos ───────────────────────────────────────────────────────────────────
-
     protected $fillable = [
         'uuid',
         'user_id',
@@ -44,14 +42,14 @@ class Ticket extends Model
         'vehicle_plate',
         'imei',
         'vehicle_info',
-        'vehicle_model',
-        'client_id',
-        'client_name',
-        'client_phone',
         'cut_type',
         'reopened_at',
         'resolved_at',
         'closed_at',
+        'distribution_point_id',
+        'client_name',
+        'client_phone',
+        'vehicle_model',
     ];
 
     protected $casts = [
@@ -67,9 +65,9 @@ class Ticket extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function client()
+    public function distributionPoint()
     {
-        return $this->belongsTo(Client::class, 'client_id');
+        return $this->belongsTo(DistributionPoint::class);
     }
 
     public function assignedTo()
