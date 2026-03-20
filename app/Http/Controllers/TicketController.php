@@ -102,7 +102,7 @@ class TicketController extends Controller
         $priorities = Ticket::PRIORITIES;
         $gpsDevices = GpsDevice::where('status', 'campo')->orWhere('status', 'stock')->orderBy('imei')->get(['id', 'imei', 'model']);
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        $distributionPoints = \App\Models\DistributionPoint::where('is_active', true)->orderBy('name')->get();
+        $distributionPoints = \App\Models\DistributionPoint::orderBy('name')->get();
         return view('pages.tickets.create', compact('users', 'statuses', 'priorities', 'gpsDevices', 'clients', 'distributionPoints') + ['title' => 'Nuevo Ticket']);
     }
 
@@ -285,7 +285,7 @@ class TicketController extends Controller
         $statuses   = Ticket::STATUSES;
         $priorities = Ticket::PRIORITIES;
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        $distributionPoints = \App\Models\DistributionPoint::where('is_active', true)->orderBy('name')->get();
+        $distributionPoints = \App\Models\DistributionPoint::orderBy('name')->get();
         return view('pages.tickets.show', compact('ticket', 'users', 'statuses', 'priorities', 'clients', 'distributionPoints') + ['title' => 'Ticket #' . substr($ticket->uuid, 0, 8)]);
     }
 
