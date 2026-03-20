@@ -19,7 +19,7 @@ class TicketController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $tickets = Ticket::with(['user', 'assignedTo', 'client'])
+            $tickets = Ticket::with(['user', 'assignedTo'])
                 ->when($request->status, fn($q) => $q->where('status', $request->status))
                 ->when($request->priority, fn($q) => $q->where('priority', $request->priority))
                 ->when($request->assigned_to, fn($q) => $q->where('assigned_to', $request->assigned_to))
@@ -28,15 +28,7 @@ class TicketController extends Controller
                 ->when($request->to_date, fn($q) => $q->whereDate('created_at', '<=', $request->to_date));
             $clients = Client::where('is_active', true)->orderBy('name')->get();
             return \Yajra\DataTables\Facades\DataTables::of($tickets)
-            // Columna para mostrar el ID del ticket
                 ->addColumn('id_hash', fn($t) => '<span class="font-mono text-xs font-bold text-gray-400">#' . substr($t->uuid, 0, 8) . '</span>')
-                // Columna para mostrar el cliente
-                ->addColumn('client_fmt', function($t) {
-                    $isInternal = $t->client_type === 'interno';
-                    $color = $isInternal ? 'gray' : ($t->client_type === 'financiera' ? 'blue' : 'amber');
-                    $label = $t->client_label;
-                    return '<span class="inline-flex items-center rounded-lg bg-'.$color.'-50 dark:bg-'.$color.'-500/10 px-2 py-0.5 text-[10px] font-bold text-'.$color.'-700 dark:text-'.$color.'-400 break-words max-w-[120px]">' . e(\Illuminate\Support\Str::limit($label, 30)) . '</span>';
-                })
                 ->addColumn('requested_by', function ($t) {
                     $name = e($t->user?->name ?? 'N/A');
                     return '<div class="flex flex-col"><span class="text-sm font-bold text-gray-900 dark:text-white">' . $name . '</span></div>';
@@ -84,7 +76,7 @@ class TicketController extends Controller
                         </a>
                     </div>';
                 })
-                ->rawColumns(['id_hash', 'client_fmt', 'requested_by', 'vehicle_plate_fmt', 'subject_fmt', 'priority_badge', 'status_badge', 'assigned_fmt', 'created_at_fmt', 'actions'])
+                ->rawColumns(['id_hash', 'requested_by', 'vehicle_plate_fmt', 'subject_fmt', 'priority_badge', 'status_badge', 'assigned_fmt', 'created_at_fmt', 'actions'])
                 ->make(true);
         }
 
@@ -102,7 +94,7 @@ class TicketController extends Controller
         return view('pages.tickets.index', compact('stats', 'users', 'statuses', 'priorities', 'clients') + ['title' => 'Gestión de Tickets']);
     }
 
-    // ─── CRUD: Creación y Guardado de Tickets ───────────────────────────────
+    // ─── Creación y Guardado de Tickets ───────────────────────────────
     public function create()
     {
         $users     = User::where('is_active', true)->orderBy('name')->get();
@@ -133,7 +125,7 @@ class TicketController extends Controller
             'history_url' => route('tickets.index', ['vehicle_plate' => $plate])
         ]);
     }
-
+    // ─── Guardado de Tickets ───────────────────────────────────────────────
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -141,24 +133,16 @@ class TicketController extends Controller
             'description'   => 'required|string',
             'priority'      => 'required|in:low,medium,high,urgent',
             'assigned_to'   => 'nullable|exists:users,id',
-            'client_type'   => 'required|in:financiera,interno,externo',
-            'client_id'     => 'nullable|required_if:client_type,financiera|exists:clients,id',
-            'client_name'   => 'nullable|required_if:client_type,externo|string|max:255',
-            'location'      => 'nullable|string|max:255',
             'vehicle_plate' => 'nullable|string|max:20',
             'imei'          => 'nullable|string|max:20',
             'cut_type'      => 'nullable|string|max:50',
             'vehicle_info'  => 'nullable|string|max:255',
+            'client_id'     => 'nullable|exists:clients,id',
+            'client_name'   => 'nullable|string|max:255',
+            'client_phone'  => 'nullable|string|max:50',
+            'vehicle_model' => 'nullable|string|max:255',
             'evidence'      => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
         ]);
-
-        // Asegurar consistencia de datos de clientes
-        if ($validated['client_type'] !== 'financiera') {
-            $validated['client_id'] = null;
-        }
-        if ($validated['client_type'] !== 'externo') {
-            $validated['client_name'] = null;
-        }
 
         $validated['user_id'] = Auth::id();
         $validated['uuid']    = (string) Str::uuid();
@@ -311,10 +295,10 @@ class TicketController extends Controller
             'priority'    => 'required|in:low,medium,high,urgent',
             'assigned_to' => 'nullable|exists:users,id',
             'subject'     => 'required|string|max:255',
-            'client_type' => 'required|in:financiera,interno,externo',
-            'client_id'   => 'nullable|required_if:client_type,financiera|exists:clients,id',
-            'client_name' => 'nullable|required_if:client_type,externo|string|max:255',
-            'location'    => 'nullable|string|max:255',
+            'client_id'     => 'nullable|exists:clients,id',
+            'client_name'   => 'nullable|string|max:255',
+            'client_phone'  => 'nullable|string|max:50',
+            'vehicle_model' => 'nullable|string|max:255',
         ];
 
         // Solo exigimos evidencia y solución si realmente el estado cambia a cerrado desde otro estado
@@ -324,14 +308,6 @@ class TicketController extends Controller
         }
 
         $validated = $request->validate($rules);
-
-        // Generación de consistencia
-        if ($validated['client_type'] !== 'financiera') {
-            $validated['client_id'] = null;
-        }
-        if ($validated['client_type'] !== 'externo') {
-            $validated['client_name'] = null;
-        }
 
         // Generación automática de fechas de cierre/resolución según el estado
         if ($validated['status'] === 'resolved' && $ticket->status !== 'resolved') {

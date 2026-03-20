@@ -58,14 +58,16 @@
                 </div>
 
                 {{-- Metadata grid --}}
-                <div class="grid grid-cols-2 gap-px bg-gray-100 dark:bg-gray-700 sm:grid-cols-3">
+                <div class="grid grid-cols-2 gap-px bg-gray-100 dark:bg-gray-700 sm:grid-cols-4">
                     @foreach([
-                        ['label'=>'Cliente','value'=>$ticket->client_label],
-                        ['label'=>'Placa / Móvil','value'=>$ticket->vehicle_plate ?? $ticket->license_plate ?? '—'],
-                        ['label'=>'Modelo Vehículo','value'=>$ticket->vehicle_info ?? '—'],
-                        ['label'=>'Ubicación','value'=>$ticket->location ?? '—'],
-                        ['label'=>'IMEI GPS','value'=>$ticket->imei ?? '—'],
+                        ['label'=>'Solicitante','value'=>$ticket->user?->name ?? '—'],
                         ['label'=>'Técnico','value'=>$ticket->assignedTo?->name ?? 'Sin Asignar'],
+                        ['label'=>'Placa','value'=>$ticket->vehicle_plate ?? $ticket->license_plate ?? '—'],
+                        ['label'=>'IMEI GPS','value'=>$ticket->imei ?? '—'],
+                        ['label'=>'Ubicación / Base','value'=>$ticket->client?->name ?? '—'],
+                        ['label'=>'Nombre Cliente','value'=>$ticket->client_name ?? '—'],
+                        ['label'=>'Teléfono','value'=>$ticket->client_phone ?? '—'],
+                        ['label'=>'Modelo Vehículo','value'=>$ticket->vehicle_model ?? '—'],
                     ] as $m)
                     <div class="bg-white dark:bg-gray-800 p-4">
                         <p class="text-[10px] font-black uppercase text-gray-400">{{ $m['label'] }}</p>
@@ -86,7 +88,7 @@
                 <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 mb-4 flex items-center gap-2">
                     <span class="material-symbols-outlined text-brand-500">edit</span> Actualizar Ticket
                 </h3>
-                <form action="{{ route('tickets.update', $ticket) }}" method="POST" enctype="multipart/form-data" class="space-y-4" x-data="{ status: '{{ $ticket->status }}', clientType: '{{ $ticket->client_type ?: "interno" }}' }">
+                <form action="{{ route('tickets.update', $ticket) }}" method="POST" enctype="multipart/form-data" class="space-y-4" x-data="{ status: '{{ $ticket->status }}' }">
                     @csrf @method('PUT')
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -98,39 +100,27 @@
                             </select>
                         </div>
 
-                        <!-- Cliente Tipo -->
+                        <!-- Ubicacion/Cliente -->
                         <div>
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Pertenencia / Cliente</label>
-                            <select name="client_type" x-model="clientType" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
-                                <option value="interno">Cliente Interno (Propio)</option>
-                                <option value="financiera">Financiera / Ubicación Base</option>
-                                <option value="externo">Tercero / Cliente Externo</option>
-                            </select>
-                        </div>
-
-                        <!-- Financiera -->
-                        <div x-show="clientType === 'financiera'" style="display: none;">
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Seleccionar Financiera</label>
-                            <select name="client_id" :required="clientType === 'financiera'" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
-                                <option value="">— Seleccionar —</option>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Ubicación Base</label>
+                            <select name="client_id" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                                <option value="">— Ninguno —</option>
                                 @foreach($clients as $client)
                                     <option value="{{ $client->id }}" {{ $ticket->client_id === $client->id ? 'selected' : '' }}>{{ $client->name }}</option>
                                 @endforeach
                             </select>
                         </div>
-
-                        <!-- Cliente Externo -->
-                        <div x-show="clientType === 'externo'" style="display: none;">
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Nombre Cliente Externo</label>
-                            <input type="text" name="client_name" :required="clientType === 'externo'" value="{{ $ticket->client_name }}"
-                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
-                        </div>
-
-                        <!-- Ubicación -->
                         <div>
-                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Ubicación Actual</label>
-                            <input type="text" name="location" value="{{ $ticket->location }}"
-                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Nombre Solicitante</label>
+                            <input type="text" name="client_name" value="{{ $ticket->client_name }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Teléfono</label>
+                            <input type="text" name="client_phone" value="{{ $ticket->client_phone }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Modelo de Vehículo</label>
+                            <input type="text" name="vehicle_model" value="{{ $ticket->vehicle_model }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                         </div>
 
                         <!-- Prioridad -->
