@@ -26,6 +26,21 @@
             </form>
         </div>
     </div>
+    {{-- HISTORIAL DE PLACA --}}
+    @if(request('vehicle_plate'))
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm mb-6">
+        <div class="flex items-center gap-3 text-amber-800 dark:text-amber-400">
+            <span class="material-symbols-outlined text-2xl">history</span>
+            <div>
+                <h3 class="text-sm font-black">Modo Historial de Vehículo</h3>
+                <p class="text-xs mt-0.5 opacity-90">Viendo todos los tickets de la placa: <strong>{{ request('vehicle_plate') }}</strong> (Incluye tickets atendidos por otros técnicos).</p>
+            </div>
+        </div>
+        <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">
+            <span class="material-symbols-outlined text-xs">close</span> Quitar Filtro
+        </a>
+    </div>
+    @endif
 
     {{-- Stats --}}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -103,6 +118,12 @@
                             <span class="flex items-center gap-1 font-mono">
                                 <span class="material-symbols-outlined !text-sm">satellite_alt</span>
                                 {{ $ticket->imei }}
+                            </span>
+                            @endif
+                            @if($ticket->assigned_to !== auth()->id())
+                            <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
+                                <span class="material-symbols-outlined !text-sm">engineering</span>
+                                Otro Técnico
                             </span>
                             @endif
                         </div>

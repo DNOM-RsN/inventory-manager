@@ -39,13 +39,41 @@
             <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
             <div class="flex items-center gap-3 mt-2">
                 @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
-                <span class="text-xs font-bold text-gray-500">Placa: {{ $ticket->vehicle_plate ?? $ticket->license_plate ?? 'N/A' }}</span>
+                <span class="text-xs font-bold text-gray-500 flex items-center gap-2">
+                    Placa: {{ $ticket->vehicle_plate ?? $ticket->license_plate ?? 'N/A' }}
+                    @if(!empty($ticket->vehicle_plate) || !empty($ticket->license_plate))
+                    <a href="{{ route('tecnico-portal.index', ['vehicle_plate' => $ticket->vehicle_plate ?? $ticket->license_plate]) }}" target="_blank" class="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors" title="Ver Historial de esta Placa">
+                        <span class="material-symbols-outlined text-[12px]">history</span> Historial de Placa
+                    </a>
+                    @endif
+                </span>
                 <span class="text-xs font-bold text-gray-500">IMEI: {{ $ticket->imei ?? 'N/A' }}</span>
             </div>
         </div>
         <p class="text-sm text-gray-600 dark:text-gray-400 max-w-md bg-gray-50 dark:bg-gray-700/50 p-3 rounded-xl border border-gray-100 dark:border-gray-700">{{ $ticket->description }}</p>
     </div>
 
+    @if($ticket->assigned_to !== auth()->id())
+        {{-- Read Only Historical View --}}
+        <div class="rounded-3xl border border-amber-200 bg-amber-50 p-6 flex flex-col md:flex-row items-center gap-4 dark:border-amber-500/30 dark:bg-amber-500/10 mb-6">
+            <span class="material-symbols-outlined text-4xl text-amber-500">history</span>
+            <div>
+                <h2 class="text-lg font-black text-amber-800 dark:text-amber-400">Modo Solo Lectura (Historial)</h2>
+                <p class="text-sm text-amber-700 dark:text-amber-500">Estás viendo un ticket que pertenece al historial de esta placa y fue atendido por otro empleado anterior. Las opciones de edición están ocultas.</p>
+            </div>
+        </div>
+
+        @if($ticket->protocol)
+            <div class="mt-6">
+                @include('pages.tickets.partials.protocol_details', ['ticket' => $ticket])
+            </div>
+        @else
+            <div class="rounded-3xl border border-gray-200 bg-white p-8 text-center text-gray-500 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <span class="material-symbols-outlined text-4xl mb-2">pending_actions</span>
+                <p>Este ticket no alcanzó a tener un protocolo de revisión iniciado en su momento.</p>
+            </div>
+        @endif
+    @else
     @if(!$ticket->protocol)
         {{-- Protocol Not Started --}}
         <div class="rounded-3xl border border-brand-200 bg-gradient-to-br from-white to-brand-50 shadow-sm dark:border-brand-500/30 dark:from-gray-800 dark:to-brand-900/10 p-12 text-center">
@@ -468,6 +496,7 @@
                 </div>
             </div>
         </div>
+    @endif
     @endif
 </div>
 @endsection

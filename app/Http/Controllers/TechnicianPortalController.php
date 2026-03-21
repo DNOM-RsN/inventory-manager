@@ -19,7 +19,16 @@ class TechnicianPortalController extends Controller
         $user = Auth::user();
 
         $query = Ticket::with(['user'])
-            ->where('assigned_to', $user->id)
+            ->when($request->vehicle_plate, function ($q) use ($request) {
+                // Si filtra por placa, ver todos los tickets de esa placa sin importar técnico
+                $q->where(function($sub) use ($request) {
+                    $sub->where('vehicle_plate', $request->vehicle_plate)
+                        ->orWhere('license_plate', $request->vehicle_plate);
+                });
+            }, function ($q) use ($user) {
+                // Si no filtra por placa, solo ver sus tickets
+                $q->where('assigned_to', $user->id);
+            })
             ->when($request->status, fn($q) => $q->where('status', $request->status))
             ->when($request->priority, fn($q) => $q->where('priority', $request->priority))
             ->orderByRaw("FIELD(priority, 'urgent', 'high', 'medium', 'low')")
@@ -46,7 +55,21 @@ class TechnicianPortalController extends Controller
      */
     public function show(Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to === Auth::id(), 403, 'No tienes acceso a este ticket.');
+        if ($ticket->assigned_to !== Auth::id()) {
+            // Check if current user has any active/historical ticket under the same plate
+            $plate = $ticket->vehicle_plate ?? $ticket->license_plate;
+            
+            $hasAccess = false;
+            if (!empty($plate)) {
+                $hasAccess = Ticket::where('assigned_to', Auth::id())
+                    ->where(function($q) use ($plate) {
+                        $q->where('vehicle_plate', $plate)
+                          ->orWhere('license_plate', $plate);
+                    })->exists();
+            }
+
+            abort_unless($hasAccess, 403, 'No tienes acceso a este ticket.');
+        }
 
         $ticket->load(['user', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy']);
 
