@@ -267,6 +267,45 @@
                         </div>
                     </div>
                     @endif
+                    @php
+                       $closureMsg = $ticket->messages()->where(function($q) {
+                           $q->where('message', 'like', 'TICKET VALIDADO Y CERRADO.%')
+                             ->orWhere('message', 'like', 'Cierre del ticket por parte de:%');
+                       })->latest()->first();
+                    @endphp
+                    @if($ticket->status === 'closed' && $closureMsg)
+                    <div class="mt-8 border-t-2 border-dashed border-emerald-200 dark:border-emerald-500/30 pt-6">
+                        <h4 class="text-base font-black text-emerald-800 dark:text-emerald-400 flex items-center gap-2 mb-4">
+                            <span class="material-symbols-outlined">gpp_good</span> Cierre / Validación del Supervisor
+                        </h4>
+                        <div class="flex flex-col sm:flex-row gap-6 bg-emerald-50 dark:bg-emerald-500/10 p-5 rounded-3xl border border-emerald-100 dark:border-emerald-500/20">
+                            @if(!empty($closureMsg->attachment_paths))
+                            <div class="flex flex-wrap gap-4 shrink-0">
+                                @foreach($closureMsg->attachment_paths as $path)
+                                <a href="{{ Storage::url($path) }}" target="_blank" class="block shrink-0">
+                                    <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase mb-1">Evidencia</p>
+                                    <img src="{{ Storage::url($path) }}" class="h-32 w-48 object-cover rounded-xl border border-emerald-200 dark:border-emerald-700 shadow-sm hover:ring-2 hover:ring-emerald-500 transition-all">
+                                </a>
+                                @endforeach
+                            </div>
+                            @endif
+                            <div class="flex-1">
+                                <p class="font-bold text-xs text-emerald-700 dark:text-emerald-500 uppercase mb-1">Comentarios y Observaciones Finales:</p>
+                                <p class="text-sm text-gray-800 dark:text-gray-200 font-medium">
+                                    @php
+                                        $cleanMsg = str_replace('TICKET VALIDADO Y CERRADO. ', '', $closureMsg->message);
+                                        $cleanMsg = preg_replace('/Cierre del ticket por parte de:.*Motivo\/Solución: /', '', $cleanMsg);
+                                    @endphp
+                                    {{ $cleanMsg ?: 'Sin comentarios adicionales.' }}
+                                </p>
+                                <p class="text-xs text-gray-500 mt-3 font-bold inline-flex items-center gap-1">
+                                    <span class="material-symbols-outlined !text-[14px]">account_circle</span>
+                                    Validado por: {{ $closureMsg->user?->name ?? 'Admin' }} el {{ $closureMsg->created_at->format('d/m/Y h:i A') }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
                 </div>
                 {{-- Admin Validation Footer --}}
                 @if($ticket->status !== 'closed' && \Auth::user()->role?->name === 'Admin')

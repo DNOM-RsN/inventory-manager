@@ -142,18 +142,16 @@
             <div class="flex-1">
                 <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
 
-                    @if($current === 'completed')
-                        <div class="p-12 text-center">
-                            <div class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 mb-6 ring-8 ring-emerald-50 dark:ring-emerald-500/10">
-                                <span class="material-symbols-outlined text-4xl">task_alt</span>
+                    @if($current === 'completed' || $ticket->status === 'closed')
+                        <div class="bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700 p-8 flex flex-col items-center text-center">
+                            <div class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 mb-4 ring-4 ring-emerald-50 dark:ring-emerald-500/10">
+                                <span class="material-symbols-outlined text-3xl">task_alt</span>
                             </div>
-                            <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">Protocolo Completado</h2>
-                            <p class="text-gray-500 dark:text-gray-400">Has finalizado todos los pasos de la revisión. El ticket ha sido marcado como Resuelto y está a la espera del cierre por parte del supervisor.</p>
-                            <div class="mt-8">
-                                <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-6 py-3 text-sm font-black text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600 transition-colors">
-                                    <span class="material-symbols-outlined">arrow_back</span> Volver a mi panel
-                                </a>
-                            </div>
+                            <h2 class="text-xl font-black text-gray-900 dark:text-white mb-2">{{ $ticket->status === 'closed' ? 'Ticket Cerrado' : 'Protocolo Completado' }}</h2>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 max-w-lg">{{ $ticket->status === 'closed' ? 'Este ticket ya fue revisado y cerrado por el administrador.' : 'Has finalizado todos los pasos de la revisión exitosamente.' }} A continuación, tienes acceso al resumen visual con las evidencias que recopilaste.</p>
+                        </div>
+                        <div class="p-0">
+                            @include('pages.tickets.partials.protocol_details', ['ticket' => $ticket])
                         </div>
 
                     @else
@@ -477,20 +475,6 @@
                             </div>
                             @endif
                         </form>
-                        @endif
-                        @if($ticket->status === 'closed')
-                        <div class="p-12 text-center">
-                            <div class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 mb-6 ring-8 ring-emerald-50 dark:ring-emerald-500/10">
-                                <span class="material-symbols-outlined text-4xl">task_alt</span>
-                            </div>
-                            <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">Ticket Cerrado</h2>
-                            <p class="text-gray-500 dark:text-gray-400">Este ticket ha sido cerrado por el supervisor.</p>
-                            <div class="mt-8">
-                                <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-6 py-3 text-sm font-black text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600 transition-colors">
-                                    <span class="material-symbols-outlined">arrow_back</span> Volver a mi panel
-                                </a>
-                            </div>
-                        </div>
                         @endif
                     @endif
                 </div>
