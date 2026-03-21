@@ -80,7 +80,12 @@ class UserController extends Controller implements HasMiddleware
             unset($validated['password']);
         }
 
-        $validated['is_active'] = $request->has('is_active');
+        if ($user->id !== \Illuminate\Support\Facades\Auth::id()) {
+            $validated['is_active'] = $request->has('is_active');
+        } else {
+            $validated['is_active'] = $user->is_active;
+        }
+        
         $validated['is_all_locations'] = $request->has('is_all_locations');
 
         $user->update($validated);
@@ -126,11 +131,25 @@ class UserController extends Controller implements HasMiddleware
     public function destroy(User $user)
     {
         if ($user->id === \Illuminate\Support\Facades\Auth::id()) {
-            return back()->with('error', 'You cannot delete yourself.');
+            return back()->with('error', 'No puedes eliminar tu propia cuenta.');
         }
 
-        $user->delete();
+        // Evitar eliminar al administrador principal o usuarios con rol Admin
+        if ($user->id === 1 || $user->isAdmin()) {
+            $user->update(['is_active' => false]);
+            return redirect()->route('users.index')->with('success', 'Los administradores no pueden ser eliminados. La cuenta ha sido desactivada.');
+        }
 
-        return redirect()->route('users.index')->with('success', 'User deleted successfully.');
+        try {
+            $user->delete();
+            return redirect()->route('users.index')->with('success', 'Usuario eliminado correctamente.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Error 23000: Integrity constraint violation (llaves foráneas)
+            if ($e->getCode() === '23000') {
+                $user->update(['is_active' => false]);
+                return redirect()->route('users.index')->with('warning', 'El usuario tiene registros asociados y no puede ser eliminado. La cuenta ha sido desactivada.');
+            }
+            throw $e;
+        }
     }
 }
