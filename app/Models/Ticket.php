@@ -129,4 +129,12 @@ class Ticket extends Model
     {
         return !in_array($this->status, ['closed']);
     }
+
+    public function getStoragePath(string $subfolder = ''): string
+    {
+        $plate = $this->vehicle_plate ?? $this->license_plate ?? 'SIN_PLACA';
+        $plate = preg_replace('/[^A-Za-z0-9]/', '', strtoupper($plate));
+        $base = "vehiculos/{$plate}/ticket_{$this->id}";
+        return $subfolder ? "{$base}/{$subfolder}" : $base;
+    }
 }

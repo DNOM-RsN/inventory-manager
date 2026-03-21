@@ -149,16 +149,28 @@ class TicketController extends Controller
         $validated['uuid']    = (string) Str::uuid();
         $validated['status']  = 'open';
 
-        // Extraer 'evidence' para que no falle al intentar crear el Ticket
+        // Extract 'evidence' and 'image_path' to handle separately after ticket creation
         $evidence = null;
         if ($request->hasFile('evidence')) {
-            $evidence = $request->file('evidence')->store('ticket-evidence', 'public');
+            $evidence = $request->file('evidence');
         }
         unset($validated['evidence']);
 
+        $imagePathFile = null;
+        if ($request->hasFile('image_path')) {
+            $imagePathFile = $request->file('image_path');
+        }
+        unset($validated['image_path']);
+
         $ticket = Ticket::create($validated);
 
+        if ($imagePathFile) {
+            $imagePath = $imagePathFile->store($ticket->getStoragePath('apertura'), 'public');
+            $ticket->update(['image_path' => $imagePath]);
+        }
+
         if ($evidence) {
+            $evidencePath = $evidence->store($ticket->getStoragePath('evidencia'), 'public'); // Using getStoragePath for evidence
             TicketMessage::create([
                 'ticket_id'               => $ticket->id,
                 'user_id'                 => Auth::id(),
@@ -323,7 +335,7 @@ class TicketController extends Controller
 
             // Guardar evidencia si fue proveída
             if ($request->hasFile('evidence')) {
-                $evidencePath = $request->file('evidence')->store('ticket-evidence', 'public');
+                $evidencePath = $request->file('evidence')->store($ticket->getStoragePath('cierre'), 'public');
 
                 \App\Models\TicketMessage::create([
                     'ticket_id'               => $ticket->id,
@@ -357,7 +369,7 @@ class TicketController extends Controller
 
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $i => $file) {
-                $paths[]        = $file->store('ticket-evidence', 'public');
+                $paths[]        = $file->store($ticket->getStoragePath('mensajes'), 'public');
                 $descriptions[] = $request->input('attachment_descriptions.' . $i, '');
             }
         }
@@ -518,7 +530,7 @@ class TicketController extends Controller
             'message'          => 'nullable|string',
         ]);
 
-        $photoPath = $request->file('validation_photo')->store('tickets/attachments', 'public');
+        $photoPath = $request->file('validation_photo')->store($ticket->getStoragePath('validacion_admin'), 'public');
 
         // Crea el mensaje visible simulado como el cierre y validación
         $ticket->messages()->create([
@@ -574,7 +586,7 @@ class TicketController extends Controller
         $msg = \App\Models\TicketMessage::where('ticket_id', $ticket->id)->findOrFail($request->message_id);
 
         if ($request->hasFile('attachment')) {
-            $path = $request->file('attachment')->store('ticket-attachments', 'public');
+            $path = $request->file('attachment')->store($ticket->getStoragePath('mensajes'), 'public');
 
             $paths = $msg->attachment_paths ?? [];
             $paths[] = $path;

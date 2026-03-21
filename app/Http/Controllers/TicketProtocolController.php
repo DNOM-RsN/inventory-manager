@@ -58,11 +58,11 @@ class TicketProtocolController extends Controller
                 ]);
 
                 $data = [
-                    'front'              => $request->file('photo_front')->store('protocol-evidence', 'public'),
-                    'rear'               => $request->file('photo_rear')->store('protocol-evidence', 'public'),
-                    'left'               => $request->file('photo_left')->store('protocol-evidence', 'public'),
-                    'right'              => $request->file('photo_right')->store('protocol-evidence', 'public'),
-                    'tachometer'         => $request->hasFile('photo_tachometer') ? $request->file('photo_tachometer')->store('protocol-evidence', 'public') : null,
+                    'front'              => $request->file('photo_front')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
+                    'rear'               => $request->file('photo_rear')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
+                    'left'               => $request->file('photo_left')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
+                    'right'              => $request->file('photo_right')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
+                    'tachometer'         => $request->hasFile('photo_tachometer') ? $request->file('photo_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public') : null,
                     'tachometer_comment' => $request->input('tachometer_comment'),
                 ];
 
@@ -80,7 +80,7 @@ class TicketProtocolController extends Controller
 
                 $protocol->update([
                     'reception_observations' => [
-                        'photo'   => $request->file('photo')->store('protocol-evidence', 'public'),
+                        'photo'   => $request->file('photo')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
                         'comment' => $request->input('comment'),
                     ],
                     'step_current' => 'installation',
@@ -96,7 +96,7 @@ class TicketProtocolController extends Controller
 
                 $photos = [];
                 foreach ($request->file('photos') as $file) {
-                    $photos[] = $file->store('protocol-evidence', 'public');
+                    $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
                 }
 
                 $protocol->update([
@@ -150,8 +150,8 @@ class TicketProtocolController extends Controller
                         'ticket_id'        => $ticket->id,
                         'old_imei'         => $request->input('old_imei'),
                         'reason'           => $request->input('replace_reason'),
-                        'imei_photo_path'  => $request->hasFile('imei_photo_path') ? $request->file('imei_photo_path')->store('replacements', 'public') : null,
-                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? $request->file('iccid_photo_path')->store('replacements', 'public') : null,
+                        'imei_photo_path'  => $request->hasFile('imei_photo_path') ? $request->file('imei_photo_path')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public') : null,
+                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? $request->file('iccid_photo_path')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public') : null,
                         'requested_by'     => Auth::id(),
                         'status'           => 'pending',
                     ]);
@@ -181,12 +181,12 @@ class TicketProtocolController extends Controller
 
                 $updateData = [];
                 if ($reqGps) {
-                    $updateData['old_imei_visible_photo'] = $request->file('old_imei_photo')->store('replacements', 'public');
-                    $updateData['new_imei_visible_photo'] = $request->file('new_imei_photo')->store('replacements', 'public');
+                    $updateData['old_imei_visible_photo'] = $request->file('old_imei_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
+                    $updateData['new_imei_visible_photo'] = $request->file('new_imei_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
                 }
                 if ($reqSim) {
-                    $updateData['old_iccid_visible_photo'] = $request->file('old_iccid_photo')->store('replacements', 'public');
-                    $updateData['new_iccid_visible_photo'] = $request->file('new_iccid_photo')->store('replacements', 'public');
+                    $updateData['old_iccid_visible_photo'] = $request->file('old_iccid_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
+                    $updateData['new_iccid_visible_photo'] = $request->file('new_iccid_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
                 }
 
                 if (!empty($updateData)) {
@@ -222,7 +222,7 @@ class TicketProtocolController extends Controller
                 $photos = [];
                 if ($request->input('has_new') && $request->hasFile('photos')) {
                     foreach ($request->file('photos') as $file) {
-                        $photos[] = $file->store('protocol-evidence', 'public');
+                        $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
                     }
                 }
 
@@ -244,9 +244,9 @@ class TicketProtocolController extends Controller
 
                 $protocol->update([
                     'final_photos' => [
-                        'gps_location'       => $request->file('photo_gps_location')->store('protocol-evidence', 'public'),
-                        'dashboard_assembly' => $request->file('photo_dashboard_assembly')->store('protocol-evidence', 'public'),
-                        'final_tachometer'   => $request->file('photo_final_tachometer')->store('protocol-evidence', 'public'),
+                        'gps_location'       => $request->file('photo_gps_location')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
+                        'dashboard_assembly' => $request->file('photo_dashboard_assembly')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
+                        'final_tachometer'   => $request->file('photo_final_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
                     ],
                     'step_current' => 'completed',
                     'completed_at' => now(),
