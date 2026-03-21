@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -45,7 +44,7 @@ class UserController extends Controller implements HasMiddleware
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+        // El cast 'hashed' del modelo User hashea la contraseña automáticamente
         $validated['is_active'] = $request->has('is_active');
         $validated['is_all_locations'] = $request->has('is_all_locations');
 
@@ -76,9 +75,8 @@ class UserController extends Controller implements HasMiddleware
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        if (!empty($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
-        } else {
+        // El cast 'hashed' del modelo User hashea la contraseña automáticamente
+        if (empty($validated['password'])) {
             unset($validated['password']);
         }
 
