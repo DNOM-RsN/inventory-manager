@@ -15,7 +15,6 @@ class TicketProtocolController extends Controller
      */
     public function start(Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to === Auth::id(), 403, 'No tienes acceso a este ticket.');
 
         if (!$ticket->protocol) {
             TicketProtocol::create([
@@ -35,7 +34,6 @@ class TicketProtocolController extends Controller
      */
     public function storeStep(Request $request, Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to === Auth::id(), 403);
         $protocol = $ticket->protocol;
         abort_unless($protocol, 400, 'El protocolo no ha sido iniciado.');
 
