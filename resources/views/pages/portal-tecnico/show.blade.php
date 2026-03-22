@@ -213,8 +213,8 @@
                                         @foreach(['front'=>'Frente', 'rear'=>'Atrás', 'left'=>'Izq', 'right'=>'Der', 'tachometer'=>'Tacómetro'] as $k => $l)
                                             @if(!empty($protocol->exterior_photos[$k]))
                                                 <div class="relative group">
-                                                    <a href="{{ Storage::url($protocol->exterior_photos[$k]) }}" target="_blank">
-                                                        <img src="{{ Storage::url($protocol->exterior_photos[$k]) }}" alt="{{ $l }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                    <a href="{{ asset('storage/' . $protocol->exterior_photos[$k]) }}" target="_blank">
+                                                        <img src="{{ asset('storage/' . $protocol->exterior_photos[$k]) }}" alt="{{ $l }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                                     </a>
                                                     <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded bg-gray-800 px-1.5 py-0.5 text-[9px] font-bold text-white shadow shadow-black/20">{{ $l }}</span>
                                                 </div>
@@ -252,8 +252,8 @@
                                     @if($hasRec)
                                     <div class="mb-4">
                                         <div class="relative inline-block group">
-                                            <a href="{{ Storage::url($protocol->reception_observations['photo']) }}" target="_blank">
-                                                <img src="{{ Storage::url($protocol->reception_observations['photo']) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                            <a href="{{ asset('storage/' . $protocol->reception_observations['photo']) }}" target="_blank">
+                                                <img src="{{ asset('storage/' . $protocol->reception_observations['photo']) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                             </a>
                                             <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded bg-gray-800 px-1.5 py-0.5 text-[9px] font-bold text-white shadow shadow-black/20">Evidencia Inicial</span>
                                         </div>
@@ -283,8 +283,8 @@
                                     @if($hasInst)
                                     <div class="flex flex-wrap gap-4 mb-4">
                                         @foreach($protocol->installation_photos['photos'] as $p)
-                                            <a href="{{ Storage::url($p) }}" target="_blank">
-                                                <img src="{{ Storage::url($p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                            <a href="{{ asset('storage/' . $p) }}" target="_blank">
+                                                <img src="{{ asset('storage/' . $p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                             </a>
                                         @endforeach
                                     </div>
@@ -481,8 +481,8 @@
                                         @if($hasConn)
                                         <div class="flex flex-wrap gap-4 mb-4">
                                             @foreach($protocol->new_connections['photos'] as $p)
-                                                <a href="{{ Storage::url($p) }}" target="_blank">
-                                                    <img src="{{ Storage::url($p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                <a href="{{ asset('storage/' . $p) }}" target="_blank">
+                                                    <img src="{{ asset('storage/' . $p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                                 </a>
                                             @endforeach
                                         </div>
@@ -504,8 +504,8 @@
                                         @foreach(['gps_location'=>'Ubicación GPS', 'dashboard_assembly'=>'Armado de Plástico', 'final_tachometer'=>'Tacómetro'] as $k => $l)
                                             @if(!empty($protocol->final_photos[$k]))
                                                 <div class="relative group">
-                                                    <a href="{{ Storage::url($protocol->final_photos[$k]) }}" target="_blank">
-                                                        <img src="{{ Storage::url($protocol->final_photos[$k]) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                    <a href="{{ asset('storage/' . $protocol->final_photos[$k]) }}" target="_blank">
+                                                        <img src="{{ asset('storage/' . $protocol->final_photos[$k]) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                                     </a>
                                                     <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded bg-gray-800 px-1.5 py-0.5 text-[9px] font-bold text-white shadow shadow-black/20 whitespace-pre">{{ $l }}</span>
                                                 </div>
