@@ -120,10 +120,15 @@
                                 {{ $ticket->imei }}
                             </span>
                             @endif
-                            @if($ticket->assigned_to !== auth()->id())
-                            <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
+                            @if($ticket->assigned_to != auth()->id())
+                            <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold" title="Atendido por otro técnico">
                                 <span class="material-symbols-outlined !text-sm">engineering</span>
-                                Otro Técnico
+                                {{ $ticket->assignedTo?->name ?? 'Otro Técnico' }}
+                            </span>
+                            @else
+                            <span class="flex items-center gap-1 text-brand-600 dark:text-brand-400 font-bold">
+                                <span class="material-symbols-outlined !text-sm">person</span>
+                                Tú ({{ $ticket->assignedTo?->name ?? auth()->user()->name }})
                             </span>
                             @endif
                         </div>
