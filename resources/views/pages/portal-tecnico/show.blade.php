@@ -37,8 +37,14 @@
     <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6 flex flex-wrap gap-4 items-center justify-between">
         <div>
             <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
-            <div class="flex items-center gap-3 mt-2">
+            <div class="flex items-center gap-3 mt-2 mb-3">
                 @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
+                <span class="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                    <span class="material-symbols-outlined !text-[14px]">engineering</span>
+                    {{ $ticket->assignedTo?->name ?? 'Técnico Sin Asignar' }}
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
                 <span class="text-xs font-bold text-gray-500 flex items-center gap-2">
                     Placa: {{ $ticket->vehicle_plate ?? $ticket->license_plate ?? 'N/A' }}
                     @if(!empty($ticket->vehicle_plate) || !empty($ticket->license_plate))
@@ -59,7 +65,7 @@
             <span class="material-symbols-outlined text-4xl text-amber-500">history</span>
             <div>
                 <h2 class="text-lg font-black text-amber-800 dark:text-amber-400">Modo Solo Lectura (Historial)</h2>
-                <p class="text-sm text-amber-700 dark:text-amber-500">Estás viendo un ticket que pertenece al historial de esta placa y fue atendido por otro empleado anterior. Las opciones de edición están ocultas.</p>
+                <p class="text-sm text-amber-700 dark:text-amber-500">Estás viendo un ticket que pertenece al historial de esta placa y fue asignado o atendido por <b>{{ $ticket->assignedTo?->name ?? 'otro empleado' }}</b>. Las opciones de edición están ocultas.</p>
             </div>
         </div>
 
