@@ -25,6 +25,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'tickets' => 'Tickets',
             'inventory' => 'Inventario',
             'roles' => 'Roles',
+            'docs' => 'Documentación',
         ];
 
         // Custom Explicit Permissions for Técnicos

@@ -117,6 +117,7 @@ class MenuHelper
                 'icon' => 'fa-book',
                 'name' => 'Documentation',
                 'path' => '/docs',
+                'permission' => 'docs.view',
             ],
         ];
     }
