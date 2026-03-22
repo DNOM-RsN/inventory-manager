@@ -175,6 +175,12 @@
                                     <span class="h-1 w-1 rounded-full bg-gray-300"></span>
                                     <p class="text-[10px] font-bold text-gray-400">Creado hace {{ $ticket->created_at->diffForHumans() }}</p>
                                 </div>
+                                <div class="mt-1">
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-0.5 rounded-md">
+                                        <span class="material-symbols-outlined !text-[12px]">engineering</span>
+                                        Resp: {{ $ticket->assignedTo?->name ?? 'Técnico' }}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
@@ -294,7 +300,7 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm font-black text-gray-900 dark:text-white">Asignación #{{ $assignment->id }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">Por: <strong>{{ $assignment->assignedByUser?->name ?? 'Sistema' }}</strong> · {{ $assignment->created_at->format('d/m/Y H:i') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Entregado/Asignado por: <strong>{{ $assignment->assignedByUser?->name ?? 'Sistema' }}</strong> · {{ $assignment->created_at->format('d/m/Y H:i') }}</p>
                                 @if($assignment->notes)
                                     <p class="mt-1 text-xs italic text-gray-400 dark:text-gray-500">"{{ $assignment->notes }}"</p>
                                 @endif
