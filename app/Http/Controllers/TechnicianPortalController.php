@@ -55,10 +55,10 @@ class TechnicianPortalController extends Controller
      */
     public function show(Ticket $ticket)
     {
-        if ($ticket->assigned_to !== Auth::id()) {
+        if ($ticket->assigned_to != Auth::id()) {
             // Check if current user has any active/historical ticket under the same plate
             $plate = $ticket->vehicle_plate ?? $ticket->license_plate;
-            
+
             $hasAccess = false;
             if (!empty($plate)) {
                 $hasAccess = Ticket::where('assigned_to', Auth::id())
@@ -84,7 +84,7 @@ class TechnicianPortalController extends Controller
      */
     public function updateStatus(Request $request, Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to === Auth::id(), 403);
+        abort_unless($ticket->assigned_to == Auth::id(), 403);
 
         $request->validate([
             'status' => 'required|in:in_progress,waiting_client,planned_review,resolved',
@@ -105,7 +105,7 @@ class TechnicianPortalController extends Controller
      */
     public function addMessage(Request $request, Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to === Auth::id(), 403);
+        abort_unless($ticket->assigned_to == Auth::id(), 403);
 
         $request->validate([
             'message'                   => 'required|string',

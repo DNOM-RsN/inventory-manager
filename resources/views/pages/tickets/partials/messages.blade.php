@@ -16,8 +16,13 @@
         @if($msg->attachment_paths)
         <div class="mt-3 flex flex-wrap gap-2">
             @foreach($msg->attachment_paths as $i => $path)
-            <a href="{{ Storage::url($path) }}" target="_blank" class="group relative">
-                <img src="{{ Storage::url($path) }}"
+            @php 
+                // Fix for corrupted array-in-array records
+                $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
+            @endphp
+            @if(is_string($safePath) && $safePath !== '')
+            <a href="{{ Storage::url($safePath) }}" target="_blank" class="group relative">
+                <img src="{{ Storage::url($safePath) }}"
                 class="h-20 w-20 rounded-xl object-cover
                 ring-2 
                 ring-white
@@ -27,6 +32,7 @@
                 <p class="text-[10px] text-gray-400 mt-1 text-center max-w-[80px] truncate">{{ $msg->attachment_descriptions[$i] }}</p>
                 @endif
             </a>
+            @endif
             @endforeach
         </div>
         @endif

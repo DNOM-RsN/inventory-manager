@@ -66,15 +66,27 @@ class TicketController extends Controller
                 ->addColumn('assigned_fmt', fn($t) => '<span class="text-sm text-gray-500">' . e($t->assignedTo?->name ?? '—') . '</span>')
                 ->addColumn('created_at_fmt', fn($t) => '<span class="text-xs text-gray-400">' . $t->created_at->format('d/m/Y H:i') . '</span>')
                 ->addColumn('actions', function ($t) {
-                    $viewRoute = auth()->user()->isAdmin() ? route('tickets.show', $t) : route('tecnico-portal.show', $t);
-                    return '<div class="flex gap-2">
+                    $user = auth()->user();
+                    $viewRoute = ($user->role && $user->role->name === 'Técnico') 
+                        ? route('tecnico-portal.show', $t) 
+                        : route('tickets.show', $t);
+                        
+                    $html = '<div class="flex gap-2 items-center">
                         <a href="' . $viewRoute . '" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500">
                             <span class="material-symbols-outlined !text-sm">visibility</span> Ver
                         </a>
                         <a href="' . route('tickets.pdf', $t) . '" target="_blank" class="inline-flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-700 px-3 py-1.5 text-xs font-black text-gray-600 dark:text-gray-300 hover:bg-gray-200">
                             <span class="material-symbols-outlined !text-sm">picture_as_pdf</span> PDF
-                        </a>
-                    </div>';
+                        </a>';
+                        
+                    if (auth()->user()->isAdmin()) {
+                        $html .= '<button type="button" title="Eliminar Ticket" onclick="deleteTicket(' . $t->id . ')" class="inline-flex items-center justify-center p-1.5 rounded-lg bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-500/20 dark:text-red-400 dark:hover:bg-red-500/30 transition-all">
+                                <span class="material-symbols-outlined !text-sm">delete</span>
+                            </button>';
+                    }
+
+                    $html .= '</div>';
+                    return $html;
                 })
                 ->rawColumns(['id_hash', 'requested_by', 'vehicle_plate_fmt', 'subject_fmt', 'priority_badge', 'status_badge', 'assigned_fmt', 'created_at_fmt', 'actions'])
                 ->make(true);
@@ -176,7 +188,7 @@ class TicketController extends Controller
                 'user_id'                 => Auth::id(),
                 'message'                 => 'Adjunto evidencia del reporte original en plataforma.',
                 'is_internal'             => false,
-                'attachment_paths'        => [$evidence],
+                'attachment_paths'        => [$evidencePath],
                 'attachment_descriptions' => ['Evidencia Inicial'],
             ]);
         }
@@ -606,6 +618,14 @@ class TicketController extends Controller
     public function destroy(Ticket $ticket)
     {
         $ticket->delete();
+
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Ticket eliminado correctamente.'
+            ]);
+        }
+
         return redirect()->route('tickets.index')->with('success', 'Ticket eliminado.');
     }
 }

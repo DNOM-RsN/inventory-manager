@@ -41,70 +41,90 @@ class TicketProtocolController extends Controller
 
         $step = $request->input('step');
 
-        // Prevenir envío de pasos en desorden o fuera de secuencia
-        if ($step !== $protocol->step_current) {
+        $step = $request->input('step');
+
+        $stepsOrder = ['exterior', 'reception', 'installation', 'diagnostic', 'replacement', 'solution', 'connections', 'final', 'completed'];
+        $currentIndex = array_search($protocol->step_current, $stepsOrder);
+        $requestIndex = array_search($step, $stepsOrder);
+
+        // Prevenir envío de pasos futuros no alcanzados
+        if ($requestIndex > $currentIndex) {
             return back()->with('error', 'Paso incorrecto o fuera de secuencia.');
         }
 
+        // Helper para avanzar el paso global solo si corresponde
+        $nextStepFunc = function($targetStep) use ($protocol, $stepsOrder, $currentIndex) {
+            $targetIndex = array_search($targetStep, $stepsOrder);
+            if ($targetIndex > $currentIndex) {
+                return $targetStep;
+            }
+            return $protocol->step_current; // Mantener el progreso actual
+        };
+
         switch ($step) {
             case 'exterior':
+                $hasData = !empty($protocol->exterior_photos);
                 $request->validate([
-                    'photo_front'        => 'required|image|max:5120',
-                    'photo_rear'         => 'required|image|max:5120',
-                    'photo_left'         => 'required|image|max:5120',
-                    'photo_right'        => 'required|image|max:5120',
+                    'photo_front'        => $hasData ? 'nullable|image|max:5120' : 'required|image|max:5120',
+                    'photo_rear'         => $hasData ? 'nullable|image|max:5120' : 'required|image|max:5120',
+                    'photo_left'         => $hasData ? 'nullable|image|max:5120' : 'required|image|max:5120',
+                    'photo_right'        => $hasData ? 'nullable|image|max:5120' : 'required|image|max:5120',
                     'photo_tachometer'   => 'nullable|image|max:5120',
                     'tachometer_comment' => 'nullable|string|max:255',
                 ]);
 
-                $data = [
-                    'front'              => $request->file('photo_front')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                    'rear'               => $request->file('photo_rear')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                    'left'               => $request->file('photo_left')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                    'right'              => $request->file('photo_right')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                    'tachometer'         => $request->hasFile('photo_tachometer') ? $request->file('photo_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public') : null,
-                    'tachometer_comment' => $request->input('tachometer_comment'),
-                ];
+                $data = $protocol->exterior_photos ?? [];
+                if ($request->hasFile('photo_front')) $data['front'] = $request->file('photo_front')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo_rear')) $data['rear'] = $request->file('photo_rear')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo_left')) $data['left'] = $request->file('photo_left')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo_right')) $data['right'] = $request->file('photo_right')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo_tachometer')) $data['tachometer'] = $request->file('photo_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                $data['tachometer_comment'] = $request->input('tachometer_comment');
 
                 $protocol->update([
                     'exterior_photos' => $data,
-                    'step_current'    => 'reception',
+                    'step_current'    => $nextStepFunc('reception'),
                 ]);
                 break;
 
             case 'reception':
+                $hasData = !empty($protocol->reception_observations['photo']);
                 $request->validate([
-                    'photo'   => 'required|image|max:5120',
+                    'photo'   => $hasData ? 'nullable|image|max:5120' : 'required|image|max:5120',
                     'comment' => 'required|string',
                 ]);
 
+                $data = $protocol->reception_observations ?? [];
+                if ($request->hasFile('photo')) $data['photo'] = $request->file('photo')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                $data['comment'] = $request->input('comment');
+
                 $protocol->update([
-                    'reception_observations' => [
-                        'photo'   => $request->file('photo')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                        'comment' => $request->input('comment'),
-                    ],
-                    'step_current' => 'installation',
+                    'reception_observations' => $data,
+                    'step_current' => $nextStepFunc('installation'),
                 ]);
                 break;
 
             case 'installation':
+                $hasData = !empty($protocol->installation_photos['photos']);
                 $request->validate([
-                    'photos'    => 'required|array|min:1',
+                    'photos'    => $hasData ? 'nullable|array' : 'required|array|min:1',
                     'photos.*'  => 'image|max:5120',
                     'comment'   => 'required|string',
                 ]);
 
-                $photos = [];
-                foreach ($request->file('photos') as $file) {
-                    $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                $data = $protocol->installation_photos ?? ['photos' => []];
+                if ($request->hasFile('photos')) {
+                    $photos = [];
+                    foreach ($request->file('photos') as $file) {
+                        $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                    }
+                    $data['photos'] = array_merge($data['photos'], $photos); // Add new ones or replace? Let's just append or replace
                 }
+                $data['comment'] = $request->input('comment');
 
                 $protocol->update([
-                    'installation_photos' => [
-                        'photos'  => $photos,
-                        'comment' => $request->input('comment'),
-                    ],
-                    'step_current' => 'diagnostic',
+                    'installation_photos' => $data,
+                    'step_current' => $nextStepFunc('diagnostic'),
                 ]);
                 break;
 
@@ -119,7 +139,7 @@ class TicketProtocolController extends Controller
                 $needsGps = in_array('GPS dañado', $request->input('causes', []));
                 $needsSim = in_array('Cambio de SIMCARD', $request->input('causes', []));
                 $showsReplacementBlock = $needsGps || $needsSim;
-                
+
                 $isRequestingReplacement = $showsReplacementBlock ? (bool) $request->input('request_gps', 0) : false;
 
                 if ($isRequestingReplacement) {
@@ -141,7 +161,7 @@ class TicketProtocolController extends Controller
                         'comment'     => $request->input('comment'),
                         'request_gps' => $isRequestingReplacement ? 1 : 0,
                     ],
-                    'step_current' => $isRequestingReplacement ? 'replacement' : 'solution',
+                    'step_current' => $nextStepFunc($isRequestingReplacement ? 'replacement' : 'solution'),
                 ]);
 
                 // Crear solicitud de reemplazo si fue solicitado
@@ -193,7 +213,7 @@ class TicketProtocolController extends Controller
                     $replacement->update($updateData);
                 }
 
-                $protocol->update(['step_current' => 'solution']);
+                $protocol->update(['step_current' => $nextStepFunc('solution')]);
                 break;
 
             case 'solution':
@@ -208,46 +228,52 @@ class TicketProtocolController extends Controller
                         'solutions' => $request->input('solutions'),
                         'comment'   => $request->input('comment'),
                     ],
-                    'step_current' => 'connections',
+                    'step_current' => $nextStepFunc('connections'),
                 ]);
                 break;
 
             case 'connections':
+                $hasData = !empty($protocol->new_connections['photos']);
                 $request->validate([
                     'has_new'  => 'required|boolean',
-                    'photos'   => 'required_if:has_new,1|array',
+                    'photos'   => ($request->input('has_new') && !$hasData) ? 'required|array' : 'nullable|array',
                     'photos.*' => 'image|max:30120',
                 ]);
 
-                $photos = [];
+                $data = $protocol->new_connections ?? ['has_new' => 0, 'photos' => []];
+                $data['has_new'] = $request->input('has_new');
+
                 if ($request->input('has_new') && $request->hasFile('photos')) {
+                    $photos = [];
                     foreach ($request->file('photos') as $file) {
                         $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
                     }
+                    $data['photos'] = array_merge($data['photos'] ?? [], $photos);
+                } elseif (!$request->input('has_new')) {
+                    $data['photos'] = []; // Clear photos if they say no new
                 }
 
                 $protocol->update([
-                    'new_connections' => [
-                        'has_new' => $request->input('has_new'),
-                        'photos'  => $photos,
-                    ],
-                    'step_current' => 'final',
+                    'new_connections' => $data,
+                    'step_current' => $nextStepFunc('final'),
                 ]);
                 break;
 
             case 'final':
+                $hasData = !empty($protocol->final_photos);
                 $request->validate([
-                    'photo_gps_location'       => 'required|image|max:30120',
-                    'photo_dashboard_assembly' => 'required|image|max:30120',
-                    'photo_final_tachometer'   => 'required|image|max:30120',
+                    'photo_gps_location'       => $hasData && !empty($protocol->final_photos['gps_location']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_dashboard_assembly' => $hasData && !empty($protocol->final_photos['dashboard_assembly']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_final_tachometer'   => $hasData && !empty($protocol->final_photos['final_tachometer']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
                 ]);
 
+                $data = $protocol->final_photos ?? [];
+                if ($request->hasFile('photo_gps_location')) $data['gps_location'] = $request->file('photo_gps_location')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo_dashboard_assembly')) $data['dashboard_assembly'] = $request->file('photo_dashboard_assembly')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo_final_tachometer')) $data['final_tachometer'] = $request->file('photo_final_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+
                 $protocol->update([
-                    'final_photos' => [
-                        'gps_location'       => $request->file('photo_gps_location')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                        'dashboard_assembly' => $request->file('photo_dashboard_assembly')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                        'final_tachometer'   => $request->file('photo_final_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public'),
-                    ],
+                    'final_photos' => $data,
                     'step_current' => 'completed',
                     'completed_at' => now(),
                 ]);

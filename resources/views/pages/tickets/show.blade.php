@@ -19,6 +19,15 @@
                 </button>
             </form>
             @endif
+            @if(auth()->user()->isAdmin())
+            <form action="{{ route('tickets.destroy', $ticket) }}" method="POST">
+                @csrf
+                @method('DELETE')
+                <button type="button" onclick="event.preventDefault(); Swal.fire({title: '¿Eliminar ticket?', text: 'Esta acción no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280', confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'}).then((result) => { if (result.isConfirmed) { this.closest('form').submit(); } })" class="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-black text-white hover:bg-red-600 transition-all">
+                    <span class="material-symbols-outlined text-sm">delete</span> Eliminar
+                </button>
+            </form>
+            @endif
             <a href="{{ route('tickets.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-700 px-4 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-200">
                 <span class="material-symbols-outlined text-sm">arrow_back</span> Volver
             </a>
