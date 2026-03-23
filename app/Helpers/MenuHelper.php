@@ -70,7 +70,7 @@ class MenuHelper
             [
                 'icon' => 'support-ticket',
                 'name' => 'Gestión Tickets',
-                'path' => '/gestion-tickets',
+                'path' => '/tickets',
                 'permission' => 'tickets.view',
             ],
             //GRUPO DE USUARIOS
