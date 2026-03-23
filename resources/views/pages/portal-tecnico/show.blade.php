@@ -610,6 +610,20 @@
                     }
 
                     if (data.status_changed || data.has_new_messages) {
+                        if (data.status_changed && data.new_status === 'closed') {
+                            Swal.fire({
+                                title: '¡Ticket Cerrado!',
+                                text: 'El usuario ha validado y cerrado el ticket.',
+                                icon: 'success',
+                                confirmButtonText: 'Entendido',
+                                confirmButtonColor: '#10b981', // emerald-500
+                                allowOutsideClick: false
+                            }).then(() => {
+                                window.location.reload();
+                            });
+                            return;
+                        }
+
                         window.location.reload();
                         return;
                     }
