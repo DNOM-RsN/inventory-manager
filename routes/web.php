@@ -36,6 +36,11 @@ Route::get('/refresh-csrf', function () {
     return csrf_token();
 })->name('csrf.refresh');
 
+Route::get('/clear-cache-temp', function() {
+    \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+    return 'Caché de Laravel limpio con éxito. Ya puedes regresar a probar el sistema.';
+});
+
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
