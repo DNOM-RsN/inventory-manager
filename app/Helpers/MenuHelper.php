@@ -70,7 +70,7 @@ class MenuHelper
             [
                 'icon' => 'support-ticket',
                 'name' => 'Gestión Tickets',
-                'path' => '/tickets',
+                'path' => '/gestion-tickets',
                 'permission' => 'tickets.view',
             ],
             //GRUPO DE USUARIOS
@@ -125,6 +125,10 @@ class MenuHelper
     public static function getMenuGroups()
     {
         $user = auth()->user();
+
+        if (!$user) {
+            return [];
+        }
 
         $filterMenu = function ($items) use (&$filterMenu, $user) {
             $filtered = [];
