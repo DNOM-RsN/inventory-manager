@@ -232,7 +232,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ─── Módulo de Tickets (Admin/Supervisor) ─────────────────────────
-    Route::prefix('tickets')->name('tickets.')->group(function () {
+    Route::prefix('gestion-tickets')->name('tickets.')->group(function () {
         Route::get('/', [TicketController::class, 'index'])->name('index');
         Route::get('/create', [TicketController::class, 'create'])->name('create');
         Route::get('/check-plate', [TicketController::class, 'checkPlateHistory'])->name('check-plate');
