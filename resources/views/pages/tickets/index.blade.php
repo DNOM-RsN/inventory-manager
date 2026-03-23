@@ -479,7 +479,7 @@ function ticketFilters() {
                 }
 
                 // Buena Práctica 3: setTimeout recursivo en lugar de setInterval evita cuello de botella si el servidor está lento
-                timeoutId = setTimeout(poll, 10000);
+                timeoutId = setTimeout(poll, 1000);
             };
 
             // Iniciar el polling
