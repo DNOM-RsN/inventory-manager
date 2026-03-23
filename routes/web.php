@@ -36,11 +36,6 @@ Route::get('/refresh-csrf', function () {
     return csrf_token();
 })->name('csrf.refresh');
 
-Route::get('/clear-cache-temp', function() {
-    \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-    return 'Caché de Laravel limpio con éxito. Ya puedes regresar a probar el sistema.';
-});
-
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -252,7 +247,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
         Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');
         Route::get('/{ticket}/check-updates', [TicketController::class, 'checkUpdates'])->name('check-updates');
-        
+
         // Validación y Rechazo de Protocolos (Admin)
         Route::post('/{ticket}/validate-close', [TicketController::class, 'validateAndClose'])->name('validate_close');
         Route::post('/{ticket}/protocol/reject', [TicketController::class, 'rejectProtocol'])->name('protocol.reject');
