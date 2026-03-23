@@ -198,7 +198,7 @@
 window.addEventListener('resize', checkMobile);">
 
     {{-- preloader --}}
-    <x-common.preloader />
+    {{-- <x-common.preloader /> --}}
     {{-- preloader end --}}
 
     <div class="min-h-screen xl:flex">
