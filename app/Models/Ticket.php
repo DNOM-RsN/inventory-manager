@@ -134,7 +134,7 @@ class Ticket extends Model
     {
         $plate = $this->vehicle_plate ?? $this->license_plate ?? 'SIN_PLACA';
         $plate = preg_replace('/[^A-Za-z0-9]/', '', strtoupper($plate));
-        $base = "tickets/{$plate}/{$this->id}";
+        $base = "archivos_tickets/{$plate}/{$this->id}";
         return $subfolder ? "{$base}/{$subfolder}" : $base;
     }
 }
