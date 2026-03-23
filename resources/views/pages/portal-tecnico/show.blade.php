@@ -213,8 +213,8 @@
                                         @foreach(['front'=>'Frente', 'rear'=>'Atrás', 'left'=>'Izq', 'right'=>'Der', 'tachometer'=>'Tacómetro'] as $k => $l)
                                             @if(!empty($protocol->exterior_photos[$k]))
                                                 <div class="relative group">
-                                                    <a href="{{ asset('storage/' . $protocol->exterior_photos[$k]) }}" target="_blank">
-                                                        <img src="{{ asset('storage/' . $protocol->exterior_photos[$k]) }}" alt="{{ $l }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                    <a href="{{ $protocol->getPhotoUrl($protocol->exterior_photos[$k]) }}" target="_blank">
+                                                        <img src="{{ $protocol->getPhotoUrl($protocol->exterior_photos[$k]) }}" alt="{{ $l }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                                     </a>
                                                     <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded bg-gray-800 px-1.5 py-0.5 text-[9px] font-bold text-white shadow shadow-black/20">{{ $l }}</span>
                                                 </div>
@@ -223,14 +223,14 @@
                                     </div>
                                     @endif
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                        <x-forms.file-upload name="photo_front" label="Foto de EnFrente *" required="{{ $hasEx ? 'false' : 'true' }}" />
-                                        <x-forms.file-upload name="photo_rear" label="Foto Trasera *" required="{{ $hasEx ? 'false' : 'true' }}" />
-                                        <x-forms.file-upload name="photo_left" label="Lado Izquierdo *" required="{{ $hasEx ? 'false' : 'true' }}" />
-                                        <x-forms.file-upload name="photo_right" label="Lado Derecho *" required="{{ $hasEx ? 'false' : 'true' }}" />
+                                        <x-forms.file-upload name="photo_front" label="Foto de EnFrente *" required="{{ $hasEx ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->exterior_photos['front']) ? $protocol->getPhotoUrl($protocol->exterior_photos['front']) : '' }}" />
+                                        <x-forms.file-upload name="photo_rear" label="Foto Trasera *" required="{{ $hasEx ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->exterior_photos['rear']) ? $protocol->getPhotoUrl($protocol->exterior_photos['rear']) : '' }}" />
+                                        <x-forms.file-upload name="photo_left" label="Lado Izquierdo *" required="{{ $hasEx ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->exterior_photos['left']) ? $protocol->getPhotoUrl($protocol->exterior_photos['left']) : '' }}" />
+                                        <x-forms.file-upload name="photo_right" label="Lado Derecho *" required="{{ $hasEx ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->exterior_photos['right']) ? $protocol->getPhotoUrl($protocol->exterior_photos['right']) : '' }}" />
                                     </div>
                                     <hr class="border-gray-100 dark:border-gray-700 my-6">
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
-                                        <x-forms.file-upload name="photo_tachometer" label="Foto Tacómetro (Opcional)" required="false" />
+                                        <x-forms.file-upload name="photo_tachometer" label="Foto Tacómetro (Opcional)" required="false" existing-url="{{ !empty($protocol->exterior_photos['tachometer']) ? $protocol->getPhotoUrl($protocol->exterior_photos['tachometer']) : '' }}" />
                                         <div class="space-y-1">
                                             <label class="block text-xs font-bold uppercase text-gray-500">Comentario del Tacómetro</label>
                                             <input type="text" name="tachometer_comment" value="{{ $protocol->exterior_photos['tachometer_comment'] ?? '' }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-sm focus:ring-brand-500" placeholder="Ej: Testigo check engine encendido">
@@ -252,15 +252,15 @@
                                     @if($hasRec)
                                     <div class="mb-4">
                                         <div class="relative inline-block group">
-                                            <a href="{{ asset('storage/' . $protocol->reception_observations['photo']) }}" target="_blank">
-                                                <img src="{{ asset('storage/' . $protocol->reception_observations['photo']) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                            <a href="{{ $protocol->getPhotoUrl($protocol->reception_observations['photo']) }}" target="_blank">
+                                                <img src="{{ $protocol->getPhotoUrl($protocol->reception_observations['photo']) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                             </a>
                                             <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded bg-gray-800 px-1.5 py-0.5 text-[9px] font-bold text-white shadow shadow-black/20">Evidencia Inicial</span>
                                         </div>
                                     </div>
                                     @endif
                                     <div class="grid grid-cols-1 gap-6">
-                                        <x-forms.file-upload name="photo" label="Foto General / Evidencia Inicial *" required="{{ $hasRec ? 'false' : 'true' }}" />
+                                        <x-forms.file-upload name="photo" label="Foto General / Evidencia Inicial *" required="{{ $hasRec ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->reception_observations['photo']) ? $protocol->getPhotoUrl($protocol->reception_observations['photo']) : '' }}" />
                                         <div class="space-y-1">
                                             <label class="block text-xs font-bold uppercase text-gray-500">Observaciones Generales *</label>
                                             <textarea name="comment" required rows="3" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500" placeholder="Describe brevemente el estado inicial...">{{ $protocol->reception_observations['comment'] ?? '' }}</textarea>
@@ -283,8 +283,8 @@
                                     @if($hasInst)
                                     <div class="flex flex-wrap gap-4 mb-4">
                                         @foreach($protocol->installation_photos['photos'] as $p)
-                                            <a href="{{ asset('storage/' . $p) }}" target="_blank">
-                                                <img src="{{ asset('storage/' . $p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                            <a href="{{ $protocol->getPhotoUrl($p) }}" target="_blank">
+                                                <img src="{{ $protocol->getPhotoUrl($p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                             </a>
                                         @endforeach
                                     </div>
@@ -481,8 +481,8 @@
                                         @if($hasConn)
                                         <div class="flex flex-wrap gap-4 mb-4">
                                             @foreach($protocol->new_connections['photos'] as $p)
-                                                <a href="{{ asset('storage/' . $p) }}" target="_blank">
-                                                    <img src="{{ asset('storage/' . $p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                <a href="{{ $protocol->getPhotoUrl($p) }}" target="_blank">
+                                                    <img src="{{ $protocol->getPhotoUrl($p) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                                 </a>
                                             @endforeach
                                         </div>
@@ -504,8 +504,8 @@
                                         @foreach(['gps_location'=>'Ubicación GPS', 'dashboard_assembly'=>'Armado de Plástico', 'final_tachometer'=>'Tacómetro'] as $k => $l)
                                             @if(!empty($protocol->final_photos[$k]))
                                                 <div class="relative group">
-                                                    <a href="{{ asset('storage/' . $protocol->final_photos[$k]) }}" target="_blank">
-                                                        <img src="{{ asset('storage/' . $protocol->final_photos[$k]) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                    <a href="{{ $protocol->getPhotoUrl($protocol->final_photos[$k]) }}" target="_blank">
+                                                        <img src="{{ $protocol->getPhotoUrl($protocol->final_photos[$k]) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
                                                     </a>
                                                     <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded bg-gray-800 px-1.5 py-0.5 text-[9px] font-bold text-white shadow shadow-black/20 whitespace-pre">{{ $l }}</span>
                                                 </div>
@@ -516,17 +516,17 @@
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                         <div class="space-y-3">
                                             <label class="block text-xs font-bold uppercase text-gray-500">Foto: Ubicación Oculta del GPS *</label>
-                                            <x-forms.file-upload name="photo_gps_location" required="{{ $hasFin && !empty($protocol->final_photos['gps_location']) ? 'false' : 'true' }}" />
+                                            <x-forms.file-upload name="photo_gps_location" required="{{ $hasFin && !empty($protocol->final_photos['gps_location']) ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->final_photos['gps_location']) ? $protocol->getPhotoUrl($protocol->final_photos['gps_location']) : '' }}" />
                                             <p class="text-xs text-gray-400">Demuestra dónde quedó amarrado/escondido el módulo.</p>
                                         </div>
                                         <div class="space-y-3">
                                             <label class="block text-xs font-bold uppercase text-gray-500">Foto: Armado de Plásticos *</label>
-                                            <x-forms.file-upload name="photo_dashboard_assembly" required="{{ $hasFin && !empty($protocol->final_photos['dashboard_assembly']) ? 'false' : 'true' }}" />
+                                            <x-forms.file-upload name="photo_dashboard_assembly" required="{{ $hasFin && !empty($protocol->final_photos['dashboard_assembly']) ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->final_photos['dashboard_assembly']) ? $protocol->getPhotoUrl($protocol->final_photos['dashboard_assembly']) : '' }}" />
                                             <p class="text-xs text-gray-400">Evidencia de que el tablero/cobertores quedaron bien cerrados y sin daños.</p>
                                         </div>
                                         <div class="space-y-3">
                                             <label class="block text-xs font-bold uppercase text-gray-500">Foto: Tacómetro Final *</label>
-                                            <x-forms.file-upload name="photo_final_tachometer" required="{{ $hasFin && !empty($protocol->final_photos['final_tachometer']) ? 'false' : 'true' }}" />
+                                            <x-forms.file-upload name="photo_final_tachometer" required="{{ $hasFin && !empty($protocol->final_photos['final_tachometer']) ? 'false' : 'true' }}" existing-url="{{ !empty($protocol->final_photos['final_tachometer']) ? $protocol->getPhotoUrl($protocol->final_photos['final_tachometer']) : '' }}" />
                                             <p class="text-xs text-gray-400">Verifica que no hay nuevos testigos de error encendidos.</p>
                                         </div>
                                     </div>

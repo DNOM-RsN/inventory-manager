@@ -37,4 +37,19 @@ class TicketProtocol extends Model
     {
         return $this->belongsTo(Ticket::class);
     }
+
+    public function getPhotoUrl(?string $path): string
+    {
+        if (empty($path)) {
+            return '';
+        }
+
+        // Si es un ticket viejo que usó storeAs('public')
+        if (str_starts_with($path, 'vehiculos/')) {
+            return asset('storage/' . $path);
+        }
+
+        // Si es un ticket nuevo guardado directo en public con public_path()
+        return asset($path);
+    }
 }

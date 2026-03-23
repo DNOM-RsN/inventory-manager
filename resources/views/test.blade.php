@@ -1,0 +1,1 @@
+<x-forms.file-upload name=\test\ existingUrl=\http://example.com/img.jpg\ />

@@ -1,4 +1,4 @@
-@props(['name', 'label' => null, 'required' => false, 'accept' => 'image/*'])
+@props(['name', 'label' => null, 'required' => false, 'accept' => 'image/*', 'existingUrl' => null])
 
 <div class="space-y-1">
     @if($label)
@@ -10,7 +10,7 @@
     <div
         x-data="{
             photoName: null,
-            photoPreview: null,
+            photoPreview: '{{ $existingUrl ?? $attributes->get('existing-url') ?? '' }}' || null,
             isDragging: false,
             handleFileSelect(event) {
                 const file = event.target.files[0];

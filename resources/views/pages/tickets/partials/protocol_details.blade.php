@@ -21,8 +21,8 @@
                                 @if(!empty($p->exterior_photos[$key]))
                                 <div>
                                     <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">{{ $label }}</p>
-                                    <a href="{{ asset('storage/' . $p->exterior_photos[$key]) }}" target="_blank">
-                                        <img src="{{ asset('storage/' . $p->exterior_photos[$key]) }}" class="h-28 w-full object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500 transition-all">
+                                    <a href="{{ $p->getPhotoUrl($p->exterior_photos[$key]) }}" target="_blank">
+                                        <img src="{{ $p->getPhotoUrl($p->exterior_photos[$key]) }}" class="h-28 w-full object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500 transition-all">
                                     </a>
                                 </div>
                                 @endif
@@ -40,8 +40,8 @@
                         <h4 class="text-sm font-black text-gray-800 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 pb-2 mb-3">2. Recepción del Vehículo</h4>
                         <div class="flex flex-col sm:flex-row gap-4">
                             @if(!empty($p->reception_observations['photo']))
-                            <a href="{{ asset('storage/' . $p->reception_observations['photo']) }}" target="_blank" class="shrink-0">
-                                <img src="{{ asset('storage/' . $p->reception_observations['photo']) }}" class="h-28 w-40 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                            <a href="{{ $p->getPhotoUrl($p->reception_observations['photo']) }}" target="_blank" class="shrink-0">
+                                <img src="{{ $p->getPhotoUrl($p->reception_observations['photo']) }}" class="h-28 w-40 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                             </a>
                             @endif
                             <div class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl flex-1">
@@ -59,8 +59,8 @@
                         <div class="flex flex-col sm:flex-row gap-4">
                             <div class="flex flex-wrap gap-2 shrink-0 max-w-[50%]">
                                 @foreach($p->installation_photos['photos'] ?? [] as $photo)
-                                <a href="{{ asset('storage/' . $photo) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $photo) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                <a href="{{ $p->getPhotoUrl($photo) }}" target="_blank">
+                                    <img src="{{ $p->getPhotoUrl($photo) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                 </a>
                                 @endforeach
                             </div>
@@ -129,15 +129,15 @@
 
                         <div class="flex gap-4 mb-4">
                             @if($r->imei_photo_path)
-                            <a href="{{ asset('storage/' . $r->imei_photo_path) }}" target="_blank" class="block shrink-0">
+                            <a href="{{ $r->getPhotoUrl($r->imei_photo_path) }}" target="_blank" class="block shrink-0">
                                 <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Foto IMEI Original</p>
-                                <img src="{{ asset('storage/' . $r->imei_photo_path) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                <img src="{{ $r->getPhotoUrl($r->imei_photo_path) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                             </a>
                             @endif
                             @if($r->iccid_photo_path)
-                            <a href="{{ asset('storage/' . $r->iccid_photo_path) }}" target="_blank" class="block shrink-0">
+                            <a href="{{ $r->getPhotoUrl($r->iccid_photo_path) }}" target="_blank" class="block shrink-0">
                                 <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">Foto ICCID (Opcional)</p>
-                                <img src="{{ asset('storage/' . $r->iccid_photo_path) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                <img src="{{ $r->getPhotoUrl($r->iccid_photo_path) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                             </a>
                             @endif
                         </div>
@@ -175,27 +175,27 @@
                                     <h5 class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-400 mb-2">Evidencias del Cambio Físico</h5>
                                     <div class="flex flex-wrap gap-4">
                                         @if($r->old_imei_visible_photo)
-                                        <a href="{{ asset('storage/' . $r->old_imei_visible_photo) }}" target="_blank" class="block shrink-0">
+                                        <a href="{{ $r->getPhotoUrl($r->old_imei_visible_photo) }}" target="_blank" class="block shrink-0">
                                             <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">IMEI Retirado Visible</p>
-                                            <img src="{{ asset('storage/' . $r->old_imei_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                            <img src="{{ $r->getPhotoUrl($r->old_imei_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                         </a>
                                         @endif
                                         @if($r->new_imei_visible_photo)
-                                        <a href="{{ asset('storage/' . $r->new_imei_visible_photo) }}" target="_blank" class="block shrink-0">
+                                        <a href="{{ $r->getPhotoUrl($r->new_imei_visible_photo) }}" target="_blank" class="block shrink-0">
                                             <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">IMEI Nuevo Visible</p>
-                                            <img src="{{ asset('storage/' . $r->new_imei_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                            <img src="{{ $r->getPhotoUrl($r->new_imei_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                         </a>
                                         @endif
                                         @if($r->old_iccid_visible_photo)
-                                        <a href="{{ asset('storage/' . $r->old_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
+                                        <a href="{{ $r->getPhotoUrl($r->old_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
                                             <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">SIM Antiguo Retirado</p>
-                                            <img src="{{ asset('storage/' . $r->old_iccid_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                            <img src="{{ $r->getPhotoUrl($r->old_iccid_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                         </a>
                                         @endif
                                         @if($r->new_iccid_visible_photo)
-                                        <a href="{{ asset('storage/' . $r->new_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
+                                        <a href="{{ $r->getPhotoUrl($r->new_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
                                             <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">SIM Nuevo Instalado</p>
-                                            <img src="{{ asset('storage/' . $r->new_iccid_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                            <img src="{{ $r->getPhotoUrl($r->new_iccid_visible_photo) }}" class="h-20 w-32 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                         </a>
                                         @endif
                                     </div>
@@ -238,8 +238,8 @@
                         <p class="text-sm text-amber-600 dark:text-amber-400 font-bold mb-2">Sí se realizaron nuevas conexiones eléctricas.</p>
                         <div class="flex flex-wrap gap-2">
                             @foreach($p->new_connections['photos'] ?? [] as $photo)
-                            <a href="{{ asset('storage/' . $photo) }}" target="_blank">
-                                <img src="{{ asset('storage/' . $photo) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                            <a href="{{ $p->getPhotoUrl($photo) }}" target="_blank">
+                                <img src="{{ $p->getPhotoUrl($photo) }}" class="h-20 w-20 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                             </a>
                             @endforeach
                         </div>
@@ -258,8 +258,8 @@
                                 @if(!empty($p->final_photos[$key]))
                                 <div>
                                     <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">{{ $label }}</p>
-                                    <a href="{{ asset('storage/' . $p->final_photos[$key]) }}" target="_blank">
-                                        <img src="{{ asset('storage/' . $p->final_photos[$key]) }}" class="h-32 w-full object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500 transition-all">
+                                    <a href="{{ $p->getPhotoUrl($p->final_photos[$key]) }}" target="_blank">
+                                        <img src="{{ $p->getPhotoUrl($p->final_photos[$key]) }}" class="h-32 w-full object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500 transition-all">
                                     </a>
                                 </div>
                                 @endif
@@ -282,9 +282,9 @@
                             @if($closureMsg && !empty($closureMsg->attachment_paths))
                             <div class="flex flex-wrap gap-4 shrink-0">
                                 @foreach($closureMsg->attachment_paths as $path)
-                                <a href="{{ asset('storage/' . $path) }}" target="_blank" class="block shrink-0">
+                                <a href="{{ $p->getPhotoUrl($path) }}" target="_blank" class="block shrink-0">
                                     <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase mb-1">Evidencia</p>
-                                    <img src="{{ asset('storage/' . $path) }}" class="h-24 w-36 object-cover rounded-xl border border-emerald-200 dark:border-emerald-700 shadow-sm hover:ring-2 hover:ring-emerald-500 transition-all">
+                                    <img src="{{ $p->getPhotoUrl($path) }}" class="h-24 w-36 object-cover rounded-xl border border-emerald-200 dark:border-emerald-700 shadow-sm hover:ring-2 hover:ring-emerald-500 transition-all">
                                 </a>
                                 @endforeach
                             </div>

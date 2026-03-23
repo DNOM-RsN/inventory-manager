@@ -11,6 +11,23 @@ use Illuminate\Support\Facades\Auth;
 class TicketProtocolController extends Controller
 {
     /**
+     * Helper para mover directamente a la carpeta public
+     */
+    private function savePhotoDirectly($file, $subfolder, $filename)
+    {
+        $dest = public_path($subfolder);
+        if (!\Illuminate\Support\Facades\File::exists($dest)) {
+            \Illuminate\Support\Facades\File::makeDirectory($dest, 0777, true, true);
+        }
+        $file->move($dest, $filename);
+        
+        // Ajustar permisos para que el servidor web Apache pueda leer el archivo estático
+        chmod($dest . '/' . $filename, 0644);
+
+        return $subfolder . '/' . $filename;
+    }
+
+    /**
      * Iniciar el proceso de revisión de un ticket.
      */
     public function start(Ticket $ticket)
@@ -74,11 +91,12 @@ class TicketProtocolController extends Controller
                 ]);
 
                 $data = $protocol->exterior_photos ?? [];
-                if ($request->hasFile('photo_front')) $data['front'] = $request->file('photo_front')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
-                if ($request->hasFile('photo_rear')) $data['rear'] = $request->file('photo_rear')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
-                if ($request->hasFile('photo_left')) $data['left'] = $request->file('photo_left')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
-                if ($request->hasFile('photo_right')) $data['right'] = $request->file('photo_right')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
-                if ($request->hasFile('photo_tachometer')) $data['tachometer'] = $request->file('photo_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                $p = $ticket->getStoragePath('protocolo/evidencia');
+                if ($request->hasFile('photo_front')) $data['front'] = $this->savePhotoDirectly($request->file('photo_front'), $p, 'exterior_frente.' . $request->file('photo_front')->extension());
+                if ($request->hasFile('photo_rear')) $data['rear'] = $this->savePhotoDirectly($request->file('photo_rear'), $p, 'exterior_trasera.' . $request->file('photo_rear')->extension());
+                if ($request->hasFile('photo_left')) $data['left'] = $this->savePhotoDirectly($request->file('photo_left'), $p, 'exterior_izquierdo.' . $request->file('photo_left')->extension());
+                if ($request->hasFile('photo_right')) $data['right'] = $this->savePhotoDirectly($request->file('photo_right'), $p, 'exterior_derecho.' . $request->file('photo_right')->extension());
+                if ($request->hasFile('photo_tachometer')) $data['tachometer'] = $this->savePhotoDirectly($request->file('photo_tachometer'), $p, 'exterior_tacometro.' . $request->file('photo_tachometer')->extension());
                 $data['tachometer_comment'] = $request->input('tachometer_comment');
 
                 $protocol->update([
@@ -95,7 +113,7 @@ class TicketProtocolController extends Controller
                 ]);
 
                 $data = $protocol->reception_observations ?? [];
-                if ($request->hasFile('photo')) $data['photo'] = $request->file('photo')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                if ($request->hasFile('photo')) $data['photo'] = $this->savePhotoDirectly($request->file('photo'), $ticket->getStoragePath('protocolo/evidencia'), 'recepcion_evidencia.' . $request->file('photo')->extension());
                 $data['comment'] = $request->input('comment');
 
                 $protocol->update([
@@ -115,8 +133,8 @@ class TicketProtocolController extends Controller
                 $data = $protocol->installation_photos ?? ['photos' => []];
                 if ($request->hasFile('photos')) {
                     $photos = [];
-                    foreach ($request->file('photos') as $file) {
-                        $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                    foreach ($request->file('photos') as $idx => $file) {
+                        $photos[] = $this->savePhotoDirectly($file, $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_' . date('His') . '_' . $idx . '.' . $file->extension());
                     }
                     $data['photos'] = array_merge($data['photos'], $photos); // Add new ones or replace? Let's just append or replace
                 }
@@ -170,8 +188,8 @@ class TicketProtocolController extends Controller
                         'ticket_id'        => $ticket->id,
                         'old_imei'         => $request->input('old_imei'),
                         'reason'           => $request->input('replace_reason'),
-                        'imei_photo_path'  => $request->hasFile('imei_photo_path') ? $request->file('imei_photo_path')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public') : null,
-                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? $request->file('iccid_photo_path')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public') : null,
+                        'imei_photo_path'  => $request->hasFile('imei_photo_path') ? $this->savePhotoDirectly($request->file('imei_photo_path'), $ticket->getStoragePath('protocolo/reemplazos'), 'solicitud_reemplazo_imei.' . $request->file('imei_photo_path')->extension()) : null,
+                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? $this->savePhotoDirectly($request->file('iccid_photo_path'), $ticket->getStoragePath('protocolo/reemplazos'), 'solicitud_reemplazo_sim.' . $request->file('iccid_photo_path')->extension()) : null,
                         'requested_by'     => Auth::id(),
                         'status'           => 'pending',
                     ]);
@@ -201,12 +219,12 @@ class TicketProtocolController extends Controller
 
                 $updateData = [];
                 if ($reqGps) {
-                    $updateData['old_imei_visible_photo'] = $request->file('old_imei_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
-                    $updateData['new_imei_visible_photo'] = $request->file('new_imei_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
+                    $updateData['old_imei_visible_photo'] = $this->savePhotoDirectly($request->file('old_imei_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_imei_remover.' . $request->file('old_imei_photo')->extension());
+                    $updateData['new_imei_visible_photo'] = $this->savePhotoDirectly($request->file('new_imei_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_imei_nuevo.' . $request->file('new_imei_photo')->extension());
                 }
                 if ($reqSim) {
-                    $updateData['old_iccid_visible_photo'] = $request->file('old_iccid_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
-                    $updateData['new_iccid_visible_photo'] = $request->file('new_iccid_photo')->store($ticket->getStoragePath('protocolo/reemplazos'), 'public');
+                    $updateData['old_iccid_visible_photo'] = $this->savePhotoDirectly($request->file('old_iccid_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_sim_remover.' . $request->file('old_iccid_photo')->extension());
+                    $updateData['new_iccid_visible_photo'] = $this->savePhotoDirectly($request->file('new_iccid_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_sim_nuevo.' . $request->file('new_iccid_photo')->extension());
                 }
 
                 if (!empty($updateData)) {
@@ -245,8 +263,8 @@ class TicketProtocolController extends Controller
 
                 if ($request->input('has_new') && $request->hasFile('photos')) {
                     $photos = [];
-                    foreach ($request->file('photos') as $file) {
-                        $photos[] = $file->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                    foreach ($request->file('photos') as $idx => $file) {
+                        $photos[] = $this->savePhotoDirectly($file, $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_' . date('His') . '_' . $idx . '.' . $file->extension());
                     }
                     $data['photos'] = array_merge($data['photos'] ?? [], $photos);
                 } elseif (!$request->input('has_new')) {
@@ -268,9 +286,10 @@ class TicketProtocolController extends Controller
                 ]);
 
                 $data = $protocol->final_photos ?? [];
-                if ($request->hasFile('photo_gps_location')) $data['gps_location'] = $request->file('photo_gps_location')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
-                if ($request->hasFile('photo_dashboard_assembly')) $data['dashboard_assembly'] = $request->file('photo_dashboard_assembly')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
-                if ($request->hasFile('photo_final_tachometer')) $data['final_tachometer'] = $request->file('photo_final_tachometer')->store($ticket->getStoragePath('protocolo/evidencia'), 'public');
+                $p = $ticket->getStoragePath('protocolo/evidencia');
+                if ($request->hasFile('photo_gps_location')) $data['gps_location'] = $this->savePhotoDirectly($request->file('photo_gps_location'), $p, 'final_gps_oculto.' . $request->file('photo_gps_location')->extension());
+                if ($request->hasFile('photo_dashboard_assembly')) $data['dashboard_assembly'] = $this->savePhotoDirectly($request->file('photo_dashboard_assembly'), $p, 'final_armado.' . $request->file('photo_dashboard_assembly')->extension());
+                if ($request->hasFile('photo_final_tachometer')) $data['final_tachometer'] = $this->savePhotoDirectly($request->file('photo_final_tachometer'), $p, 'final_tacometro.' . $request->file('photo_final_tachometer')->extension());
 
                 $protocol->update([
                     'final_photos' => $data,

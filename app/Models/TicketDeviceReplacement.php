@@ -62,4 +62,17 @@ class TicketDeviceReplacement extends Model
     {
         return $this->status === 'pending';
     }
+
+    public function getPhotoUrl(?string $path): string
+    {
+        if (empty($path)) {
+            return '';
+        }
+
+        if (str_starts_with($path, 'vehiculos/')) {
+            return asset('storage/' . $path);
+        }
+
+        return asset($path);
+    }
 }
