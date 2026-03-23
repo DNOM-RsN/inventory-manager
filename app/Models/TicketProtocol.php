@@ -49,6 +49,11 @@ class TicketProtocol extends Model
             return asset('storage/' . $path);
         }
 
+        // Redireccionar si el path antiguo era "tickets/" al nuevo "archivos_tickets/"
+        if (str_starts_with($path, 'tickets/')) {
+            $path = str_replace('tickets/', 'archivos_tickets/', $path);
+        }
+
         // Si es un ticket nuevo guardado directo en public con public_path()
         return asset($path);
     }

@@ -73,6 +73,10 @@ class TicketDeviceReplacement extends Model
             return asset('storage/' . $path);
         }
 
+        if (str_starts_with($path, 'tickets/')) {
+            $path = str_replace('tickets/', 'archivos_tickets/', $path);
+        }
+
         return asset($path);
     }
 }
