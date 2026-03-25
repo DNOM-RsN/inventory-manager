@@ -103,7 +103,6 @@ class GpsBatchController extends Controller
                 ->addColumn('index', function ($row) {
                     static $index = 0;
                     $index++;
-                    // Datatables maneja la paginación
                     return '';
                 })
                 ->addColumn('imei_html', function ($device) {
@@ -143,6 +142,9 @@ class GpsBatchController extends Controller
         ]);
     }
 
+    // =========================================================================
+    //  STORE — Crear nuevo lote GPS
+    // =========================================================================
     public function store(Request $request)
     {
         $request->validate([
@@ -158,131 +160,14 @@ class GpsBatchController extends Controller
         $equipmentModel = \App\Models\EquipmentModel::with('brand')->find($request->equipment_model_id);
         $brandName = $equipmentModel->brand->name;
         $modelName = $equipmentModel->name;
-
         $type = $request->type;
-        $deviceData = [];
-        $tempPath = null;
 
         try {
-            if ($request->hasFile('file')) {
-                $file = $request->file('file');
-                $path = $file->getRealPath();
-                $extension = $file->getClientOriginalExtension();
-
-                $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension);
-
-                // En modo Teltonika/Caja, podemos necesitar detectar la fila de encabezados o leer directamente
-                if ($type === 'box') {
-                    // Intentamos detectar encabezados o simplemente iterar todas las filas
-                    $rows = $reader->getRows();
-                } else {
-                    $rows = $reader->noHeaderRow()->getRows();
-                }
-
-                $rows->each(function (array $row) use (&$deviceData, $type) {
-                    $imei = null;
-                    $boxCode = null;
-
-                    // If user provides specifically col1: box, col2: imei (often without headers)
-                    $values = array_values($row);
-                    if (count($values) >= 2 && $type === 'box') {
-                        $col1 = trim((string)$values[0]);
-                        $col2 = trim((string)$values[1]);
-                        
-                        // Check if col1 looks like a box code and col2 looks like an IMEI
-                        if (preg_match('/^\d{15}$/', $col2) && !empty($col1)) {
-                            $boxCode = $col1;
-                            $imei = $col2;
-                        }
-                    }
-
-                    // Fallback to dynamic parsing if the specific format (Box, IMEI) is not found
-                    if (!$imei) {
-                        foreach ($row as $col) {
-                            $col = trim((string)$col);
-                            if (empty($col)) continue;
-
-                            // Identify IMEI (15 digits)
-                            if (!$imei && preg_match('/^\d{15}$/', $col)) {
-                                $imei = $col;
-                            }
-
-                            // Identify Box Code (only for box mode)
-                            if ($type === 'box' && !$boxCode) {
-                                if (preg_match('/^\d{3}-\d{3}$/', $col)) {
-                                    $boxCode = $col;
-                                } elseif (preg_match('/^Box\s*[:#]?\s*([A-Za-z0-9\-\.]+)/i', $col, $matches)) {
-                                    $boxCode = $matches[1];
-                                } elseif (preg_match('/^[A-Za-z0-9\-\.]+$/', $col) && strlen($col) < 15) {
-                                    // Accept generic strings as box codes if they are short and we don't have one yet
-                                    $boxCode = $col;
-                                }
-                            }
-                        }
-                    }
-
-                    if ($imei) {
-                        $deviceData[$imei] = [
-                            'imei' => $imei,
-                            'box_code' => $boxCode
-                        ];
-                    }
-                });
-            } else {
-                // Procesar desde área de texto (lógica de copia y pega)
-                $lines = preg_split('/[\r\n]+/', $request->imeis, -1, PREG_SPLIT_NO_EMPTY);
-
-                foreach ($lines as $line) {
-                    if ($type === 'box') {
-                        if (stripos($line, 'Box No') !== false && stripos($line, 'IMEI') !== false) {
-                            continue;
-                        }
-
-                        $columns = preg_split('/\t+/', trim($line));
-                        $imei = null;
-                        $boxCode = null;
-
-                        foreach ($columns as $col) {
-                            $col = trim($col);
-                            if (empty($col)) continue;
-
-                            if (!$imei && preg_match('/^\d{15}$/', $col)) {
-                                $imei = $col;
-                            }
-
-                            if (!$boxCode && preg_match('/^\d{3}-\d{3}$/', $col)) {
-                                $boxCode = $col;
-                            } elseif (!$boxCode && preg_match('/^Box\s*[:#]?\s*([A-Za-z0-9\-\.]+)/i', $col, $matches)) {
-                                $boxCode = $matches[1];
-                            }
-                        }
-
-                        // Respaldo (Fallback): Expresión regular flexible
-                        if (!$imei) {
-                            if (preg_match('/(\d{15})/', $line, $matches)) $imei = $matches[1];
-                        }
-                        if (!$boxCode) {
-                            if (preg_match('/(\d{3}-\d{3})/', $line, $matches)) $boxCode = $matches[1];
-                        }
-
-                        if ($imei) {
-                            $deviceData[$imei] = ['imei' => $imei, 'box_code' => $boxCode];
-                        }
-                    } else {
-                        // Modo individual (lista de IMEIs uno por línea o comas)
-                        $imeiList = preg_split('/[\n,\s]+/', $line, -1, PREG_SPLIT_NO_EMPTY);
-                        foreach ($imeiList as $i) {
-                            $i = trim($i);
-                            if (preg_match('/^\d{15}$/', $i)) {
-                                $deviceData[$i] = ['imei' => $i, 'box_code' => null];
-                            }
-                        }
-                    }
-                }
-            }
+            // --- Parser centralizado ---
+            $deviceData = $this->parseInputData($request);
 
             if (empty($deviceData)) {
-                return back()->withErrors(['imeis' => 'No se encontraron datos válidos.'])->withInput();
+                return back()->withErrors(['imeis' => 'No se encontraron registros válidos (IMEI, Código de Caja).'])->withInput();
             }
 
             DB::beginTransaction();
@@ -297,10 +182,10 @@ class GpsBatchController extends Controller
             ]);
 
             $now = now();
-            $insertData = [];
             $applyValidation = $request->boolean('apply_validation');
             $warehouseId = $request->warehouse_id;
             $status = $applyValidation ? 'stock' : 'pending_reception';
+            $insertData = [];
 
             foreach ($deviceData as $data) {
                 $insertData[] = [
@@ -331,6 +216,10 @@ class GpsBatchController extends Controller
             return back()->withErrors(['error' => 'Error: ' . $e->getMessage()])->withInput();
         }
     }
+
+    // =========================================================================
+    //  VALIDATE VIEW + VALIDATE BOX
+    // =========================================================================
     public function validateView(GpsBatch $gpsBatch)
     {
         $gpsBatch->loadCount(['devices', 'devices as received_count' => function ($query) {
@@ -345,122 +234,103 @@ class GpsBatchController extends Controller
     public function validateBox(Request $request, GpsBatch $gpsBatch)
     {
         $request->validate([
-            'qr_content' => 'required|string',
+            'qr_content' => 'required_without:file|nullable|string',
+            'file' => 'required_without:qr_content|nullable|file|mimes:xls,xlsx,csv',
             'warehouse_id' => 'required|exists:warehouses,id',
         ]);
 
-        $qrContent = trim($request->qr_content);
         $warehouseId = $request->warehouse_id;
         $warehouse = \App\Models\Warehouse::find($warehouseId);
 
         $updatedCount = 0;
-        $boxCode = null;
+        $globalBoxCode = null;
 
         try {
             DB::beginTransaction();
 
-            if ($gpsBatch->type === 'box') {
-                // --- MODO CAJA COMPLETA ---
-                // Extraer Número de Caja si tiene prefijo, si no, usar texto tal cual
-                if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
-                    $boxCode = $matches[1];
-                } elseif (preg_match('/(\d{3}-\d{3})/', $qrContent, $matches)) {
-                    $boxCode = $matches[1];
-                } else {
-                    $boxCode = $qrContent;
-                }
+            // --- Parser centralizado (usa qr_content como campo de texto) ---
+            $parsed = $this->parseInputData($request, 'qr_content');
 
-                // Actualizar todos los dispositivos de este lote que coincidan con la caja
+            // Separar IMEIs con caja y cajas sueltas
+            $imeisWithBoxes = []; // [imei => box_code]
+            $boxCodesToValidate = [];
+
+            foreach ($parsed as $item) {
+                if (!empty($item['imei'])) {
+                    $imeisWithBoxes[$item['imei']] = $item['box_code'];
+                } elseif (!empty($item['box_code'])) {
+                    $boxCodesToValidate[] = $item['box_code'];
+                }
+            }
+
+            // 1. Validar dispositivos específicos por IMEI
+            if (!empty($imeisWithBoxes)) {
+                $devices = GpsDevice::where('gps_batch_id', $gpsBatch->id)
+                    ->whereIn('imei', array_keys($imeisWithBoxes))
+                    ->where('status', 'pending_reception')
+                    ->get();
+
+                foreach ($devices as $device) {
+                    $newBoxCode = $imeisWithBoxes[$device->imei] ?? $device->box_code;
+                    $device->update([
+                        'warehouse_id' => $warehouseId,
+                        'box_code' => $newBoxCode,
+                        'status' => 'stock'
+                    ]);
+                    $globalBoxCode = $newBoxCode;
+                    $updatedCount++;
+                }
+            }
+
+            // 2. Validar cajas enteras (todos los dispositivos de esa caja)
+            $boxCodesToValidate = array_unique(array_filter($boxCodesToValidate));
+            if (!empty($boxCodesToValidate)) {
                 $affected = GpsDevice::where('gps_batch_id', $gpsBatch->id)
-                    ->where('box_code', $boxCode)
-                    ->where('status', 'pending_reception') // Solo actualizamos los que estén pendientes
+                    ->whereIn('box_code', $boxCodesToValidate)
+                    ->where('status', 'pending_reception')
                     ->update([
                         'warehouse_id' => $warehouseId,
                         'status' => 'stock'
                     ]);
 
-                if ($affected == 0) {
-                    // Revisamos si existen pero ya fueron validados (evitando falsos errores)
-                    $exists = GpsDevice::where('gps_batch_id', $gpsBatch->id)->where('box_code', $boxCode)->exists();
-                    if (!$exists) {
-                        throw new \Exception("No se encontró ninguna caja con el código '{$boxCode}' en este lote.");
-                    }
-                    // Si existen pero no actualizó nada, significa que ya están validados
-                }
-                $updatedCount = $affected;
-            } else {
-                // --- MODO INDIVIDUAL (Jimi/Lectura QR directa) ---
-                $boxCode = null;
-
-                // 1. Extracción de Código de Caja
-                if (preg_match('/(?:Box\s*[:#]?|BOX NO:|Boxno:)\s*([A-Za-z0-9\-\.]+)/i', $qrContent, $matches)) {
-                    $boxCode = $matches[1];
-                } elseif (preg_match('/(\d{3}-\d{3})/', $qrContent, $matches)) {
-                    $boxCode = $matches[1];
-                }
-
-                // 2. Extracción de IMEIs escaneados
-                preg_match_all('/\d{15}/', $qrContent, $matches);
-                $scannedImeis = $matches[0] ?? [];
-
-                if (empty($scannedImeis)) {
-                    // Quizá el usuario escaneó un solo IMEI en formato de texto puro
-                    if (preg_match('/^\d{15}$/', $qrContent)) {
-                        $scannedImeis = [$qrContent];
-                    } else {
-                        return back()->with('error', 'No se detectaron IMEIs válidos.');
-                    }
-                }
-
-                // Buscamos dispositivos de este lote que coincidan con los IMEIs leídos
-                $devices = GpsDevice::where('gps_batch_id', $gpsBatch->id)
-                    ->whereIn('imei', $scannedImeis)
-                    ->where('status', 'pending_reception') // Evitar doble validación accidental
-                    ->get();
-
-                if ($devices->isEmpty()) {
-                    throw new \Exception("No se encontraron dispositivos pendientes con estos IMEIs en este lote.");
-                }
-
-                foreach ($devices as $device) {
-                    $device->update([
-                        'warehouse_id' => $warehouseId,
-                        'box_code' => $boxCode ?? $device->box_code, // Mantenemos el existente si no viene en el QR
-                        'status' => 'stock'
-                    ]);
-                    $updatedCount++;
+                if ($affected > 0) {
+                    $globalBoxCode = count($boxCodesToValidate) === 1 ? $boxCodesToValidate[0] : 'Múltiples Cajas';
+                    $updatedCount += $affected;
                 }
             }
 
-            // Actualizamos el historial visible de validaciones de la sesión actual
+            if ($updatedCount == 0) {
+                throw new \Exception("No se encontró ningún equipo pendiente de validación que coincida con los datos proporcionados.");
+            }
+
+            // Historial de sesión
             $historyItem = [
                 'id' => uniqid(),
                 'time' => now()->format('H:i:s'),
                 'mode' => $gpsBatch->type,
                 'warehouse' => $warehouse->name,
-                'box_code' => $boxCode ?? 'N/A',
+                'box_code' => $globalBoxCode ?? 'N/A',
                 'count' => $updatedCount,
                 'code' => $gpsBatch->name . " ({$updatedCount})",
             ];
 
             $history = session('reception_history', []);
             array_unshift($history, $historyItem);
-            $history = array_slice($history, 0, 10); // Conservar solo los últimos 10
+            $history = array_slice($history, 0, 10);
             session(['reception_history' => $history]);
 
             DB::commit();
 
-            $message = $gpsBatch->type === 'box'
-                ? "Caja {$boxCode} validada con éxito ({$updatedCount} dispositivos)."
-                : "Se validaron {$updatedCount} equipos exitosamente.";
-
-            return redirect()->route('gps-batches.validate', $gpsBatch)->with('success', $message);
+            return redirect()->route('gps-batches.validate', $gpsBatch)->with('success', "Se validaron {$updatedCount} equipos exitosamente.");
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Error: ' . $e->getMessage());
         }
     }
 
+    // =========================================================================
+    //  EDIT + UPDATE
+    // =========================================================================
     public function edit(GpsBatch $gpsBatch)
     {
         $gpsBatch->load('equipmentModel');
@@ -492,125 +362,18 @@ class GpsBatchController extends Controller
                 'name' => $request->name,
             ]);
 
-            // Lógica para añadir más IMEIs si es necesario (reutilizando lógica de creacion parcial)
-            $deviceData = [];
-            $type = $gpsBatch->type;
-
+            // Añadir más dispositivos si se proporcionan
             if ($request->hasFile('file') || !empty($request->imeis)) {
-                if ($request->hasFile('file')) {
-                    $file = $request->file('file');
-                    $path = $file->getRealPath();
-                    $extension = $file->getClientOriginalExtension();
-
-                    $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension);
-                    if ($type === 'box') {
-                        $rows = $reader->getRows();
-                    } else {
-                        $rows = $reader->noHeaderRow()->getRows();
-                    }
-
-                    $rows->each(function (array $row) use (&$deviceData, $type) {
-                        $imei = null;
-                        $boxCode = null;
-
-                        $values = array_values($row);
-                        if (count($values) >= 2 && $type === 'box') {
-                            $col1 = trim((string)$values[0]);
-                            $col2 = trim((string)$values[1]);
-                            
-                            if (preg_match('/^\d{15}$/', $col2) && !empty($col1)) {
-                                $boxCode = $col1;
-                                $imei = $col2;
-                            }
-                        }
-
-                        if (!$imei) {
-                            foreach ($row as $col) {
-                                $col = trim((string)$col);
-                                if (empty($col)) continue;
-
-                                if (!$imei && preg_match('/^\d{15}$/', $col)) {
-                                    $imei = $col;
-                                }
-
-                                if ($type === 'box' && !$boxCode) {
-                                    if (preg_match('/^\d{3}-\d{3}$/', $col)) {
-                                        $boxCode = $col;
-                                    } elseif (preg_match('/^Box\s*[:#]?\s*([A-Za-z0-9\-\.]+)/i', $col, $matches)) {
-                                        $boxCode = $matches[1];
-                                    } elseif (preg_match('/^[A-Za-z0-9\-\.]+$/', $col) && strlen($col) < 15) {
-                                        $boxCode = $col;
-                                    }
-                                }
-                            }
-                        }
-
-                        if ($imei) {
-                            $deviceData[$imei] = [
-                                'imei' => $imei,
-                                'box_code' => $boxCode
-                            ];
-                        }
-                    });
-                } elseif (!empty($request->imeis)) {
-                    $lines = preg_split('/[\r\n]+/', $request->imeis, -1, PREG_SPLIT_NO_EMPTY);
-
-                    foreach ($lines as $line) {
-                        if ($type === 'box') {
-                            if (stripos($line, 'Box No') !== false && stripos($line, 'IMEI') !== false) {
-                                continue;
-                            }
-
-                            $columns = preg_split('/\t+/', trim($line));
-                            $imei = null;
-                            $boxCode = null;
-
-                            foreach ($columns as $col) {
-                                $col = trim($col);
-                                if (empty($col)) continue;
-
-                                if (!$imei && preg_match('/^\d{15}$/', $col)) {
-                                    $imei = $col;
-                                }
-
-                                if (!$boxCode && preg_match('/^\d{3}-\d{3}$/', $col)) {
-                                    $boxCode = $col;
-                                } elseif (!$boxCode && preg_match('/^Box\s*[:#]?\s*([A-Za-z0-9\-\.]+)/i', $col, $matches)) {
-                                    $boxCode = $matches[1];
-                                }
-                            }
-
-                            if (!$imei) {
-                                if (preg_match('/(\d{15})/', $line, $matches)) $imei = $matches[1];
-                            }
-                            if (!$boxCode) {
-                                if (preg_match('/(\d{3}-\d{3})/', $line, $matches)) $boxCode = $matches[1];
-                            }
-
-                            if ($imei) {
-                                $deviceData[$imei] = ['imei' => $imei, 'box_code' => $boxCode];
-                            }
-                        } else {
-                            $imeiList = preg_split('/[\n,\s]+/', $line, -1, PREG_SPLIT_NO_EMPTY);
-                            foreach ($imeiList as $i) {
-                                $i = trim($i);
-                                if (preg_match('/^\d{15}$/', $i)) {
-                                    $deviceData[$i] = ['imei' => $i, 'box_code' => null];
-                                }
-                            }
-                        }
-                    }
-                }
+                $deviceData = $this->parseInputData($request);
 
                 if (!empty($deviceData)) {
                     $now = now();
-                    $insertData = [];
                     $applyValidation = $request->boolean('apply_validation');
                     $warehouseId = $request->warehouse_id;
                     $status = $applyValidation ? 'stock' : 'pending_reception';
+                    $insertData = [];
 
                     foreach ($deviceData as $data) {
-                        // Verificamos si no está registrado previamente
                         if (!GpsDevice::where('imei', $data['imei'])->exists()) {
                             $insertData[] = [
                                 'imei' => $data['imei'],
@@ -648,22 +411,283 @@ class GpsBatchController extends Controller
         }
     }
 
+    // =========================================================================
+    //  DESTROY
+    // =========================================================================
     public function destroy(GpsBatch $gpsBatch)
     {
         try {
             DB::beginTransaction();
-
-            // Eliminamos dispositivos asociados primero
             $gpsBatch->devices()->delete();
-
-            // Eliminamos el lote base
             $gpsBatch->delete();
-
             DB::commit();
             return response()->json(['success' => 'Lote y sus dispositivos eliminados correctamente.']);
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json(['error' => 'Error al eliminar el lote: ' . $e->getMessage()], 500);
         }
+    }
+
+    // =========================================================================
+    //  PARSER CENTRALIZADO — Un solo punto de entrada para toda la extracción
+    // =========================================================================
+
+    /**
+     * Extrae datos [imei, box_code] desde archivo Excel o texto pegado.
+     * Siempre lee formato: CODIGO DE CAJA | IMEI
+     * Funciona igual para tipos 'individual' y 'box'.
+     *
+     * @param  Request $request
+     * @param  string  $textField  Nombre del campo de texto en el request (default: 'imeis')
+     * @return array   Lista de ['imei' => string, 'box_code' => string|null]
+     */
+    private function parseInputData(Request $request, string $textField = 'imeis'): array
+    {
+        if ($request->hasFile('file')) {
+            return $this->parseFileInput($request->file('file'));
+        }
+
+        $text = $request->input($textField, '');
+        if (!empty($text)) {
+            return $this->parseTextInput($text);
+        }
+
+        return [];
+    }
+
+    /**
+     * Parser de archivos Excel/CSV/XLSX.
+     * Busca columnas: "Box No" / "Caja" (Col A) + "IMEI" (Col B).
+     * Fallback: si no hay encabezados, asume Col A = Caja, Col B = IMEI (si 15 dígitos).
+     */
+    private function parseFileInput($file): array
+    {
+        $path = $file->getRealPath();
+        $extension = strtolower($file->getClientOriginalExtension());
+        $deviceData = [];
+
+        if ($extension === 'xls') {
+            // Legacy .xls via PhpSpreadsheet
+            $rows = $this->parseExcelFile($file);
+
+            // Primera fila podría ser encabezado — detectamos
+            $headerRow = null;
+            $boxColIdx = null;
+            $imeiColIdx = null;
+
+            if ($rows->isNotEmpty()) {
+                $first = $rows->first();
+                foreach ($first as $idx => $val) {
+                    $clean = strtolower(trim(str_replace(['.', ' '], '', (string)$val)));
+                    if (in_array($clean, ['boxno', 'caja', 'codigocaja', 'codigodecaja'])) $boxColIdx = $idx;
+                    if (in_array($clean, ['imei'])) $imeiColIdx = $idx;
+                }
+                if ($imeiColIdx !== null) $headerRow = 0; // Primera fila es encabezado
+            }
+
+            foreach ($rows as $rIdx => $row) {
+                if ($headerRow !== null && $rIdx === $headerRow) continue; // Skip header
+
+                // Fallback: Col A = caja, Col B = imei
+                $bIdx = $boxColIdx ?? 0;
+                $iIdx = $imeiColIdx ?? 1;
+
+                $imei = trim((string)($row[$iIdx] ?? ''));
+                $boxCode = trim((string)($row[$bIdx] ?? ''));
+
+                // Verificar que parece IMEI (15 dígitos)
+                if (!preg_match('/^\d{15}$/', $imei)) {
+                    // Quizá están invertidos
+                    if (preg_match('/^\d{15}$/', $boxCode)) {
+                        [$imei, $boxCode] = [$boxCode, $imei];
+                    } else {
+                        continue; // No hay IMEI válido
+                    }
+                }
+
+                // No guardar IMEI como box_code
+                if (preg_match('/^\d{15}$/', $boxCode)) $boxCode = null;
+
+                $deviceData[$imei] = [
+                    'imei' => $imei,
+                    'box_code' => !empty($boxCode) ? substr($boxCode, 0, 50) : null,
+                ];
+            }
+        } else {
+            // CSV/XLSX via Spatie
+            $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension)->headerOnRow(1);
+            if (in_array($extension, ['csv', 'txt'])) $reader->useDelimiter("\t");
+
+            $reader->getRows()->each(function (array $row) use (&$deviceData) {
+                // Buscar claves por nombre (case-insensitive)
+                $findKey = function ($targets) use ($row) {
+                    foreach (array_keys($row) as $key) {
+                        $clean = strtolower(str_replace(['.', ' '], '', trim($key)));
+                        foreach ($targets as $t) {
+                            if ($clean === strtolower(str_replace(['.', ' '], '', $t))) return $key;
+                        }
+                    }
+                    return null;
+                };
+
+                $boxKey = $findKey(['Box No', 'Caja', 'Codigo Caja', 'Codigo de Caja']);
+                $imeiKey = $findKey(['IMEI']);
+
+                // Fallback: sin encabezados reconocidos
+                if (!$imeiKey) {
+                    $keys = array_keys($row);
+                    $vals = array_values($row);
+
+                    if (count($vals) >= 2 && preg_match('/^\d{15}$/', trim((string)$vals[1]))) {
+                        $boxKey = $keys[0];
+                        $imeiKey = $keys[1];
+                    } elseif (count($vals) >= 2 && preg_match('/^\d{15}$/', trim((string)$vals[0]))) {
+                        $imeiKey = $keys[0];
+                        if (!empty(trim((string)$vals[1])) && !preg_match('/^\d{15}$/', trim((string)$vals[1]))) {
+                            $boxKey = $keys[1]; // IMEI | Caja (invertido)
+                        }
+                    } elseif (count($vals) == 1 && preg_match('/^\d{15}$/', trim((string)$vals[0]))) {
+                        $imeiKey = $keys[0];
+                    }
+                    // Caso: Spatie usó la primera fila de datos como header
+                    elseif (preg_match('/^\d{15}$/', trim((string)($keys[1] ?? '')))) {
+                        $imei = trim($keys[1]);
+                        $box = trim($keys[0]);
+                        if (preg_match('/^\d{15}$/', $box)) $box = null;
+                        $deviceData[$imei] = ['imei' => $imei, 'box_code' => !empty($box) ? substr($box, 0, 50) : null];
+                        // Continúa con las filas restantes normalmente
+                        $imeiKey = $keys[1];
+                        $boxKey = $keys[0];
+                    } elseif (preg_match('/^\d{15}$/', trim((string)($keys[0] ?? '')))) {
+                        $imei = trim($keys[0]);
+                        $deviceData[$imei] = ['imei' => $imei, 'box_code' => null];
+                        $imeiKey = $keys[0];
+                    }
+                }
+
+                if (!$imeiKey) return;
+
+                $imei = trim((string)($row[$imeiKey] ?? ''));
+                $boxCode = $boxKey ? trim((string)($row[$boxKey] ?? '')) : null;
+
+                if (empty($imei) || !preg_match('/^\d{15}$/', $imei)) return;
+                if ($boxCode && preg_match('/^\d{15}$/', $boxCode)) $boxCode = null; // No confundir IMEI con caja
+
+                $deviceData[$imei] = [
+                    'imei' => substr($imei, 0, 50),
+                    'box_code' => !empty($boxCode) ? substr($boxCode, 0, 50) : null,
+                ];
+            });
+        }
+
+        return array_values($deviceData);
+    }
+
+    /**
+     * Parser de texto pegado (textarea / QR scan).
+     * Lee línea por línea con estado:
+     *   - Detecta IMEI (15 dígitos) en cualquier posición de la línea.
+     *   - Detecta Código de Caja en el residuo de la línea (con o sin prefijo "Box:", "Caja:", etc).
+     *   - Si una línea solo tiene caja (sin IMEI), la guarda como $activeBox.
+     *   - IMEIs posteriores heredan la última caja reconocida.
+     *
+     * Formatos soportados:
+     *   XXZ00206                     ← Caja sola (se memoriza)
+     *   863767071992796              ← IMEI hereda la caja anterior
+     *   XXZ00206  863767071992796    ← Caja + IMEI en misma línea
+     *   Box: XXZ00206               ← Caja con prefijo (se memoriza)
+     */
+    private function parseTextInput(string $text): array
+    {
+        $lines = preg_split('/[\r\n]+/', trim($text), -1, PREG_SPLIT_NO_EMPTY);
+        $deviceData = [];
+        $activeBox = null;
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if (empty($line)) continue;
+
+            // 1. Extraer IMEI si existe en la línea
+            $imei = null;
+            if (preg_match('/(\d{15})/', $line, $imeiMatch)) {
+                $imei = $imeiMatch[1];
+                // Quitar el IMEI de la línea para analizar el residuo
+                $line = trim(preg_replace('/[\s\t,;]*' . preg_quote($imei, '/') . '[\s\t,;]*/', ' ', $line));
+                $line = trim($line);
+            }
+
+            // 2. Extraer Código de Caja del residuo
+            $boxCodeFound = null;
+            if (!empty($line)) {
+                // Prefijos explícitos: "Box:", "Caja:", "BOX NO:", etc.
+                if (preg_match('/(?:Box\s*[:#]?|Caja\s*[:#]?|BOX\s*NO[.:]?|CAJA\s*NO[.:]?)\s*([A-Za-z0-9\-\._]+)/i', $line, $boxM)) {
+                    $boxCodeFound = $boxM[1];
+                }
+                // Código alfanumérico limpio (no es un IMEI)
+                elseif (preg_match('/^[A-Za-z0-9\-\._]+$/', $line) && !preg_match('/^\d{15}$/', $line)) {
+                    $boxCodeFound = $line;
+                }
+            }
+
+            // 3. Actualizar caja activa si encontramos una
+            if ($boxCodeFound) {
+                $activeBox = $boxCodeFound;
+            }
+
+            // 4. Si encontramos IMEI, guardarlo con su caja
+            if ($imei) {
+                $deviceData[$imei] = [
+                    'imei' => $imei,
+                    'box_code' => $boxCodeFound ?: $activeBox,
+                ];
+            }
+            // 5. Si NO hay IMEI pero sí caja sola → para validateBox, se registra como solo-caja
+            elseif ($boxCodeFound) {
+                $deviceData['box_' . $boxCodeFound] = [
+                    'imei' => null,
+                    'box_code' => $boxCodeFound,
+                ];
+            }
+        }
+
+        return array_values($deviceData);
+    }
+
+    /**
+     * Parser de archivos .xls legacy via PhpSpreadsheet.
+     * Retorna Collection de arrays numéricos (cada fila es un array indexado).
+     */
+    private function parseExcelFile($file)
+    {
+        $path = $file->getRealPath();
+        $extension = strtolower($file->getClientOriginalExtension());
+        $rows = collect();
+
+        if ($extension === 'xls') {
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            $worksheet = $spreadsheet->getActiveSheet();
+            foreach ($worksheet->getRowIterator() as $rIndex => $rowModel) {
+                if ($worksheet->getRowDimension($rIndex)->getVisible() === false) continue;
+
+                $cellIterator = $rowModel->getCellIterator();
+                $cellIterator->setIterateOnlyExistingCells(false);
+                $rowData = [];
+                foreach ($cellIterator as $cell) {
+                    $val = $cell->getValue();
+                    $rowData[] = $val !== null ? (string)$val : '';
+                }
+
+                if (count(array_filter($rowData, 'strlen')) === 0) continue;
+
+                $rows->push($rowData);
+            }
+        } else {
+            $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension)->noHeaderRow();
+            $reader->getRows()->each(function (array $row) use ($rows) {
+                $rows->push(array_values($row));
+            });
+        }
+
+        return $rows;
     }
 }
