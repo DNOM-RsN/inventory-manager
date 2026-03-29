@@ -9,7 +9,17 @@ class ActivityLog extends Model
 {
     use HasFactory;
 
-    protected $guarded = [];
+    protected $fillable = [
+        'user_id',
+        'action',
+        'module',
+        'description',
+        'subject_type',
+        'subject_id',
+        'properties',
+        'ip_address',
+        'user_agent',
+    ];
 
     protected $casts = [
         'properties' => 'array',

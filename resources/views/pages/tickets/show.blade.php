@@ -71,6 +71,7 @@
                     @foreach([
                         ['label'=>'Solicitante','value'=>$ticket->user?->name ?? '—'],
                         ['label'=>'Técnico','value'=>$ticket->assignedTo?->name ?? 'Sin Asignar'],
+                        ['label'=>'Tipo Revisión','value'=>$ticket->asset_type ?? '—'],
                         ['label'=>'Placa','value'=>$ticket->vehicle_plate ?? $ticket->license_plate ?? '—'],
                         ['label'=>'IMEI GPS','value'=>$ticket->imei ?? '—'],
                         ['label'=>'Punto Destino','value'=>$ticket->distributionPoint?->name ?? '—'],
@@ -135,6 +136,16 @@
                             <input type="text" name="vehicle_model" value="{{ $ticket->vehicle_model }}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                         </div>
 
+                        <!-- Tipo Revisión -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Tipo de Revisión</label>
+                            <select name="asset_type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                                <option value="">— Sin Especificar —</option>
+                                @foreach($revisionTypes as $type)
+                                <option value="{{ $type }}" {{ $ticket->asset_type === $type ? 'selected' : '' }}>{{ $type }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <!-- Prioridad -->
                         <div>
                             <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Prioridad</label>

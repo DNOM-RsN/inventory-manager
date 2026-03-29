@@ -69,10 +69,10 @@
                         if (imageType) {
                             const blob = await clipboardItem.getType(imageType);
                             const file = new File([blob], 'imagen-pegada.png', { type: blob.type });
-                            
+
                             const dataTransfer = new DataTransfer();
                             dataTransfer.items.add(file);
-                            
+
                             this.$refs.fileInput.files = dataTransfer.files;
                             const changeEvent = new Event('change');
                             this.$refs.fileInput.dispatchEvent(changeEvent);

@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
     plugins: [
         laravel({
-            input: ["resources/css/app.css", "resources/js/app.js"],
+            input: ["resources/css/app.css", "resources/js/app.js", "resources/js/csrf-refresh.js"],
             refresh: true,
         }),
         tailwindcss(),
@@ -21,6 +21,7 @@ export default defineConfig({
             workbox: {
                 cleanupOutdatedCaches: true,
                 globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+                globIgnores: ["**/storage/**", "**/archivos_tickets/**", "**/settings/**"],
                 navigateFallback: null,
             },
             // El manifiesto es ahora dinámico vía Laravel (/manifest.json)

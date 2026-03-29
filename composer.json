@@ -12,14 +12,17 @@
         "php": "^8.3",
         "ext-zip": "*",
         "barryvdh/laravel-dompdf": "^3.1",
+        "laravel-notification-channels/webpush": "^10.5",
         "laravel/fortify": "^1.35",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "phpoffice/phpspreadsheet": "^5.5",
         "spatie/simple-excel": "^3.8",
         "yajra/laravel-datatables-oracle": "^12.7"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "laravel/boost": "^2.4",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
         "laravel/sail": "^1.41",

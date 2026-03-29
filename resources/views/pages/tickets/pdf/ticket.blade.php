@@ -8,6 +8,16 @@
     @php
         $globalAppLogo = \App\Models\AppSetting::where('key', 'logo_path')->value('value');
         $globalAppName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
+
+        $getPhotoUrl = function($path) {
+            if (empty($path)) return '';
+            $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
+            if (!is_string($safePath) || $safePath === '') return '';
+            if (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
+                return asset($safePath);
+            }
+            return Storage::url($safePath);
+        };
     @endphp
 
     @if ($globalAppLogo)
@@ -168,7 +178,7 @@
         <!-- Meta Grid -->
         <div class="mb-8">
             <h3 class="text-lg font-black text-gray-900 mb-2">{{ $ticket->subject }}</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Estado</span>
                     <span class="text-sm font-bold text-gray-800">{{ \App\Models\Ticket::STATUSES[$ticket->status] ?? $ticket->status }}</span>
@@ -178,12 +188,27 @@
                     <span class="text-sm font-bold text-gray-800">{{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}</span>
                 </div>
                 <div>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tipo Revisión</span>
+                    <span class="text-sm font-bold text-gray-800">{{ $ticket->asset_type ?? '—' }}</span>
+                </div>
+                <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Placa Vehículo</span>
                     <span class="text-sm font-bold text-gray-800">{{ $ticket->vehicle_plate ?? $ticket->license_plate ?? '—' }}</span>
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">IMEI GPS</span>
                     <span class="text-sm font-bold text-gray-800 font-mono">{{ $ticket->imei ?? '—' }}</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Cliente</span>
+                    <span class="text-sm font-bold text-indigo-900">{{ $ticket->client_name ?? '—' }}</span>
+                    @if($ticket->client_phone)
+                        <span class="text-[10px] text-gray-500 block">{{ $ticket->client_phone }}</span>
+                    @endif
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold text-teal-400 uppercase tracking-wider">Financiera</span>
+                    <span class="text-sm font-bold text-teal-900">{{ $ticket->distributionPoint?->name ?? 'Global/Sin Asignar' }}</span>
                 </div>
             </div>
         </div>
@@ -230,7 +255,7 @@
                         <div class="mt-4 grid grid-cols-2 gap-4">
                             @foreach($msg->attachment_paths as $i => $path)
                             <div class="w-full h-64 rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
-                                <img src="{{ Storage::url($path) }}" class="w-full h-full object-contain">
+                                <img src="{{ $getPhotoUrl($path) }}" class="w-full h-full object-contain">
                             </div>
                             @endforeach
                         </div>
@@ -276,7 +301,7 @@
                     @if(!empty($p->exterior_photos[$key]))
                     <div class="photo-card">
                         <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
-                        <img src="{{ Storage::url($p->exterior_photos[$key]) }}" alt="{{ $label }}">
+                        <img src="{{ $getPhotoUrl($p->exterior_photos[$key]) }}" alt="{{ $label }}">
                     </div>
                     @endif
                 @endforeach
@@ -294,7 +319,7 @@
             <div class="flex flex-col gap-4">
                 @if(!empty($p->reception_observations['photo']))
                 <div class="w-full photo-card">
-                    <img src="{{ Storage::url($p->reception_observations['photo']) }}" alt="Recepción">
+                    <img src="{{ $getPhotoUrl($p->reception_observations['photo']) }}" alt="Recepción">
                 </div>
                 @endif
                 <div class="w-full bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700">
@@ -313,7 +338,7 @@
             <div class="photo-grid mb-4">
                 @foreach($p->installation_photos['photos'] ?? [] as $photo)
                 <div class="photo-card">
-                    <img src="{{ Storage::url($photo) }}" alt="Instalación">
+                    <img src="{{ $getPhotoUrl($photo) }}" alt="Instalación">
                 </div>
                 @endforeach
             </div>
@@ -375,25 +400,25 @@
                 @if($r->old_imei_visible_photo)
                 <div class="photo-card">
                     <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">IMEI Original Retirado</span>
-                    <img src="{{ Storage::url($r->old_imei_visible_photo) }}">
+                    <img src="{{ $getPhotoUrl($r->old_imei_visible_photo) }}">
                 </div>
                 @endif
                 @if($r->new_imei_visible_photo)
                 <div class="photo-card">
                     <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">IMEI Nuevo Visible</span>
-                    <img src="{{ Storage::url($r->new_imei_visible_photo) }}">
+                    <img src="{{ $getPhotoUrl($r->new_imei_visible_photo) }}">
                 </div>
                 @endif
                 @if($r->old_iccid_visible_photo)
                 <div class="photo-card">
                     <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">SIM Original Retirado</span>
-                    <img src="{{ Storage::url($r->old_iccid_visible_photo) }}">
+                    <img src="{{ $getPhotoUrl($r->old_iccid_visible_photo) }}">
                 </div>
                 @endif
                 @if($r->new_iccid_visible_photo)
                 <div class="photo-card">
                     <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase text-center">SIM Nuevo Registrado</span>
-                    <img src="{{ Storage::url($r->new_iccid_visible_photo) }}">
+                    <img src="{{ $getPhotoUrl($r->new_iccid_visible_photo) }}">
                 </div>
                 @endif
             </div>
@@ -440,7 +465,7 @@
                 <div class="photo-grid">
                     @foreach($p->new_connections['photos'] ?? [] as $photo)
                     <div class="photo-card">
-                        <img src="{{ Storage::url($photo) }}" alt="Nueva Conexión">
+                        <img src="{{ $getPhotoUrl($photo) }}" alt="Nueva Conexión">
                     </div>
                     @endforeach
                 </div>
@@ -465,7 +490,7 @@
                     @if(!empty($p->final_photos[$key]))
                     <div class="photo-card">
                         <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
-                        <img src="{{ Storage::url($p->final_photos[$key]) }}" alt="{{ $label }}">
+                        <img src="{{ $getPhotoUrl($p->final_photos[$key]) }}" alt="{{ $label }}">
                     </div>
                     @endif
                 @endforeach
@@ -505,7 +530,7 @@
                         <div class="mt-2 text-sm text-gray-700 italic">"{{ $validationMessage->message }}"</div>
                     </div>
                     <div class="w-full text-center bg-gray-100 p-4">
-                        <img src="{{ Storage::url($validationMessage->attachment_paths[0]) }}" alt="Validación GPS" class="max-w-full mx-auto shadow-md rounded" style="max-height: 800px; width: auto; object-fit: contain;">
+                        <img src="{{ $getPhotoUrl($validationMessage->attachment_paths[0]) }}" alt="Validación GPS" class="max-w-full mx-auto shadow-md rounded" style="max-height: 800px; width: auto; object-fit: contain;">
                     </div>
                 </div>
             </div>

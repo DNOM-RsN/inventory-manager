@@ -22,8 +22,8 @@
                 @error('subject') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
 
-            {{-- 2-col: Priority + Assigned To --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {{-- 3-col: Priority + Assigned To + Tipo Revisión --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Prioridad *</label>
                     <select name="priority" required class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
@@ -38,6 +38,17 @@
                         <option value="">— Sin Asignar —</option>
                         @foreach($users as $user)
                         <option value="{{ $user->id }}" {{ old('assigned_to') == $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5 flex items-center gap-1">
+                        <span class="material-symbols-outlined !text-[14px]">account_balance</span> Tipo de Revisión
+                    </label>
+                    <select name="asset_type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                        <option value="">— Tipo Revisión —</option>
+                        @foreach($revisionTypes as $type)
+                        <option value="{{ $type }}" {{ old('asset_type') == $type ? 'selected' : '' }}>{{ $type }}</option>
                         @endforeach
                     </select>
                 </div>

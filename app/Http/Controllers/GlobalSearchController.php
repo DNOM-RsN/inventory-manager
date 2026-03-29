@@ -27,9 +27,9 @@ class GlobalSearchController extends Controller
         foreach ($tickets as $ticket) {
             $results[] = [
                 'type' => 'Tickets',
-                'title' => $ticket->uuid . ' - ' . $ticket->subject,
-                'description' => 'Placa: ' . ($ticket->license_plate ?? 'N/A') . ' | IMEI: ' . ($ticket->imei ?? 'N/A'),
-                'url' => route('support.tickets.show', $ticket)
+                'title' => $ticket->uuid.' - '.$ticket->subject,
+                'description' => 'Placa: '.($ticket->license_plate ?? 'N/A').' | IMEI: '.($ticket->imei ?? 'N/A'),
+                'url' => route('support.tickets.show', $ticket),
             ];
         }
 
@@ -41,9 +41,9 @@ class GlobalSearchController extends Controller
         foreach ($gpsDevices as $gps) {
             $results[] = [
                 'type' => 'Dispositivos GPS',
-                'title' => 'IMEI: ' . $gps->imei,
-                'description' => 'Modelo: ' . $gps->model . ' | Estado: ' . __("status.gps.{$gps->status}"),
-                'url' => route('inventory.gps.index', ['search' => $gps->imei])
+                'title' => 'IMEI: '.$gps->imei,
+                'description' => 'Modelo: '.$gps->model.' | Estado: '.__("status.gps.{$gps->status}"),
+                'url' => route('inventory.gps.index', ['search' => $gps->imei]),
             ];
         }
 
@@ -56,25 +56,27 @@ class GlobalSearchController extends Controller
         foreach ($simCards as $sim) {
             $results[] = [
                 'type' => 'Tarjetas SIM',
-                'title' => 'ICCID: ' . $sim->iccid,
-                'description' => 'Línea: ' . ($sim->phone_number ?? 'S/N') . ' | Estado: ' . __("status.sim.{$sim->status}"),
-                'url' => route('inventory.sim-cards.index', ['search' => $sim->iccid])
+                'title' => 'ICCID: '.$sim->iccid,
+                'description' => 'Línea: '.($sim->phone_number ?? 'S/N').' | Estado: '.__("status.sim.{$sim->status}"),
+                'url' => route('inventory.sim-cards.index', ['search' => $sim->iccid]),
             ];
         }
 
-        // 4. Search Users (Admin)
-        $users = \App\Models\User::where('name', 'LIKE', "%{$query}%")
-            ->orWhere('email', 'LIKE', "%{$query}%")
-            ->limit(5)
-            ->get();
+        // 4. Search Users (Admin) — Solo para usuarios con permisos
+        if (auth()->user()->isAdmin() || auth()->user()->hasPermission('users.view')) {
+            $users = \App\Models\User::where('name', 'LIKE', "%{$query}%")
+                ->orWhere('email', 'LIKE', "%{$query}%")
+                ->limit(5)
+                ->get();
 
-        foreach ($users as $user) {
-            $results[] = [
-                'type' => 'Usuarios Generales',
-                'title' => $user->name,
-                'description' => $user->email,
-                'url' => route('admin.users.index', ['search' => $user->email])
-            ];
+            foreach ($users as $user) {
+                $results[] = [
+                    'type' => 'Usuarios Generales',
+                    'title' => $user->name,
+                    'description' => $user->email,
+                    'url' => route('admin.users.index', ['search' => $user->email]),
+                ];
+            }
         }
 
         // 5. Search Clients (Sales/Clients)
@@ -89,8 +91,8 @@ class GlobalSearchController extends Controller
             $results[] = [
                 'type' => 'Clientes Finales',
                 'title' => $client->name,
-                'description' => 'Empresa: ' . ($client->company_name ?? 'N/A') . ' | Tel: ' . ($client->phone ?? 'N/A'),
-                'url' => route('sales.clients.show', $client)
+                'description' => 'Empresa: '.($client->company_name ?? 'N/A').' | Tel: '.($client->phone ?? 'N/A'),
+                'url' => route('sales.clients.show', $client),
             ];
         }
 

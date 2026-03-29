@@ -11,8 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // En MySQL, modificar un ENUM es más seguro con un statement directo
-        \Illuminate\Support\Facades\DB::statement("ALTER TABLE tickets MODIFY COLUMN status ENUM('open', 'in_progress', 'waiting_client', 'planned_review', 'resolved', 'closed', 'reopened', 'revision_process') NOT NULL DEFAULT 'open'");
+        Schema::table('tickets', function (Blueprint $table) {
+            $table->enum('status', ['open', 'in_progress', 'waiting_client', 'planned_review', 'resolved', 'closed', 'reopened', 'revision_process'])->default('open')->change();
+        });
     }
 
     /**
@@ -20,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        \Illuminate\Support\Facades\DB::statement("ALTER TABLE tickets MODIFY COLUMN status ENUM('open', 'in_progress', 'waiting_client', 'planned_review', 'resolved', 'closed', 'reopened') NOT NULL DEFAULT 'open'");
+        Schema::table('tickets', function (Blueprint $table) {
+            $table->enum('status', ['open', 'in_progress', 'waiting_client', 'planned_review', 'resolved', 'closed', 'reopened'])->default('open')->change();
+        });
     }
 };

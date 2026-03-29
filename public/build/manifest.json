@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-Fd1YSOSl.css",
+    "file": "assets/app-CaDT4oah.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -86,5 +86,11 @@
     "css": [
       "assets/map-DIsGouq0.css"
     ]
+  },
+  "resources/js/csrf-refresh.js": {
+    "file": "assets/csrf-refresh-B_D5LRgk.js",
+    "name": "csrf-refresh",
+    "src": "resources/js/csrf-refresh.js",
+    "isEntry": true
   }
 }

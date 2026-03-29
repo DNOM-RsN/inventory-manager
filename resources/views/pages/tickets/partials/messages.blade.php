@@ -19,10 +19,18 @@
             @php 
                 // Fix for corrupted array-in-array records
                 $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
+                $url = '';
+                if (is_string($safePath) && $safePath !== '') {
+                    if (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
+                        $url = asset($safePath);
+                    } else {
+                        $url = Storage::url($safePath);
+                    }
+                }
             @endphp
-            @if(is_string($safePath) && $safePath !== '')
-            <a href="{{ Storage::url($safePath) }}" target="_blank" class="group relative">
-                <img src="{{ Storage::url($safePath) }}"
+            @if($url !== '')
+            <a href="{{ $url }}" target="_blank" class="group relative">
+                <img src="{{ $url }}"
                 class="h-20 w-20 rounded-xl object-cover
                 ring-2 
                 ring-white

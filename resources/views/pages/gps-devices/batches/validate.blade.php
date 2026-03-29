@@ -125,8 +125,8 @@
                     <div class="border-b border-gray-100 p-5 dark:border-gray-800">
                         <h3 class="text-base font-black text-gray-900 dark:text-white">Datos de Procesamiento</h3>
                     </div>
-                    <form id="validationForm" action="{{ route('gps-batches.validate-box', $gpsBatch) }}" method="POST"
-                        class="p-6 space-y-4">
+                    <form id="validationForm" action="{{ route('gps-batches.validate-box', $gpsBatch) }}" method="POST" enctype="multipart/form-data" 
+                        class="p-6 space-y-4" x-data="{ uploadMode: 'manual' }">
                         @csrf
                         <div>
                             <label for="warehouse_id"
@@ -140,19 +140,50 @@
                             </select>
                         </div>
 
+                        @if ($gpsBatch->type === 'box')
+                        <div class="space-y-1.5 mb-4">
+                            <label class="px-1 text-xs font-bold uppercase tracking-wider text-gray-400">Método de Validación</label>
+                            <div class="flex items-center gap-2 p-1.5 bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-700">
+                                <button type="button" @click="uploadMode = 'manual'"
+                                    :class="uploadMode === 'manual' ? 'bg-white shadow-sm text-blue-600' : 'text-gray-400 hover:text-gray-600'"
+                                    class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                                    <span class="material-symbols-outlined text-sm">edit_note</span> Escáner o Pegar Texto
+                                </button>
+                                <button type="button" @click="uploadMode = 'file'"
+                                    :class="uploadMode === 'file' ? 'bg-white shadow-sm text-emerald-600' : 'text-gray-400 hover:text-gray-600'"
+                                    class="flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                                    <span class="material-symbols-outlined text-sm">upload_file</span> Cargar Excel/CSV
+                                </button>
+                            </div>
+                        </div>
+                        @endif
+
                         <div>
-                            <label for="qr_content"
+                            <label for="qr_content" x-show="uploadMode === 'manual'"
                                 class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-                                {{ $gpsBatch->type === 'box' ? 'Código de Caja' : 'Contenido Capturado' }}
+                                {{ $gpsBatch->type === 'box' ? 'Código de Caja o Celdas Copiadas de Excel' : 'Contenido Capturado' }}
                             </label>
+                            
+                            <div x-show="uploadMode === 'manual'">
+                                @if ($gpsBatch->type === 'box')
+                                    <textarea name="qr_content" id="qr_content" rows="4" autofocus :required="uploadMode === 'manual'"
+                                        class="block w-full rounded-xl border-gray-300 bg-gray-50 p-4 font-mono text-sm font-medium text-gray-900 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
+                                        placeholder="Ej: 037-654 o pega las celdas directamente (Caja | IMEI)..."></textarea>
+                                @else
+                                    <textarea name="qr_content" id="qr_content" rows="4" required
+                                        class="block w-full rounded-xl border-gray-300 bg-gray-50 p-4 font-mono text-[10px] text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
+                                        placeholder="El contenido del escaneo aparecerá aquí automáticamente..."></textarea>
+                                @endif
+                            </div>
+
                             @if ($gpsBatch->type === 'box')
-                                <input type="text" name="qr_content" id="qr_content" required autofocus
-                                    class="block w-full rounded-xl border-gray-300 bg-gray-50 p-4 font-mono text-lg font-bold text-gray-900 focus:border-purple-500 focus:ring-purple-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
-                                    placeholder="Ej: 037-654">
-                            @else
-                                <textarea name="qr_content" id="qr_content" rows="4" required
-                                    class="block w-full rounded-xl border-gray-300 bg-gray-50 p-4 font-mono text-[10px] text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
-                                    placeholder="El contenido del escaneo aparecerá aquí automáticamente..."></textarea>
+                            <div x-show="uploadMode === 'file'" style="display: none;" class="bg-emerald-50/30 border-2 border-dashed border-emerald-200 rounded-2xl p-6 text-center hover:border-emerald-400 transition-all dark:bg-emerald-900/10 dark:border-emerald-500/30 mt-2">
+                                <span class="material-symbols-outlined text-3xl text-emerald-600 mb-2">table_view</span>
+                                <h4 class="text-xs font-black text-gray-900 dark:text-white uppercase tracking-tight">Cargar Archivo de Excel</h4>
+                                <p class="text-[10px] text-gray-500 mb-4 mt-1">Soporta .xls, .xlsx y .csv (Columna A: Caja, Columna B: IMEI)</p>
+                                <input type="file" name="file" accept=".xlsx,.xls,.csv" :required="uploadMode === 'file'"
+                                    class="block w-full text-xs text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-black file:uppercase file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+                            </div>
                             @endif
                         </div>
 

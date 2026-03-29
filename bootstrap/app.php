@@ -18,5 +18,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\PreventBackHistory::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Cuando el token CSRF expira (sesión inactiva), redirigir al login
+        // en lugar de mostrar la página de error 419.
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.'], 419);
+            }
+
+            return redirect()->route('login')
+                ->with('error', 'Tu sesión ha expirado por inactividad. Por favor, inicia sesión nuevamente.')
+                ->withInput($request->except(['password', '_token']));
+        });
     })->create();
+

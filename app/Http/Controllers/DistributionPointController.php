@@ -1,21 +1,21 @@
 <?php
 
-
 namespace App\Http\Controllers;
 
-use App\Models\DistributionPoint;
 use App\Models\Distribution;
-use App\Models\DistributionItem;
-use App\Models\DistributionDrop;
 use App\Models\DistributionDropItem;
+use App\Models\DistributionPoint;
 use App\Models\DistributionReturn;
 use App\Models\GpsDevice;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DistributionPointController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index()
     {
         $points = DistributionPoint::authorized()->latest()->get();
@@ -44,7 +44,7 @@ class DistributionPointController extends Controller
             'contact_phone' => 'nullable|string|max:20',
         ]);
 
-        DistributionPoint::create($request->all());
+        DistributionPoint::create($request->only(['name', 'type', 'address', 'contact_name', 'contact_phone']));
 
         return redirect()->route('distribution-points.index')
             ->with('success', 'Ubicación registrada exitosamente.');
@@ -52,9 +52,7 @@ class DistributionPointController extends Controller
 
     public function show(DistributionPoint $distributionPoint)
     {
-        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
-            abort(403, 'No tienes permiso para ver esta ubicación.');
-        }
+        $this->authorize('view', $distributionPoint);
 
         $inventory = $distributionPoint->getInventory();
         $activeGps = $inventory['gps'];
@@ -73,26 +71,22 @@ class DistributionPointController extends Controller
 
     public function edit(DistributionPoint $distributionPoint)
     {
-        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
-            abort(403, 'No tienes permiso para editar esta ubicación.');
-        }
+        $this->authorize('update', $distributionPoint);
 
         return view('pages.inventory.distribution-points.edit', compact('distributionPoint'));
     }
 
     public function update(Request $request, DistributionPoint $distributionPoint)
     {
-        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
-            abort(403, 'No tienes permiso para actualizar esta ubicación.');
-        }
+        $this->authorize('update', $distributionPoint);
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:500',
         ]);
 
-        $distributionPoint->update($request->all());
+        $distributionPoint->update($validated);
 
         return redirect()->route('distribution-points.index')
             ->with('success', 'Ubicación actualizada correctamente.');
@@ -100,9 +94,7 @@ class DistributionPointController extends Controller
 
     public function destroy(DistributionPoint $distributionPoint)
     {
-        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
-            abort(403, 'No tienes permiso para eliminar esta ubicación.');
-        }
+        $this->authorize('delete', $distributionPoint);
 
         // Check for dependencies? Drops.
         if ($distributionPoint->drops()->exists()) {
@@ -110,17 +102,14 @@ class DistributionPointController extends Controller
         }
 
         $distributionPoint->delete();
+
         return redirect()->route('distribution-points.index')
             ->with('success', 'Ubicación eliminada.');
     }
 
     public function massTransfer(Request $request, DistributionPoint $distributionPoint)
     {
-        // Authorization check (Origin)
-        // Solo los usuarios autorizados pueden realizar traslados
-        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$distributionPoint->users->contains(auth()->id())) {
-            return response()->json(['error' => 'No tienes permiso sobre la ubicación de origen.'], 403);
-        }
+        $this->authorize('transfer', $distributionPoint);
 
         $request->validate([
             'type' => 'required|in:individual,box',
@@ -132,10 +121,8 @@ class DistributionPointController extends Controller
 
         $targetPoint = DistributionPoint::findOrFail($request->target_point_id);
 
-        // Authorization check (Destination)
-        if (!auth()->user()->isAdmin() && !auth()->user()->is_all_locations && !$targetPoint->users->contains(auth()->id())) {
-            return response()->json(['error' => 'No tienes permiso sobre la ubicación de destino.'], 403);
-        }
+        // Verificar autorización sobre el destino usando la misma Policy
+        $this->authorize('transfer', $targetPoint);
 
         try {
             DB::beginTransaction();
@@ -149,7 +136,7 @@ class DistributionPointController extends Controller
                 $gpsIdsToMove = $request->gps_ids;
             } else {
                 $boxCodeClean = trim(strtoupper($request->box_code));
-                $gpsIdsToMove = $activeGps->filter(function($gps) use ($boxCodeClean) {
+                $gpsIdsToMove = $activeGps->filter(function ($gps) use ($boxCodeClean) {
                     return trim(strtoupper($gps->box_code)) === $boxCodeClean;
                 })->pluck('id')->toArray();
             }
@@ -165,7 +152,7 @@ class DistributionPointController extends Controller
                 'destination' => "Traslado: {$distributionPoint->name} -> {$targetPoint->name}",
                 'type' => 'Traslado Interno',
                 'notes' => 'Generado por traslado masivo entre ubicaciones.',
-                'status' => 'distributed'
+                'status' => 'distributed',
             ]);
 
             // Create a drop for the target point
@@ -180,20 +167,22 @@ class DistributionPointController extends Controller
             $movedCount = 0;
             foreach ($gpsIdsToMove as $gpsId) {
                 // 1. Find the active Drop Item for this GPS at THIS point
-                $dropItem = DistributionDropItem::whereHas('drop', function($q) use ($distributionPoint) {
-                        $q->where('distribution_point_id', $distributionPoint->id);
-                    })
-                    ->whereHas('distributionItem', function($q) use ($gpsId) {
+                $dropItem = DistributionDropItem::whereHas('drop', function ($q) use ($distributionPoint) {
+                    $q->where('distribution_point_id', $distributionPoint->id);
+                })
+                    ->whereHas('distributionItem', function ($q) use ($gpsId) {
                         $q->where('itemable_id', $gpsId)->where('itemable_type', GpsDevice::class);
                     })
                     // Ensure it's not already returned in THAT drop
-                    ->whereDoesntHave('drop.returns', function($q) use ($gpsId) {
+                    ->whereDoesntHave('drop.returns', function ($q) use ($gpsId) {
                         $q->where('item_id', $gpsId)->where('type', 'gps');
                     })
                     ->latest()
                     ->first();
 
-                if (!$dropItem) continue;
+                if (! $dropItem) {
+                    continue;
+                }
 
                 // 2. Register Return from source point
                 DistributionReturn::create([
@@ -202,7 +191,7 @@ class DistributionPointController extends Controller
                     'item_id' => $gpsId,
                     'quantity' => 1,
                     'reason' => 'traslado',
-                    'notes' => 'Traslado masivo a ' . $targetPoint->name,
+                    'notes' => 'Traslado masivo a '.$targetPoint->name,
                     'confirmed_at' => now(),
                 ]);
 
@@ -224,12 +213,13 @@ class DistributionPointController extends Controller
             DB::commit();
 
             return response()->json([
-                'success' => "Se han trasladado {$movedCount} equipos exitosamente a {$targetPoint->name}."
+                'success' => "Se han trasladado {$movedCount} equipos exitosamente a {$targetPoint->name}.",
             ]);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Error al procesar el traslado: ' . $e->getMessage()], 500);
+
+            return response()->json(['error' => 'Error al procesar el traslado: '.$e->getMessage()], 500);
         }
     }
 }

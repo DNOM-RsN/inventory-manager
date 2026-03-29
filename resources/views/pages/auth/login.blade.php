@@ -9,7 +9,7 @@
                     <div>
                         <div class="mb-5 sm:mb-8 text-center">
                             @php $loginLogo = $globalLoginLogo ?? $globalAppLogo; @endphp
-                            @if($loginLogo)
+                            @if ($loginLogo)
                                 <div class="flex justify-center mb-4">
                                     <img src="{{ asset($loginLogo) }}" alt="Logo" class="w-16 h-16 object-contain">
                                 </div>
@@ -36,21 +36,38 @@
                                         </div>
                                     @endif
 
-                                    <!-- Demo Credentials Hint (For User Convenience)
-                                    <div
-                                        class="mb-4 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-gray-800 dark:text-blue-400 border border-blue-100 dark:border-gray-700">
-                                        <p class="font-bold mb-1">Demo Credentials:</p>
-                                        <div class="flex flex-col gap-1">
-                                            <div class="flex justify-between">
-                                                <span>Email:</span>
-                                                <span class="font-mono">admin@example.com</span>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <span>Password:</span>
-                                                <span class="font-mono">password</span>
-                                            </div>
+                                    @if (session('error'))
+                                        <div class="mb-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800 dark:bg-gray-800 dark:text-amber-400 border border-amber-200 dark:border-gray-600"
+                                            role="alert">
+                                            <span class="font-medium">⚠ Sesión expirada.</span>
+                                            {{ session('error') }}
                                         </div>
-                                    </div>-->
+                                    @elseif(request()->query('expired'))
+                                        <div class="mb-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-800 dark:bg-gray-800 dark:text-amber-400 border border-amber-200 dark:border-gray-600"
+                                            role="alert">
+                                            <span class="font-medium">
+                                                <!-- icono alerta de sesion expirada-->
+                                                <i class="fas fa-exclamation-triangle"></i>
+                                                Sesión expirada.</span>
+                                            Tu sesión ha expirado por inactividad. Por favor, inicia sesión nuevamente.
+                                        </div>
+                                    @endif
+
+                                    <!-- Demo Credentials Hint (For User Convenience)
+                                        <div
+                                            class="mb-4 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-gray-800 dark:text-blue-400 border border-blue-100 dark:border-gray-700">
+                                            <p class="font-bold mb-1">Demo Credentials:</p>
+                                            <div class="flex flex-col gap-1">
+                                                <div class="flex justify-between">
+                                                    <span>Email:</span>
+                                                    <span class="font-mono">admin@example.com</span>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <span>Password:</span>
+                                                    <span class="font-mono">password</span>
+                                                </div>
+                                            </div>
+                                        </div>-->
 
                                     <!-- Email -->
                                     <div>
@@ -67,8 +84,9 @@
                                             Contraseña<span class="text-error-500">*</span>
                                         </label>
                                         <div x-data="{ showPassword: false }" class="relative">
-                                            <input type="password" :type="showPassword ? 'text' : 'password'" id="password" name="password"
-                                                placeholder="Enter your password" autocomplete="current-password"
+                                            <input type="password" :type="showPassword ? 'text' : 'password'" id="password"
+                                                name="password" placeholder="Enter your password"
+                                                autocomplete="current-password"
                                                 class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-11 pl-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
                                             <span @click="showPassword = !showPassword"
                                                 class="absolute top-1/2 right-4 z-30 -translate-y-1/2 cursor-pointer text-gray-500 dark:text-gray-400">
@@ -95,8 +113,9 @@
                                             <label for="checkboxLabelOne"
                                                 class="flex cursor-pointer items-center text-sm font-normal text-gray-700 select-none dark:text-gray-400">
                                                 <div class="relative">
-                                                    <input type="checkbox" id="checkboxLabelOne" name="remember" class="sr-only"
-                                                        @change="checkboxToggle = !checkboxToggle" {{ old('remember') ? 'checked' : '' }} />
+                                                    <input type="checkbox" id="checkboxLabelOne" name="remember"
+                                                        class="sr-only" @change="checkboxToggle = !checkboxToggle"
+                                                        {{ old('remember') ? 'checked' : '' }} />
                                                     <div :class="checkboxToggle ? 'border-brand-500 bg-brand-500' :
                                                         'bg-transparent border-gray-300 dark:border-gray-700'"
                                                         class="mr-3 flex h-5 w-5 items-center justify-center rounded-md border-[1.25px]">
@@ -150,4 +169,6 @@
             </div>
         </div>
     </div>
+    <!--INCLUIR EL SCRIPT DE CSRF REFRESH-->
+    @vite('resources/js/csrf-refresh.js')
 @endsection

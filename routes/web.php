@@ -1,28 +1,24 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\BrandController;
 use App\Http\Controllers\DashboardController;
-
-use App\Http\Controllers\GpsDeviceController;
-use App\Http\Controllers\GpsBatchController;
-use App\Http\Controllers\GpsReviewController;
-use App\Http\Controllers\SimCardBatchController;
-
-use App\Http\Controllers\TicketController;
-use App\Http\Controllers\MaterialController;
-use App\Http\Controllers\InventoryStockController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DistributionPointController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\RoleController;
-use App\Http\Controllers\BrandController;
 use App\Http\Controllers\EquipmentModelController;
-use App\Http\Controllers\InventoryTransferController;
-use App\Http\Controllers\TechnicianController;
+use App\Http\Controllers\GpsBatchController;
+use App\Http\Controllers\GpsDeviceController;
 use App\Http\Controllers\GpsMassUpdateController;
+use App\Http\Controllers\GpsReviewController;
 use App\Http\Controllers\InventoryAuditController;
-
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\InventoryStockController;
+use App\Http\Controllers\InventoryTransferController;
+use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SimCardBatchController;
+use App\Http\Controllers\TechnicianController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -31,10 +27,10 @@ Route::get('/', function () {
 // PWA Manifest dinámico
 Route::get('/manifest.json', [\App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
 
-// Rutas auxiliares
+// Ruta CSRF — limitada a 30 peticiones por minuto
 Route::get('/refresh-csrf', function () {
     return csrf_token();
-})->name('csrf.refresh');
+})->middleware('throttle:30,1')->name('csrf.refresh');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -73,25 +69,27 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [\App\Http\Controllers\SettingsController::class, 'update'])->name('settings.update');
 
-    // Buscador Global
-    Route::get('/api/global-search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('search.global');
+    // API interna — limitada a 120 peticiones por minuto para prevenir abuso
+    Route::middleware('throttle:120,1')->group(function () {
+        Route::get('/api/global-search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('search.global');
+        Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
+        Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
+        Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
+        Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
+        Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
+        Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
+    });
+
     // Gestión de Dispositivos GPS
     Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
     Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
     Route::post('/gps-devices/programming/autocomplete-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
-
     Route::post('/gps-devices/programming/search-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
     Route::post('/gps-devices/programming/autocomplete-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
     Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
     Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
     Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
     Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
-    Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
-    Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
-    Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
-    Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
-    Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
-    Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
 
     // Módulo de Revisión de GPS (Técnico Interno)
     Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index');
@@ -104,10 +102,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box');
 
     // Auditorías de Inventario (Conteos Físicos)
-    Route::resource('inventory-audits', InventoryAuditController::class)->only(['index','create','store','show']);
-    Route::get('/inventory-audits/{inventoryAudit}/scan',    [InventoryAuditController::class, 'scanView'])->name('inventory-audits.scan');
-    Route::post('/inventory-audits/{inventoryAudit}/scan',   [InventoryAuditController::class, 'processScan'])->name('inventory-audits.scan.process');
-    Route::post('/inventory-audits/{inventoryAudit}/excel',  [InventoryAuditController::class, 'processExcel'])->name('inventory-audits.excel');
+    Route::resource('inventory-audits', InventoryAuditController::class)->only(['index', 'create', 'store', 'show']);
+    Route::get('/inventory-audits/{inventoryAudit}/scan', [InventoryAuditController::class, 'scanView'])->name('inventory-audits.scan');
+    Route::post('/inventory-audits/{inventoryAudit}/scan', [InventoryAuditController::class, 'processScan'])->name('inventory-audits.scan.process');
+    Route::post('/inventory-audits/{inventoryAudit}/excel', [InventoryAuditController::class, 'processExcel'])->name('inventory-audits.excel');
     Route::post('/inventory-audits/{inventoryAudit}/reconcile', [InventoryAuditController::class, 'reconcile'])->name('inventory-audits.reconcile');
 
     // Tarjetas SIM (Chip)
@@ -197,7 +195,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/bar-chart', function () {
         return view('pages.chart.bar-chart', ['title' => 'Bar Chart']);
     })->name('bar-chart');
-
 
     // Páginas de elementos de Interfaz (UI)
     Route::get('/alerts', function () {

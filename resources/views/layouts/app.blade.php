@@ -39,6 +39,7 @@
 
 
     <link rel="manifest" href="{{ route('pwa.manifest') }}">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ $globalAppName }}">
@@ -362,6 +363,21 @@ window.addEventListener('resize', checkMobile);">
 
     {{-- PWA Installation Manager (Foreground) --}}
     <script>
+        const isIos = () => /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+        const isInStandaloneMode = () => ('standalone' in window.navigator) && (window.navigator.standalone);
+
+        function showIOSInstallPrompt() {
+            Swal.fire({
+                title: 'Instalar en iOS',
+                html: 'Para instalar la app, toca el ícono Compartir <i class="fa-solid fa-arrow-up-from-bracket mx-1 text-blue-500"></i> en la barra inferior de Safari y selecciona <br><br><b>"Agregar a Inicio"</b> <i class="fa-solid fa-square-plus mx-1 text-gray-400"></i>.',
+                icon: 'info',
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#3b82f6',
+                background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                color: document.documentElement.classList.contains('dark') ? '#fff' : '#000',
+            });
+        }
+
         let deferredPrompt;
         window.addEventListener('beforeinstallprompt', (e) => {
             // Prevenir que el navegador muestre el prompt automáticamente (segundo plano)
@@ -383,6 +399,10 @@ window.addEventListener('resize', checkMobile);">
         // Función global para disparar la instalación
         window.installPWA = async () => {
             if (!deferredPrompt) {
+                if (isIos() && !isInStandaloneMode()) {
+                    showIOSInstallPrompt();
+                    return;
+                }
                 console.log('PWA: Install prompt not available or already installed');
                 return;
             }
@@ -392,6 +412,16 @@ window.addEventListener('resize', checkMobile);">
             console.log(`PWA: User response to install: ${outcome}`);
             deferredPrompt = null;
         };
+
+        // Mostrar un pequeño tooltip automáticamente al entrar si están en iOS
+        document.addEventListener('DOMContentLoaded', () => {
+            if (isIos() && !isInStandaloneMode() && !localStorage.getItem('ios_pwa_suggested')) {
+                setTimeout(() => {
+                    window.showToast('info', 'Toca Compartir y "Agregar a Inicio" para instalar esta App.');
+                    localStorage.setItem('ios_pwa_suggested', 'true');
+                }, 4000);
+            }
+        });
     </script>
 
     {{-- Global Search Component (Alpine) --}}
@@ -493,6 +523,94 @@ window.addEventListener('resize', checkMobile);">
                     }
                 }
             }));
+        });
+    </script>
+    <!-- Global Image Compression for Lightweight Uploads -->
+    <script>
+        window.compressImageFile = async function(file) {
+            if (!file || !file.type.startsWith('image/')) return file;
+            // No comprimir si ya es muy ligera (menor a 400KB) o si es GIF
+            if (file.size < 400000 || file.type === 'image/gif') return file; 
+            
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 1200;
+                        const MAX_HEIGHT = 1200;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > MAX_WIDTH) {
+                                height *= MAX_WIDTH / width;
+                                width = MAX_WIDTH;
+                            }
+                        } else {
+                            if (height > MAX_HEIGHT) {
+                                width *= MAX_HEIGHT / height;
+                                height = MAX_HEIGHT;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        canvas.toBlob((blob) => {
+                            const newName = file.name.replace(/\.[^/.]+$/, "") + ".jpg";
+                            resolve(new File([blob], newName, {
+                                type: 'image/jpeg',
+                                lastModified: Date.now()
+                            }));
+                        }, 'image/jpeg', 0.6); // 60% quality shrinks sizes vastly
+                    };
+                    img.onerror = () => resolve(file);
+                };
+                reader.onerror = () => resolve(file);
+            });
+        };
+
+        // Listener global para capturar todas las subidas de foto antes del formulario
+        document.addEventListener('change', async function(e) {
+            if (e.target.tagName === 'INPUT' && e.target.type === 'file' && !e.target.dataset.compressed) {
+                const input = e.target;
+                if (!input.files || input.files.length === 0) return;
+                
+                let needsCompression = false;
+                for (let i = 0; i < input.files.length; i++) {
+                    if (input.files[i].type.startsWith('image/') && input.files[i].size > 400000) {
+                        needsCompression = true;
+                        break;
+                    }
+                }
+                
+                if (!needsCompression) return;
+                
+                // Mostrar alerta de carga opcional si toma demasiado, usualmente es en ms
+                const btn = input.closest('form')?.querySelector('button[type="submit"]');
+                if(btn) btn.disabled = true;
+                
+                const dt = new DataTransfer();
+                for (let i = 0; i < input.files.length; i++) {
+                    const compressed = await window.compressImageFile(input.files[i]);
+                    dt.items.add(compressed);
+                }
+                
+                input.dataset.compressed = "true"; 
+                input.files = dt.files;
+                
+                // Disparar nuevamente para desencadenar el preview alpino modificado
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                if(btn) btn.disabled = false;
+                
+                setTimeout(() => { delete input.dataset.compressed; }, 500);
+            }
         });
     </script>
 </body>

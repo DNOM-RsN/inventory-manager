@@ -276,6 +276,7 @@
                         <th class="px-4 py-3 text-left">Placa / Vehículo</th>
                         <th class="px-4 py-3 text-left">Solicitante</th>
                         <th class="px-4 py-3 text-left">Técnico</th>
+                        <th class="px-4 py-3 text-left">Tipo Revisión</th>
                         <th class="px-4 py-3 text-left">Prioridad</th>
                         <th class="px-4 py-3 text-left">Estado</th>
                         <th class="px-4 py-3 text-left">Fecha</th>
@@ -371,10 +372,11 @@ function ticketFilters() {
             { id: 2, name: 'Placa / Vehículo', visible: true },
             { id: 3, name: 'Solicitante', visible: true },
             { id: 4, name: 'Técnico', visible: true },
-            { id: 5, name: 'Prioridad', visible: true },
-            { id: 6, name: 'Estado', visible: true },
-            { id: 7, name: 'Fecha', visible: true },
-            { id: 8, name: 'Acciones', visible: true }
+            { id: 5, name: 'Tipo Revisión', visible: true },
+            { id: 6, name: 'Prioridad', visible: true },
+            { id: 7, name: 'Estado', visible: true },
+            { id: 8, name: 'Fecha', visible: true },
+            { id: 9, name: 'Acciones', visible: true }
         ],
         filters: { 
             status: '', priority: '', assigned_to: '',
@@ -409,12 +411,13 @@ function ticketFilters() {
                     { data: 'vehicle_plate_fmt', orderable: true, name: 'vehicle_plate' },
                     { data: 'requested_by', orderable: false },
                     { data: 'assigned_fmt', orderable: false },
+                    { data: 'revision_type_badge', orderable: false },
                     { data: 'priority_badge', orderable: false },
                     { data: 'status_badge', orderable: false },
                     { data: 'created_at_fmt', orderable: true },
                     { data: 'actions', orderable: false, className: 'text-right' },
                 ],
-                order: [[7, 'desc']], // Index 7 is Date
+                order: [[8, 'desc']], // Index 8 is Date
                 language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' },
                 dom: '<"flex justify-start mb-4"B>rt<"flex justify-between items-center mt-4"ip>',
                 buttons: [{
