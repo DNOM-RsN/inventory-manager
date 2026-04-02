@@ -268,10 +268,10 @@
                     </div>
                     @endif
                     @php
-                       $closureMsg = $ticket->messages()->where(function($q) {
-                           $q->where('message', 'like', '%TICKET VALIDADO Y CERRADO%')
-                             ->orWhere('message', 'like', '%Cierre del ticket por parte de%');
-                       })->latest()->first();
+                       $closureMsg = $ticket->messages->filter(function($m) {
+                           return str_contains($m->message, 'TICKET VALIDADO Y CERRADO') 
+                               || str_contains($m->message, 'Cierre del ticket por parte de');
+                       })->last();
                     @endphp
                     @if($ticket->status === 'closed')
                     <div class="mt-8 border-t-2 border-dashed border-emerald-200 dark:border-emerald-500/30 pt-6">

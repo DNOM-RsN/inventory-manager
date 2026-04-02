@@ -70,7 +70,7 @@ class TicketDeviceReplacement extends Model
         }
 
         if (str_starts_with($path, 'vehiculos/')) {
-            return asset('storage/' . $path);
+            return asset('storage/'.$path);
         }
 
         return asset($path);

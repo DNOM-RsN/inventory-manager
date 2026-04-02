@@ -10,6 +10,7 @@ class ContractTypeController extends Controller
     public function index()
     {
         $contractTypes = ContractType::latest()->paginate(10);
+
         return view('pages.contract-types.index', compact('contractTypes') + ['title' => 'Tipos de Contrato']);
     }
 
@@ -34,6 +35,7 @@ class ContractTypeController extends Controller
     public function edit(string $id)
     {
         $contractType = ContractType::findOrFail($id);
+
         return view('pages.contract-types.edit', compact('contractType') + ['title' => 'Editar Tipo de Contrato']);
     }
 
@@ -55,6 +57,7 @@ class ContractTypeController extends Controller
     {
         $contractType = ContractType::findOrFail($id);
         $contractType->delete();
+
         return redirect()->route('contract-types.index')->with('success', 'Eliminado correctamente.');
     }
 }

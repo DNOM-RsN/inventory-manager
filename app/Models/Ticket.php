@@ -10,20 +10,20 @@ class Ticket extends Model
     use HasFactory;
 
     const STATUSES = [
-        'open'           => 'Abierto',
-        'in_progress'    => 'En Progreso',
+        'open' => 'Abierto',
+        'in_progress' => 'En Progreso',
         'waiting_client' => 'Esperando Cliente',
         'planned_review' => 'Revisión Planificada',
-        'revision_process'=> 'Proceso Revisión',
-        'resolved'       => 'Resuelto',
-        'closed'         => 'Cerrado',
-        'reopened'       => 'Reabierto',
+        'revision_process' => 'Proceso Revisión',
+        'resolved' => 'Resuelto',
+        'closed' => 'Cerrado',
+        'reopened' => 'Reabierto',
     ];
 
     const PRIORITIES = [
-        'low'    => 'Baja',
+        'low' => 'Baja',
         'medium' => 'Media',
-        'high'   => 'Alta',
+        'high' => 'Alta',
         'urgent' => 'Urgente',
     ];
 
@@ -53,11 +53,11 @@ class Ticket extends Model
     ];
 
     protected $casts = [
-        'priority'    => 'string',
-        'status'      => 'string',
+        'priority' => 'string',
+        'status' => 'string',
         'reopened_at' => 'datetime',
         'resolved_at' => 'datetime',
-        'closed_at'   => 'datetime',
+        'closed_at' => 'datetime',
     ];
 
     public function user()
@@ -97,26 +97,26 @@ class Ticket extends Model
 
     public function priorityColor(): string
     {
-        return match($this->priority) {
+        return match ($this->priority) {
             'urgent' => 'red',
-            'high'   => 'orange',
+            'high' => 'orange',
             'medium' => 'yellow',
-            default  => 'gray',
+            default => 'gray',
         };
     }
 
     public function statusColor(): string
     {
-        return match($this->status) {
-            'open'           => 'blue',
-            'in_progress'    => 'indigo',
+        return match ($this->status) {
+            'open' => 'blue',
+            'in_progress' => 'indigo',
             'waiting_client' => 'amber',
             'planned_review' => 'purple',
-            'revision_process'=> 'fuchsia',
-            'resolved'       => 'emerald',
-            'closed'         => 'gray',
-            'reopened'       => 'rose',
-            default          => 'gray',
+            'revision_process' => 'fuchsia',
+            'resolved' => 'emerald',
+            'closed' => 'gray',
+            'reopened' => 'rose',
+            default => 'gray',
         };
     }
 
@@ -127,7 +127,7 @@ class Ticket extends Model
 
     public function isEditable(): bool
     {
-        return !in_array($this->status, ['closed']);
+        return ! in_array($this->status, ['closed']);
     }
 
     public function getStoragePath(string $subfolder = ''): string
@@ -135,6 +135,7 @@ class Ticket extends Model
         $plate = $this->vehicle_plate ?? $this->license_plate ?? 'SIN_PLACA';
         $plate = preg_replace('/[^A-Za-z0-9]/', '', strtoupper($plate));
         $base = "archivos_tickets/{$plate}/{$this->id}";
+
         return $subfolder ? "{$base}/{$subfolder}" : $base;
     }
 }

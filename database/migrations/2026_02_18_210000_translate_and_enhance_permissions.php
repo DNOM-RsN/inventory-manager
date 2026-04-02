@@ -1,10 +1,8 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
@@ -32,18 +30,18 @@ return new class extends Migration
             'create' => 'Crear',
             'edit' => 'Editar',
             'delete' => 'Eliminar',
-            'validate' => 'Validar'
+            'validate' => 'Validar',
         ];
 
         // Update existing base permissions
         foreach ($modules as $slug => $spanishName) {
             foreach (['view', 'create', 'edit', 'delete'] as $action) {
-                $permissionSlug = $slug . '.' . $action;
+                $permissionSlug = $slug.'.'.$action;
                 $spanishAction = $actions[$action];
 
                 Permission::where('slug', $permissionSlug)->update([
-                    'name' => $spanishAction . ' ' . $spanishName,
-                    'module' => $spanishName // Update grouping name too
+                    'name' => $spanishAction.' '.$spanishName,
+                    'module' => $spanishName, // Update grouping name too
                 ]);
             }
         }
@@ -56,10 +54,10 @@ return new class extends Migration
         $distActions = ['view', 'create', 'edit', 'delete', 'validate'];
         foreach ($distActions as $action) {
             Permission::firstOrCreate(
-                ['slug' => 'distributions.' . $action],
+                ['slug' => 'distributions.'.$action],
                 [
-                    'name' => $actions[$action] . ' Distribución',
-                    'module' => 'Distribución'
+                    'name' => $actions[$action].' Distribución',
+                    'module' => 'Distribución',
                 ]
             );
         }
@@ -73,10 +71,10 @@ return new class extends Migration
 
         foreach ($validationModules as $slug => $spanishName) {
             Permission::updateOrCreate(
-                ['slug' => $slug . '.validate'],
+                ['slug' => $slug.'.validate'],
                 [
-                    'name' => 'Validar ' . $spanishName,
-                    'module' => $spanishName
+                    'name' => 'Validar '.$spanishName,
+                    'module' => $spanishName,
                 ]
             );
         }

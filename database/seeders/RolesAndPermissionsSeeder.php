@@ -2,10 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Permission;
 use App\Models\Role;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Seeder;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
@@ -40,19 +39,19 @@ class RolesAndPermissionsSeeder extends Seeder
             'view' => 'Ver',
             'create' => 'Crear',
             'edit' => 'Editar',
-            'delete' => 'Eliminar'
+            'delete' => 'Eliminar',
         ];
 
         $allPermissions = [];
 
         foreach ($modules as $slug => $moduleName) {
             foreach ($actions as $actionSlug => $actionName) {
-                $permissionSlug = $slug . '.' . $actionSlug;
+                $permissionSlug = $slug.'.'.$actionSlug;
                 // Use updateOrCreate to translate existing permissions without breaking relations
                 $permission = Permission::updateOrCreate(
                     ['slug' => $permissionSlug],
                     [
-                        'name' => $actionName . ' ' . $moduleName,
+                        'name' => $actionName.' '.$moduleName,
                         'module' => $moduleName,
                     ]
                 );
@@ -64,7 +63,7 @@ class RolesAndPermissionsSeeder extends Seeder
             $permission = Permission::updateOrCreate(
                 ['slug' => $slug],
                 [
-                    'name' => 'Técnicos ' . $label,
+                    'name' => 'Técnicos '.$label,
                     'module' => 'Técnicos',
                 ]
             );
@@ -85,9 +84,9 @@ class RolesAndPermissionsSeeder extends Seeder
         $validationModules = ['inventory' => 'Inventario', 'gps_devices' => 'Dispositivos GPS', 'sim_cards' => 'SIM Cards'];
         foreach ($validationModules as $slug => $name) {
             $permission = Permission::updateOrCreate(
-                ['slug' => $slug . '.validate'],
+                ['slug' => $slug.'.validate'],
                 [
-                    'name' => 'Validar ' . $name,
+                    'name' => 'Validar '.$name,
                     'module' => $name,
                 ]
             );
@@ -99,7 +98,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Assign view permissions to Employee and Supervisor
         $viewPermissionIds = collect($allPermissions)
-            ->filter(fn($p) => str_contains($p->slug, '.view'))
+            ->filter(fn ($p) => str_contains($p->slug, '.view'))
             ->pluck('id');
 
         $employeeRole->permissions()->syncWithoutDetaching($viewPermissionIds);
@@ -107,7 +106,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // Assign specific permissions to Technician
         $technicianPermissionIds = collect($allPermissions)
-            ->filter(fn($p) => in_array($p->slug, [
+            ->filter(fn ($p) => in_array($p->slug, [
                 'tecnicos.perfil',
                 'tecnicos.asignaciones',
             ]))

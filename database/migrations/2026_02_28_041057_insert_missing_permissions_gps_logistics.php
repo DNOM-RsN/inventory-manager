@@ -1,11 +1,9 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -28,7 +26,7 @@ return new class extends Migration
             ['slug' => 'gps_programming.create', 'name' => 'Programar GPS', 'module' => 'Equipos GPS > Programación'],
             ['slug' => 'gps_programming.edit', 'name' => 'Editar Programación', 'module' => 'Equipos GPS > Programación'],
             ['slug' => 'gps_programming.delete', 'name' => 'Eliminar Programación', 'module' => 'Equipos GPS > Programación'],
-            
+
             // Revisiones
             ['slug' => 'gps_reviews.view', 'name' => 'Ver Revisiones GPS', 'module' => 'Equipos GPS > Revisiones'],
             ['slug' => 'gps_reviews.create', 'name' => 'Crear Revisión', 'module' => 'Equipos GPS > Revisiones'],

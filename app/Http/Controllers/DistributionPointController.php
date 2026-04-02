@@ -8,7 +8,6 @@ use App\Models\DistributionPoint;
 use App\Models\DistributionReturn;
 use App\Models\GpsDevice;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -34,17 +33,9 @@ class DistributionPointController extends Controller
         return view('pages.inventory.distribution-points.create');
     }
 
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreDistributionPointRequest $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'type' => 'nullable|string|max:255',
-            'address' => 'nullable|string|max:500',
-            'contact_name' => 'nullable|string|max:255',
-            'contact_phone' => 'nullable|string|max:20',
-        ]);
-
-        DistributionPoint::create($request->only(['name', 'type', 'address', 'contact_name', 'contact_phone']));
+        DistributionPoint::create($request->validated());
 
         return redirect()->route('distribution-points.index')
             ->with('success', 'Ubicación registrada exitosamente.');
@@ -76,17 +67,11 @@ class DistributionPointController extends Controller
         return view('pages.inventory.distribution-points.edit', compact('distributionPoint'));
     }
 
-    public function update(Request $request, DistributionPoint $distributionPoint)
+    public function update(\App\Http\Requests\UpdateDistributionPointRequest $request, DistributionPoint $distributionPoint)
     {
         $this->authorize('update', $distributionPoint);
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'type' => 'nullable|string|max:255',
-            'address' => 'nullable|string|max:500',
-        ]);
-
-        $distributionPoint->update($validated);
+        $distributionPoint->update($request->validated());
 
         return redirect()->route('distribution-points.index')
             ->with('success', 'Ubicación actualizada correctamente.');
@@ -107,17 +92,9 @@ class DistributionPointController extends Controller
             ->with('success', 'Ubicación eliminada.');
     }
 
-    public function massTransfer(Request $request, DistributionPoint $distributionPoint)
+    public function massTransfer(\App\Http\Requests\MassTransferDistributionPointRequest $request, DistributionPoint $distributionPoint)
     {
         $this->authorize('transfer', $distributionPoint);
-
-        $request->validate([
-            'type' => 'required|in:individual,box',
-            'target_point_id' => 'required|exists:distribution_points,id',
-            'gps_ids' => 'nullable|array',
-            'gps_ids.*' => 'exists:gps_devices,id',
-            'box_code' => 'nullable|string',
-        ]);
 
         $targetPoint = DistributionPoint::findOrFail($request->target_point_id);
 

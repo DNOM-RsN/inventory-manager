@@ -10,6 +10,7 @@ class ClientController extends Controller
     public function index()
     {
         $clients = Client::latest()->paginate(10);
+
         return view('pages.clients.index', compact('clients') + ['title' => 'Gestión de Clientes']);
     }
 
@@ -36,12 +37,14 @@ class ClientController extends Controller
     {
         $client = Client::findOrFail($id);
         $client->load(['contracts.contractType', 'sales']);
+
         return view('pages.clients.show', compact('client') + ['title' => 'Detalle de Cliente']);
     }
 
     public function edit(string $id)
     {
         $client = Client::findOrFail($id);
+
         return view('pages.clients.edit', compact('client') + ['title' => 'Editar Cliente']);
     }
 
@@ -62,6 +65,7 @@ class ClientController extends Controller
     {
         $client = Client::findOrFail($id);
         $client->delete();
+
         return redirect()->route('clients.index')->with('success', 'Cliente eliminado.');
     }
 }

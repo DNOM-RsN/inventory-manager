@@ -48,10 +48,10 @@ class TechnicianAssignmentItem extends Model
     public function getItemAttribute()
     {
         return match ($this->item_type) {
-            'gps'      => $this->gpsDevice,
-            'sim'      => $this->simCard,
+            'gps' => $this->gpsDevice,
+            'sim' => $this->simCard,
             'material' => $this->material,
-            default    => null,
+            default => null,
         };
     }
 
@@ -61,10 +61,10 @@ class TechnicianAssignmentItem extends Model
     public function getItemTypeLabelAttribute(): string
     {
         return match ($this->item_type) {
-            'gps'      => 'GPS',
-            'sim'      => 'SIM Card',
+            'gps' => 'GPS',
+            'sim' => 'SIM Card',
             'material' => 'Material',
-            default    => 'Desconocido',
+            default => 'Desconocido',
         };
     }
 }

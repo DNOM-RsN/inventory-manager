@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -28,12 +26,12 @@ return new class extends Migration
 
         foreach ($modules as $slug => $moduleName) {
             foreach ($actions as $actionSlug => $actionName) {
-                $permissionSlug = $slug . '.' . $actionSlug;
-                
+                $permissionSlug = $slug.'.'.$actionSlug;
+
                 $permission = \App\Models\Permission::updateOrCreate(
                     ['slug' => $permissionSlug],
                     [
-                        'name' => $actionName . ' ' . $moduleName,
+                        'name' => $actionName.' '.$moduleName,
                         'module' => $moduleName,
                     ]
                 );
@@ -50,13 +48,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // We typically don't delete permissions in down() to avoid breaking history, 
+        // We typically don't delete permissions in down() to avoid breaking history,
         // but for a clean rollback if needed:
         $slugs = [
             'distributions.view', 'distributions.create', 'distributions.edit', 'distributions.delete', 'distributions.validate',
-            'distribution_points.view', 'distribution_points.create', 'distribution_points.edit', 'distribution_points.delete', 'distribution_points.validate'
+            'distribution_points.view', 'distribution_points.create', 'distribution_points.edit', 'distribution_points.delete', 'distribution_points.validate',
         ];
-        
+
         \App\Models\Permission::whereIn('slug', $slugs)->delete();
     }
 };

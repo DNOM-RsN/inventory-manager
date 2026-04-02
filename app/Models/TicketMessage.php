@@ -19,8 +19,8 @@ class TicketMessage extends Model
     ];
 
     protected $casts = [
-        'is_internal'             => 'boolean',
-        'attachment_paths'        => 'array',
+        'is_internal' => 'boolean',
+        'attachment_paths' => 'array',
         'attachment_descriptions' => 'array',
     ];
 

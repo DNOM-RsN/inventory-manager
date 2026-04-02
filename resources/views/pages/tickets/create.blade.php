@@ -9,7 +9,7 @@
         </a>
     </div>
 
-    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6" x-data="ticketForm()">
+    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6" x-data="ticketForm({ routes: { checkPlate: '{{ route('tickets.check-plate') }}' }, oldPlate: '{{ old('vehicle_plate') }}' })">
         <form action="{{ route('tickets.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
@@ -148,34 +148,5 @@
 @endsection
 
 @push('scripts')
-<script>
-    function ticketForm() {
-        return {
-            plate: '{{ old("vehicle_plate") }}',
-            history: { count: 0 },
-
-            init() {
-                if (this.plate) {
-                    this.checkPlate();
-                }
-            },
-
-            async checkPlate() {
-                if (!this.plate || this.plate.trim().length < 4) {
-                    this.history = { count: 0 };
-                    return;
-                }
-
-                try {
-                    const response = await fetch(`{{ route('tickets.check-plate') }}?plate=${encodeURIComponent(this.plate.trim())}`);
-                    if (response.ok) {
-                        this.history = await response.json();
-                    }
-                } catch (error) {
-                    console.error("Error al consultar historial", error);
-                }
-            }
-        }
-    }
-</script>
+<script src="{{ asset('js/tickets/create.js') }}?v={{ filemtime(public_path('js/tickets/create.js')) }}"></script>
 @endpush

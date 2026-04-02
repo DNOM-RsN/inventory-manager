@@ -1,0 +1,28 @@
+﻿
+   FAIL  Tests\Feature\DistributionRequestTest
+  Ô£ô it rechazaÔÇª  0.51s  
+  Ô£ô it exige obÔÇª 0.04s  
+  Ô£ô it valida rÔÇª 0.03s  
+  Ô¿» it acepta pÔÇª 0.04s  
+  ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+   FÔÇª  QueryException   
+  SQLSTATE[23000]: Integrity constraint violation: 19 FOREIGN KEY constraint failed (Connection: sqlite, Database: :memory:, SQL: insert into "distributions" ("user_id", "recipient_id", "destination", "status", "created_at", "updated_at") values (1, 1, Test, pending, 2026-03-30 16:47:21, 2026-03-30 16:47:21))
+
+  at vendor\laravel\framework\src\Illuminate\Database\Connection.php:584
+    580Ôûò             $this->bindValues($statement, $this->prepareBindings($bindings));
+    581Ôûò 
+    582Ôûò             $this->recordsHaveBeenModified();
+    583Ôûò 
+  Ô×£ 584Ôûò             return $statement->execute();
+    585Ôûò         });
+    586Ôûò     }
+    587Ôûò 
+    588Ôûò     /**
+
+  1   vendor\laravel\framework\src\Illuminate\Database\Connection.php:584
+  2   vendor\laravel\framework\src\Illuminate\Database\Connection.php:827
+
+
+  Tests:    1 failed, 3 passed (8 assertions)
+  Duration: 0.77s
+

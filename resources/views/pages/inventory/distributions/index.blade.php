@@ -43,10 +43,17 @@
 @push('scripts')
     <script>
         $(document).ready(function() {
-            var table = $('#distributions-table').DataTable({
+            var table = initTailwindDataTable('#distributions-table', {
                 processing: true,
                 serverSide: true,
                 ajax: '{{ route('inventory.distributions.index') }}',
+                pdfOrientation: 'landscape',
+                buttons: [
+                    { extend: 'csv', text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV', exportOptions: { format: window.getExportFormatter() } },
+                    { extend: 'excel', text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel', exportOptions: { format: window.getExportFormatter() } },
+                    { extend: 'pdf', text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF', orientation: 'landscape', exportOptions: { format: window.getExportFormatter() } },
+                    { extend: 'print', text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir', exportOptions: { format: window.getExportFormatter() } }
+                ],
                 columns: [
                     { data: 'created_at_fmt', name: 'created_at' },
                     { data: 'recipient', name: 'recipient.name' },
@@ -59,17 +66,9 @@
                     @endcan
                 ],
                 createdRow: function(row, data, dataIndex) {
-                    $(row).addClass('hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
+                    $(row).addClass('group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
                     $(row).find('td').addClass('text-center whitespace-nowrap align-middle');
                 },
-                dom: '<"flex justify-between items-center px-6 mb-4"Bf>rt<"flex justify-between items-center p-4 border-t border-gray-100 dark:border-gray-700"ip>',
-                buttons: [
-                    { extend: 'csv', text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV' },
-                    { extend: 'excel', text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel' },
-                    { extend: 'pdf', text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF' },
-                    { extend: 'print', text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir' }
-                ],
-                language: { url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
                 pageLength: 10,
                 order: [[0, 'desc']]
             });

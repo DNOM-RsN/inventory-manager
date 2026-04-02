@@ -360,6 +360,9 @@ window.addEventListener('resize', checkMobile);">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
+    
+    {{-- Global Initializer for Tailwind DataTables --}}
+    <script src="{{ asset('js/utils/datatables-config.js') }}?v={{ filemtime(public_path('js/utils/datatables-config.js')) }}"></script>
 
     {{-- PWA Installation Manager (Foreground) --}}
     <script>

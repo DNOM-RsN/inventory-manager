@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Requests\Distribution;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreDistributionRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'recipient_id' => 'required|exists:users,id',
+            'type' => 'nullable|string',
+            'destination' => 'nullable|string|max:255',
+            'notes' => 'nullable|string',
+            'drops' => 'nullable|array',
+            'drops.*.point_id' => 'required_with:drops|exists:distribution_points,id',
+            'drops.*.items' => 'required_with:drops|array|min:1',
+        ];
+    }
+}

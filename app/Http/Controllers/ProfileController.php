@@ -12,7 +12,7 @@ class ProfileController extends Controller
     {
         return view('pages.profile', [
             'user' => Auth::user(),
-            'title' => 'Perfil de Usuario'
+            'title' => 'Perfil de Usuario',
         ]);
     }
 
@@ -37,5 +37,4 @@ class ProfileController extends Controller
 
         return back()->with('success', 'Foto de perfil actualizada correctamente.');
     }
-
 }

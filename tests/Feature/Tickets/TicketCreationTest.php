@@ -1,11 +1,12 @@
 <?php
 
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Ticket;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+
 use function Pest\Laravel\actingAs;
 
 uses(LazilyRefreshDatabase::class);
@@ -18,7 +19,7 @@ function createAdminUser(): User
     $role = Role::firstOrCreate(['name' => 'Admin']);
 
     return User::factory()->create([
-        'role_id'   => $role->id,
+        'role_id' => $role->id,
         'is_active' => true,
     ]);
 }
@@ -40,11 +41,11 @@ it('crea un ticket correctamente con evidencia usando TicketService', function (
     $evidence = UploadedFile::fake()->image('evidencia.jpg');
 
     actingAs($user)->post(route('tickets.store'), [
-        'subject'     => 'Ticket Creado Desde Pest',
+        'subject' => 'Ticket Creado Desde Pest',
         'description' => 'Descripción de prueba integral para validar el servicio.',
-        'priority'    => 'high',
-        'asset_type'  => 'Domicilio',
-        'evidence'    => $evidence,
+        'priority' => 'high',
+        'asset_type' => 'Domicilio',
+        'evidence' => $evidence,
     ])->assertSessionHasNoErrors()->assertRedirect(route('tickets.index'));
 
     $ticket = Ticket::where('subject', 'Ticket Creado Desde Pest')->sole();
@@ -59,4 +60,3 @@ it('crea un ticket correctamente con evidencia usando TicketService', function (
     expect($message->attachment_paths)->toBeArray()->not->toBeEmpty();
     Storage::disk('public')->assertExists($message->attachment_paths[0]);
 });
-

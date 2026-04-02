@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\GpsDevice;
 use App\Models\Material;
-use App\Models\MaterialBatch;
 use App\Models\SimCard;
 use App\Models\TechnicianAssignment;
 use App\Models\TechnicianAssignmentItem;
@@ -21,27 +20,20 @@ class TechnicianController extends Controller
      */
     public function index(Request $request)
     {
-        // Only allow users with proper permissions to view the technician list
-        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.lista')) {
-            abort(403, 'No tienes permiso para ver esta sección.');
-        }
 
         $search = $request->get('search', '');
 
         $technicians = User::with(['role'])
             ->where('is_active', true)
-            ->when($search, fn($q) => $q->where('name', 'like', "%$search%")
+            ->when($search, fn ($q) => $q->where('name', 'like', "%$search%")
                 ->orWhere('email', 'like', "%$search%"))
             ->withCount([
-                'technicianAssignmentItems as active_gps_count' => fn($q) =>
-                    $q->where('technician_assignment_items.item_type', 'gps')
-                      ->where('technician_assignment_items.status', 'assigned'),
-                'technicianAssignmentItems as active_sim_count' => fn($q) =>
-                    $q->where('technician_assignment_items.item_type', 'sim')
-                      ->where('technician_assignment_items.status', 'assigned'),
-                'technicianAssignmentItems as active_material_count' => fn($q) =>
-                    $q->where('technician_assignment_items.item_type', 'material')
-                      ->where('technician_assignment_items.status', 'assigned'),
+                'technicianAssignmentItems as active_gps_count' => fn ($q) => $q->where('technician_assignment_items.item_type', 'gps')
+                    ->where('technician_assignment_items.status', 'assigned'),
+                'technicianAssignmentItems as active_sim_count' => fn ($q) => $q->where('technician_assignment_items.item_type', 'sim')
+                    ->where('technician_assignment_items.status', 'assigned'),
+                'technicianAssignmentItems as active_material_count' => fn ($q) => $q->where('technician_assignment_items.item_type', 'material')
+                    ->where('technician_assignment_items.status', 'assigned'),
             ])
             ->paginate(12);
 
@@ -57,31 +49,44 @@ class TechnicianController extends Controller
 
         // A user can always see their own profile.
         // If they are trying to see someone else's profile, they need users.view or tecnicos.lista
-        if ($currentUser->id !== $user->id && !$currentUser->hasPermission('users.view') && !$currentUser->hasPermission('tecnicos.lista')) {
+        if ($currentUser->id !== $user->id && ! $currentUser->hasPermission('users.view') && ! $currentUser->hasPermission('tecnicos.lista')) {
             abort(403, 'No puedes visualizar perfiles ajenos.');
         }
 
         $activeItems = TechnicianAssignmentItem::with(['assignment', 'assignment.assignedByUser'])
-            ->whereHas('assignment', fn($q) => $q->where('user_id', $user->id))
+            ->whereHas('assignment', fn ($q) => $q->where('user_id', $user->id))
             ->where('status', 'assigned')
             ->orderByDesc('created_at')
             ->get();
 
+        // Optimización N+1: Cargar diccionarios en memoria de todos los ítems necesarios en solo 3 consultas.
+        $gpsIds = $activeItems->where('item_type', 'gps')->pluck('item_id')->unique();
+        $gpsDevices = $gpsIds->isNotEmpty() ? GpsDevice::whereIn('id', $gpsIds)->get()->keyBy('id') : collect();
+
+        $simIds = $activeItems->where('item_type', 'sim')->pluck('item_id')->unique();
+        $simCards = $simIds->isNotEmpty() ? SimCard::whereIn('id', $simIds)->get()->keyBy('id') : collect();
+
+        $materialIds = $activeItems->where('item_type', 'material')->pluck('item_id')->unique();
+        $materials = $materialIds->isNotEmpty() ? Material::whereIn('id', $materialIds)->get()->keyBy('id') : collect();
+
         $gpsItems = $activeItems->where('item_type', 'gps')
-            ->map(function ($item) {
-                $item->resolved = GpsDevice::find($item->item_id);
+            ->map(function ($item) use ($gpsDevices) {
+                $item->resolved = $gpsDevices->get($item->item_id);
+
                 return $item;
             });
 
         $simItems = $activeItems->where('item_type', 'sim')
-            ->map(function ($item) {
-                $item->resolved = SimCard::find($item->item_id);
+            ->map(function ($item) use ($simCards) {
+                $item->resolved = $simCards->get($item->item_id);
+
                 return $item;
             });
 
         $materialItems = $activeItems->where('item_type', 'material')
-            ->map(function ($item) {
-                $item->resolved = Material::find($item->item_id);
+            ->map(function ($item) use ($materials) {
+                $item->resolved = $materials->get($item->item_id);
+
                 return $item;
             });
 
@@ -104,11 +109,9 @@ class TechnicianController extends Controller
      */
     public function assignForm(User $user)
     {
-        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.asignar')) {
-            abort(403, 'No tienes permiso para asignar equipos a técnicos.');
-        }
 
         $materials = Material::orderBy('name')->get();
+
         return view('pages.tecnicos.assign', compact('user', 'materials'));
     }
 
@@ -117,22 +120,19 @@ class TechnicianController extends Controller
      */
     public function assignStore(Request $request, User $user)
     {
-        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.asignar')) {
-            abort(403, 'No tienes permiso para asignar equipos a técnicos.');
-        }
 
         $request->validate([
-            'notes'       => 'nullable|string|max:500',
-            'gps_imeis'   => 'nullable|string',
-            'sim_iccids'  => 'nullable|string',
-            'materials'   => 'nullable|array',
-            'materials.*.id'       => 'nullable|exists:materials,id',
+            'notes' => 'nullable|string|max:500',
+            'gps_imeis' => 'nullable|string',
+            'sim_iccids' => 'nullable|string',
+            'materials' => 'nullable|array',
+            'materials.*.id' => 'nullable|exists:materials,id',
             'materials.*.quantity' => 'nullable|integer|min:1',
         ]);
 
-        $gpsImeis   = $this->parseList($request->gps_imeis ?? '');
-        $simIccids  = $this->parseList($request->sim_iccids ?? '');
-        $materials  = collect($request->materials ?? [])->filter(fn($m) => !empty($m['id']));
+        $gpsImeis = $this->parseList($request->gps_imeis ?? '');
+        $simIccids = $this->parseList($request->sim_iccids ?? '');
+        $materials = collect($request->materials ?? [])->filter(fn ($m) => ! empty($m['id']));
 
         if ($gpsImeis->isEmpty() && $simIccids->isEmpty() && $materials->isEmpty()) {
             return back()->withErrors(['msg' => 'Debes seleccionar al menos un equipo o material.']);
@@ -140,10 +140,10 @@ class TechnicianController extends Controller
 
         DB::transaction(function () use ($user, $request, $gpsImeis, $simIccids, $materials) {
             $assignment = TechnicianAssignment::create([
-                'user_id'     => $user->id,
+                'user_id' => $user->id,
                 'assigned_by' => Auth::id(),
-                'status'      => 'active',
-                'notes'       => $request->notes,
+                'status' => 'active',
+                'notes' => $request->notes,
             ]);
 
             // GPS
@@ -152,9 +152,9 @@ class TechnicianController extends Controller
                 TechnicianAssignmentItem::create([
                     'technician_assignment_id' => $assignment->id,
                     'item_type' => 'gps',
-                    'item_id'   => $gps->id,
-                    'quantity'  => 1,
-                    'status'    => 'assigned',
+                    'item_id' => $gps->id,
+                    'quantity' => 1,
+                    'status' => 'assigned',
                 ]);
                 // Marcar GPS como "en campo"
                 $gps->update(['status' => 'campo']);
@@ -166,9 +166,9 @@ class TechnicianController extends Controller
                 TechnicianAssignmentItem::create([
                     'technician_assignment_id' => $assignment->id,
                     'item_type' => 'sim',
-                    'item_id'   => $sim->id,
-                    'quantity'  => 1,
-                    'status'    => 'assigned',
+                    'item_id' => $sim->id,
+                    'quantity' => 1,
+                    'status' => 'assigned',
                 ]);
             }
 
@@ -177,9 +177,9 @@ class TechnicianController extends Controller
                 TechnicianAssignmentItem::create([
                     'technician_assignment_id' => $assignment->id,
                     'item_type' => 'material',
-                    'item_id'   => $mat['id'],
-                    'quantity'  => $mat['quantity'] ?? 1,
-                    'status'    => 'assigned',
+                    'item_id' => $mat['id'],
+                    'quantity' => $mat['quantity'] ?? 1,
+                    'status' => 'assigned',
                 ]);
             }
         });
@@ -193,12 +193,9 @@ class TechnicianController extends Controller
      */
     public function returnItem(Request $request, TechnicianAssignmentItem $item)
     {
-        if (!Auth::user()->hasPermission('users.view') && !Auth::user()->hasPermission('tecnicos.asignar')) {
-            abort(403, 'No tienes permiso para devolver equipos de técnicos.');
-        }
 
         $item->update([
-            'status'      => 'returned',
+            'status' => 'returned',
             'returned_at' => now(),
         ]);
 
@@ -214,6 +211,7 @@ class TechnicianController extends Controller
         }
 
         $user = $item->assignment->user;
+
         return redirect()->route('tecnicos.show', $user)
             ->with('success', 'Equipo devuelto al inventario.');
     }
@@ -224,7 +222,7 @@ class TechnicianController extends Controller
     private function parseList(string $raw): \Illuminate\Support\Collection
     {
         return collect(preg_split('/[\r\n,]+/', $raw))
-            ->map(fn($v) => trim($v))
+            ->map(fn ($v) => trim($v))
             ->filter()
             ->values();
     }

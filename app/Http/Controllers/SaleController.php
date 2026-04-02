@@ -2,21 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Sale;
 use App\Models\Client;
-use App\Models\GpsDevice;
-use App\Models\ContractType;
-use App\Models\SaleItem;
 use App\Models\ClientContract;
+use App\Models\ContractType;
+use App\Models\GpsDevice;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class SaleController extends Controller
 {
     public function index()
     {
         $sales = Sale::with(['client', 'user'])->latest()->paginate(10);
+
         return view('pages.sales.index', compact('sales') + ['title' => 'Ventas GPS']);
     }
 
@@ -98,6 +99,7 @@ class SaleController extends Controller
     public function show(Sale $sale)
     {
         $sale->load(['items.itemable', 'client']);
+
         return view('pages.sales.show', compact('sale') + ['title' => 'Detalle de Venta']);
     }
 }

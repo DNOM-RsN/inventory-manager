@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
+use App\Models\Distribution;
 use App\Models\GpsDevice;
+use App\Models\Material;
 use App\Models\SimCard;
 use App\Models\Ticket;
-use App\Models\Material;
-use App\Models\Distribution;
-use App\Models\ActivityLog;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -55,9 +54,10 @@ class DashboardController extends Controller
         if ($user->hasPermission('sales.view')) {
             $salesData = \Illuminate\Support\Facades\Cache::remember('dashboard.sales_metrics', 300, function () {
                 $startOfMonth = now()->startOfMonth();
+
                 return [
                     'count' => \App\Models\Sale::where('created_at', '>=', $startOfMonth)->count(),
-                    'revenue' => \App\Models\Sale::where('created_at', '>=', $startOfMonth)->where('status', 'completed')->sum('total_amount')
+                    'revenue' => \App\Models\Sale::where('created_at', '>=', $startOfMonth)->where('status', 'completed')->sum('total_amount'),
                 ];
             });
             $salesCount = $salesData['count'];
@@ -105,7 +105,7 @@ class DashboardController extends Controller
                     $priorityCounts->get('medium', 0) ?? $priorityCounts->get('Media', 0),
                     $priorityCounts->get('high', 0) ?? $priorityCounts->get('Alta', 0),
                 ],
-                'colors' => ['#10B981', '#F59E0B', '#EF4444']
+                'colors' => ['#10B981', '#F59E0B', '#EF4444'],
             ];
         }
 
@@ -124,7 +124,7 @@ class DashboardController extends Controller
         // Registros de Actividad Reciente y Entregas
         $recentDistributions = collect();
         if ($user->hasPermission('inventory.view')) {
-            $recentDistributions = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_distributions_' . $user->id, 60, function () {
+            $recentDistributions = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_distributions_'.$user->id, 60, function () {
                 // Evitamos traer relaciones profundas y pesadas ya que solo listamos información básica
                 return Distribution::authorized()->with(['recipient:id,name,avatar'])
                     ->withSum('items', 'quantity')
@@ -150,7 +150,7 @@ class DashboardController extends Controller
         $gpsChartData = [
             'labels' => ['En Stock', 'Asignados', 'Otros'],
             'data' => [$gpsStock, $gpsDistributed, max(0, $gpsTotal - ($gpsStock + $gpsDistributed))],
-            'colors' => ['#10B981', '#3B82F6', '#6B7280']
+            'colors' => ['#10B981', '#3B82F6', '#6B7280'],
         ];
 
         // Datos para Gráfica de Barras: Distribuciones de los últimos 7 días
@@ -167,8 +167,8 @@ class DashboardController extends Controller
                 ->pluck('count', 'date');
 
             $distributionChartData = [
-                'categories' => $dates->map(fn($d) => \Carbon\Carbon::parse($d)->format('d M'))->toArray(),
-                'data' => $dates->map(fn($d) => $distributionsPerDay->get($d, 0))->toArray()
+                'categories' => $dates->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d M'))->toArray(),
+                'data' => $dates->map(fn ($d) => $distributionsPerDay->get($d, 0))->toArray(),
             ];
         }
 

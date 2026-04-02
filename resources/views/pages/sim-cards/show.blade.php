@@ -117,19 +117,45 @@
     @push('scripts')
         <script>
             $(document).ready(function() {
-                var exportFormatter = {
-                    body: function(data, row, column, node) {
-                        var $node = $(node);
-                        var $clone = $node.clone();
-                        $clone.find('.material-symbols-outlined, .material-icons').remove();
-                        return $clone.text().replace(/\s+/g, ' ').trim();
-                    }
-                };
-
-                var table = $('#sim-table').DataTable({
+                var table = initTailwindDataTable('#sim-table', {
                     processing: true,
                     serverSide: true,
                     ajax: '{{ route('sim-cards.show', $batch->id) }}',
+                    dom: '<"flex flex-wrap justify-between items-center mb-4"Bf>rt<"flex justify-between items-center mt-4"ip>',
+                    buttons: [{
+                            extend: 'csv',
+                            text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                            exportOptions: {
+                                columns: [0, 1, 2, 3, 4],
+                                format: window.getExportFormatter()
+                            }
+                        },
+                        {
+                            extend: 'excel',
+                            text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                            exportOptions: {
+                                columns: [0, 1, 2, 3, 4],
+                                format: window.getExportFormatter()
+                            }
+                        },
+                        {
+                            extend: 'pdf',
+                            text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                            orientation: 'portrait',
+                            exportOptions: {
+                                columns: [0, 1, 2, 3, 4],
+                                format: window.getExportFormatter()
+                            }
+                        },
+                        {
+                            extend: 'print',
+                            text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                            exportOptions: {
+                                columns: [0, 1, 2, 3, 4],
+                                format: window.getExportFormatter()
+                            }
+                        }
+                    ],
                     columns: [
                         { 
                             data: 'index', 
@@ -145,52 +171,6 @@
                         { data: 'box_html', name: 'box_no' },
                         { data: 'status_html', name: 'sim_status' }
                     ],
-                    dom: '<"flex flex-wrap justify-between items-center mb-4"Bf>rt<"flex justify-between items-center mt-4"ip>',
-                    buttons: [{
-                            extend: 'csv',
-                            text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                            exportOptions: {
-                                columns: [0, 1, 2, 3, 4],
-                                format: exportFormatter
-                            }
-                        },
-                        {
-                            extend: 'excel',
-                            text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                            exportOptions: {
-                                columns: [0, 1, 2, 3, 4],
-                                format: exportFormatter
-                            }
-                        },
-                        {
-                            extend: 'pdf',
-                            text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                            orientation: 'portrait',
-                            pageSize: 'A4',
-                            exportOptions: {
-                                columns: [0, 1, 2, 3, 4],
-                                format: exportFormatter
-                            }
-                        },
-                        {
-                            extend: 'print',
-                            text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                            exportOptions: {
-                                columns: [0, 1, 2, 3, 4],
-                                format: exportFormatter
-                            }
-                        }
-                    ],
-                    createdRow: function(row, data, dataIndex) {
-                        $(row).addClass('hover:bg-gray-50/50 dark:hover:bg-gray-900/10 transition-colors');
-                        $('td', row).eq(1).addClass('px-6 py-4');
-                        $('td', row).eq(2).addClass('px-6 py-4');
-                        $('td', row).eq(3).addClass('px-6 py-4');
-                        $('td', row).eq(4).addClass('px-6 py-4');
-                    },
-                    language: {
-                        url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
-                    },
                     pageLength: 25,
                     order: [
                         [0, 'asc']

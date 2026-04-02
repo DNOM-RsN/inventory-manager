@@ -1,51 +1,5 @@
 @extends('layouts.app')
 
-@push('styles')
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
-    <style>
-        .dataTables_wrapper { padding: 0 !important; }
-        table.dataTable { border-bottom: none !important; border-collapse: collapse !important; width: 100% !important; margin: 0 !important; }
-        table.dataTable thead th { 
-            padding: 1rem 1.5rem !important; 
-            background: #f9fafb !important; 
-            font-size: 10px !important; 
-            font-weight: 900 !important; 
-            text-transform: uppercase !important; 
-            letter-spacing: 0.1em !important;
-            border-bottom: 1px solid #f3f4f6 !important;
-        }
-        .dark table.dataTable thead th { background: rgba(17, 24, 39, 0.4) !important; border-color: #1f2937 !important; color: #9ca3af !important; }
-        table.dataTable tbody td { padding: 1rem 1.5rem !important; border-bottom: 1px solid #f3f4f6 !important; font-size: 0.8125rem !important; }
-        .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; }
-        .dt-buttons { display: flex !important; gap: 0.5rem !important; margin-bottom: 1.5rem !important; }
-        .dt-button { 
-            border-radius: 0.75rem !important; 
-            border: 1px solid #e5e7eb !important; 
-            background: #fff !important; 
-            padding: 0.5rem 1rem !important; 
-            font-size: 0.75rem !important; 
-            font-weight: 800 !important; 
-            text-transform: uppercase !important; 
-            color: #4b5563 !important;
-            box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05) !important;
-            transition: all 0.2s !important;
-        }
-        .dark .dt-button { background: #1f2937 !important; border-color: #374151 !important; color: #d1d5db !important; }
-        .dt-button:hover { background: #f3f4f6 !important; }
-        .dataTables_filter { display: none !important; }
-        .header-separator { height: 1px; width: 100%; background: linear-gradient(to right, transparent, #e5e7eb, transparent); margin: 1.5rem 0; }
-        .dark .header-separator { background: linear-gradient(to right, transparent, #374151, transparent); }
-        
-        /* Dark Mode Fixes for DataTables info and pagination */
-        .dark .dataTables_info { color: #9ca3af !important; font-weight: 600 !important; font-size: 0.75rem !important; }
-        .dark .dataTables_paginate .paginate_button { color: #9ca3af !important; border: none !important; }
-        .dark .dataTables_paginate .paginate_button.current { background: #3b82f6 !important; color: white !important; border-radius: 0.75rem !important; }
-        .dark .dataTables_paginate .paginate_button.disabled { color: #4b5563 !important; }
-        .dark .dataTables_paginate .paginate_button:hover:not(.current) { background: rgba(255,255,255,0.05) !important; color: white !important; }
-        .dark .dataTables_paginate .ellipsis { color: #6b7280 !important; }
-    </style>
-@endpush
 
 @section('content')
     <div class="space-y-6" x-data="{
@@ -128,7 +82,6 @@
                         <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5">Trazabilidad de todos los módulos (Server-Side)</p>
                     </div>
                 </div>
-                <div id="export-buttons-container"></div>
             </div>
 
             <div class="max-w-full overflow-x-auto mt-4">
@@ -204,22 +157,13 @@
 @endsection
 
 @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-
     <script>
         window.openAuditModal = function(log) {
             window.dispatchEvent(new CustomEvent('open-audit-modal', { detail: { log: log } }));
         };
 
         $(document).ready(function() {
-            var table = $('#table-audit').DataTable({
+            var table = initTailwindDataTable('#table-audit', {
                 processing: true,
                 serverSide: true,
                 ajax: {
@@ -244,16 +188,12 @@
                     { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-center' }
                 ],
                 order: [[0, 'desc']],
-                language: { url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
-                dom: 'Brtip',
                 buttons: [
-                    { extend: 'excel', text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel', className: 'dt-button' },
-                    { extend: 'pdf', text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF', className: 'dt-button' },
-                    { extend: 'csv', text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV', className: 'dt-button' }
+                    { extend: 'excel', text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel' },
+                    { extend: 'pdf', text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF' },
+                    { extend: 'csv', text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV' }
                 ]
             });
-
-            table.buttons().container().appendTo('#export-buttons-container');
         });
     </script>
 @endpush

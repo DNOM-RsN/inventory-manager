@@ -12,7 +12,7 @@ class MenuHelper
                 'name' => 'Dashboard',
                 'path' => '/dashboard',
             ],
-            //GRUPO DE DISPOSITIVOS
+            // GRUPO DE DISPOSITIVOS
             [
                 'icon' => 'fa-satellite-dish',
                 'name' => 'Dispositivos',
@@ -25,7 +25,7 @@ class MenuHelper
                     ['name' => 'Tarjetas SIM', 'path' => '/sim-cards', 'permission' => 'sim_cards.view'],
                 ],
             ],
-            //GRUPO DE ALMACEN
+            // GRUPO DE ALMACEN
             [
                 'icon' => 'fa-boxes-stacked',
                 'name' => 'Almacen Materiales',
@@ -54,7 +54,7 @@ class MenuHelper
                     ['name' => 'Mis Asignaciones', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
                 ],
             ],
-            //GRUPO DE VENTAS
+            // GRUPO DE VENTAS
             [
                 'icon' => 'ecommerce',
                 'name' => 'Ventas y Clientes',
@@ -66,14 +66,14 @@ class MenuHelper
                     ['name' => 'Planes / Contratos', 'path' => '/contract-types', 'permission' => 'contract_types.view'],
                 ],
             ],
-            //GRUPO DE SOPORTE
+            // GRUPO DE SOPORTE
             [
                 'icon' => 'support-ticket',
                 'name' => 'Gestión Tickets',
                 'path' => '/gestion-tickets',
                 'permission' => 'tickets.view',
             ],
-            //GRUPO DE USUARIOS
+            // GRUPO DE USUARIOS
             [
                 'icon' => 'user-profile',
                 'name' => 'User Management',
@@ -90,7 +90,7 @@ class MenuHelper
     public static function getOthersItems()
     {
         return [
-            //GRUPO DE EQUIPOS
+            // GRUPO DE EQUIPOS
             [
                 'icon' => 'fa-toolbox',
                 'name' => 'Equipos',
@@ -100,7 +100,7 @@ class MenuHelper
                 ],
             ],
 
-            //GRUPO DE CONFIGURACIONES
+            // GRUPO DE CONFIGURACIONES
             [
                 'icon' => 'forms',
                 'name' => 'Settings',
@@ -126,7 +126,7 @@ class MenuHelper
     {
         $user = auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             return [];
         }
 
@@ -134,7 +134,7 @@ class MenuHelper
             $filtered = [];
             foreach ($items as $item) {
                 // If the item itself has a required permission and the user lacks it, skip
-                if (isset($item['permission']) && !$user->hasPermission($item['permission'])) {
+                if (isset($item['permission']) && ! $user->hasPermission($item['permission'])) {
                     continue;
                 }
 
@@ -149,18 +149,19 @@ class MenuHelper
 
                 $filtered[] = $item;
             }
+
             return $filtered;
         };
 
         return [
             [
                 'title' => 'Menu',
-                'items' => $filterMenu(self::getMainNavItems())
+                'items' => $filterMenu(self::getMainNavItems()),
             ],
             [
                 'title' => 'Others',
-                'items' => $filterMenu(self::getOthersItems())
-            ]
+                'items' => $filterMenu(self::getOthersItems()),
+            ],
         ];
     }
 
@@ -173,7 +174,7 @@ class MenuHelper
     {
         // Handle FontAwesome icons
         if (str_starts_with($iconName, 'fa-')) {
-            return '<i class="fa-solid ' . $iconName . ' text-xl"></i>';
+            return '<i class="fa-solid '.$iconName.' text-xl"></i>';
         }
 
         $icons = [

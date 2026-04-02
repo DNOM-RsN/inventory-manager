@@ -1,11 +1,8 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
@@ -18,10 +15,10 @@ return new class extends Migration
 
         // 1. Eliminar Permisos Crud Estándar Anteriores (Vista, Crear, Editar, Eliminar)
         $oldSlugs = [
-            'gps_reviews.view', 
-            'gps_reviews.create', 
-            'gps_reviews.edit', 
-            'gps_reviews.delete'
+            'gps_reviews.view',
+            'gps_reviews.create',
+            'gps_reviews.edit',
+            'gps_reviews.delete',
         ];
         Permission::whereIn('slug', $oldSlugs)->delete();
 
@@ -61,9 +58,9 @@ return new class extends Migration
 
         // 1. Eliminar los Específicos
         $newSlugs = [
-            'gps_reviews.review', 
-            'gps_reviews.register_manual', 
-            'gps_reviews.view_guide'
+            'gps_reviews.review',
+            'gps_reviews.register_manual',
+            'gps_reviews.view_guide',
         ];
         Permission::whereIn('slug', $newSlugs)->delete();
 

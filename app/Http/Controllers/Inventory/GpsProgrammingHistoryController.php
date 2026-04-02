@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Inventory;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-
 use App\Models\GpsDevice;
 use Illuminate\Support\Facades\DB;
 
@@ -15,7 +13,7 @@ class GpsProgrammingHistoryController extends Controller
         $query = GpsDevice::whereNotNull('programmed_at');
 
         // Visibility restriction
-        if (!auth()->user()->hasPermission('inventory.gps.view_others_history')) {
+        if (! auth()->user()->hasPermission('inventory.gps.view_others_history')) {
             $query->where('programmed_by', auth()->id());
         }
 
@@ -35,7 +33,7 @@ class GpsProgrammingHistoryController extends Controller
     public function show($date, $user_id)
     {
         // Visibility restriction check
-        if ($user_id != auth()->id() && !auth()->user()->hasPermission('inventory.gps.view_others_history')) {
+        if ($user_id != auth()->id() && ! auth()->user()->hasPermission('inventory.gps.view_others_history')) {
             abort(403, 'No tiene permisos para visualizar registros de otros usuarios.');
         }
 
@@ -48,7 +46,7 @@ class GpsProgrammingHistoryController extends Controller
         return view('pages.inventory.gps-devices.programming-history.show', [
             'devices' => $devices,
             'date' => $date,
-            'user_id' => $user_id
+            'user_id' => $user_id,
         ]);
     }
 }

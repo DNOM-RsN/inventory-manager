@@ -14,7 +14,7 @@ class ActivityLogger
     public static function log($action, $module, $description = null, $subject = null, $properties = null)
     {
         $userId = Auth::id() ?? null;
-        if (!$userId) {
+        if (! $userId) {
             // Alternatively check if we are in a console environment or using an API token if needed
         }
 

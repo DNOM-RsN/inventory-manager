@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -76,7 +74,7 @@ return new class extends Migration
             'contract_types.delete',
             'settings.view',
             'settings.edit',
-            'audit.view'
+            'audit.view',
         ];
         \App\Models\Permission::whereIn('slug', $slugs)->delete();
     }

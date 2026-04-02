@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Inventory;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GpsProgramming\LinkGpsProgrammingRequest;
+use App\Http\Requests\GpsProgramming\SearchGpsProgrammingRequest;
+use App\Http\Requests\GpsProgramming\SearchSimProgrammingRequest;
 use Illuminate\Http\Request;
 
 class GpsProgrammingController extends Controller
@@ -12,25 +15,23 @@ class GpsProgrammingController extends Controller
         return view('pages.inventory.gps-devices.programming');
     }
 
-    public function searchGps(Request $request)
+    public function searchGps(SearchGpsProgrammingRequest $request)
     {
-        $request->validate(['imei' => 'required|string']);
-
         $gps = \App\Models\GpsDevice::with('simCard')
             ->where('imei', $request->imei)
             ->first();
 
-        if (!$gps) {
+        if (! $gps) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'No se encontró un Equipo GPS con ese IMEI.'
+                'message' => 'No se encontró un Equipo GPS con ese IMEI.',
             ], 404);
         }
 
         if ($gps->status === 'pending_reception') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Este Equipo GPS está pendiente de recepción. Debe validarlo primero.'
+                'message' => 'Este Equipo GPS está pendiente de recepción. Debe validarlo primero.',
             ], 400);
         }
 
@@ -42,28 +43,26 @@ class GpsProgrammingController extends Controller
                 'model' => $gps->model,
                 'brand' => $gps->brand,
                 'status' => $gps->status,
-                'current_sim' => $gps->simCard ? $gps->simCard->iccid : null
-            ]
+                'current_sim' => $gps->simCard ? $gps->simCard->iccid : null,
+            ],
         ]);
     }
 
-    public function searchSim(Request $request)
+    public function searchSim(SearchSimProgrammingRequest $request)
     {
-        $request->validate(['iccid' => 'required|string']);
-
         $sim = \App\Models\SimCard::where('iccid', $request->iccid)->first();
 
-        if (!$sim) {
+        if (! $sim) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'La SIM Card no existe en el sistema.'
+                'message' => 'La SIM Card no existe en el sistema.',
             ], 404);
         }
 
         if ($sim->sim_status === 'pending_reception') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Esta SIM Card está pendiente de recepción. Debe validarla primero.'
+                'message' => 'Esta SIM Card está pendiente de recepción. Debe validarla primero.',
             ], 400);
         }
 
@@ -74,7 +73,7 @@ class GpsProgrammingController extends Controller
         if ($isLinked) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Esta SIM Card ya está enlazada a otro equipo GPS.'
+                'message' => 'Esta SIM Card ya está enlazada a otro equipo GPS.',
             ], 400);
         }
 
@@ -84,7 +83,7 @@ class GpsProgrammingController extends Controller
                 'id' => $sim->id,
                 'iccid' => $sim->iccid,
                 'status' => $sim->sim_status ?? 'Stock',
-            ]
+            ],
         ]);
     }
 
@@ -96,14 +95,14 @@ class GpsProgrammingController extends Controller
             return response()->json([]);
         }
 
-        $gpsList = \App\Models\GpsDevice::where('imei', 'LIKE', '%' . $query . '%')
+        $gpsList = \App\Models\GpsDevice::where('imei', 'LIKE', '%'.$query.'%')
             ->limit(15)
             ->get(['id', 'imei', 'brand', 'model']);
 
         $results = $gpsList->map(function ($gps) {
             return [
                 'value' => $gps->imei,
-                'text'  => $gps->imei . ' (' . ($gps->brand ?? 'N/A') . ' ' . ($gps->model ?? 'N/A') . ')'
+                'text' => $gps->imei.' ('.($gps->brand ?? 'N/A').' '.($gps->model ?? 'N/A').')',
             ];
         });
 
@@ -121,7 +120,7 @@ class GpsProgrammingController extends Controller
         // Solo devolvemos las tarjetas SIM que no estén enlazadas a otro GPS
         $linkedSimIds = \App\Models\GpsDevice::whereNotNull('sim_card_id')->pluck('sim_card_id')->toArray();
 
-        $simList = \App\Models\SimCard::where('iccid', 'LIKE', '%' . $query . '%')
+        $simList = \App\Models\SimCard::where('iccid', 'LIKE', '%'.$query.'%')
             ->whereNotIn('id', $linkedSimIds)
             ->limit(15)
             ->get(['id', 'iccid', 'sim_status']);
@@ -129,65 +128,79 @@ class GpsProgrammingController extends Controller
         $results = $simList->map(function ($sim) {
             return [
                 'value' => $sim->iccid,
-                'text'  => $sim->iccid . ' - ' . ($sim->sim_status ?? 'Stock')
+                'text' => $sim->iccid.' - '.($sim->sim_status ?? 'Stock'),
             ];
         });
 
         return response()->json($results);
     }
 
-    public function link(Request $request)
+    public function link(LinkGpsProgrammingRequest $request)
     {
-        $request->validate([
-            'gps_id' => 'required|exists:gps_devices,id',
-            'sim_id' => 'required|exists:sim_cards,id',
-        ]);
+        try {
+            DB::beginTransaction();
 
-        $gps = \App\Models\GpsDevice::findOrFail($request->gps_id);
+            $linkedCount = 0;
+            $userId = auth()->id();
+            $now = now();
 
-        // Verificación de Autorización: Si el dispositivo ya fue programado/vinculado,
-        // solo los usuarios con el permiso 'override_link' pueden modificarlo.
-        if ($gps->sim_card_id !== null && !auth()->user()->hasPermission('inventory.gps.override_link')) {
+            foreach ($request->links as $linkData) {
+                // Instanciamos el modelo del equipo GPS desde la base de datos
+                $gps = \App\Models\GpsDevice::findOrFail($linkData['gps_id']);
+
+                // Verificamos estricitamente si la tarjeta SIM no fue asignada a otro GPS diferente
+                // (Manejo de concurrencia y carrera de datos)
+                $simTaken = \App\Models\GpsDevice::where('sim_card_id', $linkData['sim_id'])
+                    ->where('id', '!=', $gps->id)
+                    ->exists();
+
+                if ($simTaken) {
+                    throw new \Exception('La SIM Card ingresada ya está siendo ocupada por otro equipo GPS de la flota.');
+                }
+
+                // Si el equipo GPS ya tenía una tarjeta vinculada diferente a la nueva,
+                // la desvinculamos y la regresamos a disponibilidad (stock)
+                if ($gps->sim_card_id && $gps->sim_card_id !== $linkData['sim_id']) {
+                    $oldSim = \App\Models\SimCard::find($gps->sim_card_id);
+                    if ($oldSim) {
+                        $oldSim->sim_status = 'stock';
+                        $oldSim->save();
+                    }
+                }
+
+                // Aplicamos la vinculación en el equipo GPS
+                $gps->sim_card_id = $linkData['sim_id'];
+                $gps->status = 'Programado'; // Marcamos el equipo como Listo para usar
+                $gps->programmed_by = $userId; // Trazabilidad: ¿Quién hizo el enlace?
+                $gps->programmed_at = $now; // ¿Cuándo lo hizo?
+                $gps->save();
+
+                // Damos de baja el estado de la SIM de stock a 'Programada'
+                $sim = \App\Models\SimCard::find($linkData['sim_id']);
+                if ($sim) {
+                    $sim->sim_status = 'Programada';
+                    $sim->save();
+                }
+
+                $linkedCount++;
+            }
+
+            // Si todas las líneas de enlace finalizaron sin problema, persistimos en la Base de Datos
+            DB::commit();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => "¡Lote Procesado! Se vincularon $linkedCount equipos con éxito.",
+            ]);
+
+        } catch (\Exception $e) {
+            // Anulamos absolutamente todas las modificaciones si ocurre un error lógico a mitad de camino
+            DB::rollBack();
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Este equipo ya está vinculado. No tiene permisos para sobreescribir la vinculación.'
-            ], 403);
+                'message' => 'Fallo grave en la vinculación por lo que ningún equipo se guardó. Motivo: '.$e->getMessage(),
+            ], 400);
         }
-
-        // Última comprobación de sanidad
-        $simTaken = \App\Models\GpsDevice::where('sim_card_id', $request->sim_id)
-            ->where('id', '!=', $gps->id)
-            ->exists();
-
-        if ($simTaken) {
-            return response()->json(['status' => 'error', 'message' => 'SIM ya ocupada por otro equipo.'], 400);
-        }
-
-        // Si el equipo GPS ya tenía una SIM vinculada, revertimos su estado a stock
-        if ($gps->sim_card_id && $gps->sim_card_id !== $request->sim_id) {
-            $oldSim = \App\Models\SimCard::find($gps->sim_card_id);
-            if ($oldSim) {
-                $oldSim->sim_status = 'stock';
-                $oldSim->save();
-            }
-        }
-
-        $gps->sim_card_id = $request->sim_id;
-        $gps->status = 'Programado'; // Actualizar estado del GPS
-        $gps->programmed_by = auth()->id(); // Registrar qué usuario la programó
-        $gps->programmed_at = now(); // Registrar cuándo se programó
-        $gps->save();
-
-        // Actualizar el estado de la Tarjeta SIM
-        $sim = \App\Models\SimCard::find($request->sim_id);
-        if ($sim) {
-            $sim->sim_status = 'Programada';
-            $sim->save();
-        }
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Equipo GPS enlazado correctamente con la SIM Card.'
-        ]);
     }
 }

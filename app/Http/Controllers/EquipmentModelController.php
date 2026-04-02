@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Models\Brand;
 use App\Models\EquipmentModel;
+use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
 class EquipmentModelController extends Controller
@@ -14,6 +13,7 @@ class EquipmentModelController extends Controller
     {
         if ($request->ajax()) {
             $models = EquipmentModel::with('brand')->withCount('gpsDevices');
+
             return DataTables::of($models)
                 ->addColumn('brand_name', function ($model) {
                     return $model->brand ? $model->brand->name : 'N/A';
@@ -33,9 +33,10 @@ class EquipmentModelController extends Controller
         }
 
         $brands = Brand::orderBy('name')->get();
+
         return view('pages.inventory.models.index', [
             'title' => 'Gestión de Modelos',
-            'brands' => $brands
+            'brands' => $brands,
         ]);
     }
 

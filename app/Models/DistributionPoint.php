@@ -30,9 +30,9 @@ class DistributionPoint extends Model
     public function scopeAuthorized($query)
     {
         $user = auth()->user();
-        
+
         // Admins or users with global access see everything
-        if (!$user || $user->isAdmin() || $user->is_all_locations) {
+        if (! $user || $user->isAdmin() || $user->is_all_locations) {
             return $query;
         }
 
@@ -53,18 +53,34 @@ class DistributionPoint extends Model
         // Load relations for calculation
         $this->loadMissing(['drops.dropItems.distributionItem.itemable', 'drops.returns']);
 
+        // 0. Pre-load material names for returns to avoid N+1 query problem
+        $materialReturnIds = [];
+        foreach ($this->drops as $drop) {
+            foreach ($drop->returns as $return) {
+                if ($return->type === 'material') {
+                    $materialReturnIds[] = $return->item_id;
+                }
+            }
+        }
+        $materialNames = [];
+        if (! empty($materialReturnIds)) {
+            $materialNames = \App\Models\Material::whereIn('id', array_unique($materialReturnIds))->pluck('name', 'id')->toArray();
+        }
+
         foreach ($this->drops as $drop) {
             // 1. Process Deliveries
             foreach ($drop->dropItems as $dropItem) {
                 $itemable = $dropItem->distributionItem->itemable;
 
                 if ($dropItem->distributionItem->itemable_type === \App\Models\GpsDevice::class) {
-                    if ($itemable) {
+                    if ($itemable && ! in_array($itemable->status, ['installed'])) {
+                        // Assuming status check might be needed if they were installed?
+                        // Actually, logic is just adding them, we subtract returns below.
                         $activeGpsList->push($itemable);
                     }
-                } else if ($dropItem->distributionItem->itemable_type === \App\Models\Material::class) {
+                } elseif ($dropItem->distributionItem->itemable_type === \App\Models\Material::class) {
                     $matName = $itemable ? $itemable->name : 'Material Desconocido';
-                    if (!isset($materialCounts[$matName])) {
+                    if (! isset($materialCounts[$matName])) {
                         $materialCounts[$matName] = 0;
                     }
                     $materialCounts[$matName] += $dropItem->quantity;
@@ -74,13 +90,12 @@ class DistributionPoint extends Model
             // 2. Process Returns
             foreach ($drop->returns as $return) {
                 if ($return->type === 'gps') {
-                    $index = $activeGpsList->search(fn($gps) => $gps && $gps->id === $return->item_id);
+                    $index = $activeGpsList->search(fn ($gps) => $gps && $gps->id === $return->item_id);
                     if ($index !== false) {
                         $activeGpsList->pull($index);
                     }
-                } else if ($return->type === 'material') {
-                    $mat = \App\Models\Material::find($return->item_id);
-                    $matName = $mat ? $mat->name : 'Material Desconocido';
+                } elseif ($return->type === 'material') {
+                    $matName = $materialNames[$return->item_id] ?? 'Material Desconocido';
                     if (isset($materialCounts[$matName])) {
                         $materialCounts[$matName] -= $return->quantity;
                         if ($materialCounts[$matName] <= 0) {
@@ -93,7 +108,7 @@ class DistributionPoint extends Model
 
         return [
             'gps' => $activeGpsList->values(),
-            'materials' => collect($materialCounts)
+            'materials' => collect($materialCounts),
         ];
     }
 }

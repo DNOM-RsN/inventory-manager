@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Role;
 use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 
 class RoleController extends Controller implements HasMiddleware
 {
@@ -25,13 +24,15 @@ class RoleController extends Controller implements HasMiddleware
     public function index()
     {
         $roles = Role::withCount('users')->latest()->paginate(10);
+
         return view('pages.roles.index', compact('roles') + ['title' => 'Gestión de Roles']);
     }
 
     public function create()
     {
         // Group permissions by module for the UI
-        $permissions = Permission::all()->groupBy('module');
+        $permissions = Permission::select('id', 'name', 'module')->get()->groupBy('module');
+
         return view('pages.roles.create', compact('permissions') + ['title' => 'Nuevo Rol']);
     }
 
@@ -45,7 +46,7 @@ class RoleController extends Controller implements HasMiddleware
 
         $role = Role::create(['name' => $validated['name']]);
 
-        if (!empty($validated['permissions'])) {
+        if (! empty($validated['permissions'])) {
             $role->permissions()->sync($validated['permissions']);
         }
 
@@ -55,7 +56,7 @@ class RoleController extends Controller implements HasMiddleware
     public function edit(Role $role)
     {
         // Prevent editing Admin role name maybe? For now allow all.
-        $permissions = Permission::all()->groupBy('module');
+        $permissions = Permission::select('id', 'name', 'module')->get()->groupBy('module');
         $rolePermissions = $role->permissions->pluck('id')->toArray();
 
         return view('pages.roles.edit', compact('role', 'permissions', 'rolePermissions') + ['title' => 'Editar Rol']);

@@ -154,11 +154,11 @@ Route::middleware(['auth'])->group(function () {
 
     // Módulo Técnicos
     Route::prefix('tecnicos')->name('tecnicos.')->group(function () {
-        Route::get('/', [TechnicianController::class, 'index'])->name('index');
+        Route::get('/', [TechnicianController::class, 'index'])->name('index')->middleware('permission:users.view,tecnicos.lista');
         Route::get('/{user}', [TechnicianController::class, 'show'])->name('show');
-        Route::get('/{user}/asignar', [TechnicianController::class, 'assignForm'])->name('assign');
-        Route::post('/{user}/asignar', [TechnicianController::class, 'assignStore'])->name('assign.store');
-        Route::post('/items/{item}/devolver', [TechnicianController::class, 'returnItem'])->name('item.return');
+        Route::get('/{user}/asignar', [TechnicianController::class, 'assignForm'])->name('assign')->middleware('permission:users.view,tecnicos.asignar');
+        Route::post('/{user}/asignar', [TechnicianController::class, 'assignStore'])->name('assign.store')->middleware('permission:users.view,tecnicos.asignar');
+        Route::post('/items/{item}/devolver', [TechnicianController::class, 'returnItem'])->name('item.return')->middleware('permission:users.view,tecnicos.asignar');
     });
 
     Route::get('/mi-perfil-tecnico', function () {

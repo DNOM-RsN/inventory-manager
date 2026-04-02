@@ -14,19 +14,19 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('distribution_drops', function (Blueprint $table) {
-            if (!Schema::hasColumn('distribution_drops', 'verification_code')) {
+            if (! Schema::hasColumn('distribution_drops', 'verification_code')) {
                 $table->string('verification_code')->nullable()->after('location_name');
             }
-            if (!Schema::hasColumn('distribution_drops', 'status')) {
+            if (! Schema::hasColumn('distribution_drops', 'status')) {
                 $table->string('status')->default('pending')->after('verification_code');
             }
-            if (!Schema::hasColumn('distribution_drops', 'returned_gps_count')) {
+            if (! Schema::hasColumn('distribution_drops', 'returned_gps_count')) {
                 $table->integer('returned_gps_count')->default(0)->after('status');
             }
-            if (!Schema::hasColumn('distribution_drops', 'confirmed_at')) {
+            if (! Schema::hasColumn('distribution_drops', 'confirmed_at')) {
                 $table->timestamp('confirmed_at')->nullable()->after('returned_gps_count');
             }
-            if (!Schema::hasColumn('distribution_drops', 'distribution_point_id')) {
+            if (! Schema::hasColumn('distribution_drops', 'distribution_point_id')) {
                 $table->foreignId('distribution_point_id')->nullable()->constrained('distribution_points')->nullOnDelete()->after('distribution_id');
             }
         });

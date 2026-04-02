@@ -2,9 +2,6 @@
 
 namespace App\Listeners;
 
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
-
 class LogFailedLogin
 {
     /**
@@ -19,7 +16,6 @@ class LogFailedLogin
      * Handle the event.
      *
      * @param  \Illuminate\Auth\Events\Failed  $event
-     * @return void
      */
     public function handle(object $event): void
     {
@@ -27,7 +23,7 @@ class LogFailedLogin
             \App\Services\ActivityLogger::log(
                 'failed_login',
                 'Seguridad',
-                'Intento de inicio de sesión fallido para: ' . ($event->credentials['email'] ?? 'desconocido'),
+                'Intento de inicio de sesión fallido para: '.($event->credentials['email'] ?? 'desconocido'),
                 $event->user, // Might be null
                 ['credentials' => request()->except('password')]
             );

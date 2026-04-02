@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\GpsDevice;
-use App\Models\SimCard;
 use App\Models\Material;
-use Illuminate\Http\Request;
+use App\Models\SimCard;
 
 class InventoryStockController extends Controller
 {
@@ -26,7 +25,7 @@ class InventoryStockController extends Controller
         $simAvailable = SimCard::whereDoesntHave('gpsDevice')->count();
 
         // Materials
-        $materials = Material::all();
+        $materials = Material::select('id', 'name')->get();
 
         return view('pages.inventory.stock.index', compact(
             'gpsStock',

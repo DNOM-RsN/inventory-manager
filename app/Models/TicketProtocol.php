@@ -22,15 +22,15 @@ class TicketProtocol extends Model
     ];
 
     protected $casts = [
-        'started_at'             => 'datetime',
-        'completed_at'           => 'datetime',
-        'exterior_photos'        => 'array',
+        'started_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'exterior_photos' => 'array',
         'reception_observations' => 'array',
-        'installation_photos'    => 'array',
-        'diagnostic'             => 'array',
-        'solution'               => 'array',
-        'new_connections'        => 'array',
-        'final_photos'           => 'array',
+        'installation_photos' => 'array',
+        'diagnostic' => 'array',
+        'solution' => 'array',
+        'new_connections' => 'array',
+        'final_photos' => 'array',
     ];
 
     public function ticket(): BelongsTo
@@ -46,7 +46,7 @@ class TicketProtocol extends Model
 
         // Si es un ticket viejo que usó storeAs('public')
         if (str_starts_with($path, 'vehiculos/')) {
-            return asset('storage/' . $path);
+            return asset('storage/'.$path);
         }
 
         // Si es un ticket nuevo guardado directo en public con public_path()

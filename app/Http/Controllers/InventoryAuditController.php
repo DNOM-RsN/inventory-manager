@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\InventoryAudit\ProcessExcelInventoryAuditRequest;
+use App\Http\Requests\InventoryAudit\ProcessScanInventoryAuditRequest;
+use App\Http\Requests\InventoryAudit\StoreInventoryAuditRequest;
 use App\Models\GpsDevice;
 use App\Models\InventoryAudit;
 use App\Models\InventoryAuditItem;
@@ -20,18 +23,19 @@ class InventoryAuditController extends Controller
             $audits = InventoryAudit::with('warehouse', 'createdBy')
                 ->withCount([
                     'items',
-                    'items as matched_count' => fn($q) => $q->where('status', 'matched'),
-                    'items as missing_count' => fn($q) => $q->where('status', 'missing'),
-                    'items as surplus_count' => fn($q) => $q->where('status', 'surplus'),
+                    'items as matched_count' => fn ($q) => $q->where('status', 'matched'),
+                    'items as missing_count' => fn ($q) => $q->where('status', 'missing'),
+                    'items as surplus_count' => fn ($q) => $q->where('status', 'surplus'),
                 ]);
 
             return \Yajra\DataTables\Facades\DataTables::of($audits)
-                ->addColumn('warehouse_html', fn($a) => '<span class="text-xs font-black uppercase">' . e($a->warehouse?->name ?? 'N/A') . '</span>')
-                ->addColumn('status_html', fn($a) => \App\Helpers\StatusBadge::render($a->status))
+                ->addColumn('warehouse_html', fn ($a) => '<span class="text-xs font-black uppercase">'.e($a->warehouse?->name ?? 'N/A').'</span>')
+                ->addColumn('status_html', fn ($a) => \App\Helpers\StatusBadge::render($a->status))
                 ->addColumn('progress_html', function ($a) {
                     $total = $a->items_count;
                     $pct = $total > 0 ? round(($a->matched_count / $total) * 100) : 0;
                     $color = $pct === 100 ? 'bg-emerald-500' : 'bg-brand-500';
+
                     return "<div class='flex items-center gap-2'>
                         <div class='h-1.5 w-24 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden'>
                             <div class='h-full rounded-full {$color}' style='width:{$pct}%'></div>
@@ -39,14 +43,15 @@ class InventoryAuditController extends Controller
                         <span class='text-xs font-bold text-gray-500'>{$pct}%</span>
                     </div>";
                 })
-                ->addColumn('created_at_fmt', fn($a) => '<span class="text-xs text-gray-400">' . $a->created_at->format('Y/m/d H:i') . '</span>')
+                ->addColumn('created_at_fmt', fn ($a) => '<span class="text-xs text-gray-400">'.$a->created_at->format('Y/m/d H:i').'</span>')
                 ->addColumn('actions', function ($a) {
                     $btn = '<div class="flex justify-end gap-2">';
-                    $btn .= '<a href="' . route('inventory-audits.show', $a) . '" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
+                    $btn .= '<a href="'.route('inventory-audits.show', $a).'" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
                     if ($a->isEditable()) {
-                        $btn .= '<a href="' . route('inventory-audits.scan', $a) . '" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-black text-white hover:bg-emerald-500"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Escanear</a>';
+                        $btn .= '<a href="'.route('inventory-audits.scan', $a).'" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-black text-white hover:bg-emerald-500"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Escanear</a>';
                     }
                     $btn .= '</div>';
+
                     return $btn;
                 })
                 ->rawColumns(['warehouse_html', 'status_html', 'progress_html', 'created_at_fmt', 'actions'])
@@ -60,37 +65,32 @@ class InventoryAuditController extends Controller
 
     public function create()
     {
-        $warehouses = Warehouse::all();
+        $warehouses = Warehouse::select('id', 'name')->get();
+
         return view('pages.inventory.audits.create', [
-            'title'      => 'Nueva Auditoría',
+            'title' => 'Nueva Auditoría',
             'warehouses' => $warehouses,
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreInventoryAuditRequest $request)
     {
-        $request->validate([
-            'name'         => 'required|string|max:255',
-            'warehouse_id' => 'required|exists:warehouses,id',
-            'audit_gps'    => 'nullable|boolean',
-            'audit_sims'   => 'nullable|boolean',
-        ]);
 
-        if (!$request->has('audit_gps') && !$request->has('audit_sims')) {
+        if (! $request->has('audit_gps') && ! $request->has('audit_sims')) {
             return back()->withErrors(['error' => 'Debes seleccionar al menos un tipo de componente a auditar (GPS o SIM Cards).'])->withInput();
         }
 
         DB::beginTransaction();
         try {
             $audit = InventoryAudit::create([
-                'name'         => $request->name,
+                'name' => $request->name,
                 'warehouse_id' => $request->warehouse_id,
-                'status'       => 'in_progress',
-                'created_by'   => auth()->id(),
-                'started_at'   => now(),
+                'status' => 'in_progress',
+                'created_by' => auth()->id(),
+                'started_at' => now(),
             ]);
 
-            $now        = now();
+            $now = now();
             $insertData = [];
 
             // Capturamos el estado actual de los Equipos GPS en stock
@@ -101,14 +101,14 @@ class InventoryAuditController extends Controller
 
                 foreach ($gpsDevices as $d) {
                     $insertData[] = [
-                        'inventory_audit_id'  => $audit->id,
-                        'device_type'         => 'App\Models\GpsDevice',
-                        'device_id'           => $d->id,
+                        'inventory_audit_id' => $audit->id,
+                        'device_type' => 'App\Models\GpsDevice',
+                        'device_id' => $d->id,
                         'expected_identifier' => $d->imei,
-                        'box_code'            => $d->box_code,
-                        'status'              => 'missing',
-                        'created_at'          => $now,
-                        'updated_at'          => $now,
+                        'box_code' => $d->box_code,
+                        'status' => 'missing',
+                        'created_at' => $now,
+                        'updated_at' => $now,
                     ];
                 }
             }
@@ -121,14 +121,14 @@ class InventoryAuditController extends Controller
 
                 foreach ($simCards as $s) {
                     $insertData[] = [
-                        'inventory_audit_id'  => $audit->id,
-                        'device_type'         => 'App\Models\SimCard',
-                        'device_id'           => $s->id,
+                        'inventory_audit_id' => $audit->id,
+                        'device_type' => 'App\Models\SimCard',
+                        'device_id' => $s->id,
                         'expected_identifier' => $s->iccid,
-                        'box_code'            => $s->box_no,
-                        'status'              => 'missing',
-                        'created_at'          => $now,
-                        'updated_at'          => $now,
+                        'box_code' => $s->box_no,
+                        'status' => 'missing',
+                        'created_at' => $now,
+                        'updated_at' => $now,
                     ];
                 }
             }
@@ -138,11 +138,13 @@ class InventoryAuditController extends Controller
             }
 
             DB::commit();
+
             return redirect()->route('inventory-audits.show', $audit)
-                ->with('success', 'Auditoría iniciada con ' . count($insertData) . ' componentes esperados.');
+                ->with('success', 'Auditoría iniciada con '.count($insertData).' componentes esperados.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors(['error' => 'Error al crear la auditoría: ' . $e->getMessage()])->withInput();
+
+            return back()->withErrors(['error' => 'Error al crear la auditoría: '.$e->getMessage()])->withInput();
         }
     }
 
@@ -153,7 +155,7 @@ class InventoryAuditController extends Controller
         $audit = $inventoryAudit->load('warehouse', 'createdBy');
 
         $stats = [
-            'total'   => $audit->items()->count(),
+            'total' => $audit->items()->count(),
             'matched' => $audit->items()->where('status', 'matched')->count(),
             'missing' => $audit->items()->where('status', 'missing')->count(),
             'surplus' => $audit->items()->where('status', 'surplus')->count(),
@@ -174,12 +176,12 @@ class InventoryAuditController extends Controller
                 $modelName = 'Tarjetas SIM';
             }
 
-            if (!isset($breakdown[$modelName])) {
+            if (! isset($breakdown[$modelName])) {
                 $breakdown[$modelName] = [
                     'expected' => 0,
-                    'matched'  => 0,
-                    'missing'  => 0,
-                    'surplus'  => 0,
+                    'matched' => 0,
+                    'missing' => 0,
+                    'surplus' => 0,
                 ];
             }
 
@@ -197,7 +199,7 @@ class InventoryAuditController extends Controller
             ->take(20)
             ->get();
 
-        return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems', 'breakdown') + ['title' => 'Auditoría: ' . $audit->name]);
+        return view('pages.inventory.audits.show', compact('audit', 'stats', 'recentItems', 'breakdown') + ['title' => 'Auditoría: '.$audit->name]);
     }
 
     // ─── Vista del Escáner (Optimizada para Móviles) ─────────────
@@ -205,30 +207,29 @@ class InventoryAuditController extends Controller
     public function scanView(InventoryAudit $inventoryAudit)
     {
         abort_unless($inventoryAudit->isEditable(), 403, 'Esta auditoría ya no acepta cambios.');
+
         return view('pages.inventory.audits.scan', [
             'audit' => $inventoryAudit->load('warehouse'),
-            'title' => 'Escáner — ' . $inventoryAudit->name,
+            'title' => 'Escáner — '.$inventoryAudit->name,
         ]);
     }
 
     // ─── Procesar Escaneo Individual (AJAX) ──────────────────────
 
-    public function processScan(Request $request, InventoryAudit $inventoryAudit)
+    public function processScan(ProcessScanInventoryAuditRequest $request, InventoryAudit $inventoryAudit)
     {
         abort_unless($inventoryAudit->isEditable(), 403);
-
-        $request->validate(['code' => 'required|string|max:100']);
 
         $code = trim($request->code);
 
         DB::beginTransaction();
         try {
-            $isImei   = preg_match('/^\d{15}$/', $code);
-            $isIccid  = preg_match('/^89\d{16,20}$/', $code);
-            $isBoxCode = !$isImei && !$isIccid;
+            $isImei = preg_match('/^\d{15}$/', $code);
+            $isIccid = preg_match('/^89\d{16,20}$/', $code);
+            $isBoxCode = ! $isImei && ! $isIccid;
 
             $updatedCount = 0;
-            $mode         = '';
+            $mode = '';
 
             if ($isBoxCode) {
                 // ─── Modo Código de Caja ─────────────────────────────────
@@ -237,16 +238,16 @@ class InventoryAuditController extends Controller
                     ->where('box_code', $code)
                     ->where('status', 'missing')
                     ->update([
-                        'status' => 'matched', 
-                        'scanned_identifier' => DB::raw('expected_identifier'), 
+                        'status' => 'matched',
+                        'scanned_identifier' => DB::raw('expected_identifier'),
                         'scanned_by' => auth()->id(),
-                        'updated_at' => now()
+                        'updated_at' => now(),
                     ]);
 
                 if ($affected === 0) {
                     $exists = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                         ->where('box_code', $code)->exists();
-                    if (!$exists) {
+                    if (! $exists) {
                         // GPS en la caja que no estaban en la expectativa (Sobrantes)
                         $surplusDevices = GpsDevice::where('box_code', $code)
                             ->where('warehouse_id', $inventoryAudit->warehouse_id)
@@ -255,17 +256,17 @@ class InventoryAuditController extends Controller
                             InventoryAuditItem::firstOrCreate(
                                 ['inventory_audit_id' => $inventoryAudit->id, 'expected_identifier' => $d->imei],
                                 [
-                                    'device_type'         => 'App\Models\GpsDevice',
-                                    'device_id'           => $d->id,
-                                    'scanned_identifier'  => $d->imei,
-                                    'box_code'            => $code,
-                                    'status'              => 'surplus',
-                                    'scanned_by'          => auth()->id(),
+                                    'device_type' => 'App\Models\GpsDevice',
+                                    'device_id' => $d->id,
+                                    'scanned_identifier' => $d->imei,
+                                    'box_code' => $code,
+                                    'status' => 'surplus',
+                                    'scanned_by' => auth()->id(),
                                 ]
                             );
                             $updatedCount++;
                         }
-                        
+
                         // SIM Cards sobrantes en la caja
                         $surplusSims = \App\Models\SimCard::where('box_no', $code)
                             ->where('warehouse_id', $inventoryAudit->warehouse_id)
@@ -274,12 +275,12 @@ class InventoryAuditController extends Controller
                             InventoryAuditItem::firstOrCreate(
                                 ['inventory_audit_id' => $inventoryAudit->id, 'expected_identifier' => $s->iccid],
                                 [
-                                    'device_type'         => 'App\Models\SimCard',
-                                    'device_id'           => $s->id,
-                                    'scanned_identifier'  => $s->iccid,
-                                    'box_code'            => $code,
-                                    'status'              => 'surplus',
-                                    'scanned_by'          => auth()->id(),
+                                    'device_type' => 'App\Models\SimCard',
+                                    'device_id' => $s->id,
+                                    'scanned_identifier' => $s->iccid,
+                                    'box_code' => $code,
+                                    'status' => 'surplus',
+                                    'scanned_by' => auth()->id(),
                                 ]
                             );
                             $updatedCount++;
@@ -287,12 +288,12 @@ class InventoryAuditController extends Controller
 
                         if ($updatedCount === 0) {
                             InventoryAuditItem::create([
-                                'inventory_audit_id'  => $inventoryAudit->id,
-                                'device_type'         => 'App\Models\GpsDevice',
-                                'scanned_identifier'  => null,
-                                'box_code'            => $code,
-                                'status'              => 'surplus',
-                                'scanned_by'          => auth()->id(),
+                                'inventory_audit_id' => $inventoryAudit->id,
+                                'device_type' => 'App\Models\GpsDevice',
+                                'scanned_identifier' => null,
+                                'box_code' => $code,
+                                'status' => 'surplus',
+                                'scanned_by' => auth()->id(),
                             ]);
                             $updatedCount = 1;
                         }
@@ -310,12 +311,13 @@ class InventoryAuditController extends Controller
                 if ($item) {
                     if ($item->status === 'matched') {
                         DB::rollBack();
+
                         return response()->json(['status' => 'already_scanned', 'message' => "El identificador {$code} ya fue escaneado.", 'count' => 0]);
                     }
                     $item->update([
-                        'status' => 'matched', 
+                        'status' => 'matched',
                         'scanned_identifier' => $code,
-                        'scanned_by' => auth()->id()
+                        'scanned_by' => auth()->id(),
                     ]);
                     $updatedCount = 1;
                 } else {
@@ -323,24 +325,24 @@ class InventoryAuditController extends Controller
                     if ($isImei) {
                         $device = GpsDevice::where('imei', $code)->first();
                         InventoryAuditItem::create([
-                            'inventory_audit_id'  => $inventoryAudit->id,
-                            'device_type'         => 'App\Models\GpsDevice',
-                            'device_id'           => $device?->id,
-                            'scanned_identifier'  => $code,
-                            'box_code'            => $device?->box_code,
-                            'status'              => 'surplus',
-                            'scanned_by'          => auth()->id(),
+                            'inventory_audit_id' => $inventoryAudit->id,
+                            'device_type' => 'App\Models\GpsDevice',
+                            'device_id' => $device?->id,
+                            'scanned_identifier' => $code,
+                            'box_code' => $device?->box_code,
+                            'status' => 'surplus',
+                            'scanned_by' => auth()->id(),
                         ]);
                     } else {
                         $device = \App\Models\SimCard::where('iccid', $code)->first();
                         InventoryAuditItem::create([
-                            'inventory_audit_id'  => $inventoryAudit->id,
-                            'device_type'         => 'App\Models\SimCard',
-                            'device_id'           => $device?->id,
-                            'scanned_identifier'  => $code,
-                            'box_code'            => $device?->box_no,
-                            'status'              => 'surplus',
-                            'scanned_by'          => auth()->id(),
+                            'inventory_audit_id' => $inventoryAudit->id,
+                            'device_type' => 'App\Models\SimCard',
+                            'device_id' => $device?->id,
+                            'scanned_identifier' => $code,
+                            'box_code' => $device?->box_no,
+                            'status' => 'surplus',
+                            'scanned_by' => auth()->id(),
                         ]);
                     }
                     $updatedCount = 1;
@@ -350,39 +352,36 @@ class InventoryAuditController extends Controller
             DB::commit();
 
             $stats = [
-                'total'   => $inventoryAudit->items()->count(),
+                'total' => $inventoryAudit->items()->count(),
                 'matched' => $inventoryAudit->items()->where('status', 'matched')->count(),
                 'missing' => $inventoryAudit->items()->where('status', 'missing')->count(),
                 'surplus' => $inventoryAudit->items()->where('status', 'surplus')->count(),
             ];
 
             return response()->json([
-                'status'  => $updatedCount > 0 ? 'ok' : 'already_scanned',
+                'status' => $updatedCount > 0 ? 'ok' : 'already_scanned',
                 'message' => $updatedCount > 0
                     ? ($isBoxCode ? "Caja {$code}: {$updatedCount} equipos marcados." : "IMEI {$code} registrado.")
-                    : "El código ya fue registrado previamente.",
-                'count'   => $updatedCount,
-                'mode'    => $mode,
-                'stats'   => $stats,
+                    : 'El código ya fue registrado previamente.',
+                'count' => $updatedCount,
+                'mode' => $mode,
+                'stats' => $stats,
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }
     }
 
     // ─── Procesamiento de Importación por Excel ──────────────────
 
-    public function processExcel(Request $request, InventoryAudit $inventoryAudit)
+    public function processExcel(ProcessExcelInventoryAuditRequest $request, InventoryAudit $inventoryAudit)
     {
         abort_unless($inventoryAudit->isEditable(), 403);
 
-        $request->validate([
-            'file' => 'required|file|mimes:xls,xlsx,csv',
-        ]);
-
-        $file      = $request->file('file');
-        $path      = $file->getRealPath();
+        $file = $request->file('file');
+        $path = $file->getRealPath();
         $extension = $file->getClientOriginalExtension();
 
         $reader = SimpleExcelReader::create($path, $extension)->noHeaderRow();
@@ -391,21 +390,21 @@ class InventoryAuditController extends Controller
         $reader->getRows()->each(function (array $row) use (&$codes) {
             foreach ($row as $cell) {
                 $val = trim((string) $cell);
-                if (!empty($val)) {
+                if (! empty($val)) {
                     $codes[] = $val;
                 }
             }
         });
 
-        $codes     = array_unique($codes);
-        $results   = ['matched' => 0, 'surplus' => 0, 'already' => 0];
+        $codes = array_unique($codes);
+        $results = ['matched' => 0, 'surplus' => 0, 'already' => 0];
 
         DB::beginTransaction();
         try {
             foreach ($codes as $code) {
-                $isImei   = preg_match('/^\d{15}$/', $code);
-                $isIccid  = preg_match('/^89\d{16,20}$/', $code);
-                $isBoxCode = !$isImei && !$isIccid;
+                $isImei = preg_match('/^\d{15}$/', $code);
+                $isIccid = preg_match('/^89\d{16,20}$/', $code);
+                $isBoxCode = ! $isImei && ! $isIccid;
 
                 if ($isImei || $isIccid) {
                     $item = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
@@ -414,9 +413,9 @@ class InventoryAuditController extends Controller
                     if ($item) {
                         if ($item->status !== 'matched') {
                             $item->update([
-                                'status' => 'matched', 
+                                'status' => 'matched',
                                 'scanned_identifier' => $code,
-                                'scanned_by' => auth()->id()
+                                'scanned_by' => auth()->id(),
                             ]);
                             $results['matched']++;
                         } else {
@@ -427,23 +426,23 @@ class InventoryAuditController extends Controller
                             $device = GpsDevice::where('imei', $code)->first();
                             InventoryAuditItem::create([
                                 'inventory_audit_id' => $inventoryAudit->id,
-                                'device_type'        => 'App\Models\GpsDevice',
-                                'device_id'          => $device?->id,
+                                'device_type' => 'App\Models\GpsDevice',
+                                'device_id' => $device?->id,
                                 'scanned_identifier' => $code,
-                                'box_code'           => $device?->box_code,
-                                'status'             => 'surplus',
-                                'scanned_by'         => auth()->id(),
+                                'box_code' => $device?->box_code,
+                                'status' => 'surplus',
+                                'scanned_by' => auth()->id(),
                             ]);
                         } else {
                             $device = \App\Models\SimCard::where('iccid', $code)->first();
                             InventoryAuditItem::create([
                                 'inventory_audit_id' => $inventoryAudit->id,
-                                'device_type'        => 'App\Models\SimCard',
-                                'device_id'          => $device?->id,
+                                'device_type' => 'App\Models\SimCard',
+                                'device_id' => $device?->id,
                                 'scanned_identifier' => $code,
-                                'box_code'           => $device?->box_no,
-                                'status'             => 'surplus',
-                                'scanned_by'         => auth()->id(),
+                                'box_code' => $device?->box_no,
+                                'status' => 'surplus',
+                                'scanned_by' => auth()->id(),
                             ]);
                         }
                         $results['surplus']++;
@@ -454,10 +453,10 @@ class InventoryAuditController extends Controller
                         ->where('box_code', $code)
                         ->where('status', 'missing')
                         ->update([
-                            'status' => 'matched', 
-                            'scanned_identifier' => DB::raw('expected_identifier'), 
+                            'status' => 'matched',
+                            'scanned_identifier' => DB::raw('expected_identifier'),
                             'scanned_by' => auth()->id(),
-                            'updated_at' => now()
+                            'updated_at' => now(),
                         ]);
 
                     $results['matched'] += $affected;
@@ -470,10 +469,12 @@ class InventoryAuditController extends Controller
             DB::commit();
 
             $msg = "Excel procesado: {$results['matched']} coincidencias, {$results['surplus']} sobrantes, {$results['already']} ya estaban registrados.";
+
             return redirect()->route('inventory-audits.show', $inventoryAudit)->with('success', $msg);
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors(['error' => 'Error al procesar el Excel: ' . $e->getMessage()]);
+
+            return back()->withErrors(['error' => 'Error al procesar el Excel: '.$e->getMessage()]);
         }
     }
 
@@ -500,17 +501,19 @@ class InventoryAuditController extends Controller
             }
 
             $inventoryAudit->update([
-                'status'       => 'reconciled',
+                'status' => 'reconciled',
                 'completed_by' => auth()->id(),
                 'completed_at' => now(),
             ]);
 
             DB::commit();
+
             return redirect()->route('inventory-audits.show', $inventoryAudit)
                 ->with('success', 'Auditoría conciliada correctamente. Los equipos faltantes fueron marcados como perdidos.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors(['error' => 'Error al conciliar: ' . $e->getMessage()]);
+
+            return back()->withErrors(['error' => 'Error al conciliar: '.$e->getMessage()]);
         }
     }
 }

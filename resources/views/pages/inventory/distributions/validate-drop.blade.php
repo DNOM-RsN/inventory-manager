@@ -1,7 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="mx-auto max-w-3xl" x-data="registerDelivery()">
+    <div class="mx-auto max-w-3xl" x-data="registerDelivery({ 
+        confirmedGps: { @php $gItems = $drop->dropItems->where('distributionItem.itemable_type', 'App\Models\GpsDevice'); @endphp @foreach($gItems as $gi) '{{ $gi->id }}': true, @endforeach },
+        materialQtys: { @php $mItems = $drop->dropItems->where('distributionItem.itemable_type', 'App\Models\Material'); @endphp @foreach($mItems as $mi) '{{ $mi->id }}': {{ $mi->quantity }}, @endforeach }
+    })">
         <div class="mb-8 flex items-center justify-between">
             <div>
                 <h2 class="text-2xl font-bold text-gray-800 dark:text-white">Registrar Entrega</h2>
@@ -193,64 +196,7 @@
     </div>
 
     @push('scripts')
-        <script>
-            function registerDelivery() {
-                return {
-                    confirmedGps: {
-                        @foreach ($gpsItems as $gi)
-                            '{{ $gi->id }}': true,
-                        @endforeach
-                    },
-                    materialQtys: {
-                        @foreach ($materialItems as $mi)
-                            '{{ $mi->id }}': {{ $mi->quantity }},
-                        @endforeach
-                    },
-                    returns: [],
-
-                    markAllGps(val) {
-                        Object.keys(this.confirmedGps).forEach(k => this.confirmedGps[k] = val);
-                    },
-
-                    adjQty(id, delta, max) {
-                        let current = this.materialQtys[id] || 0;
-                        let newVal = current + delta;
-                        if (newVal >= 0 && newVal <= max) {
-                            this.materialQtys[id] = newVal;
-                        }
-                    },
-
-                    addReturn() {
-                        this.returns.push({
-                            item_id: ''
-                        });
-                    },
-
-                    removeReturn(index) {
-                        this.returns.splice(index, 1);
-                    },
-
-                    submitForm() {
-                        Swal.fire({
-                            title: '¿Confirmar Entrega?',
-                            text: "Se registrarán los equipos y materiales marcados. No podrás revertir este paso sin autorización.",
-                            icon: 'question',
-                            showCancelButton: true,
-                            confirmButtonColor: '#4f46e5',
-                            cancelButtonColor: '#6b7280',
-                            confirmButtonText: 'Sí, Registrar',
-                            cancelButtonText: 'Revisar de nuevo',
-                            backdrop: true,
-                            allowOutsideClick: false
-                        }).then((result) => {
-                            if (result.isConfirmed) {
-                                document.getElementById('deliveryForm').submit();
-                            }
-                        });
-                    }
-                }
-            }
-        </script>
+        <script src="{{ asset('js/inventory/drops-validate.js') }}?v={{ filemtime(public_path('js/inventory/drops-validate.js')) }}"></script>
         <style>
             @keyframes fadeIn {
                 from {

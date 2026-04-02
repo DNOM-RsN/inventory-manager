@@ -16,13 +16,13 @@ class ApplySettings
     public function handle(Request $request, Closure $next): Response
     {
         try {
-            $timezone = \App\Models\AppSetting::where('key', 'timezone')->value('value');
+            $timezone = app_setting('timezone');
             if ($timezone) {
                 config(['app.timezone' => $timezone]);
                 date_default_timezone_set($timezone);
             }
 
-            $appName = \App\Models\AppSetting::where('key', 'app_name')->value('value');
+            $appName = app_setting('app_name');
             if ($appName) {
                 config(['app.name' => $appName]);
             }

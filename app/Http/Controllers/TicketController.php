@@ -2,8 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Ticket\AddMessageTicketRequest;
+use App\Http\Requests\Ticket\RejectProtocolTicketRequest;
+use App\Http\Requests\Ticket\RejectReplacementTicketRequest;
+use App\Http\Requests\Ticket\ReportPdfTicketRequest;
+use App\Http\Requests\Ticket\StoreAttachmentTicketRequest;
 use App\Http\Requests\Ticket\StoreTicketRequest;
 use App\Http\Requests\Ticket\UpdateTicketRequest;
+use App\Http\Requests\Ticket\ValidateCloseTicketRequest;
 use App\Models\Client;
 use App\Models\GpsDevice;
 use App\Models\Ticket;
@@ -197,11 +203,8 @@ class TicketController extends Controller
 
     public function checkUpdates(Request $request, Ticket $ticket)
     {
-        // Debes ser un administrador, el supervisor (con permiso manage_tickets), técnico asignado o creador del ticket
-        if (! Auth::user()->isAdmin() &&
-            ! Auth::user()->hasPermission('manage_tickets') &&
-            $ticket->assigned_to !== Auth::id() &&
-            $ticket->user_id !== Auth::id()) {
+        // La política 'TicketPolicy' delega automáticamente el acceso de solo Administradores, Supervisores, Creador o Técnico Asignado
+        if ($request->user()->cannot('view', $ticket)) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -287,7 +290,7 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket)
     {
-        $ticket->load(['user', 'assignedTo', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
+        $ticket->load(['user', 'assignedTo', 'protocol', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
         $users = User::where('is_active', true)->orderBy('name')->get();
         $statuses = Ticket::STATUSES;
         $priorities = Ticket::PRIORITIES;
@@ -314,13 +317,8 @@ class TicketController extends Controller
     }
 
     // ─── Añadir Mensajes y Evidencias ─────────────────────────────────
-    public function addMessage(Request $request, Ticket $ticket)
+    public function addMessage(AddMessageTicketRequest $request, Ticket $ticket)
     {
-        $request->validate([
-            'message' => 'required|string',
-            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
-            'attachment_descriptions.*' => 'nullable|string|max:255',
-        ]);
 
         $paths = [];
         $descriptions = [];
@@ -376,9 +374,8 @@ class TicketController extends Controller
         }
     }
 
-    public function rejectReplacement(Request $request, Ticket $ticket, TicketReplacementService $service)
+    public function rejectReplacement(RejectReplacementTicketRequest $request, Ticket $ticket, TicketReplacementService $service)
     {
-        $request->validate(['rejection_reason' => 'required|string|max:500']);
         try {
             $service->reject($ticket, $request->rejection_reason);
 
@@ -391,21 +388,17 @@ class TicketController extends Controller
     // ─── Generación de PDF: Ticket Individual ─────────────────────────
     public function generatePdf(Ticket $ticket)
     {
-        $ticket->load(['user', 'assignedTo', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
+        $ticket->load(['user', 'assignedTo', 'protocol', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
 
-        $appName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
-        $logoPath = \App\Models\AppSetting::where('key', 'login_logo')->value('value') ?? \App\Models\AppSetting::where('key', 'logo_path')->value('value');
+        $appName = app_setting('app_name', config('app.name'));
+        $logoPath = app_setting('login_logo', app_setting('logo_path', app_setting('app_logo')));
 
         return view('pages.tickets.pdf.ticket', compact('ticket', 'appName', 'logoPath'));
     }
 
     // ─── Generación de PDF: Reporte por Rango de Fechas ───────────────
-    public function reportPdf(Request $request)
+    public function reportPdf(ReportPdfTicketRequest $request)
     {
-        $request->validate([
-            'from_date' => 'required|date',
-            'to_date' => 'required|date|after_or_equal:from_date',
-        ]);
 
         $tickets = Ticket::with(['user', 'assignedTo', 'protocol'])
             ->whereDate('created_at', '>=', $request->from_date)
@@ -426,8 +419,8 @@ class TicketController extends Controller
             }
         }
 
-        $appName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
-        $logoPath = \App\Models\AppSetting::where('key', 'login_logo')->value('value') ?? \App\Models\AppSetting::where('key', 'logo_path')->value('value');
+        $appName = app_setting('app_name', config('app.name'));
+        $logoPath = app_setting('login_logo', app_setting('logo_path', app_setting('app_logo')));
 
         $stats = [
             'status' => $tickets->groupBy('status')->map->count(),
@@ -448,13 +441,8 @@ class TicketController extends Controller
         return view('pages.tickets.pdf.report', compact('tickets', 'appName', 'logoPath', 'request', 'stats'));
     }
 
-    // ─── Validación de GPS y Rechazo de Protocolos ────────────────────
-    public function validateAndClose(Request $request, Ticket $ticket)
+    public function validateAndClose(ValidateCloseTicketRequest $request, Ticket $ticket)
     {
-        $request->validate([
-            'validation_photo' => 'required|image|max:10240',
-            'message' => 'nullable|string',
-        ]);
 
         $photoPath = $request->file('validation_photo')->store($ticket->getStoragePath('validacion_admin'), 'public');
 
@@ -479,12 +467,8 @@ class TicketController extends Controller
         return back()->with('success', 'El ticket ha sido validado y cerrado correctamente con la foto adjunta.');
     }
 
-    public function rejectProtocol(Request $request, Ticket $ticket)
+    public function rejectProtocol(RejectProtocolTicketRequest $request, Ticket $ticket)
     {
-        $request->validate([
-            'step_to_return' => 'required|string',
-            'message' => 'required|string',
-        ]);
 
         if ($ticket->protocol) {
             $ticket->protocol->update(['step_current' => $request->step_to_return]);
@@ -502,12 +486,8 @@ class TicketController extends Controller
     }
 
     // ─── Añadir Adjunto a Mensaje Interno ─────────────────────────────
-    public function storeAttachment(Request $request, Ticket $ticket)
+    public function storeAttachment(StoreAttachmentTicketRequest $request, Ticket $ticket)
     {
-        $request->validate([
-            'attachment' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
-            'message_id' => 'required|exists:ticket_messages,id',
-        ]);
 
         $msg = \App\Models\TicketMessage::where('ticket_id', $ticket->id)->findOrFail($request->message_id);
 

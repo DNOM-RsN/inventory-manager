@@ -14,7 +14,7 @@ function createAuthUser(): User
     $role = Role::firstOrCreate(['name' => 'Admin']);
 
     return User::factory()->create([
-        'role_id'   => $role->id,
+        'role_id' => $role->id,
         'is_active' => true,
     ]);
 }
@@ -27,9 +27,9 @@ it('las peticiones POST autenticadas no devuelven 419', function () {
     // El TestCase deshabilita CSRF por diseño: validamos que la petición
     // no devuelva 419 por ninguna otra razón (rol, sesión, etc.)
     $response = $this->actingAs($user)->post(route('tickets.store'), [
-        'subject'     => 'Test ticket válido',
+        'subject' => 'Test ticket válido',
         'description' => 'Descripción de prueba',
-        'priority'    => 'medium',
+        'priority' => 'medium',
     ]);
 
     // Puede devolver 302 o 422 por validación, pero nunca 419
@@ -81,7 +81,7 @@ it('la página de login muestra alerta con flash "error" de sesión expirada', f
 it('la página de login muestra alerta con querystring ?expired=1', function () {
     $this->withoutVite();
 
-    $response = $this->get(route('login') . '?expired=1');
+    $response = $this->get(route('login').'?expired=1');
 
     $response->assertSuccessful();
     $response->assertSee('Tu sesión ha expirado por inactividad');
@@ -123,4 +123,3 @@ it('el handler de TokenMismatchException retorna JSON 419 para peticiones que es
     $data = json_decode($response->getContent(), true);
     expect($data)->toHaveKey('message');
 });
-

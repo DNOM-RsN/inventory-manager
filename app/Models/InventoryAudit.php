@@ -20,7 +20,7 @@ class InventoryAudit extends Model
     ];
 
     protected $casts = [
-        'started_at'   => 'datetime',
+        'started_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 
@@ -71,8 +71,11 @@ class InventoryAudit extends Model
     public function progressPercent(): int
     {
         $total = $this->items()->count();
-        if ($total === 0) return 0;
+        if ($total === 0) {
+            return 0;
+        }
         $counted = $this->items()->where('status', '!=', 'missing')->count();
+
         return (int) round(($counted / $total) * 100);
     }
 }

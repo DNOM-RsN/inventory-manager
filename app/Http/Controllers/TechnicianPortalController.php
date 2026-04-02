@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\GpsDevice;
 use App\Models\Ticket;
-use App\Models\TicketDeviceReplacement;
 use App\Models\TicketMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +19,7 @@ class TechnicianPortalController extends Controller
         $query = Ticket::with(['user'])
             ->when($request->vehicle_plate, function ($q) use ($request) {
                 // Si filtra por placa, ver todos los tickets de esa placa sin importar técnico
-                $q->where(function($sub) use ($request) {
+                $q->where(function ($sub) use ($request) {
                     $sub->where('vehicle_plate', $request->vehicle_plate)
                         ->orWhere('license_plate', $request->vehicle_plate);
                 });
@@ -29,22 +27,22 @@ class TechnicianPortalController extends Controller
                 // Si no filtra por placa, solo ver sus tickets
                 $q->where('assigned_to', $user->id);
             })
-            ->when($request->status, fn($q) => $q->where('status', $request->status))
-            ->when($request->priority, fn($q) => $q->where('priority', $request->priority))
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->when($request->priority, fn ($q) => $q->where('priority', $request->priority))
             ->orderByRaw("FIELD(priority, 'urgent', 'high', 'medium', 'low')")
             ->orderByDesc('created_at');
 
         $tickets = $query->get();
 
         $stats = [
-            'total'    => $tickets->count(),
-            'open'     => $tickets->whereIn('status', ['open', 'reopened'])->count(),
-            'active'   => $tickets->whereIn('status', ['in_progress', 'waiting_client', 'planned_review'])->count(),
+            'total' => $tickets->count(),
+            'open' => $tickets->whereIn('status', ['open', 'reopened'])->count(),
+            'active' => $tickets->whereIn('status', ['in_progress', 'waiting_client', 'planned_review'])->count(),
             'resolved' => $tickets->whereIn('status', ['resolved', 'closed'])->count(),
         ];
 
         $ticketsByStatus = $tickets->groupBy('status');
-        $statuses   = Ticket::STATUSES;
+        $statuses = Ticket::STATUSES;
         $priorities = Ticket::PRIORITIES;
 
         return view('pages.portal-tecnico.index', compact('tickets', 'stats', 'ticketsByStatus', 'statuses', 'priorities') + ['title' => 'Mi Panel de Tickets']);
@@ -60,11 +58,11 @@ class TechnicianPortalController extends Controller
             $plate = $ticket->vehicle_plate ?? $ticket->license_plate;
 
             $hasAccess = false;
-            if (!empty($plate)) {
+            if (! empty($plate)) {
                 $hasAccess = Ticket::where('assigned_to', Auth::id())
-                    ->where(function($q) use ($plate) {
+                    ->where(function ($q) use ($plate) {
                         $q->where('vehicle_plate', $plate)
-                          ->orWhere('license_plate', $plate);
+                            ->orWhere('license_plate', $plate);
                     })->exists();
             }
 
@@ -74,8 +72,8 @@ class TechnicianPortalController extends Controller
         $ticket->load(['user', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy']);
 
         return view('pages.portal-tecnico.show', compact('ticket') + [
-            'title'   => 'Ticket: ' . $ticket->subject,
-            'statuses'=> Ticket::STATUSES,
+            'title' => 'Ticket: '.$ticket->subject,
+            'statuses' => Ticket::STATUSES,
         ]);
     }
 
@@ -108,27 +106,27 @@ class TechnicianPortalController extends Controller
         abort_unless($ticket->assigned_to == Auth::id(), 403);
 
         $request->validate([
-            'message'                   => 'required|string',
-            'attachments.*'             => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
+            'message' => 'required|string',
+            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:5120',
             'attachment_descriptions.*' => 'nullable|string|max:255',
         ]);
 
-        $paths        = [];
+        $paths = [];
         $descriptions = [];
 
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $i => $file) {
-                $paths[]        = $file->store('ticket-evidence', 'public');
-                $descriptions[] = $request->input('attachment_descriptions.' . $i, '');
+                $paths[] = $file->store('ticket-evidence', 'public');
+                $descriptions[] = $request->input('attachment_descriptions.'.$i, '');
             }
         }
 
         TicketMessage::create([
-            'ticket_id'               => $ticket->id,
-            'user_id'                 => Auth::id(),
-            'message'                 => $request->message,
-            'is_internal'             => false,
-            'attachment_paths'        => $paths ?: null,
+            'ticket_id' => $ticket->id,
+            'user_id' => Auth::id(),
+            'message' => $request->message,
+            'is_internal' => false,
+            'attachment_paths' => $paths ?: null,
             'attachment_descriptions' => $descriptions ?: null,
         ]);
 

@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Cache;
 use App\Models\AppSetting;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 
 class ViewServiceProvider extends ServiceProvider
 {
@@ -31,17 +31,15 @@ class ViewServiceProvider extends ServiceProvider
             'layouts.fullscreen-layout',
             'components.common.preloader',
             'pages.inventory.distributions.print',
-            'pages.auth.*'
+            'pages.auth.*',
         ], function ($view) {
-            $globalSettings = Cache::remember('global_app_settings', 60 * 60 * 24, function () {
-                return AppSetting::whereIn('key', [
-                    'app_name',
-                    'app_logo',
-                    'login_logo',
-                    'login_background',
-                    'sidebar_display_style'
-                ])->pluck('value', 'key');
-            });
+            $globalSettings = [
+                'app_name' => app_setting('app_name'),
+                'app_logo' => app_setting('app_logo'),
+                'login_logo' => app_setting('login_logo'),
+                'login_background' => app_setting('login_background'),
+                'sidebar_display_style' => app_setting('sidebar_display_style'),
+            ];
 
             // Asignar variables globales estándar
             $view->with('globalAppName', $globalSettings['app_name'] ?? config('app.name'));

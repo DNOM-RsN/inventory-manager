@@ -1,10 +1,8 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
@@ -16,7 +14,7 @@ return new class extends Migration
         // 1. Update Labels to Hierarchical Format
         Permission::where('module', 'Distribución')
             ->update(['module' => 'Logística > Distribuciones']);
-        
+
         Permission::where('module', 'Ubicaciones Logísticas')
             ->update(['module' => 'Logística > Ubicaciones']);
 
@@ -26,8 +24,8 @@ return new class extends Migration
 
         // 3. Get Permissions
         $viewPerms = Permission::whereIn('slug', [
-            'distributions.view', 
-            'distribution_points.view'
+            'distributions.view',
+            'distribution_points.view',
         ])->pluck('id')->toArray();
 
         $editPerms = Permission::whereIn('slug', [
@@ -60,7 +58,7 @@ return new class extends Migration
         // Reverse labels if needed
         Permission::where('module', 'Logística > Distribuciones')
             ->update(['module' => 'Distribución']);
-        
+
         Permission::where('module', 'Logística > Ubicaciones')
             ->update(['module' => 'Ubicaciones Logísticas']);
     }

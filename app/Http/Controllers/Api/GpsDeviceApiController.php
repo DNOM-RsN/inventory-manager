@@ -18,7 +18,7 @@ class GpsDeviceApiController extends Controller
         $search = $request->input('search.value');
         $orderColumnIndex = $request->input('order.0.column');
         $orderDir = strtolower($request->input('order.0.dir', 'asc'));
-        if (!in_array($orderDir, ['asc', 'desc'])) {
+        if (! in_array($orderDir, ['asc', 'desc'])) {
             $orderDir = 'asc';
         }
 
@@ -26,7 +26,7 @@ class GpsDeviceApiController extends Controller
         $totalRecords = GpsDevice::count();
 
         // BUSQUEDA DE GPS EN STOCK
-        if (!empty($search)) {
+        if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('imei', 'like', "%{$search}%")
                     ->orWhere('model', 'like', "%{$search}%")
@@ -41,7 +41,7 @@ class GpsDeviceApiController extends Controller
             });
         }
 
-        //CONTEO
+        // CONTEO
         $recordsFiltered = $query->count();
 
         // ORDENAMIENTO DE GPS EN STOCK
@@ -68,7 +68,7 @@ class GpsDeviceApiController extends Controller
             }
         }
 
-        //DATOS DE GPS EN STOCK
+        // DATOS DE GPS EN STOCK
 
         $devices = $query->skip($start)->take($length)->get();
 
@@ -84,7 +84,7 @@ class GpsDeviceApiController extends Controller
                 'warehouse_name' => $device->warehouse ? $device->warehouse->name : null,
                 'box_code' => $device->box_code,
                 'status' => $device->status,
-                'actions_url' => route('gps-batches.show', $device->gps_batch_id ?? 1)
+                'actions_url' => route('gps-batches.show', $device->gps_batch_id ?? 1),
             ];
         });
 
@@ -99,17 +99,19 @@ class GpsDeviceApiController extends Controller
     public function searchDistributionGps(Request $request)
     {
         $query = $request->get('q', '');
-        if (strlen($query) < 2) return response()->json([]);
+        if (strlen($query) < 2) {
+            return response()->json([]);
+        }
 
         $gpsList = GpsDevice::whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-            ->where('imei', 'LIKE', '%' . $query . '%')
+            ->where('imei', 'LIKE', '%'.$query.'%')
             ->limit(15)
             ->get(['id', 'imei', 'brand', 'model', 'box_code']);
 
-        return response()->json($gpsList->map(function($g) {
+        return response()->json($gpsList->map(function ($g) {
             return [
                 'value' => $g->id,
-                'text' => $g->imei . ' (' . $g->model . ')' . ($g->box_code ? " [Caja: {$g->box_code}]" : '')
+                'text' => $g->imei.' ('.$g->model.')'.($g->box_code ? " [Caja: {$g->box_code}]" : ''),
             ];
         }));
     }
@@ -132,6 +134,7 @@ class GpsDeviceApiController extends Controller
             ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
             ->where('box_code', $boxCode)
             ->get();
+
         return response()->json($devices);
     }
 
@@ -142,6 +145,7 @@ class GpsDeviceApiController extends Controller
             ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
             ->where('imei', $imei)
             ->first();
+
         return response()->json($device);
     }
 
@@ -149,6 +153,7 @@ class GpsDeviceApiController extends Controller
     {
         $brandId = $request->get('brand_id');
         $models = \App\Models\EquipmentModel::where('brand_id', $brandId)->get();
+
         return response()->json($models);
     }
 }

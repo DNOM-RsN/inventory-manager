@@ -1,11 +1,9 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -52,21 +50,21 @@ return new class extends Migration
         ];
 
         $actions = [
-            'view' => 'Ver', 
-            'create' => 'Crear', 
-            'edit' => 'Editar', 
-            'delete' => 'Eliminar'
+            'view' => 'Ver',
+            'create' => 'Crear',
+            'edit' => 'Editar',
+            'delete' => 'Eliminar',
         ];
 
         $newPermissions = [];
 
         foreach ($newModules as $slug => $moduleName) {
             foreach ($actions as $actionSlug => $actionName) {
-                $permissionSlug = $slug . '.' . $actionSlug;
+                $permissionSlug = $slug.'.'.$actionSlug;
                 $p = Permission::firstOrCreate(
                     ['slug' => $permissionSlug],
                     [
-                        'name' => $actionName . ' Lotes',
+                        'name' => $actionName.' Lotes',
                         'module' => $moduleName,
                     ]
                 );
@@ -87,15 +85,15 @@ return new class extends Migration
     public function down(): void
     {
         app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
-        
+
         // Reverse Lotes (Delete them)
         $slugsToDelete = [];
         $modules = ['gps_batches', 'sim_batches', 'material_batches'];
         $actions = ['view', 'create', 'edit', 'delete'];
-        
+
         foreach ($modules as $slug) {
             foreach ($actions as $a) {
-                $slugsToDelete[] = $slug . '.' . $a;
+                $slugsToDelete[] = $slug.'.'.$a;
             }
         }
         Permission::whereIn('slug', $slugsToDelete)->delete();

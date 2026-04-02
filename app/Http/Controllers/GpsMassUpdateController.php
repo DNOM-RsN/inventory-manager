@@ -12,7 +12,7 @@ class GpsMassUpdateController extends Controller
     public function index()
     {
         return view('pages.gps-devices.mass-install', [
-            'title' => 'Carga Masiva (Instalado)'
+            'title' => 'Carga Masiva (Instalado)',
         ]);
     }
 
@@ -39,7 +39,7 @@ class GpsMassUpdateController extends Controller
 
                 $imei = $row['imei'] ?? $row['IMEI'] ?? $row['Imei'] ?? null;
 
-                if (!$imei) {
+                if (! $imei) {
                     continue;
                 }
 
@@ -48,7 +48,7 @@ class GpsMassUpdateController extends Controller
                 if ($gps) {
                     $gps->update([
                         'status' => 'installed',
-                        'status_reason' => 'Actualización masiva via Excel (' . now()->format('d/m/Y') . ')'
+                        'status_reason' => 'Actualización masiva via Excel ('.now()->format('d/m/Y').')',
                     ]);
                     $updatedCount++;
                 } else {
@@ -62,18 +62,21 @@ class GpsMassUpdateController extends Controller
 
             if ($request->ajax() || $request->wantsJson()) {
                 if (count($notFound) > 0) {
-                    $warning = "Los siguientes IMEIs no fueron encontrados: " . implode(', ', array_slice($notFound, 0, 10)) . (count($notFound) > 10 ? '...' : '');
+                    $warning = 'Los siguientes IMEIs no fueron encontrados: '.implode(', ', array_slice($notFound, 0, 10)).(count($notFound) > 10 ? '...' : '');
+
                     return response()->json([
                         'success' => $message,
                         'warning' => $warning,
-                        'not_found_count' => count($notFound)
+                        'not_found_count' => count($notFound),
                     ]);
                 }
+
                 return response()->json(['success' => $message]);
             }
 
             if (count($notFound) > 0) {
-                $warning = "Equipos actualizados: {$updatedCount}. IMEIs no encontrados: " . count($notFound) . ".";
+                $warning = "Equipos actualizados: {$updatedCount}. IMEIs no encontrados: ".count($notFound).'.';
+
                 return redirect()->route('gps-devices.index')->with('success', $message)->with('warning', $warning);
             }
 
@@ -82,9 +85,10 @@ class GpsMassUpdateController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             if ($request->ajax() || $request->wantsJson()) {
-                return response()->json(['error' => 'Error al procesar el archivo: ' . $e->getMessage()], 500);
+                return response()->json(['error' => 'Error al procesar el archivo: '.$e->getMessage()], 500);
             }
-            return redirect()->back()->with('error', 'Error al procesar el archivo: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Error al procesar el archivo: '.$e->getMessage());
         }
     }
 }

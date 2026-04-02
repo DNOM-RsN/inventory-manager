@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
+use App\Http\Requests\Warehouse\StoreWarehouseRequest;
+use App\Http\Requests\Warehouse\UpdateWarehouseRequest;
 use App\Models\Warehouse;
 
 class WarehouseController extends Controller
@@ -38,14 +38,8 @@ class WarehouseController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreWarehouseRequest $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'location' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-        ]);
-
         Warehouse::create($request->all());
 
         return redirect()->route('warehouses.index')->with('success', 'Warehouse created successfully.');
@@ -54,14 +48,8 @@ class WarehouseController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Warehouse $warehouse)
+    public function update(UpdateWarehouseRequest $request, Warehouse $warehouse)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'location' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-        ]);
-
         $warehouse->update($request->all());
 
         return redirect()->route('warehouses.index')->with('success', 'Warehouse updated successfully.');
@@ -73,6 +61,7 @@ class WarehouseController extends Controller
     public function destroy(Warehouse $warehouse)
     {
         $warehouse->delete();
+
         return redirect()->route('warehouses.index')->with('success', 'Warehouse deleted successfully.');
     }
 }

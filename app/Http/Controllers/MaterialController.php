@@ -11,6 +11,7 @@ class MaterialController extends Controller
     public function index()
     {
         $materials = Material::latest()->get();
+
         return view('pages.materials.index', compact('materials') + ['title' => 'Inventario de Materiales']);
     }
 
@@ -42,7 +43,7 @@ class MaterialController extends Controller
 
         if ($request->hasFile('image')) {
             // Delete old image
-            if (!empty($material->image_path)) {
+            if (! empty($material->image_path)) {
                 Storage::disk('public')->delete($material->image_path);
             }
 
@@ -57,7 +58,7 @@ class MaterialController extends Controller
 
     public function destroy(Material $material)
     {
-        if (!empty($material->image_path)) {
+        if (! empty($material->image_path)) {
             Storage::disk('public')->delete($material->image_path);
         }
 

@@ -1,150 +1,5 @@
 @extends('layouts.app')
 
-@push('styles')
-    {{-- DataTables Core --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-    {{-- Buttons Extension --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
-
-    <style>
-        /* UIS DataTables Styling - Matching GpsReview Style */
-        .dataTables_wrapper {
-            padding: 1.5rem !important;
-            padding-top: 0.5rem !important;
-        }
-
-        .header-separator {
-            height: 1px;
-            width: 100%;
-            background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-        }
-
-        .dark .header-separator {
-            background: linear-gradient(to right, transparent, #374151, transparent);
-        }
-
-        .dataTables_filter {
-            display: none !important; /* Managed by custom header */
-        }
-
-        table.dataTable {
-            border-bottom: none !important;
-            border-collapse: collapse !important;
-            width: 100% !important;
-        }
-
-        table.dataTable thead th {
-            border-bottom: 1px solid #f3f4f6 !important;
-            padding: 1rem 1.5rem !important;
-            background: #f9fafb !important;
-            color: #4b5563 !important;
-            font-size: 10px !important;
-            font-weight: 900 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.1em !important;
-        }
-
-        .dark table.dataTable thead th {
-            background: rgba(17, 24, 39, 0.4) !important;
-            border-color: #1f2937 !important;
-            color: #9ca3af !important;
-        }
-
-        table.dataTable tbody td {
-            padding: 1rem 1.5rem !important;
-            border-bottom: 1px solid #f3f4f6 !important;
-        }
-
-        .dark table.dataTable tbody td {
-            border-color: #374151 !important;
-            color: #9ca3af !important;
-        }
-
-        .dt-buttons {
-            display: flex !important;
-            gap: 0.5rem !important;
-            margin-bottom: 1.5rem !important;
-        }
-
-        .dt-button {
-            border-radius: 0.75rem !important;
-            border: 1px solid #e5e7eb !important;
-            background: #fff !important;
-            padding: 0.5rem 1rem !important;
-            font-size: 0.75rem !important;
-            font-weight: 800 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
-            color: #4b5563 !important;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-            transition: all 0.2s !important;
-        }
-
-        .dark .dt-button {
-            background: #1f2937 !important;
-            border-color: #374151 !important;
-            color: #d1d5db !important;
-        }
-
-        .dt-button:hover {
-            background: #f3f4f6 !important;
-            border-color: #d1d5db !important;
-        }
-
-        .dark .dt-button:hover {
-            background: #374151 !important;
-            border-color: #4b5563 !important;
-        }
-
-        .dataTables_info {
-            color: #6b7280 !important;
-            font-size: 0.875rem !important;
-            font-weight: 500 !important;
-            margin-top: 1rem !important;
-        }
-
-        .dark .dataTables_info {
-            color: #9ca3af !important;
-        }
-
-        .dataTables_paginate {
-            margin-top: 1rem !important;
-        }
-
-        .dataTables_paginate .paginate_button {
-            border-radius: 0.5rem !important;
-            font-weight: 600 !important;
-            padding: 0.4rem 0.8rem !important;
-        }
-
-        .dark .dataTables_paginate .paginate_button {
-            color: #9ca3af !important;
-        }
-
-        .dataTables_paginate .paginate_button.current {
-            background: #3b82f6 !important;
-            border-color: #3b82f6 !important;
-            color: #fff !important;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 4px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(107, 114, 128, 0.2);
-            border-radius: 20px;
-        }
-
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(156, 163, 175, 0.2);
-        }
-    </style>
-@endpush
 
 @section('content')
     <div class="space-y-6">
@@ -274,56 +129,30 @@
 @endsection
 
 @push('scripts')
-    {{-- Dependencies --}}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-
-    {{-- Extensions --}}
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-
     <script>
         let table;
 
         $(document).ready(function() {
-            var exportFormatter = {
-                body: function(data, row, column, node) {
-                    var $node = $(node);
-                    var $clone = $node.clone();
-                    $clone.find('.material-symbols-outlined, .material-icons').remove();
-                    return $clone.text().replace(/\s+/g, ' ').trim();
-                }
-            };
-
-            table = $('#brands-table').DataTable({
+            table = initTailwindDataTable('#brands-table', {
                 processing: true,
                 serverSide: true,
                 ajax: '{{ route('brands.index') }}',
-                dom: '<"flex justify-start mb-4"B>rt<"flex justify-between items-center mt-4"ip>',
                 buttons: [
                     {
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        className: 'dt-button',
-                        exportOptions: { columns: [0, 1, 2, 3, 4], format: exportFormatter }
+                        exportOptions: { columns: [0, 1, 2, 3, 4], format: window.getExportFormatter() }
                     },
                     {
                         extend: 'excel',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        className: 'dt-button',
-                        exportOptions: { columns: [0, 1, 2, 3, 4], format: exportFormatter }
+                        exportOptions: { columns: [0, 1, 2, 3, 4], format: window.getExportFormatter() }
                     },
                     {
                         extend: 'pdf',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                        className: 'dt-button',
                         orientation: 'portrait',
-                        pageSize: 'A4',
-                        exportOptions: { columns: [0, 1, 2, 3, 4], format: exportFormatter }
+                        exportOptions: { columns: [0, 1, 2, 3, 4], format: window.getExportFormatter() }
                     }
                 ],
                 columns: [
@@ -352,7 +181,6 @@
                     }}
                 ],
                 language: {
-                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json',
                     emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
                                     <span class="material-symbols-outlined text-4xl text-gray-300 font-light">branding_watermark</span>
                                     <p class="font-bold text-gray-400 uppercase tracking-tighter text-sm">Sin fabricantes registrados</p>

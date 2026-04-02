@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\GpsDevice;
 use App\Models\DistributionReturn;
+use App\Models\GpsDevice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +32,7 @@ class GpsReviewController extends Controller
             ->get();
 
         // Obtener almacenes (todos)
-        $warehouses = \App\Models\Warehouse::all();
+        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
 
         // Categorías de daño comunes
         $damageReasons = [
@@ -41,7 +41,7 @@ class GpsReviewController extends Controller
             'Daño físico (Carcasa/Antenas)',
             'Falla de batería interna',
             'No lee la SIM Card',
-            'Otro'
+            'Otro',
         ];
 
         return view('pages.inventory.gps-devices.review.index', [
@@ -50,7 +50,7 @@ class GpsReviewController extends Controller
             'unknownReturns' => $unknownReturns,
             'warehouses' => $warehouses,
             'damageReasons' => $damageReasons,
-            'title' => 'Revisión de GPS'
+            'title' => 'Revisión de GPS',
         ]);
     }
 
@@ -81,7 +81,7 @@ class GpsReviewController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => $message,
-                    'status' => $request->status
+                    'status' => $request->status,
                 ]);
             }
 
@@ -92,11 +92,11 @@ class GpsReviewController extends Controller
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error al actualizar: ' . $e->getMessage()
+                    'message' => 'Error al actualizar: '.$e->getMessage(),
                 ], 500);
             }
 
-            return back()->with('error', 'Error al actualizar el dispositivo: ' . $e->getMessage());
+            return back()->with('error', 'Error al actualizar el dispositivo: '.$e->getMessage());
         }
     }
 
@@ -109,12 +109,12 @@ class GpsReviewController extends Controller
             return redirect()->route('gps-devices.review.index')->with('error', 'Registro inválido.');
         }
 
-        $warehouses = \App\Models\Warehouse::all();
+        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
 
         return view('pages.inventory.gps-devices.review.register-unknown', [
             'distReturn' => $distReturn,
             'warehouses' => $warehouses,
-            'title' => 'Integrar GPS Desconocido'
+            'title' => 'Integrar GPS Desconocido',
         ]);
     }
 
@@ -127,7 +127,7 @@ class GpsReviewController extends Controller
             'warehouse_id' => 'required|exists:warehouses,id',
         ], [
             'imei.digits' => 'El IMEI debe tener exactamente 15 dígitos numéricos.',
-            'imei.required' => 'El IMEI es obligatorio.'
+            'imei.required' => 'El IMEI es obligatorio.',
         ]);
 
         try {
@@ -136,7 +136,7 @@ class GpsReviewController extends Controller
             $distReturn = DistributionReturn::findOrFail($return_id);
 
             // Crear o Buscar el Lote Diario
-            $batchName = 'R-[DESC]-' . date('dmyY'); // example: R-[DESC]-26022026
+            $batchName = 'R-[DESC]-'.date('dmyY'); // example: R-[DESC]-26022026
             $batch = \App\Models\GpsBatch::firstOrCreate(
                 ['name' => $batchName],
                 [
@@ -175,11 +175,12 @@ class GpsReviewController extends Controller
 
             DB::commit();
 
-            return redirect()->route('gps-devices.review.index')->with('success', 'Equipo registrado con éxito en ' . $batchName . ' y enviado a pendientes de revisión.');
+            return redirect()->route('gps-devices.review.index')->with('success', 'Equipo registrado con éxito en '.$batchName.' y enviado a pendientes de revisión.');
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Error al registrar el equipo: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Error al registrar el equipo: '.$e->getMessage())->withInput();
         }
     }
 }

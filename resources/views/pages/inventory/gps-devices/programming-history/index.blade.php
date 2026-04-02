@@ -143,23 +143,14 @@
 @push('scripts')
     <script>
         $(document).ready(function() {
-            var exportFormatter = {
-                body: function(data, row, column, node) {
-                    var $node = $(node);
-                    var $clone = $node.clone();
-                    $clone.find('.material-symbols-outlined, .material-icons').remove();
-                    return $clone.text().replace(/\s+/g, ' ').trim();
-                }
-            };
-
-            $('#history-summary-table').DataTable({
-                dom: '<"flex justify-start mb-4"B>rt<"flex justify-between items-center mt-4"ip>',
+            initTailwindDataTable('#history-summary-table', {
+                pdfOrientation: 'portrait',
                 buttons: [{
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
                         exportOptions: {
                             columns: ':visible',
-                            format: exportFormatter
+                            format: window.getExportFormatter()
                         }
                     },
                     {
@@ -167,17 +158,16 @@
                         text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
                         exportOptions: {
                             columns: ':visible',
-                            format: exportFormatter
+                            format: window.getExportFormatter()
                         }
                     },
                     {
                         extend: 'pdf',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
                         orientation: 'portrait',
-                        pageSize: 'A4',
                         exportOptions: {
                             columns: ':visible',
-                            format: exportFormatter
+                            format: window.getExportFormatter()
                         }
                     },
                     {
@@ -185,13 +175,10 @@
                         text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
                         exportOptions: {
                             columns: ':visible',
-                            format: exportFormatter
+                            format: window.getExportFormatter()
                         }
                     }
                 ],
-                language: {
-                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
-                },
                 pageLength: 15,
                 columnDefs: [{
                     targets: 3, // Action Column

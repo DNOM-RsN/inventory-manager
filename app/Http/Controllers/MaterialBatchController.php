@@ -12,12 +12,14 @@ class MaterialBatchController extends Controller
     public function index()
     {
         $batches = MaterialBatch::with('material')->latest()->get();
+
         return view('pages.materials.batches.index', compact('batches'));
     }
 
     public function create()
     {
         $materials = Material::orderBy('name')->get();
+
         return view('pages.materials.batches.create', compact('materials'));
     }
 
@@ -46,13 +48,15 @@ class MaterialBatchController extends Controller
             return redirect()->route('material-batches.index')->with('success', 'Lote recibido exitosamente.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->withErrors(['error' => 'Error al registrar lote: ' . $e->getMessage()]);
+
+            return back()->withInput()->withErrors(['error' => 'Error al registrar lote: '.$e->getMessage()]);
         }
     }
 
     public function edit(MaterialBatch $materialBatch)
     {
         $materials = Material::orderBy('name')->get();
+
         return view('pages.materials.batches.edit', compact('materialBatch', 'materials'));
     }
 
@@ -80,7 +84,7 @@ class MaterialBatchController extends Controller
 
             // Check if reducing stock would go below zero (optional safety, though difficult to enforce if stock was adjusted manually too)
             if ($difference < 0 && ($material->quantity + $difference) < 0) {
-                throw new \Exception("No se puede reducir el lote porque el inventario actual sería negativo.");
+                throw new \Exception('No se puede reducir el lote porque el inventario actual sería negativo.');
             }
 
             if ($difference != 0) {
@@ -96,6 +100,7 @@ class MaterialBatchController extends Controller
             return redirect()->route('material-batches.index')->with('success', 'Lote actualizado exitosamente.');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->withInput()->withErrors(['error' => $e->getMessage()]);
         }
     }
@@ -123,6 +128,7 @@ class MaterialBatchController extends Controller
             return redirect()->route('material-batches.index')->with('success', 'Lote eliminado y stock ajustado exitosamente.');
         } catch (\Exception $e) {
             DB::rollBack();
+
             return back()->withErrors(['error' => $e->getMessage()]);
         }
     }

@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     @php
-        $globalAppLogo = \App\Models\AppSetting::where('key', 'logo_path')->value('value');
-        $globalAppName = \App\Models\AppSetting::where('key', 'app_name')->value('value') ?? config('app.name');
+        $globalAppLogo = app_setting('logo_path') ?? app_setting('app_logo');
+        $globalAppName = app_setting('app_name') ?? config('app.name');
 
         $getPhotoUrl = function($path) {
             if (empty($path)) return '';

@@ -499,65 +499,63 @@
 @endsection
 
 @push('scripts')
-
     <script>
         $(document).ready(function() {
-            var exportFormatter = {
-                body: function(data, row, column, node) {
-                    var $node = $(node);
-                    var $clone = $node.clone();
-                    $clone.find('.material-symbols-outlined, .material-icons').remove();
-                    return $clone.text().replace(/\s+/g, ' ').trim();
-                }
-            };
-
-            const commonConfig = {
-                dom: '<"flex justify-start mb-4"B>rt<"flex justify-between items-center mt-4"ip>',
+            const tableHistory = initTailwindDataTable('#table-history', {
+                pdfOrientation: 'landscape',
                 buttons: [
                     {
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        className: 'dt-button',
-                        exportOptions: { columns: ':visible', format: exportFormatter }
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
                     },
                     {
                         extend: 'excel',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        className: 'dt-button',
-                        exportOptions: { columns: ':visible', format: exportFormatter }
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
                     },
                     {
                         extend: 'pdf',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                        className: 'dt-button',
                         orientation: 'landscape',
-                        pageSize: 'A4',
-                        exportOptions: { columns: ':visible', format: exportFormatter }
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
                     },
                     {
                         extend: 'print',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                        className: 'dt-button',
-                        exportOptions: { columns: ':visible', format: exportFormatter }
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
                     }
                 ],
-                language: {
-                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json',
-                    emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
-                                    <span class="material-symbols-outlined text-4xl text-gray-300">inventory_2</span>
-                                    <p class="font-bold text-gray-400 uppercase tracking-tighter">No hay registros</p>
-                                </div>`
-                },
-                pageLength: 10
-            };
-
-            $('#table-history').DataTable({
-                ...commonConfig,
+                pageLength: 10,
                 order: [[2, "desc"]]
             });
 
-            $('#table-active-gps').DataTable({
-                ...commonConfig,
+            const tableGps = initTailwindDataTable('#table-active-gps', {
+                pdfOrientation: 'landscape',
+                buttons: [
+                    {
+                        extend: 'csv',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
+                    },
+                    {
+                        extend: 'excel',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
+                    },
+                    {
+                        extend: 'pdf',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                        orientation: 'landscape',
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
+                    },
+                    {
+                        extend: 'print',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
+                    }
+                ],
+                pageLength: 10,
                 order: [[1, "asc"]]
             });
         });

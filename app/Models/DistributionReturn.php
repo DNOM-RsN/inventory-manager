@@ -31,6 +31,7 @@ class DistributionReturn extends Model
         if ($this->type === 'gps') {
             return $this->belongsTo(GpsDevice::class, 'item_id');
         }
+
         return $this->belongsTo(Material::class, 'item_id');
     }
 }

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Cache;
 use DateTimeZone;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 
 class SettingsController extends Controller
 {
@@ -23,31 +23,33 @@ class SettingsController extends Controller
             }
             $timezones[] = [
                 'id' => $tz,
-                'label' => $label
+                'label' => $label,
             ];
         }
 
         return view('pages.settings.index', [
             'settings' => $settings,
             'timezones' => $timezones,
-            'title' => 'Configuración del Sistema'
+            'title' => 'Configuración del Sistema',
         ]);
     }
 
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'timezone'             => 'required|string',
-            'app_name'             => 'nullable|string',
-            'sidebar_display_style'=> 'nullable|in:full,logo_only',
-            'app_logo'             => 'nullable|image|max:2048',
-            'login_logo'           => 'nullable|image|max:2048',
-            'login_background'     => 'nullable|image|max:3072',
+            'timezone' => 'required|string',
+            'app_name' => 'nullable|string',
+            'sidebar_display_style' => 'nullable|in:full,logo_only',
+            'app_logo' => 'nullable|image|max:2048',
+            'login_logo' => 'nullable|image|max:2048',
+            'login_background' => 'nullable|image|max:3072',
         ]);
 
         foreach ($validated as $key => $value) {
             // Skip file processing here, handled separately
-            if (in_array($key, ['app_logo', 'login_logo', 'login_background', 'sidebar_display_style'])) continue;
+            if (in_array($key, ['app_logo', 'login_logo', 'login_background', 'sidebar_display_style'])) {
+                continue;
+            }
 
             AppSetting::updateOrCreate(
                 ['key' => $key],
@@ -59,7 +61,7 @@ class SettingsController extends Controller
         $destinationPath = public_path('images/logos');
 
         // Create directory if it doesn't exist
-        if (!File::exists($destinationPath)) {
+        if (! File::exists($destinationPath)) {
             File::makeDirectory($destinationPath, 0755, true);
         }
 
@@ -68,7 +70,7 @@ class SettingsController extends Controller
                 $file = $request->file($field);
 
                 // Use field name as fixed filename — overwrites previous automatically
-                $filename = $field . '.' . $file->getClientOriginalExtension();
+                $filename = $field.'.'.$file->getClientOriginalExtension();
 
                 // Move the file to the destination (overwrites existing)
                 $file->move($destinationPath, $filename);
@@ -76,7 +78,7 @@ class SettingsController extends Controller
                 // Save the relative path to the database
                 AppSetting::updateOrCreate(
                     ['key' => $field],
-                    ['value' => 'images/logos/' . $filename]
+                    ['value' => 'images/logos/'.$filename]
                 );
             }
         }

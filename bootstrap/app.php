@@ -6,14 +6,15 @@ use Illuminate\Foundation\Configuration\Middleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__ . '/../routes/web.php',
-        commands: __DIR__ . '/../routes/console.php',
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(\App\Http\Middleware\ApplySettings::class);
         $middleware->alias([
-            'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class
+            'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class,
+            'permission' => \App\Http\Middleware\CheckPermission::class,
         ]);
         $middleware->appendToGroup('web', \App\Http\Middleware\PreventBackHistory::class);
     })
@@ -30,4 +31,3 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->withInput($request->except(['password', '_token']));
         });
     })->create();
-

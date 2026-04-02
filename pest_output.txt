@@ -1,0 +1,25 @@
+﻿
+   FAIL  Tests\Unit\MediaServiceTest
+  Ô¿» it saves anÔÇª 0.04s  
+  ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ  
+   FAILED  TeÔÇª  Error   
+  Call to undefined method Illuminate\Container\Container::publicPath()
+
+  at vendor\laravel\framework\src\Illuminate\Foundation\helpers.php:693
+    689Ôûò      * @param  string  $path
+    690Ôûò      */
+    691Ôûò     function public_path($path = ''): string
+    692Ôûò     {
+  Ô×£ 693Ôûò         return app()->publicPath($path);
+    694Ôûò     }
+    695Ôûò }
+    696Ôûò 
+    697Ôûò if (! function_exists('redirect')) {
+
+  1   vendor\laravel\framework\src\Illuminate\Foundation\helpers.php:693
+  2   app\Services\MediaService.php:21
+
+
+  Tests:    1 failed (0 assertions)
+  Duration: 0.22s
+

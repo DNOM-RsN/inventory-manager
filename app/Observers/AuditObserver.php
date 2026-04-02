@@ -35,7 +35,7 @@ class AuditObserver
         // Atributos ocultos
         $hiddenAttributes = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'avatar'];
 
-        //Descripcion
+        // Descripcion
         $description = '';
         if ($action === 'create') {
             $description = "Nuevo registro en {$module}";
@@ -45,7 +45,7 @@ class AuditObserver
             // Caso especial para actualizaciones de usuarios
             if ($className === 'User') {
                 if (auth()->id() === $model->id) {
-                    $description = "Actualización de perfil propio";
+                    $description = 'Actualización de perfil propio';
                 } else {
                     $description = "Actualización de usuario: {$model->name}";
                 }

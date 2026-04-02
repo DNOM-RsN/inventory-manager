@@ -16,41 +16,44 @@ class GpsBatchController extends Controller
 
             return \Yajra\DataTables\Facades\DataTables::of($batches)
                 ->addColumn('created_at_fmt', function ($batch) {
-                    return '<span class="text-xs font-black text-gray-400">' . $batch->created_at->format('Y/m/d H:i') . '</span>';
+                    return '<span class="text-xs font-black text-gray-400">'.$batch->created_at->format('Y/m/d H:i').'</span>';
                 })
                 ->addColumn('name_html', function ($batch) {
                     return '<div class="flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
                                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
                                     <span class="material-symbols-outlined">inventory_2</span>
                                 </div>
-                                <span>' . $batch->name . '</span>
+                                <span>'.$batch->name.'</span>
                             </div>';
                 })
                 ->addColumn('brand_html', function ($batch) {
-                    return '<span class="text-xs font-black uppercase text-gray-900 dark:text-gray-300">' . $batch->brand . '</span>';
+                    return '<span class="text-xs font-black uppercase text-gray-900 dark:text-gray-300">'.$batch->brand.'</span>';
                 })
                 ->addColumn('model_html', function ($batch) {
-                    return '<span class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">' . $batch->model . '</span>';
+                    return '<span class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">'.$batch->model.'</span>';
                 })
                 ->addColumn('devices_html', function ($batch) {
                     $count = $batch->devices()->count();
-                    return '<span class="text-sm font-black text-brand-600" data-total="' . $count . '">' . $count . '</span>';
+
+                    return '<span class="text-sm font-black text-brand-600" data-total="'.$count.'">'.$count.'</span>';
                 })
                 ->addColumn('received_html', function ($batch) {
                     $count = $batch->devices()->where('status', '!=', 'pending_reception')->count();
-                    return '<span class="text-sm font-black text-emerald-600" data-received="' . $count . '">' . $count . '</span>';
+
+                    return '<span class="text-sm font-black text-emerald-600" data-received="'.$count.'">'.$count.'</span>';
                 })
                 ->addColumn('progress_html', function ($batch) {
                     $total = $batch->devices()->count();
                     $received = $batch->devices()->where('status', '!=', 'pending_reception')->count();
                     $percentage = $total > 0 ? round(($received / $total) * 100) : 0;
                     $color = $percentage == 100 ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-brand-500 shadow-[0_0_10px_rgba(37,99,235,0.3)]';
+
                     return '<div class="flex flex-col gap-1.5 min-w-[100px]">
                                 <div class="flex items-center justify-between text-[9px] font-black uppercase text-gray-400">
-                                    <span>' . $percentage . '%</span>
+                                    <span>'.$percentage.'%</span>
                                 </div>
                                 <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-                                    <div class="h-full rounded-full transition-all duration-700 ' . $color . '" style="width: ' . $percentage . '%"></div>
+                                    <div class="h-full rounded-full transition-all duration-700 '.$color.'" style="width: '.$percentage.'%"></div>
                                 </div>
                             </div>';
                 })
@@ -61,19 +64,20 @@ class GpsBatchController extends Controller
                     $received = $batch->devices()->where('status', '!=', 'pending_reception')->count();
 
                     if ($received < $total && $user->can('gps_devices.validate')) {
-                        $btn .= '<a href="' . route('gps-batches.validate', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter bg-linear-to-r from-brand-600 to-indigo-600 text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 text-xs h-8"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Validar</a>';
+                        $btn .= '<a href="'.route('gps-batches.validate', $batch->id).'" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter bg-linear-to-r from-brand-600 to-indigo-600 text-white shadow-lg hover:from-brand-500 hover:to-indigo-500 text-xs h-8"><span class="material-symbols-outlined !text-sm">qr_code_scanner</span> Validar</a>';
                     }
 
-                    $btn .= '<a href="' . route('gps-batches.show', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
+                    $btn .= '<a href="'.route('gps-batches.show', $batch->id).'" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
 
                     if ($user->can('gps_devices.edit')) {
-                        $btn .= '<a href="' . route('gps-batches.edit', $batch->id) . '" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">edit</span></a>';
+                        $btn .= '<a href="'.route('gps-batches.edit', $batch->id).'" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">edit</span></a>';
                     }
                     if ($user->can('gps_devices.delete')) {
-                        $btn .= '<button onclick="deleteBatch(' . $batch->id . ')" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-red-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-red-600 hover:border-red-300 hover:bg-red-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">delete</span></button>';
+                        $btn .= '<button onclick="deleteBatch('.$batch->id.')" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-red-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-red-600 hover:border-red-300 hover:bg-red-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">delete</span></button>';
                     }
 
                     $btn .= '</div>';
+
                     return $btn;
                 })
                 ->rawColumns(['created_at_fmt', 'name_html', 'brand_html', 'model_html', 'devices_html', 'received_html', 'progress_html', 'actions'])
@@ -85,12 +89,13 @@ class GpsBatchController extends Controller
 
     public function create()
     {
-        $brands = \App\Models\Brand::all();
-        $warehouses = \App\Models\Warehouse::all();
+        $brands = \App\Models\Brand::select('id', 'name')->get();
+        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+
         return view('pages.gps-devices.batches.create', [
             'title' => 'Nuevo Lote GPS',
             'brands' => $brands,
-            'warehouses' => $warehouses
+            'warehouses' => $warehouses,
         ]);
     }
 
@@ -103,25 +108,28 @@ class GpsBatchController extends Controller
                 ->addColumn('index', function ($row) {
                     static $index = 0;
                     $index++;
+
                     return '';
                 })
                 ->addColumn('imei_html', function ($device) {
                     return '<div class="flex items-center gap-3 font-mono text-sm font-bold tracking-widest text-gray-800 dark:text-gray-200">
                                 <span class="material-symbols-outlined text-gray-300 dark:text-gray-600 text-[18px]">barcode_scanner</span>
-                                ' . $device->imei . '
+                                '.$device->imei.'
                             </div>';
                 })
                 ->addColumn('warehouse_html', function ($device) {
                     $name = $device->warehouse ? $device->warehouse->name : 'N/A';
-                    return '<span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase">' . $name . '</span>';
+
+                    return '<span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase">'.$name.'</span>';
                 })
                 ->addColumn('box_html', function ($device) {
                     if ($device->box_code) {
                         return '<div class="flex items-center gap-2 text-sm font-black text-blue-500">
                                     <span class="material-symbols-outlined text-sm">package_2</span>
-                                    ' . $device->box_code . '
+                                    '.$device->box_code.'
                                 </div>';
                     }
+
                     return '<span class="text-[10px] font-bold text-gray-300 uppercase">N/A</span>';
                 })
                 ->addColumn('status_html', function ($device) {
@@ -138,24 +146,15 @@ class GpsBatchController extends Controller
             'batch' => $gpsBatch,
             'uniqueBoxesCount' => $uniqueBoxesCount,
             'devicesCount' => $devicesCount,
-            'title' => 'Detalle de Lote GPS'
+            'title' => 'Detalle de Lote GPS',
         ]);
     }
 
     // =========================================================================
     //  STORE — Crear nuevo lote GPS
     // =========================================================================
-    public function store(Request $request)
+    public function store(\App\Http\Requests\StoreGpsBatchRequest $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'equipment_model_id' => 'required|exists:equipment_models,id',
-            'imeis' => 'required_without:file|nullable|string',
-            'file' => 'required_without:imeis|nullable|file|mimes:xls,xlsx,csv',
-            'type' => 'required|in:individual,box',
-            'apply_validation' => 'nullable|boolean',
-            'warehouse_id' => 'required_if:apply_validation,1|nullable|exists:warehouses,id',
-        ]);
 
         $equipmentModel = \App\Models\EquipmentModel::with('brand')->find($request->equipment_model_id);
         $brandName = $equipmentModel->brand->name;
@@ -207,13 +206,17 @@ class GpsBatchController extends Controller
             }
 
             DB::commit();
+
             return redirect()->route('gps-batches.index')->with('success', 'Lote de GPS registrado exitosamente.');
         } catch (\Exception $e) {
-            if (DB::transactionLevel() > 0) DB::rollBack();
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
             if (str_contains($e->getMessage(), 'Duplicate entry')) {
                 return back()->withErrors(['error' => 'Uno o más IMEIs ya están registrados en el sistema.'])->withInput();
             }
-            return back()->withErrors(['error' => 'Error: ' . $e->getMessage()])->withInput();
+
+            return back()->withErrors(['error' => 'Error: '.$e->getMessage()])->withInput();
         }
     }
 
@@ -226,18 +229,13 @@ class GpsBatchController extends Controller
             $query->where('status', '!=', 'pending_reception');
         }]);
 
-        $warehouses = \App\Models\Warehouse::all();
+        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
 
         return view('pages.gps-devices.batches.validate', compact('gpsBatch', 'warehouses') + ['title' => 'Validar Lote GPS']);
     }
 
-    public function validateBox(Request $request, GpsBatch $gpsBatch)
+    public function validateBox(\App\Http\Requests\ValidateGpsBatchRequest $request, GpsBatch $gpsBatch)
     {
-        $request->validate([
-            'qr_content' => 'required_without:file|nullable|string',
-            'file' => 'required_without:qr_content|nullable|file|mimes:xls,xlsx,csv',
-            'warehouse_id' => 'required|exists:warehouses,id',
-        ]);
 
         $warehouseId = $request->warehouse_id;
         $warehouse = \App\Models\Warehouse::find($warehouseId);
@@ -256,15 +254,15 @@ class GpsBatchController extends Controller
             $boxCodesToValidate = [];
 
             foreach ($parsed as $item) {
-                if (!empty($item['imei'])) {
+                if (! empty($item['imei'])) {
                     $imeisWithBoxes[$item['imei']] = $item['box_code'];
-                } elseif (!empty($item['box_code'])) {
+                } elseif (! empty($item['box_code'])) {
                     $boxCodesToValidate[] = $item['box_code'];
                 }
             }
 
             // 1. Validar dispositivos específicos por IMEI
-            if (!empty($imeisWithBoxes)) {
+            if (! empty($imeisWithBoxes)) {
                 $devices = GpsDevice::where('gps_batch_id', $gpsBatch->id)
                     ->whereIn('imei', array_keys($imeisWithBoxes))
                     ->where('status', 'pending_reception')
@@ -275,7 +273,7 @@ class GpsBatchController extends Controller
                     $device->update([
                         'warehouse_id' => $warehouseId,
                         'box_code' => $newBoxCode,
-                        'status' => 'stock'
+                        'status' => 'stock',
                     ]);
                     $globalBoxCode = $newBoxCode;
                     $updatedCount++;
@@ -284,13 +282,13 @@ class GpsBatchController extends Controller
 
             // 2. Validar cajas enteras (todos los dispositivos de esa caja)
             $boxCodesToValidate = array_unique(array_filter($boxCodesToValidate));
-            if (!empty($boxCodesToValidate)) {
+            if (! empty($boxCodesToValidate)) {
                 $affected = GpsDevice::where('gps_batch_id', $gpsBatch->id)
                     ->whereIn('box_code', $boxCodesToValidate)
                     ->where('status', 'pending_reception')
                     ->update([
                         'warehouse_id' => $warehouseId,
-                        'status' => 'stock'
+                        'status' => 'stock',
                     ]);
 
                 if ($affected > 0) {
@@ -300,7 +298,7 @@ class GpsBatchController extends Controller
             }
 
             if ($updatedCount == 0) {
-                throw new \Exception("No se encontró ningún equipo pendiente de validación que coincida con los datos proporcionados.");
+                throw new \Exception('No se encontró ningún equipo pendiente de validación que coincida con los datos proporcionados.');
             }
 
             // Historial de sesión
@@ -311,7 +309,7 @@ class GpsBatchController extends Controller
                 'warehouse' => $warehouse->name,
                 'box_code' => $globalBoxCode ?? 'N/A',
                 'count' => $updatedCount,
-                'code' => $gpsBatch->name . " ({$updatedCount})",
+                'code' => $gpsBatch->name." ({$updatedCount})",
             ];
 
             $history = session('reception_history', []);
@@ -324,7 +322,8 @@ class GpsBatchController extends Controller
             return redirect()->route('gps-batches.validate', $gpsBatch)->with('success', "Se validaron {$updatedCount} equipos exitosamente.");
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Error: ' . $e->getMessage());
+
+            return back()->with('error', 'Error: '.$e->getMessage());
         }
     }
 
@@ -334,8 +333,8 @@ class GpsBatchController extends Controller
     public function edit(GpsBatch $gpsBatch)
     {
         $gpsBatch->load('equipmentModel');
-        $brands = \App\Models\Brand::all();
-        $warehouses = \App\Models\Warehouse::all();
+        $brands = \App\Models\Brand::select('id', 'name')->get();
+        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
 
         return view('pages.gps-devices.batches.create', [
             'title' => 'Editar Lote GPS',
@@ -345,15 +344,8 @@ class GpsBatchController extends Controller
         ]);
     }
 
-    public function update(Request $request, GpsBatch $gpsBatch)
+    public function update(\App\Http\Requests\UpdateGpsBatchRequest $request, GpsBatch $gpsBatch)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'imeis' => 'nullable|string',
-            'file' => 'nullable|file|mimes:xls,xlsx,csv',
-            'apply_validation' => 'nullable|boolean',
-            'warehouse_id' => 'required_if:apply_validation,1|nullable|exists:warehouses,id',
-        ]);
 
         try {
             DB::beginTransaction();
@@ -363,10 +355,10 @@ class GpsBatchController extends Controller
             ]);
 
             // Añadir más dispositivos si se proporcionan
-            if ($request->hasFile('file') || !empty($request->imeis)) {
+            if ($request->hasFile('file') || ! empty($request->imeis)) {
                 $deviceData = $this->parseInputData($request);
 
-                if (!empty($deviceData)) {
+                if (! empty($deviceData)) {
                     $now = now();
                     $applyValidation = $request->boolean('apply_validation');
                     $warehouseId = $request->warehouse_id;
@@ -374,7 +366,7 @@ class GpsBatchController extends Controller
                     $insertData = [];
 
                     foreach ($deviceData as $data) {
-                        if (!GpsDevice::where('imei', $data['imei'])->exists()) {
+                        if (! GpsDevice::where('imei', $data['imei'])->exists()) {
                             $insertData[] = [
                                 'imei' => $data['imei'],
                                 'equipment_model_id' => $gpsBatch->equipment_model_id,
@@ -390,7 +382,7 @@ class GpsBatchController extends Controller
                         }
                     }
 
-                    if (!empty($insertData)) {
+                    if (! empty($insertData)) {
                         foreach (array_chunk($insertData, 500) as $chunk) {
                             GpsDevice::insert($chunk);
                         }
@@ -404,10 +396,11 @@ class GpsBatchController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => 'Lote actualizado correctamente.']);
             }
+
             return redirect()->route('gps-batches.index')->with('success', 'Lote actualizado correctamente.');
 
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Error al actualizar el lote: ' . $e->getMessage()], 500);
+            return response()->json(['error' => 'Error al actualizar el lote: '.$e->getMessage()], 500);
         }
     }
 
@@ -421,10 +414,12 @@ class GpsBatchController extends Controller
             $gpsBatch->devices()->delete();
             $gpsBatch->delete();
             DB::commit();
+
             return response()->json(['success' => 'Lote y sus dispositivos eliminados correctamente.']);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['error' => 'Error al eliminar el lote: ' . $e->getMessage()], 500);
+
+            return response()->json(['error' => 'Error al eliminar el lote: '.$e->getMessage()], 500);
         }
     }
 
@@ -437,9 +432,8 @@ class GpsBatchController extends Controller
      * Siempre lee formato: CODIGO DE CAJA | IMEI
      * Funciona igual para tipos 'individual' y 'box'.
      *
-     * @param  Request $request
      * @param  string  $textField  Nombre del campo de texto en el request (default: 'imeis')
-     * @return array   Lista de ['imei' => string, 'box_code' => string|null]
+     * @return array Lista de ['imei' => string, 'box_code' => string|null]
      */
     private function parseInputData(Request $request, string $textField = 'imeis'): array
     {
@@ -448,7 +442,7 @@ class GpsBatchController extends Controller
         }
 
         $text = $request->input($textField, '');
-        if (!empty($text)) {
+        if (! empty($text)) {
             return $this->parseTextInput($text);
         }
 
@@ -478,25 +472,33 @@ class GpsBatchController extends Controller
             if ($rows->isNotEmpty()) {
                 $first = $rows->first();
                 foreach ($first as $idx => $val) {
-                    $clean = strtolower(trim(str_replace(['.', ' '], '', (string)$val)));
-                    if (in_array($clean, ['boxno', 'caja', 'codigocaja', 'codigodecaja'])) $boxColIdx = $idx;
-                    if (in_array($clean, ['imei'])) $imeiColIdx = $idx;
+                    $clean = strtolower(trim(str_replace(['.', ' '], '', (string) $val)));
+                    if (in_array($clean, ['boxno', 'caja', 'codigocaja', 'codigodecaja'])) {
+                        $boxColIdx = $idx;
+                    }
+                    if (in_array($clean, ['imei'])) {
+                        $imeiColIdx = $idx;
+                    }
                 }
-                if ($imeiColIdx !== null) $headerRow = 0; // Primera fila es encabezado
+                if ($imeiColIdx !== null) {
+                    $headerRow = 0;
+                } // Primera fila es encabezado
             }
 
             foreach ($rows as $rIdx => $row) {
-                if ($headerRow !== null && $rIdx === $headerRow) continue; // Skip header
+                if ($headerRow !== null && $rIdx === $headerRow) {
+                    continue;
+                } // Skip header
 
                 // Fallback: Col A = caja, Col B = imei
                 $bIdx = $boxColIdx ?? 0;
                 $iIdx = $imeiColIdx ?? 1;
 
-                $imei = trim((string)($row[$iIdx] ?? ''));
-                $boxCode = trim((string)($row[$bIdx] ?? ''));
+                $imei = trim((string) ($row[$iIdx] ?? ''));
+                $boxCode = trim((string) ($row[$bIdx] ?? ''));
 
                 // Verificar que parece IMEI (15 dígitos)
-                if (!preg_match('/^\d{15}$/', $imei)) {
+                if (! preg_match('/^\d{15}$/', $imei)) {
                     // Quizá están invertidos
                     if (preg_match('/^\d{15}$/', $boxCode)) {
                         [$imei, $boxCode] = [$boxCode, $imei];
@@ -506,17 +508,21 @@ class GpsBatchController extends Controller
                 }
 
                 // No guardar IMEI como box_code
-                if (preg_match('/^\d{15}$/', $boxCode)) $boxCode = null;
+                if (preg_match('/^\d{15}$/', $boxCode)) {
+                    $boxCode = null;
+                }
 
                 $deviceData[$imei] = [
                     'imei' => $imei,
-                    'box_code' => !empty($boxCode) ? substr($boxCode, 0, 50) : null,
+                    'box_code' => ! empty($boxCode) ? substr($boxCode, 0, 50) : null,
                 ];
             }
         } else {
             // CSV/XLSX via Spatie
             $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension)->headerOnRow(1);
-            if (in_array($extension, ['csv', 'txt'])) $reader->useDelimiter("\t");
+            if (in_array($extension, ['csv', 'txt'])) {
+                $reader->useDelimiter("\t");
+            }
 
             $reader->getRows()->each(function (array $row) use (&$deviceData) {
                 // Buscar claves por nombre (case-insensitive)
@@ -524,9 +530,12 @@ class GpsBatchController extends Controller
                     foreach (array_keys($row) as $key) {
                         $clean = strtolower(str_replace(['.', ' '], '', trim($key)));
                         foreach ($targets as $t) {
-                            if ($clean === strtolower(str_replace(['.', ' '], '', $t))) return $key;
+                            if ($clean === strtolower(str_replace(['.', ' '], '', $t))) {
+                                return $key;
+                            }
                         }
                     }
+
                     return null;
                 };
 
@@ -534,48 +543,56 @@ class GpsBatchController extends Controller
                 $imeiKey = $findKey(['IMEI']);
 
                 // Fallback: sin encabezados reconocidos
-                if (!$imeiKey) {
+                if (! $imeiKey) {
                     $keys = array_keys($row);
                     $vals = array_values($row);
 
-                    if (count($vals) >= 2 && preg_match('/^\d{15}$/', trim((string)$vals[1]))) {
+                    if (count($vals) >= 2 && preg_match('/^\d{15}$/', trim((string) $vals[1]))) {
                         $boxKey = $keys[0];
                         $imeiKey = $keys[1];
-                    } elseif (count($vals) >= 2 && preg_match('/^\d{15}$/', trim((string)$vals[0]))) {
+                    } elseif (count($vals) >= 2 && preg_match('/^\d{15}$/', trim((string) $vals[0]))) {
                         $imeiKey = $keys[0];
-                        if (!empty(trim((string)$vals[1])) && !preg_match('/^\d{15}$/', trim((string)$vals[1]))) {
+                        if (! empty(trim((string) $vals[1])) && ! preg_match('/^\d{15}$/', trim((string) $vals[1]))) {
                             $boxKey = $keys[1]; // IMEI | Caja (invertido)
                         }
-                    } elseif (count($vals) == 1 && preg_match('/^\d{15}$/', trim((string)$vals[0]))) {
+                    } elseif (count($vals) == 1 && preg_match('/^\d{15}$/', trim((string) $vals[0]))) {
                         $imeiKey = $keys[0];
                     }
                     // Caso: Spatie usó la primera fila de datos como header
-                    elseif (preg_match('/^\d{15}$/', trim((string)($keys[1] ?? '')))) {
+                    elseif (preg_match('/^\d{15}$/', trim((string) ($keys[1] ?? '')))) {
                         $imei = trim($keys[1]);
                         $box = trim($keys[0]);
-                        if (preg_match('/^\d{15}$/', $box)) $box = null;
-                        $deviceData[$imei] = ['imei' => $imei, 'box_code' => !empty($box) ? substr($box, 0, 50) : null];
+                        if (preg_match('/^\d{15}$/', $box)) {
+                            $box = null;
+                        }
+                        $deviceData[$imei] = ['imei' => $imei, 'box_code' => ! empty($box) ? substr($box, 0, 50) : null];
                         // Continúa con las filas restantes normalmente
                         $imeiKey = $keys[1];
                         $boxKey = $keys[0];
-                    } elseif (preg_match('/^\d{15}$/', trim((string)($keys[0] ?? '')))) {
+                    } elseif (preg_match('/^\d{15}$/', trim((string) ($keys[0] ?? '')))) {
                         $imei = trim($keys[0]);
                         $deviceData[$imei] = ['imei' => $imei, 'box_code' => null];
                         $imeiKey = $keys[0];
                     }
                 }
 
-                if (!$imeiKey) return;
+                if (! $imeiKey) {
+                    return;
+                }
 
-                $imei = trim((string)($row[$imeiKey] ?? ''));
-                $boxCode = $boxKey ? trim((string)($row[$boxKey] ?? '')) : null;
+                $imei = trim((string) ($row[$imeiKey] ?? ''));
+                $boxCode = $boxKey ? trim((string) ($row[$boxKey] ?? '')) : null;
 
-                if (empty($imei) || !preg_match('/^\d{15}$/', $imei)) return;
-                if ($boxCode && preg_match('/^\d{15}$/', $boxCode)) $boxCode = null; // No confundir IMEI con caja
+                if (empty($imei) || ! preg_match('/^\d{15}$/', $imei)) {
+                    return;
+                }
+                if ($boxCode && preg_match('/^\d{15}$/', $boxCode)) {
+                    $boxCode = null;
+                } // No confundir IMEI con caja
 
                 $deviceData[$imei] = [
                     'imei' => substr($imei, 0, 50),
-                    'box_code' => !empty($boxCode) ? substr($boxCode, 0, 50) : null,
+                    'box_code' => ! empty($boxCode) ? substr($boxCode, 0, 50) : null,
                 ];
             });
         }
@@ -605,26 +622,28 @@ class GpsBatchController extends Controller
 
         foreach ($lines as $line) {
             $line = trim($line);
-            if (empty($line)) continue;
+            if (empty($line)) {
+                continue;
+            }
 
             // 1. Extraer IMEI si existe en la línea
             $imei = null;
             if (preg_match('/(\d{15})/', $line, $imeiMatch)) {
                 $imei = $imeiMatch[1];
                 // Quitar el IMEI de la línea para analizar el residuo
-                $line = trim(preg_replace('/[\s\t,;]*' . preg_quote($imei, '/') . '[\s\t,;]*/', ' ', $line));
+                $line = trim(preg_replace('/[\s\t,;]*'.preg_quote($imei, '/').'[\s\t,;]*/', ' ', $line));
                 $line = trim($line);
             }
 
             // 2. Extraer Código de Caja del residuo
             $boxCodeFound = null;
-            if (!empty($line)) {
+            if (! empty($line)) {
                 // Prefijos explícitos: "Box:", "Caja:", "BOX NO:", etc.
                 if (preg_match('/(?:Box\s*[:#]?|Caja\s*[:#]?|BOX\s*NO[.:]?|CAJA\s*NO[.:]?)\s*([A-Za-z0-9\-\._]+)/i', $line, $boxM)) {
                     $boxCodeFound = $boxM[1];
                 }
                 // Código alfanumérico limpio (no es un IMEI)
-                elseif (preg_match('/^[A-Za-z0-9\-\._]+$/', $line) && !preg_match('/^\d{15}$/', $line)) {
+                elseif (preg_match('/^[A-Za-z0-9\-\._]+$/', $line) && ! preg_match('/^\d{15}$/', $line)) {
                     $boxCodeFound = $line;
                 }
             }
@@ -643,7 +662,7 @@ class GpsBatchController extends Controller
             }
             // 5. Si NO hay IMEI pero sí caja sola → para validateBox, se registra como solo-caja
             elseif ($boxCodeFound) {
-                $deviceData['box_' . $boxCodeFound] = [
+                $deviceData['box_'.$boxCodeFound] = [
                     'imei' => null,
                     'box_code' => $boxCodeFound,
                 ];
@@ -667,17 +686,21 @@ class GpsBatchController extends Controller
             $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
             $worksheet = $spreadsheet->getActiveSheet();
             foreach ($worksheet->getRowIterator() as $rIndex => $rowModel) {
-                if ($worksheet->getRowDimension($rIndex)->getVisible() === false) continue;
+                if ($worksheet->getRowDimension($rIndex)->getVisible() === false) {
+                    continue;
+                }
 
                 $cellIterator = $rowModel->getCellIterator();
                 $cellIterator->setIterateOnlyExistingCells(false);
                 $rowData = [];
                 foreach ($cellIterator as $cell) {
                     $val = $cell->getValue();
-                    $rowData[] = $val !== null ? (string)$val : '';
+                    $rowData[] = $val !== null ? (string) $val : '';
                 }
 
-                if (count(array_filter($rowData, 'strlen')) === 0) continue;
+                if (count(array_filter($rowData, 'strlen')) === 0) {
+                    continue;
+                }
 
                 $rows->push($rowData);
             }

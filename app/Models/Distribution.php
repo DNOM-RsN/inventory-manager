@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\DistributionReturn;
 
 class Distribution extends Model
 {
@@ -44,7 +43,7 @@ class Distribution extends Model
     {
         $user = auth()->user();
 
-        if (!$user || $user->isAdmin() || $user->is_all_locations) {
+        if (! $user || $user->isAdmin() || $user->is_all_locations) {
             return $query;
         }
 

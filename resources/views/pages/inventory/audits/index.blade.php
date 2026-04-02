@@ -129,19 +129,45 @@
                 });
             @endif
 
-            var exportFormatter = {
-                body: function(data, row, column, node) {
-                    var $node = $(node);
-                    var $clone = $node.clone();
-                    $clone.find('.material-symbols-outlined, .material-icons').remove();
-                    return $clone.text().replace(/\s+/g, ' ').trim();
-                }
-            };
-
-            var table = $('#audits-table').DataTable({
+            var table = initTailwindDataTable('#audits-table', {
                 processing: true,
                 serverSide: true,
                 ajax: '{{ route('inventory-audits.index') }}',
+                pdfOrientation: 'landscape',
+                buttons: [{
+                        extend: 'csv',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: window.getExportFormatter()
+                        }
+                    },
+                    {
+                        extend: 'excel',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: window.getExportFormatter()
+                        }
+                    },
+                    {
+                        extend: 'pdf',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                        orientation: 'landscape',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: window.getExportFormatter()
+                        }
+                    },
+                    {
+                        extend: 'print',
+                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                        exportOptions: {
+                            columns: ':visible',
+                            format: window.getExportFormatter()
+                        }
+                    }
+                ],
                 columns: [
                     { data: 'name', name: 'name', className: 'font-bold text-gray-800 dark:text-gray-200' },
                     { data: 'warehouse_html', name: 'warehouse.name', orderable: false },
@@ -152,45 +178,6 @@
                 ],
                 createdRow: function(row, data, dataIndex) {
                     $(row).addClass('group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
-                },
-                dom: '<"flex justify-start mb-4 px-5"B>rt<"flex justify-between items-center mt-4 px-5 pb-5"ip>',
-                buttons: [{
-                        extend: 'csv',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: exportFormatter
-                        }
-                    },
-                    {
-                        extend: 'excel',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: exportFormatter
-                        }
-                    },
-                    {
-                        extend: 'pdf',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                        orientation: 'landscape',
-                        pageSize: 'A4',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: exportFormatter
-                        }
-                    },
-                    {
-                        extend: 'print',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: exportFormatter
-                        }
-                    }
-                ],
-                language: {
-                    url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json'
                 },
                 pageLength: 15,
                 order: [

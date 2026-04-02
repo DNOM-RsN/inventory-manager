@@ -8,11 +8,11 @@ class InventoryTransferController extends Controller
 {
     public function index()
     {
-        $warehouses = \App\Models\Warehouse::all();
+        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
 
         return view('pages.inventory.traslados.index', [
             'title' => 'Traslados de Inventario',
-            'warehouses' => $warehouses
+            'warehouses' => $warehouses,
         ]);
     }
 
@@ -38,7 +38,7 @@ class InventoryTransferController extends Controller
                 $sourceBoxes = [];
                 foreach ($lines as $line) {
                     $cleaned = trim($line);
-                    if (!empty($cleaned)) {
+                    if (! empty($cleaned)) {
                         $sourceBoxes[] = $cleaned;
                     }
                 }
@@ -51,12 +51,12 @@ class InventoryTransferController extends Controller
                 $foundCount = $foundDevices->count();
 
                 if ($foundCount === 0) {
-                    return response()->json(['error' => "No se encontraron dispositivos en las cajas seleccionadas."], 404);
+                    return response()->json(['error' => 'No se encontraron dispositivos en las cajas seleccionadas.'], 404);
                 }
 
                 $updateData = [
                     'warehouse_id' => $destinationWarehouseId,
-                    'status' => 'stock'
+                    'status' => 'stock',
                 ];
                 if ($boxCode) {
                     $updateData['box_code'] = $boxCode;
@@ -65,7 +65,8 @@ class InventoryTransferController extends Controller
                 \App\Models\GpsDevice::whereIn('id', $foundDevices->pluck('id'))->update($updateData);
 
                 \Illuminate\Support\Facades\DB::commit();
-                $cajasText = count($sourceBoxes) === 1 ? 'la caja ' . $sourceBoxes[0] : count($sourceBoxes) . ' cajas';
+                $cajasText = count($sourceBoxes) === 1 ? 'la caja '.$sourceBoxes[0] : count($sourceBoxes).' cajas';
+
                 return response()->json(['success' => "Se trasladaron exitosamente {$foundCount} dispositivos de {$cajasText}."]);
             }
 
@@ -76,7 +77,7 @@ class InventoryTransferController extends Controller
             $requestedIdentifiers = [];
             foreach ($lines as $line) {
                 $cleaned = trim($line);
-                if (!empty($cleaned)) {
+                if (! empty($cleaned)) {
                     $requestedIdentifiers[] = $cleaned;
                 }
             }
@@ -96,7 +97,7 @@ class InventoryTransferController extends Controller
                 // Realizar actualización
                 $updateData = [
                     'warehouse_id' => $destinationWarehouseId,
-                    'status' => 'stock'
+                    'status' => 'stock',
                 ];
                 if ($boxCode) {
                     $updateData['box_code'] = $boxCode;
@@ -113,7 +114,7 @@ class InventoryTransferController extends Controller
                 // Realizar actualización
                 $updateData = [
                     'warehouse_id' => $destinationWarehouseId,
-                    'sim_status' => 'stock' // Assuming SIM models trace status via sim_status or similar, otherwise remove this and box_code specifically for SIMs if unused
+                    'sim_status' => 'stock', // Assuming SIM models trace status via sim_status or similar, otherwise remove this and box_code specifically for SIMs if unused
                 ];
                 if ($boxCode) {
                     $updateData['box_no'] = $boxCode; // Taking box_code into box_no column for SIMCards based on migration
@@ -129,12 +130,13 @@ class InventoryTransferController extends Controller
 
             $message = "Se trasladaron exitosamente {$foundCount} de {$requestedCount} dispositivos seleccionados.";
 
-            if (!empty($notFoundItems)) {
-                $errorMsg = "Los siguientes identificadores no se encontraron en la base de datos: " . implode(', ', $notFoundItems);
+            if (! empty($notFoundItems)) {
+                $errorMsg = 'Los siguientes identificadores no se encontraron en la base de datos: '.implode(', ', $notFoundItems);
+
                 return response()->json([
                     'success' => $message,
                     'warning' => $errorMsg,
-                    'not_found' => array_values($notFoundItems)
+                    'not_found' => array_values($notFoundItems),
                 ]);
             }
 
@@ -142,7 +144,8 @@ class InventoryTransferController extends Controller
 
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\DB::rollBack();
-            return response()->json(['error' => 'Error al procesar el traslado: ' . $e->getMessage()], 500);
+
+            return response()->json(['error' => 'Error al procesar el traslado: '.$e->getMessage()], 500);
         }
     }
 }

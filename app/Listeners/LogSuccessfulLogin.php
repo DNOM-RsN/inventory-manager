@@ -2,9 +2,6 @@
 
 namespace App\Listeners;
 
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
-
 class LogSuccessfulLogin
 {
     /**
@@ -19,7 +16,6 @@ class LogSuccessfulLogin
      * Handle the event.
      *
      * @param  \Illuminate\Auth\Events\Login  $event
-     * @return void
      */
     public function handle(object $event): void
     {

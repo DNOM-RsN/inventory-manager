@@ -1,7 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="mx-auto max-w-4xl" x-data="gpsProgramming()">
+    <div class="mx-auto max-w-4xl" x-data="gpsProgramming({
+        routes: {
+            gpsAutocomplete: '{{ route('inventory.gps-devices.autocomplete') }}',
+            simAutocomplete: '{{ route('inventory.sim-cards.autocomplete') }}',
+            gpsSearch: '{{ route('inventory.gps-devices.search') }}',
+            simSearch: '{{ route('inventory.sim-cards.search') }}',
+            linkSubmit: '{{ route('inventory.gps-devices.link') }}'
+        }
+    })">
         <x-common.page-breadcrumb pageTitle="Programación de GPS y SIM Cards" />
 
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -236,14 +244,63 @@
     </div>
     </div>
 
-    <!-- Action Bar -->
+    <!-- Action Bar: Añadir a Lista -->
     <div class="mt-8 flex justify-end animate-fadeIn" x-show="gpsLocked && simLocked">
-        <button @click="linkDevices" :disabled="isLinking"
-            class="flex items-center gap-3 rounded-2xl bg-brand-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-brand-200 transition-all hover:bg-brand-700 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed dark:shadow-none min-w-[300px] justify-center">
-            <span class="material-symbols-outlined text-xl" :class="isLinking ? 'animate-spin' : ''"
-                x-text="isLinking ? 'progress_activity' : 'link'"></span>
-            <span x-text="isLinking ? 'Enlazando...' : 'Vincular y Guardar'"></span>
+        <button @click="addToList"
+            class="flex items-center gap-3 rounded-2xl bg-indigo-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-indigo-200 transition-all hover:bg-indigo-700 hover:scale-[1.02] active:scale-[0.98] dark:shadow-none min-w-[300px] justify-center">
+            <span class="material-symbols-outlined text-xl">playlist_add</span>
+            <span>Añadir a la Lista</span>
         </button>
+    </div>
+
+    <!-- Lista de Encolados para Envio Masivo -->
+    <div class="mt-12 animate-fadeIn" x-show="pendingLinks.length > 0" style="display: none;">
+        <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/[0.05] dark:bg-gray-900 overflow-hidden">
+            <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-800 dark:bg-white/[0.02] flex justify-between items-center">
+                <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-brand-600">checklist</span>
+                    Lista de Programación (<span x-text="pendingLinks.length"></span> Equipos)
+                </h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
+                    <thead class="bg-gray-50/50 text-xs uppercase text-gray-700 dark:bg-gray-800/50 dark:text-gray-300">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 font-black">Equipo GPS (IMEI)</th>
+                            <th scope="col" class="px-6 py-4 font-black">SIM Card (ICCID)</th>
+                            <th scope="col" class="px-6 py-4 text-right font-black">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                        <template x-for="(link, index) in pendingLinks" :key="index">
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors">
+                                <td class="px-6 py-4">
+                                    <div class="font-mono font-bold text-gray-900 dark:text-gray-100" x-text="link.gps.imei"></div>
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-400" x-text="link.gps.brand + ' / ' + link.gps.model"></div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400" x-text="link.sim.iccid"></div>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <button @click="removeFromList(index)" class="text-red-500 hover:text-red-700 transition-colors" title="Remover de la lista">
+                                        <span class="material-symbols-outlined">delete</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="p-6 bg-gray-50 dark:bg-gray-800/30 border-t border-gray-100 dark:border-gray-800 flex justify-end">
+                <button @click="submitLinks" :disabled="isLinking"
+                    class="flex items-center gap-3 rounded-2xl bg-brand-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-brand-200 transition-all hover:bg-brand-700 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed dark:shadow-none min-w-[300px] justify-center">
+                    <span class="material-symbols-outlined text-xl" :class="isLinking ? 'animate-spin' : ''"
+                        x-text="isLinking ? 'progress_activity' : 'cloud_upload'"></span>
+                    <span x-text="isLinking ? 'Procesando Lote...' : 'Programar Lote (' + pendingLinks.length + ')'"></span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Camera Scanner Modal -->
@@ -280,358 +337,7 @@
 
     @push('scripts')
         <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-        <script>
-            function gpsProgramming() {
-                return {
-                    statusTranslations: {
-                        'stock': 'En Stock',
-                        'checked': 'Revisado',
-                        'programmed': 'Programado',
-                        'damaged': 'Dañado',
-                        'pending_check': 'Pendiente Revisión',
-                        'pending_reception': 'Pendiente Recepción',
-                        'distributed': 'Distribuido',
-                        'installed': 'Instalado'
-                    },
-
-                    translateStatus(status) {
-                        if (!status) return 'N/A';
-                        return this.statusTranslations[status.toLowerCase()] || status;
-                    },
-
-                    gpsImei: '',
-                    simIccid: '',
-
-                    gpsData: null,
-                    simData: null,
-
-                    gpsSuggestions: [],
-                    showGpsDropdown: false,
-                    simSuggestions: [],
-                    showSimDropdown: false,
-
-                    gpsLocked: false,
-                    simLocked: false,
-                    isLinking: false,
-
-                    html5QrcodeScanner: null,
-                    showScanner: false,
-                    isScannerStarting: false,
-                    scannerTarget: null,
-
-                    init() {
-                        this.$nextTick(() => this.$refs.gpsInput.focus());
-                    },
-
-                    async fetchGpsSuggestions() {
-                        if (this.gpsImei.length < 2) {
-                            this.gpsSuggestions = [];
-                            this.showGpsDropdown = false;
-                            return;
-                        }
-
-                        try {
-                            const response = await fetch('{{ route('inventory.gps-devices.autocomplete') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                                },
-                                body: JSON.stringify({
-                                    q: this.gpsImei
-                                })
-                            });
-
-                            const data = await response.json();
-                            this.gpsSuggestions = data;
-                            this.showGpsDropdown = data.length > 0;
-                        } catch (error) {
-                            this.gpsSuggestions = [];
-                            this.showGpsDropdown = false;
-                        }
-                    },
-
-                    selectGpsSuggestion(value) {
-                        this.gpsImei = value;
-                        this.showGpsDropdown = false;
-                        this.lookupGps();
-                    },
-
-                    async fetchSimSuggestions() {
-                        if (this.simIccid.length < 2) {
-                            this.simSuggestions = [];
-                            this.showSimDropdown = false;
-                            return;
-                        }
-
-                        try {
-                            const response = await fetch('{{ route('inventory.sim-cards.autocomplete') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                                },
-                                body: JSON.stringify({
-                                    q: this.simIccid
-                                })
-                            });
-
-                            const data = await response.json();
-                            this.simSuggestions = data;
-                            this.showSimDropdown = data.length > 0;
-                        } catch (error) {
-                            this.simSuggestions = [];
-                            this.showSimDropdown = false;
-                        }
-                    },
-
-                    selectSimSuggestion(value) {
-                        this.simIccid = value;
-                        this.showSimDropdown = false;
-                        this.lookupSim();
-                    },
-
-                    async lookupGps() {
-                        if (!this.gpsImei) return;
-
-                        try {
-                            const response = await fetch('{{ route('inventory.gps-devices.search') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                                },
-                                body: JSON.stringify({
-                                    imei: this.gpsImei
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (response.ok && data.status === 'success') {
-                                this.gpsData = data.data;
-                                this.gpsLocked = true;
-                                // Auto focus next input
-                                setTimeout(() => this.$refs.simInput.focus(), 100);
-                            } else {
-                                throw new Error(data.message || 'Error al buscar GPS');
-                            }
-                        } catch (error) {
-                            this.gpsData = null;
-                            this.gpsLocked = false;
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'GPS no encontrado',
-                                text: error.message,
-                                confirmButtonColor: '#3b82f6',
-                                customClass: {
-                                    popup: 'rounded-2xl'
-                                }
-                            });
-                            this.gpsImei = '';
-                            this.$nextTick(() => this.$refs.gpsInput.focus());
-                        }
-                    },
-
-                    async lookupSim() {
-                        if (!this.simIccid) return;
-
-                        try {
-                            const response = await fetch('{{ route('inventory.sim-cards.search') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                                },
-                                body: JSON.stringify({
-                                    iccid: this.simIccid
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (response.ok && data.status === 'success') {
-                                this.simData = data.data;
-                                this.simLocked = true;
-                            } else {
-                                throw new Error(data.message || 'Error al buscar SIM Card');
-                            }
-                        } catch (error) {
-                            this.simData = null;
-                            this.simLocked = false;
-                            Swal.fire({
-                                icon: 'warning',
-                                title: 'SIM no válida',
-                                text: error.message,
-                                confirmButtonColor: '#3b82f6',
-                                customClass: {
-                                    popup: 'rounded-2xl'
-                                }
-                            });
-                            this.simIccid = '';
-                            this.$nextTick(() => this.$refs.simInput.focus());
-                        }
-                    },
-
-                    async linkDevices() {
-                        if (!this.gpsData || !this.simData) return;
-
-                        this.isLinking = true;
-
-                        try {
-                            const response = await fetch('{{ route('inventory.gps-devices.link') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                                },
-                                body: JSON.stringify({
-                                    gps_id: this.gpsData.id,
-                                    sim_id: this.simData.id
-                                })
-                            });
-
-                            const data = await response.json();
-
-                            if (response.ok && data.status === 'success') {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: '¡Enlace Exitoso!',
-                                    text: 'El equipo GPS y la SIM Card se han vinculado correctamente.',
-                                    confirmButtonColor: '#10b981',
-                                    timer: 2000,
-                                    showConfirmButton: false,
-                                    customClass: {
-                                        popup: 'rounded-2xl'
-                                    }
-                                });
-
-                                // Reset for next scan
-                                this.resetEverything();
-                            } else {
-                                throw new Error(data.message || 'Error al enlazar los dispositivos');
-                            }
-                        } catch (error) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error de Vinculación',
-                                text: error.message,
-                                confirmButtonColor: '#ef4444',
-                                customClass: {
-                                    popup: 'rounded-2xl'
-                                }
-                            });
-                        } finally {
-                            this.isLinking = false;
-                        }
-                    },
-
-                    resetGps() {
-                        this.gpsData = null;
-                        this.gpsLocked = false;
-                        this.gpsImei = '';
-                        this.resetSim(); // Reset sim too if gps is changed
-                        this.$nextTick(() => this.$refs.gpsInput.focus());
-                    },
-
-                    resetSim() {
-                        this.simData = null;
-                        this.simLocked = false;
-                        this.simIccid = '';
-                        if (this.gpsLocked) {
-                            this.$nextTick(() => this.$refs.simInput.focus());
-                        }
-                    },
-
-                    resetEverything() {
-                        this.resetGps();
-                    },
-
-                    async startScanner(target) {
-                        this.scannerTarget = target;
-                        this.showScanner = true;
-                        this.isScannerStarting = true;
-
-                        // Wait for Alpine to render modal
-                        await this.$nextTick();
-
-                        try {
-                            if (!this.html5QrcodeScanner) {
-                                this.html5QrcodeScanner = new Html5Qrcode("reader");
-                            }
-
-                            this.html5QrcodeScanner.start({
-                                    facingMode: "environment"
-                                }, {
-                                    fps: 10,
-                                    qrbox: {
-                                        width: 250,
-                                        height: 150
-                                    }
-                                },
-                                (decodedText, decodedResult) => {
-                                    this.onScanSuccess(decodedText);
-                                },
-                                (errorMessage) => {
-                                    // Ignore fuzzy scan errors
-                                }
-                            ).then(() => {
-                                this.isScannerStarting = false;
-                            }).catch((err) => {
-                                this.isScannerStarting = false;
-                                console.error("Camera start failed", err);
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Cámara Inaccesible',
-                                    text: 'No se pudo acceder a la cámara. Revisa los permisos e inténtalo de nuevo.',
-                                    confirmButtonColor: '#3b82f6',
-                                    customClass: {
-                                        popup: 'rounded-2xl'
-                                    }
-                                });
-                                this.stopScanner();
-                            });
-                        } catch (e) {
-                            this.isScannerStarting = false;
-                            console.error('Html5Qrcode initialization error', e);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error de Librería',
-                                text: 'El escáner no está disponible. Recarga la página o revisa la conexión.',
-                                confirmButtonColor: '#3b82f6',
-                            });
-                            this.stopScanner();
-                        }
-                    },
-
-                    stopScanner() {
-                        if (this.html5QrcodeScanner && this.html5QrcodeScanner.isScanning) {
-                            this.html5QrcodeScanner.stop().then(() => {
-                                this.showScanner = false;
-                                this.html5QrcodeScanner.clear();
-                            }).catch(err => {
-                                console.error('Failed to stop scanner.', err);
-                                this.showScanner = false;
-                            });
-                        } else {
-                            this.showScanner = false;
-                        }
-                    },
-
-                    onScanSuccess(decodedText) {
-                        this.stopScanner();
-
-                        if (this.scannerTarget === 'gps') {
-                            this.gpsImei = decodedText;
-                            this.lookupGps();
-                        } else if (this.scannerTarget === 'sim') {
-                            this.simIccid = decodedText;
-                            this.lookupSim();
-                        }
-                    }
-                }
-            }
-        </script>
+        <script src="{{ asset('js/inventory/gps-programming.js') }}?v={{ filemtime(public_path('js/inventory/gps-programming.js')) }}"></script>
         <style>
             .animate-fadeIn {
                 animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;

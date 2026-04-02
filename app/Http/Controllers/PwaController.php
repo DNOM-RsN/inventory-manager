@@ -10,11 +10,11 @@ class PwaController extends Controller
     // Manifest PWA
     public function manifest(): Response
     {
-        $settings = AppSetting::whereIn('key', [
-            'app_name',
-            'app_logo',
-            'app_icon',
-        ])->pluck('value', 'key');
+        $settings = [
+            'app_name' => app_setting('app_name'),
+            'app_logo' => app_setting('app_logo'),
+            'app_icon' => app_setting('app_icon'),
+        ];
 
         $appName = $settings['app_name'] ?? config('app.name');
 
@@ -39,19 +39,19 @@ class PwaController extends Controller
                     'src' => $iconUrl,
                     'sizes' => '192x192',
                     'type' => $this->getMimeType($appIcon),
-                    'purpose' => 'any'
+                    'purpose' => 'any',
                 ],
                 [
                     'src' => $iconUrl,
                     'sizes' => '512x512',
                     'type' => $this->getMimeType($appIcon),
-                    'purpose' => 'any'
+                    'purpose' => 'any',
                 ],
                 [
                     'src' => $iconUrl,
                     'sizes' => '512x512',
                     'type' => $this->getMimeType($appIcon),
-                    'purpose' => 'maskable'
+                    'purpose' => 'maskable',
                 ],
             ],
         ];
@@ -64,6 +64,7 @@ class PwaController extends Controller
     private function getMimeType(string $path): string
     {
         $extension = pathinfo($path, PATHINFO_EXTENSION);
+
         return match ($extension) {
             'png' => 'image/png',
             'jpg', 'jpeg' => 'image/jpeg',

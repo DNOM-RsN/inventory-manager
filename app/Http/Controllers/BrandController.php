@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Models\Brand;
+use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
 class BrandController extends Controller
@@ -13,6 +12,7 @@ class BrandController extends Controller
     {
         if ($request->ajax()) {
             $brands = Brand::withCount('models');
+
             return DataTables::of($brands)
                 ->addColumn('actions', function ($brand) {
                     return '<div class="flex justify-end gap-2">
@@ -47,7 +47,7 @@ class BrandController extends Controller
     public function update(Request $request, Brand $brand)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:brands,name,' . $brand->id,
+            'name' => 'required|string|max:255|unique:brands,name,'.$brand->id,
             'type' => 'required|string|max:255',
             'description' => 'nullable|string',
         ]);
