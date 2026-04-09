@@ -22,7 +22,6 @@ Homestead.yaml
 Thumbs.db
 
 # IA Tools & Agent Data
-.agent
 .agent/
 .agent_configs/
 .gemini/
@@ -33,3 +32,4 @@ logs/
 walkthrough.md
 implementation_plan.md
 task.md
+
