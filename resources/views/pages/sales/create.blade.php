@@ -78,7 +78,7 @@
                                         @foreach ($contractTypes as $type)
                                             <option value="{{ $type->id }}" data-price="{{ $type->price }}"
                                                 data-months="{{ $type->billing_period_months }}">
-                                                {{ $type->name }} - ${{ number_format($type->price, 2) }} /
+                                                {{ $type->name }} - {{ format_currency($type->price) }} /
                                                 {{ $type->billing_period_months }} mes(es)
                                             </option>
                                         @endforeach
@@ -148,7 +148,7 @@
                                         (Opcional)</label>
                                     <div class="relative mt-1">
                                         <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                                            <span class="text-gray-500 sm:text-sm">$</span>
+                                            <span class="text-gray-500 sm:text-sm">{{ app_setting('currency_symbol', 'L.') }}</span>
                                         </div>
                                         <input type="number" name="price_override" id="price_override" step="0.01"
                                             class="block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 pl-7 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"

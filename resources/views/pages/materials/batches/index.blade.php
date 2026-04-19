@@ -6,24 +6,26 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Explorador de Lotes de Materiales" />
             @can('materials.create')
-            <div class="flex items-center gap-3">
-                <x-ui.button variant="grad-primary" size="md" href="{{ route('material-batches.create') }}">
-                    <span class="material-symbols-outlined">add</span>
-                    Recibir Nuevo Lote
-                </x-ui.button>
-            </div>
+                <div class="flex items-center gap-3">
+                    <x-ui.button variant="grad-primary" size="md" href="{{ route('material-batches.create') }}">
+                        <span class="material-symbols-outlined">add</span>
+                        Recibir Nuevo Lote
+                    </x-ui.button>
+                </div>
             @endcan
         </div>
-
+        <!-- Filtros -->
+        <!-- Tabla -->
         <div x-data="{
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: 'Fecha', visible: true },
-                { id: 1, name: 'Referencia', visible: true },
-                { id: 2, name: 'Material', visible: true },
-                { id: 3, name: 'Cantidad', visible: true },
-                { id: 4, name: 'Costo (Ref)', visible: true }
+                { id: 0, name: '#', visible: true },
+                { id: 1, name: 'Fecha', visible: true },
+                { id: 2, name: 'Referencia', visible: true },
+                { id: 3, name: 'Material', visible: true },
+                { id: 4, name: 'Cantidad', visible: true },
+                { id: 5, name: 'Costo (Ref)', visible: true }
             ],
             toggleColumn(col) {
                 col.visible = !col.visible;
@@ -84,21 +86,23 @@
                 <table id="batches-table" class="w-full text-left display">
                     <thead>
                         <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            <th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>
                             <th>Fecha</th>
                             <th>Referencia Lote</th>
                             <th>Material</th>
                             <th>Cantidad</th>
                             <th>Costo (Ref)</th>
                             @canany(['materials.edit', 'materials.delete'])
-                            <th class="text-right">Gestión</th>
+                                <th class="text-right">Gestión</th>
                             @endcanany
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($batches as $batch)
                             <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                                <td class="text-center font-black text-gray-400 text-xs"></td>
                                 <td class="text-xs font-black text-gray-400">
-                                    {{ $batch->received_at->format('Y/m/d H:i') }}
+                                    {{ format_date($batch->received_at) }}
                                 </td>
                                 <td>
                                     <div class="flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
@@ -122,37 +126,37 @@
                                 </td>
                                 <td>
                                     <span class="text-sm font-black text-emerald-600">
-                                        {{ $batch->cost ? '$' . number_format($batch->cost, 2) : '-' }}
+                                        {{ $batch->cost ? format_currency($batch->cost) : '-' }}
                                     </span>
                                 </td>
                                 @canany(['materials.edit', 'materials.delete'])
-                                <td class="text-right">
-                                    <div class="flex justify-end gap-2 text-right">
-                                        @can('materials.edit')
-                                        <x-ui.button href="{{ route('material-batches.edit', $batch) }}" variant="outline"
-                                            size="xs"
-                                            className="rounded-lg! px-3! font-black uppercase tracking-tighter">
-                                            <span class="material-symbols-outlined text-sm!">edit</span>
-                                            Editar
-                                        </x-ui.button>
-                                        @endcan
- 
-                                        @can('materials.delete')
-                                        <button type="button"
-                                            onclick="confirmDelete('{{ $batch->id }}', '{{ $batch->name }}')"
-                                            class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                            <span class="material-symbols-outlined text-sm!">delete</span>
-                                            Eliminar
-                                        </button>
-                                        @endcan
-                                        <form id="delete-form-{{ $batch->id }}"
-                                            action="{{ route('material-batches.destroy', $batch) }}" method="POST"
-                                            class="hidden">
-                                            @csrf
-                                            @method('DELETE')
-                                        </form>
-                                    </div>
-                                </td>
+                                    <td class="text-right">
+                                        <div class="flex justify-end gap-2 text-right">
+                                            @can('materials.edit')
+                                                <x-ui.button href="{{ route('material-batches.edit', $batch) }}" variant="outline"
+                                                    size="xs"
+                                                    className="rounded-lg! px-3! font-black uppercase tracking-tighter">
+                                                    <span class="material-symbols-outlined text-sm!">edit</span>
+                                                    Editar
+                                                </x-ui.button>
+                                            @endcan
+
+                                            @can('materials.delete')
+                                                <button type="button"
+                                                    onclick="confirmDelete('{{ $batch->id }}', '{{ $batch->name }}')"
+                                                    class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
+                                                    <span class="material-symbols-outlined text-sm!">delete</span>
+                                                    Eliminar
+                                                </button>
+                                            @endcan
+                                            <form id="delete-form-{{ $batch->id }}"
+                                                action="{{ route('material-batches.destroy', $batch) }}" method="POST"
+                                                class="hidden">
+                                                @csrf
+                                                @method('DELETE')
+                                            </form>
+                                        </div>
+                                    </td>
                                 @endcanany
                             </tr>
                         @endforeach
@@ -217,14 +221,20 @@
             var table = initTailwindDataTable('#batches-table', {
                 pdfOrientation: 'landscape',
                 @canany(['materials.edit', 'materials.delete'])
-                columnDefs: [{
-                    targets: 5,
-                    orderable: false
-                }],
+                    columnDefs: [{
+                        targets: 6, // Gestión (Shifted +1)
+                        orderable: false
+                    }],
                 @endcanany
                 order: [
-                    [0, 'desc']
-                ]
+                    [1, 'desc'] // Fecha (Shifted +1)
+                ],
+                columnDefs: [{
+                    targets: 0,
+                    render: function(data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                }]
             });
         });
     </script>

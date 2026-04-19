@@ -27,14 +27,14 @@
                                 <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">{{ $sale->client->name }}
                                 </td>
                                 <td class="px-6 py-4">{{ $sale->user->name }}</td>
-                                <td class="px-6 py-4">${{ number_format($sale->total_amount, 2) }}</td>
+                                <td class="px-6 py-4">{{ format_currency($sale->total_amount) }}</td>
                                 <td class="px-6 py-4">
                                     <span
                                         class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400">
                                         {{ ucfirst($sale->status) }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4">{{ $sale->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="px-6 py-4">{{ format_date($sale->created_at) }}</td>
                                 <td class="px-6 py-4 text-right">
                                     <a href="{{ route('sales.show', $sale) }}"
                                         class="text-brand-600 hover:text-brand-700">Ver Detalle</a>

@@ -61,13 +61,23 @@ class User extends Authenticatable
         return $this->role && $this->role->name === 'Admin';
     }
 
+    private ?array $cachedSlugs = null;
+
     public function hasPermission($permissionSlug)
     {
         if ($this->isAdmin()) {
             return true;
         }
 
-        return $this->role && $this->role->permissions->contains('slug', $permissionSlug);
+        if (! $this->role_id) {
+            return false;
+        }
+
+        if ($this->cachedSlugs === null) {
+            $this->cachedSlugs = \App\Services\RolePermissionCacheService::getSlugs($this->role_id);
+        }
+
+        return in_array($permissionSlug, $this->cachedSlugs);
     }
 
     /**

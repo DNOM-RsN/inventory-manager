@@ -19,14 +19,42 @@
             }
         };
 
-        var table = $('#{{ $id }}').DataTable({
+        var $table = $('#{{ $id }}');
+
+        // Inyectar automáticamente la columna # en el header si no existe
+        if ($table.find('thead th.index-column').length === 0) {
+            $table.find('thead tr').each(function() {
+                $(this).prepend('<th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>');
+            });
+            if ($table.find('tfoot').length > 0) {
+                $table.find('tfoot tr').prepend('<th class="index-column"></th>');
+            }
+        }
+
+            }
+        }
+
+        var table = $table.DataTable({
             processing: true,
             serverSide: {{ $ajaxUrl ? 'true' : 'false' }},
             @if($ajaxUrl)
             ajax: '{!! $ajaxUrl !!}',
             @endif
-            columns: {!! $columns !!},
-            dom: '<"flex flex-wrap justify-between items-center mb-4"Bf>rt<"flex justify-between items-center mt-4"ip>',
+            deferRender: true,
+            columns: [
+                { 
+                    data: null, 
+                    orderable: false, 
+                    searchable: false, 
+                    className: 'text-center font-black text-gray-400 text-xs',
+                    width: '40px',
+                    render: function (data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                },
+                ...{!! $columns !!}
+            ],
+            dom: '<"flex flex-wrap items-center justify-between gap-4 mb-4"B>rt<"flex justify-between items-center mt-4"<"flex items-center gap-4"il>p>',
             buttons: [
                 {
                     extend: 'csv',
@@ -51,8 +79,9 @@
                     exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter }
                 }
             ],
-            language: { url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
+            language: window.DATATABLES_ES_LA,
             pageLength: {{ $pageLength }},
+            lengthMenu: [[25, 50, 100, 500], [25, 50, 100, 500]],
             order: {!! $order !!},
             createdRow: function(row, data, dataIndex) {
                 $(row).addClass('hover:bg-gray-50/50 dark:hover:bg-gray-900/10 transition-colors');

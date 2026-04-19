@@ -15,4 +15,17 @@ class Permission extends Model
     {
         return $this->belongsToMany(Role::class);
     }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saved(function () {
+            \Illuminate\Support\Facades\Cache::forget('all_permission_slugs');
+        });
+
+        static::deleted(function () {
+            \Illuminate\Support\Facades\Cache::forget('all_permission_slugs');
+        });
+    }
 }

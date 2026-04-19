@@ -256,7 +256,7 @@
                                                 </div>
                                                 <div>
                                                     <p class="text-sm font-bold text-gray-800 dark:text-white/90">
-                                                        {{ $item->itemable->imei ?? $item->itemable->name }}
+                                                        {{ $item->itemable?->imei ?? $item->itemable?->name ?? 'N/A' }}
                                                     </p>
                                                     <p class="text-xs text-gray-400">
                                                         {{ $item->itemable_type == 'App\Models\GpsDevice' ? 'Dispositivo GPS' : 'Material / Consumible' }}
@@ -393,7 +393,7 @@
                                                     </span>
                                                     <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 truncate">
                                                         {{ $dropItem->quantity }}x
-                                                        <span class="select-all">{{ $dropItem->distributionItem->itemable->imei ?? $dropItem->distributionItem->itemable->name }}</span>
+                                                        <span class="select-all">{{ $dropItem->distributionItem->itemable?->imei ?? $dropItem->distributionItem->itemable?->name ?? 'N/A' }}</span>
                                                     </p>
                                                 </div>
 

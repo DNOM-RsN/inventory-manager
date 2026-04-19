@@ -138,10 +138,10 @@
                         Período Reportado
                     </div>
                     <div class="text-xl font-black text-black">
-                        {{ \Carbon\Carbon::parse($request->from_date)->format('d/M/Y') }} - {{ \Carbon\Carbon::parse($request->to_date)->format('d/M/Y') }}
+                        {{ format_date($request->from_date, false) }} - {{ format_date($request->to_date, false) }}
                     </div>
                     <div class="text-[10px] text-gray-500 mt-1 font-medium">
-                        Generado: {{ now()->format('d/m/Y H:i A') }}
+                        Generado: {{ format_date(now()) }}
                     </div>
                 </div>
             </div>
@@ -434,7 +434,7 @@
                                 {{ \App\Models\Ticket::STATUSES[$t->status] ?? $t->status }}
                             </span>
                         </td>
-                        <td class="py-2 px-3 text-right font-medium text-gray-500">{{ $t->created_at->format('d/m/Y') }}</td>
+                        <td class="py-2 px-3 text-right font-medium text-gray-500">{{ format_date($t->created_at, false) }}</td>
                     </tr>
                     @endforeach
                 </tbody>

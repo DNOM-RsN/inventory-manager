@@ -129,7 +129,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
-                            <span class="text-[10px] font-black text-gray-400">{{ $item->created_at->format('d/m/Y') }}</span>
+                            <span class="text-[10px] font-black text-gray-400">{{ format_date($item->created_at, false) }}</span>
                             @canany(['users.view', 'tecnicos.asignar'])
                             <form action="{{ route('tecnicos.item.return', $item) }}" method="POST" class="inline" onsubmit="return confirm('¿Devolver este GPS al inventario?')">
                                 @csrf
@@ -220,7 +220,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
-                            <span class="text-[10px] font-black text-gray-400">{{ $item->created_at->format('d/m/Y') }}</span>
+                            <span class="text-[10px] font-black text-gray-400">{{ format_date($item->created_at, false) }}</span>
                             @canany(['users.view', 'tecnicos.asignar'])
                             <form action="{{ route('tecnicos.item.return', $item) }}" method="POST" class="inline" onsubmit="return confirm('¿Devolver esta SIM al inventario?')">
                                 @csrf
@@ -265,7 +265,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-3">
-                            <span class="text-[10px] font-black text-gray-400">{{ $item->created_at->format('d/m/Y') }}</span>
+                            <span class="text-[10px] font-black text-gray-400">{{ format_date($item->created_at, false) }}</span>
                             @canany(['users.view', 'tecnicos.asignar'])
                             <form action="{{ route('tecnicos.item.return', $item) }}" method="POST" class="inline" onsubmit="return confirm('¿Devolver este material?')">
                                 @csrf
@@ -300,7 +300,7 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="text-sm font-black text-gray-900 dark:text-white">Asignación #{{ $assignment->id }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">Entregado/Asignado por: <strong>{{ $assignment->assignedByUser?->name ?? 'Sistema' }}</strong> · {{ $assignment->created_at->format('d/m/Y H:i') }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Entregado/Asignado por: <strong>{{ $assignment->assignedByUser?->name ?? 'Sistema' }}</strong> · {{ format_date($assignment->created_at) }}</p>
                                 @if($assignment->notes)
                                     <p class="mt-1 text-xs italic text-gray-400 dark:text-gray-500">"{{ $assignment->notes }}"</p>
                                 @endif

@@ -53,7 +53,7 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-4">
-                                    {{ $role->created_at->format('M d, Y') }}
+                                    {{ format_date($role->created_at, false) }}
                                 </td>
                                 <td class="px-6 py-4 text-right">
                                     <div class="flex items-center justify-end gap-2">

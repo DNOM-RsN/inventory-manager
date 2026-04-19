@@ -16,7 +16,7 @@ class GpsBatchController extends Controller
 
             return \Yajra\DataTables\Facades\DataTables::of($batches)
                 ->addColumn('created_at_fmt', function ($batch) {
-                    return '<span class="text-xs font-black text-gray-400">'.$batch->created_at->format('Y/m/d H:i').'</span>';
+                    return '<span class="text-xs font-black text-gray-400">'.format_date($batch->created_at).'</span>';
                 })
                 ->addColumn('name_html', function ($batch) {
                     return '<div class="flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
@@ -69,10 +69,10 @@ class GpsBatchController extends Controller
 
                     $btn .= '<a href="'.route('gps-batches.show', $batch->id).'" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
 
-                    if ($user->can('gps_devices.edit')) {
+                    if ($user->can('gps_batches.edit')) {
                         $btn .= '<a href="'.route('gps-batches.edit', $batch->id).'" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-brand-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-slate-700 hover:border-slate-300 hover:bg-slate-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">edit</span></a>';
                     }
-                    if ($user->can('gps_devices.delete')) {
+                    if ($user->can('gps_batches.delete')) {
                         $btn .= '<button onclick="deleteBatch('.$batch->id.')" class="inline-flex shrink-0 items-center justify-center gap-2 transition-all ring-offset-white focus-visible:outline-none focus:ring-4 focus:ring-red-500/20 disabled:pointer-events-none disabled:opacity-50 !rounded-lg !px-3 font-black uppercase tracking-tighter border-2 border-slate-200 bg-transparent text-red-600 hover:border-red-300 hover:bg-red-50 text-xs h-8"><span class="material-symbols-outlined !text-sm">delete</span></button>';
                     }
 
@@ -181,7 +181,10 @@ class GpsBatchController extends Controller
             ]);
 
             $now = now();
-            $applyValidation = $request->boolean('apply_validation');
+            // Check if user has permission to auto-validate
+            $canAutoValidate = $request->user()->hasPermission('gps_batches.auto_validate');
+            $applyValidation = $canAutoValidate && $request->boolean('apply_validation');
+
             $warehouseId = $request->warehouse_id;
             $status = $applyValidation ? 'stock' : 'pending_reception';
             $insertData = [];
@@ -360,7 +363,10 @@ class GpsBatchController extends Controller
 
                 if (! empty($deviceData)) {
                     $now = now();
-                    $applyValidation = $request->boolean('apply_validation');
+                    // Check if user has permission to auto-validate
+                    $canAutoValidate = $request->user()->hasPermission('gps_batches.auto_validate');
+                    $applyValidation = $canAutoValidate && $request->boolean('apply_validation');
+
                     $warehouseId = $request->warehouse_id;
                     $status = $applyValidation ? 'stock' : 'pending_reception';
                     $insertData = [];
@@ -410,11 +416,20 @@ class GpsBatchController extends Controller
     public function destroy(GpsBatch $gpsBatch)
     {
         try {
+
+            //DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
+            $hasDistributedDevices = \App\Models\DistributionItem::where('itemable_type', \App\Models\GpsDevice::class)
+                ->whereIn('itemable_id', $gpsBatch->devices()->pluck('id'))
+                ->exists();
+
+            if ($hasDistributedDevices) {
+                return response()->json(['error' => 'No se puede eliminar el lote porque contiene dispositivos que ya han sido asignados a una distribución.'], 403);
+            }
             DB::beginTransaction();
             $gpsBatch->devices()->delete();
             $gpsBatch->delete();
             DB::commit();
-
+             //cierre de condicion "DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES"
             return response()->json(['success' => 'Lote y sus dispositivos eliminados correctamente.']);
         } catch (\Exception $e) {
             DB::rollBack();

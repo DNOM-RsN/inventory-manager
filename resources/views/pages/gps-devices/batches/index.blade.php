@@ -4,7 +4,7 @@
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Explorador Detallado de Lotes" />
-            @can('gps_devices.create')
+            @can('gps_batches.create')
             <div class="flex items-center gap-3">
                 <x-ui.button variant="outline" size="md" href="{{ route('gps-batches.create', ['mode' => 'file']) }}">
                     <span class="material-symbols-outlined">table_view</span>
@@ -94,7 +94,7 @@
                             <th>Total Uds</th>
                             <th>Recibidos</th>
                             <th>Progreso %</th>
-                            @canany(['gps_devices.validate', 'gps_devices.view', 'gps_devices.edit', 'gps_devices.delete'])
+                            @canany(['gps_devices.validate', 'gps_batches.view', 'gps_batches.edit', 'gps_batches.delete'])
                             <th class="text-right">Gestión</th>
                             @endcanany
                         </tr>
@@ -145,7 +145,7 @@
                     { data: 'devices_html', name: 'devices_count', searchable: false },
                     { data: 'received_html', name: 'received_count', searchable: false },
                     { data: 'progress_html', name: 'progress', orderable: false, searchable: false },
-                    @canany(['gps_devices.validate', 'gps_devices.view'])
+                    @canany(['gps_devices.validate', 'gps_batches.view'])
                     { data: 'actions', name: 'actions', orderable: false, searchable: false }
                     @endcanany
                 ],
@@ -153,18 +153,18 @@
                     $(row).addClass('group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
                 },
                 columnDefs: [
-                    @canany(['gps_devices.validate', 'gps_devices.view'])
+                    @canany(['gps_devices.validate', 'gps_batches.view'])
                     {
-                        targets: 7,
+                        targets: 8,
                         orderable: false,
                         className: 'text-right'
                     }
                     @endcanany
                 ],
                 order: [
-                    [0, 'desc']
+                    [1, 'desc']
                 ],
-                pageLength: 15
+                pageLength: 25
             });
         });
 

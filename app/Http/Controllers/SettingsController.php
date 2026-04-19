@@ -27,9 +27,15 @@ class SettingsController extends Controller
             ];
         }
 
+        $locales = [
+            ['id' => 'es', 'label' => 'Español (Latinoamérica)'],
+            ['id' => 'en', 'label' => 'English (International)'],
+        ];
+
         return view('pages.settings.index', [
             'settings' => $settings,
             'timezones' => $timezones,
+            'locales' => $locales,
             'title' => 'Configuración del Sistema',
         ]);
     }
@@ -39,28 +45,49 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'timezone' => 'required|string',
             'app_name' => 'nullable|string',
+            'app_email' => 'nullable|email',
+            'app_phone' => 'nullable|string',
+            'app_address' => 'nullable|string',
+            'company_id' => 'nullable|string',
+            'currency_symbol' => 'nullable|string',
+            'currency_code' => 'nullable|string',
+            'app_locale' => 'nullable|string|in:es,en',
+            'date_format' => 'nullable|string',
             'sidebar_display_style' => 'nullable|in:full,logo_only',
             'app_logo' => 'nullable|image|max:2048',
+            'app_icon' => 'nullable|image|max:1024',
             'login_logo' => 'nullable|image|max:2048',
             'login_background' => 'nullable|image|max:3072',
+            'preloader_enabled' => 'nullable|boolean',
         ]);
 
-        foreach ($validated as $key => $value) {
-            // Skip file processing here, handled separately
-            if (in_array($key, ['app_logo', 'login_logo', 'login_background', 'sidebar_display_style'])) {
-                continue;
-            }
+        // General settings (Strings)
+        $textFields = [
+            'timezone', 'app_name', 'app_email', 'app_phone',
+            'app_address', 'company_id', 'currency_symbol',
+            'currency_code', 'app_locale', 'date_format',
+            'sidebar_display_style',
+        ];
 
-            AppSetting::updateOrCreate(
-                ['key' => $key],
-                ['value' => $value]
-            );
+        foreach ($textFields as $key) {
+            if ($request->has($key)) {
+                AppSetting::updateOrCreate(
+                    ['key' => $key],
+                    ['value' => $request->get($key)]
+                );
+            }
         }
 
-        $imageFields = ['app_logo', 'login_logo', 'login_background', 'sidebar_display_style'];
+        // Handle boolean preloader separately
+        AppSetting::updateOrCreate(
+            ['key' => 'preloader_enabled'],
+            ['value' => $request->boolean('preloader_enabled') ? '1' : '0']
+        );
+
+        // Handle Image uploads
+        $imageFields = ['app_logo', 'app_icon', 'login_logo', 'login_background'];
         $destinationPath = public_path('images/logos');
 
-        // Create directory if it doesn't exist
         if (! File::exists($destinationPath)) {
             File::makeDirectory($destinationPath, 0755, true);
         }
@@ -68,14 +95,9 @@ class SettingsController extends Controller
         foreach ($imageFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-
-                // Use field name as fixed filename — overwrites previous automatically
                 $filename = $field.'.'.$file->getClientOriginalExtension();
-
-                // Move the file to the destination (overwrites existing)
                 $file->move($destinationPath, $filename);
 
-                // Save the relative path to the database
                 AppSetting::updateOrCreate(
                     ['key' => $field],
                     ['value' => 'images/logos/'.$filename]
@@ -84,6 +106,7 @@ class SettingsController extends Controller
         }
 
         Cache::forget('global_app_settings');
+        Cache::forget('app_settings');
 
         return back()->with('success', 'Configuración actualizada correctamente.');
     }

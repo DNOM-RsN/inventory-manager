@@ -42,9 +42,9 @@ class DistributionReportController extends Controller
                 $ret->drop->location_name,
                 strtoupper($ret->reason ?? 'REVISION'),
                 $ret->notes ?? 'Sin notas',
-                $ret->created_at->format('d/m/Y H:i'),
+                format_date($ret->created_at),
                 $ret->confirmed_at ? 'RECIBIDO EN OFICINA' : 'PENDIENTE DE ENTREGA',
-                $ret->confirmed_at ? $ret->confirmed_at->format('d/m/Y H:i') : '---',
+                $ret->confirmed_at ? format_date($ret->confirmed_at) : '---',
             ]);
         }
 

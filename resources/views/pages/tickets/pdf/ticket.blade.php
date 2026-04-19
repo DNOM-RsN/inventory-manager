@@ -169,7 +169,7 @@
                         #{{ substr($ticket->uuid, 0, 8) }}
                     </div>
                     <div class="text-[10px] text-gray-500 mt-1 font-medium">
-                        Creado: {{ $ticket->created_at->format('d/m/Y H:i') }}
+                        Creado: {{ format_date($ticket->created_at) }}
                     </div>
                 </div>
             </div>
@@ -247,7 +247,7 @@
                 <div class="border border-gray-200 rounded-lg p-3 bg-white" style="page-break-inside: avoid;">
                     <div class="flex justify-between items-center mb-1">
                         <span class="font-bold text-sm text-gray-900">{{ $msg->user?->name ?? 'Sistema' }}</span>
-                        <span class="text-xs text-gray-400">{{ $msg->created_at->format('d/m/Y H:i') }}</span>
+                        <span class="text-xs text-gray-400">{{ format_date($msg->created_at) }}</span>
                     </div>
                     <div class="text-sm text-gray-700">{{ $msg->message }}</div>
 
@@ -269,7 +269,7 @@
         <!-- Footer -->
         <div class="mt-auto pt-6 text-center">
             <div class="text-[10px] text-gray-400 border-t border-gray-200 pt-3">
-                {{ $globalAppName }} &bull; Documento Generado {{ now()->format('d/m/Y H:i A') }}
+                {{ $globalAppName }} &bull; Documento Generado {{ format_date(now()) }}
             </div>
         </div>
     </div>
@@ -287,8 +287,8 @@
                 <p class="text-sm text-gray-500 font-medium">Ticket #{{ substr($ticket->uuid, 0, 8) }}</p>
             </div>
             <div class="text-right text-xs text-gray-500 font-bold bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
-                Iniciado: {{ $p->started_at?->format('d/m/Y H:i') ?? 'N/A' }} <br>
-                Completado: {{ $p->completed_at?->format('d/m/Y H:i') ?? 'N/A' }}
+                Iniciado: {{ $p->started_at ? format_date($p->started_at) : 'N/A' }} <br>
+                Completado: {{ $p->completed_at ? format_date($p->completed_at) : 'N/A' }}
             </div>
         </div>
 
@@ -526,7 +526,7 @@
                 <div class="bg-gray-50 border border-gray-200 rounded-xl overflow-hidden mt-4">
                     <div class="p-4 border-b border-gray-200 bg-white">
                         <div class="text-sm font-bold text-gray-800">{{ $validationMessage->user?->name ?? 'Administrador' }}</div>
-                        <div class="text-xs text-gray-500">{{ $validationMessage->created_at->format('d/m/Y H:i:s') }}</div>
+                        <div class="text-xs text-gray-500">{{ format_date($validationMessage->created_at) }}</div>
                         <div class="mt-2 text-sm text-gray-700 italic">"{{ $validationMessage->message }}"</div>
                     </div>
                     <div class="w-full text-center bg-gray-100 p-4">

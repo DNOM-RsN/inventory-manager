@@ -81,25 +81,36 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Gestión de Dispositivos GPS
-    Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
-    Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
-    Route::post('/gps-devices/programming/autocomplete-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
-    Route::post('/gps-devices/programming/search-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
-    Route::post('/gps-devices/programming/autocomplete-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
-    Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
-    Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
-    Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
-    Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
+    Route::middleware('permission:gps_devices.view')->group(function () {
+        Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
+        Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
+        Route::post('/gps-devices/programming/autocomplete-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
+        Route::post('/gps-devices/programming/search-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
+        Route::post('/gps-devices/programming/autocomplete-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
+        Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
+        Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
+        Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
+        Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
 
-    // Módulo de Revisión de GPS (Técnico Interno)
-    Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index');
-    Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update');
-    Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view');
-    Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown');
+        // Módulo de Revisión de GPS (Técnico Interno)
+        Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index')->middleware('permission:gps_devices.validate');
+        Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update')->middleware('permission:gps_devices.validate');
+        Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view')->middleware('permission:gps_devices.validate');
+        Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown')->middleware('permission:gps_devices.validate');
 
-    Route::resource('gps-batches', GpsBatchController::class);
-    Route::get('/gps-batches/{gpsBatch}/validate', [GpsBatchController::class, 'validateView'])->name('gps-batches.validate');
-    Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box');
+        Route::middleware('permission:gps_batches.view')->group(function () {
+            Route::get('/gps-batches', [GpsBatchController::class, 'index'])->name('gps-batches.index');
+            Route::get('/gps-batches/create', [GpsBatchController::class, 'create'])->name('gps-batches.create')->middleware('permission:gps_batches.create');
+            Route::post('/gps-batches', [GpsBatchController::class, 'store'])->name('gps-batches.store')->middleware('permission:gps_batches.create');
+            Route::get('/gps-batches/{gpsBatch}', [GpsBatchController::class, 'show'])->name('gps-batches.show');
+            Route::get('/gps-batches/{gpsBatch}/edit', [GpsBatchController::class, 'edit'])->name('gps-batches.edit')->middleware('permission:gps_batches.edit');
+            Route::put('/gps-batches/{gpsBatch}', [GpsBatchController::class, 'update'])->name('gps-batches.update')->middleware('permission:gps_batches.edit');
+            Route::delete('/gps-batches/{gpsBatch}', [GpsBatchController::class, 'destroy'])->name('gps-batches.destroy')->middleware('permission:gps_batches.delete');
+
+            Route::get('/gps-batches/{gpsBatch}/validate', [GpsBatchController::class, 'validateView'])->name('gps-batches.validate')->middleware('permission:gps_devices.validate');
+            Route::post('/gps-batches/{gpsBatch}/validate-box', [GpsBatchController::class, 'validateBox'])->name('gps-batches.validate-box')->middleware('permission:gps_devices.validate');
+        });
+    });
 
     // Auditorías de Inventario (Conteos Físicos)
     Route::resource('inventory-audits', InventoryAuditController::class)->only(['index', 'create', 'store', 'show']);

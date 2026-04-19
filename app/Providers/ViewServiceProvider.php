@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\AppSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;

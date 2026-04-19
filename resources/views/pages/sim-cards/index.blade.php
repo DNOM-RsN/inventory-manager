@@ -18,12 +18,14 @@
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: 'Fecha', visible: true },
-                { id: 1, name: 'Referencia', visible: true },
-                { id: 2, name: 'Marca', visible: true },
-                { id: 3, name: 'Total', visible: true },
-                { id: 4, name: 'Recibidos', visible: true },
-                { id: 5, name: 'Progreso', visible: true }
+                { id: 0, name: '#', visible: true },
+                { id: 1, name: 'Fecha', visible: true },
+                { id: 2, name: 'Referencia', visible: true },
+                { id: 3, name: 'Marca', visible: true },
+                { id: 4, name: 'Total', visible: true },
+                { id: 5, name: 'Recibidos', visible: true },
+                { id: 6, name: 'Progreso', visible: true },
+                { id: 7, name: 'Gestión', visible: true }
             ],
             toggleColumn(col) {
                 const dt = $('#batches-table').DataTable();
@@ -82,6 +84,7 @@
                 <table id="batches-table" class="w-full text-left display">
                     <thead>
                         <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            <th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>
                             <th>Fecha</th>
                             <th>Referencia Lote</th>
                             <th>Marca</th>
@@ -179,14 +182,14 @@
                 columnDefs: [
                     @canany(['sim_cards.validate', 'sim_cards.delete', 'sim_cards.view'])
                     {
-                        targets: 6,
+                        targets: 7, // Gestión (Shifted +1)
                         orderable: false,
                         className: 'text-right'
                     }
                     @endcanany
                 ],
                 order: [
-                    [0, 'desc']
+                    [2, 'desc'] // Fecha (Shifted +1)
                 ]
             });
         });

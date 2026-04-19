@@ -187,7 +187,7 @@
                     { data: 'ip_address', name: 'ip_address' },
                     { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-center' }
                 ],
-                order: [[0, 'desc']],
+                order: [[1, 'desc']],
                 buttons: [
                     { extend: 'excel', text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel' },
                     { extend: 'pdf', text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF' },

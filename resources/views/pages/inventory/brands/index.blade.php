@@ -101,7 +101,6 @@
                             class="w-full h-12 rounded-2xl border border-gray-200 bg-gray-50/50 px-4 text-sm font-semibold shadow-sm focus:border-blue-600 focus:ring-4 focus:ring-blue-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-white outline-none transition-all appearance-none cursor-pointer">
                             <option value="gps">GPS / Hardware</option>
                             <option value="sim">SIM Cards / Conectividad</option>
-                            <option value="material">Material de Instalación</option>
                             <option value="other">Otro</option>
                         </select>
                     </div>
@@ -159,7 +158,7 @@
                     { data: 'id', name: 'id', render: d => `<span class="text-[10px] font-black text-gray-400">#${d}</span>` },
                     { data: 'name', name: 'name', render: d => `<span class="font-bold text-gray-900 dark:text-white uppercase tracking-tight italic">${d}</span>` },
                     { data: 'type', name: 'type', render: d => {
-                        const colors = { gps: 'blue', sim: 'emerald', material: 'amber', other: 'gray' };
+                        const colors = { gps: 'blue', sim: 'emerald', other: 'gray' };
                         const color = colors[d] || 'gray';
                         return `<span class="inline-flex items-center rounded-lg bg-${color}-50 dark:bg-${color}-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-tight text-${color}-700 dark:text-${color}-400 border border-${color}-100 dark:border-${color}-900/30">${d}</span>`;
                     }},

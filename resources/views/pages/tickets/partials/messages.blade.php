@@ -8,7 +8,7 @@
         <div class="flex items-center gap-2 mb-1">
             <span class="text-sm font-black text-gray-900 dark:text-white">{{ $msg->user?->name ?? 'Sistema' }}</span>
 
-            <span class="text-xs text-gray-400 ml-auto">{{ $msg->created_at->format('d/m/Y H:i') }}</span>
+            <span class="text-xs text-gray-400 ml-auto">{{ format_date($msg->created_at) }}</span>
         </div>
         <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ $msg->message }}</p>
         {{-- Attachments --}}

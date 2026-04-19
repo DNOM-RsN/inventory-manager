@@ -18,10 +18,10 @@
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: 'Usuario', visible: true },
-                { id: 1, name: 'Rol', visible: true },
-                { id: 2, name: 'Estado', visible: true },
-                { id: 3, name: 'Registro', visible: true }
+                { id: 1, name: 'Usuario', visible: true },
+                { id: 2, name: 'Rol', visible: true },
+                { id: 3, name: 'Estado', visible: true },
+                { id: 4, name: 'Registro', visible: true }
             ],
             toggleColumn(col) {
                 col.visible = !col.visible;
@@ -162,7 +162,7 @@
                                 </td>
                                 <td>
                                     <span class="text-xs font-black text-gray-400">
-                                        {{ $user->created_at->format('Y/m/d') }}
+                                        {{ format_date($user->created_at) }}
                                     </span>
                                 </td>
                                 <td class="text-right">
@@ -235,11 +235,11 @@
 
             var table = initTailwindDataTable('#users-table', {
                 columnDefs: [{
-                    targets: 4,
+                    targets: 5,
                     orderable: false
                 }],
                 order: [
-                    [0, 'asc']
+                    [1, 'asc']
                 ]
             });
         });

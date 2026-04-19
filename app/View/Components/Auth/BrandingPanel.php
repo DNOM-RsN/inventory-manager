@@ -2,7 +2,6 @@
 
 namespace App\View\Components\Auth;
 
-use App\Models\AppSetting;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;

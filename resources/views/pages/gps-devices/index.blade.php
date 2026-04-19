@@ -22,15 +22,15 @@
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: 'Lote / Ref', visible: true },
-                { id: 1, name: 'Marca', visible: true },
-                { id: 2, name: 'Modelo', visible: true },
-                { id: 3, name: 'IMEI / Serie', visible: true },
-                { id: 4, name: 'MSISDN', visible: true },
-                { id: 5, name: 'ICCID', visible: true },
-                { id: 6, name: 'Almacén', visible: true },
-                { id: 7, name: 'Caja', visible: true },
-                { id: 8, name: 'Estado', visible: true }
+                { id: 1, name: 'Lote / Ref', visible: true },
+                { id: 2, name: 'Marca', visible: true },
+                { id: 3, name: 'Modelo', visible: true },
+                { id: 4, name: 'IMEI / Serie', visible: true },
+                { id: 5, name: 'MSISDN', visible: true },
+                { id: 6, name: 'ICCID', visible: true },
+                { id: 7, name: 'Almacén', visible: true },
+                { id: 8, name: 'Caja', visible: true },
+                { id: 9, name: 'Estado', visible: true }
             ],
             toggleColumn(col) {
                 const table = $('#gps-devices-table').DataTable();
@@ -132,23 +132,23 @@
                     {
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8], format: window.getExportFormatter() }
+                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
                     },
                     {
                         extend: 'excel',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8], format: window.getExportFormatter() }
+                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
                     },
                     {
                         extend: 'pdf',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
                         orientation: 'landscape',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8], format: window.getExportFormatter() }
+                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
                     },
                     {
                         extend: 'print',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8], format: window.getExportFormatter() }
+                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
                     }
                 ],
                 columns: [{
@@ -271,10 +271,10 @@
                     }
                 ],
                 order: [
-                    [2, 'asc']
+                    [3, 'asc']
                 ],
                 columnDefs: [{
-                    targets: 9,
+                    targets: 10,
                     orderable: false
                 }],
                 pageLength: 25

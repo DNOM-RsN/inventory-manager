@@ -242,7 +242,7 @@
                         </div>
                     </div>
                     <div class="relative mt-4 flex items-center gap-3 text-xs font-medium">
-                        <span class="text-emerald-500 font-bold">$ {{ number_format($salesRevenue, 2) }}</span>
+                        <span class="text-emerald-500 font-bold ml-1">{{ format_currency($salesRevenue) }}</span>
                     </div>
                 </div>
 
@@ -255,8 +255,8 @@
                     <div class="relative flex items-center justify-between">
                         <div>
                             <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Ingresos (Mes)</p>
-                            <h3 class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">$
-                                {{ number_format($salesRevenue, 2) }}</h3>
+                            <h3 class="mt-2 text-2xl font-bold text-gray-900 dark:text-white">
+                                {{ format_currency($salesRevenue) }}</h3>
                         </div>
                         <div
                             class="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
@@ -535,7 +535,7 @@
                                                 {{ $sale->client->name ?? 'N/A' }}</div>
                                         </td>
                                         <td class="px-6 py-4 text-right font-black text-emerald-600 dark:text-emerald-400">
-                                            ${{ number_format($sale->total_amount, 2) }}
+                                            {{ format_currency($sale->total_amount) }}
                                         </td>
                                         <td class="px-6 py-4">
                                             <span

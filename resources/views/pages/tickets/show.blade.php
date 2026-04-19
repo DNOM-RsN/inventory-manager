@@ -63,7 +63,7 @@
                             @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
                         </div>
                     </div>
-                    <span class="text-[10px] font-bold text-gray-400">{{ $ticket->created_at->format('d/m/Y H:i') }}</span>
+                    <span class="text-[10px] font-bold text-gray-400">{{ format_date($ticket->created_at) }}</span>
                 </div>
 
                 {{-- Metadata grid --}}

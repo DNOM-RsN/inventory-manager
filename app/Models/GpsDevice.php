@@ -27,43 +27,43 @@ class GpsDevice extends Model
 
     public function equipmentModel()
     {
-        //RETORNA EL MODELO DEL GPS
-            return $this->belongsTo(EquipmentModel::class, 'equipment_model_id');
+        // RETORNA EL MODELO DEL GPS
+        return $this->belongsTo(EquipmentModel::class, 'equipment_model_id');
     }
 
     public function gpsBatch()
     {
-        //RETORNA EL LOTE DEL GPS
+        // RETORNA EL LOTE DEL GPS
         return $this->belongsTo(GpsBatch::class, 'gps_batch_id');
     }
 
     public function warehouse()
     {
-        //RETORNA EL ALMACEN DEL GPS
+        // RETORNA EL ALMACEN DEL GPS
         return $this->belongsTo(Warehouse::class);
     }
 
     public function simCard()
     {
-        //RETORNA LA SIM CARD DEL GPS
+        // RETORNA LA SIM CARD DEL GPS
         return $this->belongsTo(SimCard::class);
     }
 
     public function tickets()
     {
-        //RETORNA LOS TICKETS DEL GPS
+        // RETORNA LOS TICKETS DEL GPS
         return $this->morphMany(Ticket::class, 'asset');
     }
 
     public function programmer()
     {
-        //RETORNA EL PROGRAMADOR DEL GPS
+        // RETORNA EL PROGRAMADOR DEL GPS
         return $this->belongsTo(User::class, 'programmed_by');
     }
 
     public function reviewer()
     {
-        //RETORNA EL REVISOR DEL GPS
+        // RETORNA EL REVISOR DEL GPS
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

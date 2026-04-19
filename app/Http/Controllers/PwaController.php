@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AppSetting;
 use Illuminate\Http\Response;
 
 class PwaController extends Controller
