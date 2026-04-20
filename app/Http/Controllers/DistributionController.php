@@ -41,10 +41,7 @@ class DistributionController extends Controller implements HasMiddleware
 
             return \Yajra\DataTables\Facades\DataTables::of($distributions)
                 ->addColumn('created_at_fmt', function ($d) {
-                    $date = $d->created_at->format('d/m/Y');
-                    $time = $d->created_at->format('H:i');
-
-                    return '<div class="flex items-center justify-center gap-3"><div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"><span class="material-symbols-outlined text-lg">calendar_month</span></div><span class="text-sm font-medium text-gray-700 dark:text-gray-300">'.$date.' '.$time.'</span></div>';
+                    return '<div class="flex items-center justify-center gap-3"><div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"><span class="material-symbols-outlined text-lg">calendar_month</span></div><span class="text-sm font-medium text-gray-700 dark:text-gray-300">'.format_date($d->created_at).'</span></div>';
                 })
                 ->addColumn('recipient', function ($d) {
                     return '<div class="flex items-center justify-center gap-3"><div class="text-gray-400 flex items-center justify-center"><span class="material-symbols-outlined text-lg">person</span></div><span class="text-sm font-bold text-gray-800 dark:text-gray-200">'.htmlspecialchars($d->recipient->name, ENT_QUOTES).'</span></div>';

@@ -4,113 +4,146 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use App\Models\Role;
+use App\Services\RolePermissionCacheService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class RolesAndPermissionsSeeder extends Seeder
 {
+    /**
+     * Permisos agrupados por módulo.
+     */
+    protected array $modulePermissions = [
+        'users' => ['view', 'create', 'edit', 'delete'],
+        'roles' => ['view', 'create', 'edit', 'delete'],
+        'gps_devices' => ['view', 'create', 'edit', 'delete', 'validate'],
+        'gps_batches' => ['view', 'create', 'edit', 'delete', 'auto_validate'],
+        'sim_cards' => ['view', 'create', 'edit', 'delete', 'validate', 'auto_validate'],
+        'materials' => ['view', 'create', 'edit', 'delete'],
+        'inventory' => ['view', 'validate'],
+        'distributions' => ['view', 'create', 'edit', 'delete'],
+        'distribution_points' => ['view', 'create', 'edit', 'delete'],
+        'clients' => ['view', 'create', 'edit', 'delete'],
+        'sales' => ['view', 'create', 'edit', 'delete'],
+        'contract_types' => ['view', 'create', 'edit', 'delete'],
+        'tickets' => ['view', 'create', 'edit', 'delete'],
+        'tecnicos' => ['lista', 'asignar', 'perfil', 'asignaciones'],
+        'settings' => ['view', 'update'],
+        'audit' => ['view'],
+        'docs' => ['view'],
+    ];
+
+    /**
+     * Mapeo de nombres descriptivos para cada acción.
+     */
+    protected array $actionNames = [
+        'view' => 'Ver',
+        'create' => 'Crear',
+        'edit' => 'Editar',
+        'delete' => 'Eliminar',
+        'validate' => 'Validar / Auditar',
+        'lista' => 'Ver Lista',
+        'asignar' => 'Asignar',
+        'perfil' => 'Ver Perfil',
+        'asignaciones' => 'Gestionar Asignaciones',
+        'auto_validate' => 'Auto Validar',
+        'update' => 'Actualizar',
+    ];
+
+    /**
+     * Mapeo de nombres descriptivos para los módulos.
+     */
+    protected array $moduleNames = [
+        'users' => 'Usuarios',
+        'roles' => 'Roles',
+        'gps_devices' => 'Dispositivos GPS',
+        'gps_batches' => 'Lotes GPS',
+        'sim_cards' => 'Tarjetas SIM',
+        'materials' => 'Materiales',
+        'inventory' => 'Inventario',
+        'distributions' => 'Distribuciones',
+        'distribution_points' => 'Puntos de Distribución',
+        'clients' => 'Clientes',
+        'sales' => 'Ventas',
+        'contract_types' => 'Tipos de Contrato',
+        'tickets' => 'Tickets',
+        'tecnicos' => 'Técnicos',
+        'settings' => 'Configuración',
+        'audit' => 'Auditoría',
+        'docs' => 'Documentación',
+    ];
+
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
-        // Reset cached roles and permissions
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        DB::transaction(function () {
+            // 1. Crear o actualizar Permisos
+            $this->createPermissions();
 
-        $modules = [
-            'users' => 'Usuarios',
-            'materials' => 'Materiales',
-            'sim_cards' => 'SIM Cards',
-            'gps_devices' => 'Dispositivos GPS',
-            'tickets' => 'Tickets',
-            'inventory' => 'Inventario',
-            'roles' => 'Roles',
-            'docs' => 'Documentación',
-        ];
+            // 2. Crear Roles
+            $adminRole = Role::firstOrCreate(['name' => 'Admin']);
+            $supervisorRole = Role::firstOrCreate(['name' => 'Supervisor']);
+            $empleadoRole = Role::firstOrCreate(['name' => 'Empleado']);
+            $tecnicoRole = Role::firstOrCreate(['name' => 'Técnico']);
 
-        // Custom Explicit Permissions for Técnicos
-        $techPermissions = [
-            'tecnicos.lista' => 'Listar Técnicos',
-            'tecnicos.asignar' => 'Asignar Equipos',
-            'tecnicos.perfil' => 'Mi Perfil Técnico',
-            'tecnicos.asignaciones' => 'Mis Asignaciones',
-        ];
+            // 3. Obtener todos los permisos generados
+            $allPermissions = Permission::all();
 
-        $actions = [
-            'view' => 'Ver',
-            'create' => 'Crear',
-            'edit' => 'Editar',
-            'delete' => 'Eliminar',
-        ];
+            // 4. Asignar todos los permisos al rol Admin
+            $adminRole->permissions()->sync($allPermissions->pluck('id'));
 
-        $allPermissions = [];
+            // 5. Asignar permisos al Supervisor (Ejemplo: view y validate de todos, más todo lo de tickets)
+            $supervisorPermissions = $allPermissions->filter(function ($perm) {
+                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate']) ||
+                       $perm->module === 'tickets';
+            });
+            $supervisorRole->permissions()->sync($supervisorPermissions->pluck('id'));
 
-        foreach ($modules as $slug => $moduleName) {
-            foreach ($actions as $actionSlug => $actionName) {
-                $permissionSlug = $slug.'.'.$actionSlug;
-                // Use updateOrCreate to translate existing permissions without breaking relations
-                $permission = Permission::updateOrCreate(
-                    ['slug' => $permissionSlug],
+            // 6. Asignar permisos al Empleado (Ejemplo: solo view general y tickets completos)
+            $empleadoPermissions = $allPermissions->filter(function ($perm) {
+                return Str::afterLast($perm->slug, '.') === 'view' ||
+                       $perm->module === 'tickets';
+            });
+            $empleadoRole->permissions()->sync($empleadoPermissions->pluck('id'));
+
+            // 7. Asignar permisos al Técnico
+            $tecnicoPermissions = $allPermissions->filter(function ($perm) {
+                return in_array($perm->slug, ['tecnicos.perfil', 'tecnicos.asignaciones', 'tickets.view']);
+            });
+            $tecnicoRole->permissions()->sync($tecnicoPermissions->pluck('id'));
+
+            // 8. Reconstruir la memoria caché de permisos
+            RolePermissionCacheService::rebuildAll();
+        });
+
+        $this->command->info('Roles y Permisos creados y asignados exitosamente, caché regenerada.');
+    }
+
+    /**
+     * Crea o actualiza iterativamente los permisos basados en los módulos y acciones definidos.
+     */
+    protected function createPermissions(): void
+    {
+        foreach ($this->modulePermissions as $module => $actions) {
+            foreach ($actions as $action) {
+                $slug = "{$module}.{$action}";
+
+                $moduleName = $this->moduleNames[$module] ?? Str::headline($module);
+                $actionName = $this->actionNames[$action] ?? Str::headline($action);
+
+                $name = "{$actionName} {$moduleName}";
+
+                Permission::updateOrCreate(
+                    ['slug' => $slug],
                     [
-                        'name' => $actionName.' '.$moduleName,
-                        'module' => $moduleName,
+                        'name' => $name,
+                        'module' => $module,
                     ]
                 );
-                $allPermissions[] = $permission;
             }
         }
-
-        foreach ($techPermissions as $slug => $label) {
-            $permission = Permission::updateOrCreate(
-                ['slug' => $slug],
-                [
-                    'name' => 'Técnicos '.$label,
-                    'module' => 'Técnicos',
-                ]
-            );
-            $allPermissions[] = $permission;
-        }
-
-        // Create Roles (use firstOrCreate)
-        $adminRole = Role::firstOrCreate(['name' => 'Admin']);
-        $supervisorRole = Role::firstOrCreate(['name' => 'Supervisor']);
-        $employeeRole = Role::firstOrCreate(['name' => 'Empleado']);
-        $technicianRole = Role::firstOrCreate(['name' => 'Técnico']);
-
-        // Assign all permissions to Admin
-        // syncWithoutDetaching avoids SQL errors if already attached
-        $adminRole->permissions()->syncWithoutDetaching(collect($allPermissions)->pluck('id'));
-
-        // Create specific validation permissions
-        $validationModules = ['inventory' => 'Inventario', 'gps_devices' => 'Dispositivos GPS', 'sim_cards' => 'SIM Cards'];
-        foreach ($validationModules as $slug => $name) {
-            $permission = Permission::updateOrCreate(
-                ['slug' => $slug.'.validate'],
-                [
-                    'name' => 'Validar '.$name,
-                    'module' => $name,
-                ]
-            );
-
-            // Assign to Admin and Supervisor
-            $adminRole->permissions()->syncWithoutDetaching([$permission->id]);
-            $supervisorRole->permissions()->syncWithoutDetaching([$permission->id]);
-        }
-
-        // Assign view permissions to Employee and Supervisor
-        $viewPermissionIds = collect($allPermissions)
-            ->filter(fn ($p) => str_contains($p->slug, '.view'))
-            ->pluck('id');
-
-        $employeeRole->permissions()->syncWithoutDetaching($viewPermissionIds);
-        $supervisorRole->permissions()->syncWithoutDetaching($viewPermissionIds);
-
-        // Assign specific permissions to Technician
-        $technicianPermissionIds = collect($allPermissions)
-            ->filter(fn ($p) => in_array($p->slug, [
-                'tecnicos.perfil',
-                'tecnicos.asignaciones',
-            ]))
-            ->pluck('id');
-        $technicianRole->permissions()->syncWithoutDetaching($technicianPermissionIds);
     }
 }

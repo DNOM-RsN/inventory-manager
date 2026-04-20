@@ -58,6 +58,15 @@ class MaterialController extends Controller
 
     public function destroy(Material $material)
     {
+        //DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
+        $hasDistributed = \App\Models\DistributionItem::where('itemable_type', \App\Models\Material::class)
+            ->where('itemable_id', $material->id)
+            ->exists();
+
+        if ($hasDistributed) {
+            return redirect()->route('materials.index')->with('error', 'No se puede eliminar el material porque ya ha sido asignado a una distribución activa u obsoleta.');
+        }
+
         if (! empty($material->image_path)) {
             Storage::disk('public')->delete($material->image_path);
         }

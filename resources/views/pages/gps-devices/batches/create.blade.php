@@ -142,6 +142,7 @@
                 </div>
 
                 <!-- Opciones de Validación Inmediata -->
+                @can('gps_batches.auto_validate')
                 <div class="rounded-2xl border-2 {{ isset($batch) ? 'border-orange-200 bg-orange-50/50 dark:border-orange-500/20 dark:bg-orange-500/5' : 'border-indigo-100 bg-indigo-50/30 dark:border-indigo-500/20 dark:bg-indigo-500/5' }} p-5 sm:p-6" x-data="{ applyValidation: {{ old('apply_validation') ? 'true' : 'false' }} }">
                     <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                         <div class="space-y-1">
@@ -166,7 +167,7 @@
                                     :class="applyValidation ? '{{ isset($batch) ? "bg-orange-500" : "bg-indigo-500" }}' : 'bg-gray-200 dark:bg-white/10'">
                                 </div>
                                 <div :class="applyValidation ? 'translate-x-full' : 'translate-x-0'"
-                                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out">
+                                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-100 ease-in-out">
                                 </div>
                             </div>
                             <div>
@@ -190,6 +191,7 @@
                         </div>
                     </div>
                 </div>
+                @endcan
 
                 <!-- Input Contextual -->
                 <div class="space-y-3 pt-4">

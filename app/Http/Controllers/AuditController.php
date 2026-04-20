@@ -30,7 +30,7 @@ class AuditController extends Controller
 
             return \Yajra\DataTables\Facades\DataTables::of($query)
                 ->editColumn('created_at', function ($log) {
-                    return $log->created_at->format('d M Y, h:i A');
+                    return format_date($log->created_at);
                 })
                 ->addColumn('user_name', function ($log) {
                     $avatar = $log->user && $log->user->avatar

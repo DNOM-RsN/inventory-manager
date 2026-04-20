@@ -19,7 +19,7 @@ class MenuHelper
                 'subItems' => [
                     ['name' => 'Control General', 'path' => '/gps-devices', 'permission' => 'gps_devices.view'],
                     ['name' => 'Auditorías Físicas', 'path' => '/inventory-audits', 'permission' => 'gps_devices.view'],
-                    ['name' => 'Lotes GPS', 'path' => '/gps-batches', 'permission' => 'gps_devices.view'],
+                    ['name' => 'Lotes GPS', 'path' => '/gps-batches', 'permission' => 'gps_batches.view'],
                     ['name' => 'Revisión GPS', 'path' => '/gps-devices/review', 'permission' => 'gps_devices.validate'],
                     ['name' => 'Programación', 'path' => '/gps-devices/programming', 'permission' => 'gps_devices.create'],
                     ['name' => 'Tarjetas SIM', 'path' => '/sim-cards', 'permission' => 'sim_cards.view'],
@@ -57,7 +57,7 @@ class MenuHelper
             // GRUPO DE VENTAS
             [
                 'icon' => 'ecommerce',
-                'name' => 'Ventas y Clientes',
+                'name' => 'En desarrollo',
                 'permission' => 'sales.view',
                 'subItems' => [
                     ['name' => 'Nueva Venta', 'path' => '/sales/create', 'permission' => 'sales.create'],
@@ -76,12 +76,12 @@ class MenuHelper
             // GRUPO DE USUARIOS
             [
                 'icon' => 'user-profile',
-                'name' => 'User Management',
+                'name' => 'Control de Usuarios',
                 'permission' => 'users.view',
                 'subItems' => [
-                    ['name' => 'Users', 'path' => '/users', 'permission' => 'users.view'],
+                    ['name' => 'Usuarios', 'path' => '/users', 'permission' => 'users.view'],
                     ['name' => 'Roles', 'path' => '/roles', 'permission' => 'roles.view'],
-                    ['name' => 'Profile', 'path' => '/profile'],
+                    ['name' => 'Mi Perfil', 'path' => '/profile'],
                 ],
             ],
         ];
@@ -103,19 +103,19 @@ class MenuHelper
             // GRUPO DE CONFIGURACIONES
             [
                 'icon' => 'forms',
-                'name' => 'Settings',
+                'name' => 'Ajustes',
                 'path' => '/settings',
                 'permission' => 'settings.view',
             ],
             [
                 'icon' => 'task',
-                'name' => 'System Audit',
+                'name' => 'Auditoria del Sistema',
                 'path' => '/audit',
                 'permission' => 'audit.view',
             ],
             [
                 'icon' => 'fa-book',
-                'name' => 'Documentation',
+                'name' => 'Documentación',
                 'path' => '/docs',
                 'permission' => 'docs.view',
             ],

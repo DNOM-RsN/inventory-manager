@@ -125,10 +125,11 @@
                 search: '',
                 filtersOpen: false,
                 columns: [
-                    { id: 0, name: 'Imagen', visible: true },
-                    { id: 1, name: 'Nombre', visible: true },
-                    { id: 2, name: 'Descripción', visible: true },
-                    { id: 3, name: 'Acciones', visible: true }
+                    { id: 0, name: '#', visible: true },
+                    { id: 1, name: 'Imagen', visible: true },
+                    { id: 2, name: 'Nombre', visible: true },
+                    { id: 3, name: 'Descripción', visible: true },
+                    { id: 4, name: 'Acciones', visible: true }
                 ],
                 toggleColumn(col) {
                     const dt = $('#materials-table').DataTable();
@@ -187,6 +188,7 @@
                     <table id="materials-table" class="w-full text-left display">
                         <thead>
                             <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                <th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>
                                 <th>Imagen</th>
                                 <th>Información del Material</th>
                                 <th>Disponibilidad</th>
@@ -198,6 +200,7 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                             @foreach ($materials as $material)
                                 <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                                    <td class="text-center font-black text-gray-400 text-xs"></td>
                                     <td class="px-5 py-4">
                                         @if ($material->image_path)
                                             <img src="{{ asset('storage/' . $material->image_path) }}"
@@ -398,13 +401,19 @@
                 pdfOrientation: 'landscape',
                 @canany(['materials.edit', 'materials.delete'])
                 columnDefs: [{
-                    targets: 3, // Action Column
+                    targets: 4, // Action Column (Shifted +1)
                     orderable: false
                 }],
                 @endcanany
                 order: [
-                    [1, 'asc'] // Order by Name
-                ]
+                    [2, 'asc'] // Order by Name (Shifted +1)
+                ],
+                columnDefs: [{
+                    targets: 0,
+                    render: function (data, type, row, meta) {
+                        return meta.row + meta.settings._iDisplayStart + 1;
+                    }
+                }]
             });
         });
     </script>

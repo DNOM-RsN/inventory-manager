@@ -477,14 +477,14 @@
                                 </td>
                                 <td>
                                     <div class="font-bold text-gray-900">
-                                        {{ $di->distributionItem->itemable->imei ?? $di->distributionItem->itemable->name }}
+                                        {{ $di->distributionItem->itemable?->imei ?? $di->distributionItem->itemable?->name ?? 'N/A' }}
                                     </div>
-                                    @if ($di->distributionItem->itemable_type == 'App\Models\GpsDevice' && $di->distributionItem->itemable->box_code)
-                                        <div class="text-[8px] uppercase font-bold text-gray-400">Box: {{ $di->distributionItem->itemable->box_code }}</div>
+                                    @if ($di->distributionItem->itemable_type == 'App\Models\GpsDevice' && $di->distributionItem->itemable?->box_code)
+                                        <div class="text-[8px] uppercase font-bold text-gray-400">Box: {{ $di->distributionItem->itemable?->box_code }}</div>
                                     @endif
                                 </td>
                                 <td class="text-gray-600">
-                                    {{ $di->distributionItem->itemable->model ?? 'N/A' }}
+                                    {{ $di->distributionItem->itemable?->model ?? 'N/A' }}
                                 </td>
                                 <td class="font-semibold text-gray-800 italic">
                                     {{ $di->location_name }}

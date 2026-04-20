@@ -86,7 +86,7 @@ class TicketController extends Controller
                     return '<span class="inline-flex items-center rounded-md bg-'.$color.'-50 dark:bg-'.$color.'-500/10 px-2.5 py-1 text-[10px] font-black uppercase text-'.$color.'-600 dark:text-'.$color.'-400 border border-'.$color.'-200 dark:border-'.$color.'-800"><span class="material-symbols-outlined !text-[12px] mr-1">'.($t->asset_type === 'Domicilio' ? 'home' : 'account_balance').'</span>'.$t->asset_type.'</span>';
                 })
                 ->addColumn('assigned_fmt', fn ($t) => '<span class="text-sm text-gray-500">'.e($t->assignedTo?->name ?? '—').'</span>')
-                ->addColumn('created_at_fmt', fn ($t) => '<span class="text-xs text-gray-400">'.$t->created_at->format('d/m/Y H:i').'</span>')
+                ->addColumn('created_at_fmt', fn ($t) => '<span class="text-xs text-gray-400">'.format_date($t->created_at).'</span>')
                 ->addColumn('actions', function ($t) {
                     $user = auth()->user();
                     $viewRoute = ($user->role && $user->role->name === 'Técnico')
@@ -163,7 +163,7 @@ class TicketController extends Controller
             'count' => $count,
             'last_ticket_id' => $lastTicket->id,
             'last_subject' => Str::limit($lastTicket->subject, 50),
-            'last_date' => $lastTicket->created_at->format('d/m/Y'),
+            'last_date' => format_date($lastTicket->created_at, false),
             'last_status' => $localizedStatus,
             'history_url' => route('tickets.index', ['vehicle_plate' => $plate]),
         ]);

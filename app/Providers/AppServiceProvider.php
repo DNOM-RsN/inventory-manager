@@ -19,11 +19,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Bypass de administrador revocado (el seeder ya asigna todos los permisos al Admin)
+
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('permissions')) {
-                foreach (\App\Models\Permission::all() as $permission) {
-                    \Illuminate\Support\Facades\Gate::define($permission->slug, function ($user) use ($permission) {
-                        return $user->hasPermission($permission->slug);
+                // Cache the list of available slugs to avoid a DB query on every request
+                $slugs = \Illuminate\Support\Facades\Cache::rememberForever('all_permission_slugs', function () {
+                    return \App\Models\Permission::pluck('slug')->toArray();
+                });
+
+                foreach ($slugs as $slug) {
+                    \Illuminate\Support\Facades\Gate::define($slug, function ($user) use ($slug) {
+                        return $user->hasPermission($slug);
                     });
                 }
             }

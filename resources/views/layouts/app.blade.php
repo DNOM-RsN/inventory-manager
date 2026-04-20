@@ -72,6 +72,12 @@
         .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; padding: 1rem 1.5rem !important;}
         .dataTables_info { color: #6b7280 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-top: 1rem !important; }
         .dark .dataTables_info { color: #9ca3af !important; }
+        .dataTables_length { color: #6b7280 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-top: 1rem !important; display: flex !important; align-items: center !important; }
+        .dark .dataTables_length { color: #9ca3af !important; }
+        .dataTables_length::before { content: ""; display: block; height: 1rem; width: 1px; background: #e5e7eb; margin: 0 1rem; }
+        .dark .dataTables_length::before { background: #374151; }
+        .dataTables_length select { border-radius: 0.5rem !important; border: 1px solid #e5e7eb !important; padding: 0.25rem 0.5rem !important; background: #f9fafb !important; font-weight: 600 !important; font-size: 0.75rem !important; outline: none !important; margin: 0 0.5rem !important; cursor: pointer !important; border-color: #d1d5db !important; }
+        .dark .dataTables_length select { background: #111827 !important; border-color: #31394a !important; color: #fff !important; }
         .dataTables_paginate { margin-top: 1rem !important; }
         .dataTables_paginate .paginate_button { border-radius: 0.5rem !important; font-weight: 600 !important; padding: 0.4rem 0.8rem !important; }
         .dark .dataTables_paginate .paginate_button { color: #9ca3af !important; }
@@ -199,7 +205,9 @@
 window.addEventListener('resize', checkMobile);">
 
     {{-- preloader --}}
-    {{-- <x-common.preloader /> --}}
+    @if(app_setting('preloader_enabled', '1') == '1')
+        <x-common.preloader />
+    @endif
     {{-- preloader end --}}
 
     <div class="min-h-screen xl:flex">

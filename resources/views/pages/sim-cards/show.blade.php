@@ -77,7 +77,7 @@
                             <div>
                                 <p class="text-[10px] font-bold uppercase text-gray-400">Fecha Reciba</p>
                                 <p class="text-sm font-bold text-gray-800 dark:text-gray-200">
-                                    {{ $batch->created_at->format('d/m/Y H:i') }}</p>
+                                    {{ format_date($batch->created_at) }}</p>
                             </div>
                         </div>
                     </div>

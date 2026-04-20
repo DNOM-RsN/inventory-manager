@@ -17,7 +17,7 @@ class AppSetting extends Model
         static::saved(function () {
             \Illuminate\Support\Facades\Cache::forget('app_settings');
         });
-        
+
         static::deleted(function () {
             \Illuminate\Support\Facades\Cache::forget('app_settings');
         });

@@ -50,6 +50,8 @@ class RoleController extends Controller implements HasMiddleware
             $role->permissions()->sync($validated['permissions']);
         }
 
+        \App\Services\RolePermissionCacheService::rebuild($role);
+
         return redirect()->route('roles.index')->with('success', 'Role created successfully.');
     }
 
@@ -77,7 +79,16 @@ class RoleController extends Controller implements HasMiddleware
         $role->update(['name' => $validated['name']]);
 
         // Sync permissions (if empty array, it detaches all)
+        // TODO: Remove this log
+
+        \Illuminate\Support\Facades\Log::info('Syncing permissions for role: '.$role->name, [
+            'permissions_count' => count($request->input('permissions', [])),
+            'permissions_ids' => $request->input('permissions', []),
+        ]);
+
         $role->permissions()->sync($request->input('permissions', []));
+
+        \App\Services\RolePermissionCacheService::rebuild($role);
 
         return redirect()->route('roles.index')->with('success', 'Role updated successfully.');
     }

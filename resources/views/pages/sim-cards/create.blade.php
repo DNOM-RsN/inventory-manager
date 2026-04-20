@@ -161,19 +161,43 @@
                     </div>
                 </div>
 
-                <!-- Fecha de Recepción -->
-                <div class="space-y-3">
-                    <label
-                        class="flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider text-gray-700 dark:text-gray-300">
-                        <span
-                            class="material-symbols-outlined text-base sm:text-lg text-blue-600 dark:text-blue-400">calendar_today</span>
-                        Fecha de Recepción
-                        <span class="text-red-500">*</span>
-                    </label>
-                    <div class="relative group">
-                        <input type="datetime-local" name="received_at" required
-                            value="{{ old('received_at', now()->format('Y-m-d\TH:i')) }}"
-                            class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50/50 px-4 py-3 sm:py-3.5 text-sm font-semibold transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:focus:border-blue-400 dark:focus:bg-gray-800">
+                <!-- Detalles Generales -->
+                <div class="grid gap-6 sm:grid-cols-2">
+                    <div class="space-y-3">
+                        <label
+                            class="flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                            <span
+                                class="material-symbols-outlined text-base sm:text-lg text-blue-600 dark:text-blue-400">branding_watermark</span>
+                            Marca / Proveedor
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative group">
+                            <select name="brand" required
+                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50/50 px-4 py-3 sm:py-3.5 text-sm font-semibold transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:focus:border-blue-400 dark:focus:bg-gray-800 appearance-none cursor-pointer">
+                                <option value="">Selecciona la marca...</option>
+                                @foreach($brands as $brand)
+                                    <option value="{{ $brand->name }}" {{ old('brand') == $brand->name ? 'selected' : '' }}>{{ $brand->name }}</option>
+                                @endforeach
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-gray-500">
+                                <span class="material-symbols-outlined text-sm">expand_more</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label
+                            class="flex items-center gap-2 text-xs sm:text-sm font-black uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                            <span
+                                class="material-symbols-outlined text-base sm:text-lg text-blue-600 dark:text-blue-400">calendar_today</span>
+                            Fecha de Recepción
+                            <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative group">
+                            <input type="datetime-local" name="received_at" required
+                                value="{{ old('received_at', now()->format('Y-m-d\TH:i')) }}"
+                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50/50 px-4 py-3 sm:py-3.5 text-sm font-semibold transition-all focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:focus:border-blue-400 dark:focus:bg-gray-800">
+                        </div>
                     </div>
                 </div>
 
@@ -246,6 +270,58 @@
                     </div>
                 </div>
 
+                <!-- Opciones de Validación Inmediata -->
+                @can('sim_cards.auto_validate')
+                <div class="rounded-2xl border-2 {{ isset($batch) ? 'border-orange-200 bg-orange-50/50 dark:border-orange-500/20 dark:bg-orange-500/5' : 'border-indigo-100 bg-indigo-50/30 dark:border-indigo-500/20 dark:bg-indigo-500/5' }} p-5 sm:p-6" x-data="{ applyValidation: {{ old('apply_validation') ? 'true' : 'false' }} }">
+                    <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="space-y-1">
+                            <h4 class="flex items-center gap-2 text-sm font-black uppercase tracking-wider {{ isset($batch) ? 'text-orange-900 dark:text-orange-100' : 'text-indigo-900 dark:text-indigo-100' }}">
+                                <span class="material-symbols-outlined text-lg {{ isset($batch) ? 'text-orange-600 dark:text-orange-400' : 'text-indigo-600 dark:text-indigo-400' }}">task_alt</span>
+                                Aplicar Validación Directa
+                            </h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 max-w-xl">
+                                Si activas esta opción, las SIM cards ingresadas se registrarán automáticamente con estado <b>"En Stock"</b> y se asignarán al almacén que selecciones, saltándose el paso de recepción pendiente.
+                            </p>
+                            @if(isset($batch))
+                            <p class="text-[10px] font-bold text-orange-600 dark:text-orange-400 mt-2 uppercase">
+                                Nota: Esta validación directa solo aplicará a los <b>nuevos registros</b> agregados en esta edición.
+                            </p>
+                            @endif
+                        </div>
+                        
+                        <label class="flex cursor-pointer select-none items-center gap-3 p-3 border border-gray-200 rounded-lg dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            <div class="relative">
+                                <input type="checkbox" name="apply_validation" value="1" class="sr-only" x-model="applyValidation" />
+                                <div class="block h-6 w-11 rounded-full"
+                                    :class="applyValidation ? '{{ isset($batch) ? "bg-orange-500" : "bg-indigo-500" }}' : 'bg-gray-200 dark:bg-white/10'">
+                                </div>
+                                <div :class="applyValidation ? 'translate-x-full' : 'translate-x-0'"
+                                    class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-100 ease-in-out">
+                                </div>
+                            </div>
+                            <div>
+                                <span class="block text-sm font-bold uppercase {{ isset($batch) ? 'text-orange-700 dark:text-orange-400' : 'text-indigo-700 dark:text-indigo-400' }}" x-text="applyValidation ? 'Activada' : 'Desactivada'"></span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div x-show="applyValidation" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="mt-6 pt-5 border-t {{ isset($batch) ? 'border-orange-200/50 dark:border-orange-500/20' : 'border-indigo-200/50 dark:border-indigo-500/20' }}" style="display: none;">
+                        <div class="space-y-1.5 max-w-md">
+                            <label class="px-1 text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">Almacén de Destino <span class="text-red-500">*</span></label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 z-10 text-gray-400">warehouse</span>
+                                <select name="warehouse_id" :required="applyValidation" class="w-full rounded-2xl border border-gray-200 bg-white/80 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+                                    <option value="">Selecciona el almacén destino</option>
+                                    @foreach($warehouses as $warehouse)
+                                        <option value="{{ $warehouse->id }}" {{ old('warehouse_id') == $warehouse->id ? 'selected' : '' }}>{{ $warehouse->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endcan
+
                 <!-- Submit Button -->
                 <div
                     class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
@@ -254,7 +330,7 @@
                         <span class="material-symbols-outlined text-xl sm:text-2xl relative z-10">rocket_launch</span>
                         <span class="relative z-10 uppercase">Procesar Importación</span>
                         <span
-                            class="hidden sm:inline absolute right-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 translate-x-2 transition-all material-symbols-outlined text-xl relative z-10">arrow_forward</span>
+                            class="hidden sm:inline absolute right-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 translate-x-2 transition-all material-symbols-outlined text-xl z-10">arrow_forward</span>
                     </button>
 
 

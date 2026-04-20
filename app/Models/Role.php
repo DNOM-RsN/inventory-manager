@@ -20,4 +20,9 @@ class Role extends Model
     {
         return $this->belongsToMany(Permission::class);
     }
+
+    public function permissionCache()
+    {
+        return $this->hasOne(RolePermissionCache::class);
+    }
 }

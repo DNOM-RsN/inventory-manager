@@ -19,7 +19,7 @@ class SimCardBatchController extends Controller
 
             return \Yajra\DataTables\Facades\DataTables::of($batches)
                 ->addColumn('created_at_fmt', function ($batch) {
-                    return '<span class="text-xs font-black text-gray-400">'.$batch->created_at->format('Y/m/d H:i').'</span>';
+                    return '<span class="text-xs font-black text-gray-400">'.format_date($batch->created_at).'</span>';
                 })
                 ->addColumn('name_html', function ($batch) {
                     return '<div class="flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
@@ -86,7 +86,14 @@ class SimCardBatchController extends Controller
 
     public function create()
     {
-        return view('pages.sim-cards.create', ['title' => 'Nuevo Lote SIM']);
+        $warehouses = Warehouse::select(['id', 'name'])->get();
+        $brands = \App\Models\Brand::where('type', 'sim')->select(['id', 'name'])->orderBy('name')->get();
+
+        return view('pages.sim-cards.create', [
+            'title' => 'Nuevo Lote SIM',
+            'warehouses' => $warehouses,
+            'brands' => $brands,
+        ]);
     }
 
     public function show(Request $request, SimCardBatch $batch)
@@ -240,10 +247,15 @@ class SimCardBatchController extends Controller
                 }
                 $seenIccids[$iccid] = true;
 
+                $isAutoValidating = $request->boolean('apply_validation') && $request->user()->hasPermission('sim_cards.auto_validate');
+                $status = $isAutoValidating ? 'stock' : 'pending_reception';
+                $warehouseId = $isAutoValidating ? $request->warehouse_id : null;
+
                 $simData[] = [
                     'box_no' => substr($boxNo, 0, 50),
                     'iccid' => substr($iccid, 0, 50),
-                    'sim_status' => 'pending_reception',
+                    'sim_status' => $status,
+                    'warehouse_id' => $warehouseId,
                 ];
             });
 
@@ -275,6 +287,7 @@ class SimCardBatchController extends Controller
 
             $batch = SimCardBatch::create([
                 'name' => substr($batchName, 0, 255),
+                'brand' => $request->brand,
                 'quantity' => count($finalInsert),
                 'received_at' => $request->received_at,
             ]);

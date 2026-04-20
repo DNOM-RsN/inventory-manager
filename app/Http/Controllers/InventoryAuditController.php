@@ -43,7 +43,7 @@ class InventoryAuditController extends Controller
                         <span class='text-xs font-bold text-gray-500'>{$pct}%</span>
                     </div>";
                 })
-                ->addColumn('created_at_fmt', fn ($a) => '<span class="text-xs text-gray-400">'.$a->created_at->format('Y/m/d H:i').'</span>')
+                ->addColumn('created_at_fmt', fn ($a) => '<span class="text-xs text-gray-400">'.format_date($a->created_at).'</span>')
                 ->addColumn('actions', function ($a) {
                     $btn = '<div class="flex justify-end gap-2">';
                     $btn .= '<a href="'.route('inventory-audits.show', $a).'" class="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-500"><span class="material-symbols-outlined !text-sm">visibility</span> Ver</a>';
