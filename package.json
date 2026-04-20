@@ -31,5 +31,8 @@
         "prismjs": "^1.30.0",
         "swiper": "^12.0.3",
         "tom-select": "^2.5.1"
+    },
+    "overrides": {
+        "serialize-javascript": "^7.0.5"
     }
 }
