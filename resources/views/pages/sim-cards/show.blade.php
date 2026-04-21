@@ -84,8 +84,77 @@
                 </div>
             </div>
 
-            <!-- Devices Table -->
-            <div class="lg:col-span-3">
+            <!-- Analysis Dashboard -->
+            <div class="lg:col-span-3 space-y-6">
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <!-- Stock -->
+                    <div class="rounded-2xl border border-gray-100 bg-emerald-50/30 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-emerald-600">inventory</span>
+                            <span class="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Stock</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['stock'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">Disponibles</p>
+                    </div>
+
+                    <!-- Pending -->
+                    <div class="rounded-2xl border border-gray-100 bg-amber-50/30 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-amber-600">pending_actions</span>
+                            <span class="text-[10px] font-black uppercase text-amber-600 tracking-wider">Pendiente</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['pending'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">Sin Validar</p>
+                    </div>
+
+                    <!-- Active -->
+                    <div class="rounded-2xl border border-gray-100 bg-brand-50/30 p-4 dark:border-brand-500/20 dark:bg-brand-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-brand-600">check_circle</span>
+                            <span class="text-[10px] font-black uppercase text-brand-600 tracking-wider">Activas</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['active'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">Asignadas</p>
+                    </div>
+
+                    <!-- Damaged -->
+                    <div class="rounded-2xl border border-gray-100 bg-red-50/30 p-4 dark:border-red-500/20 dark:bg-red-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-red-600">report</span>
+                            <span class="text-[10px] font-black uppercase text-red-600 tracking-wider">Dañadas</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['damaged'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">Falla Técnica</p>
+                    </div>
+                </div>
+                <div
+                    class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <div class="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
+                        <h3 class="text-lg font-black text-gray-900 dark:text-white">SIM Cards en Lote</h3>
+                        <span
+                            class="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                            Total: {{ $simCardsCount }}
+                        </span>
+                    </div>
+                    <div class="max-w-full overflow-x-auto">
+                        <table id="sim-table" class="w-full text-left display">
+                            <thead>
+                                <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                    <th>#</th>
+                                    <th>ICCID</th>
+                                    <th>Almacén</th>
+                                    <th>Caja</th>
+                                    <th class="text-center">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
                 <div
                     class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                     <div class="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
@@ -118,9 +187,10 @@
         <script>
             $(document).ready(function() {
                 var table = initTailwindDataTable('#sim-table', {
+                    disableAutoIndex: true,
                     processing: true,
                     serverSide: true,
-                    ajax: '{{ route('sim-cards.show', $batch->id) }}',
+                    ajax: '{{ route('api.sim-cards.data', $batch->id) }}',
                     dom: '<"flex flex-wrap justify-between items-center mb-4"Bf>rt<"flex justify-between items-center mt-4"ip>',
                     buttons: [{
                             extend: 'csv',

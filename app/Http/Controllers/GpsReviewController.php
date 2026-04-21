@@ -11,25 +11,15 @@ class GpsReviewController extends Controller
 {
     public function index()
     {
-        // Obtener todos los GPS pendientes de revisión (agrupados o listados)
-        $pendingDevices = GpsDevice::with(['gpsBatch', 'warehouse'])
-            ->where('status', 'pending_check')
-            ->latest('updated_at')
-            ->get();
-
-        // Obtener todos los GPS marcados como dañados
-        $damagedDevices = GpsDevice::with(['gpsBatch', 'warehouse', 'reviewer'])
-            ->where('status', 'damaged')
-            ->latest('updated_at')
-            ->get();
-
-        // Obtener devoluciones de GPS desconocidos (aquellos que no estaban en el sistema)
-        $unknownReturns = DistributionReturn::where('type', 'gps')
+        // Solo necesitamos los contadores para las pestañas
+        $pendingCount = GpsDevice::where('status', 'pending_check')->count();
+        $damagedCount = GpsDevice::where('status', 'damaged')->count();
+        $unknownCount = DistributionReturn::where('type', 'gps')
             ->where('item_id', 1)
             ->whereNotNull('confirmed_at')
-            ->with('drop')
-            ->latest()
-            ->get();
+            ->whereNull('resolved_at')
+            ->count();
+        $historyCount = \App\Models\GpsReview::count();
 
         // Obtener almacenes (todos)
         $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
@@ -45,9 +35,10 @@ class GpsReviewController extends Controller
         ];
 
         return view('pages.inventory.gps-devices.review.index', [
-            'pendingDevices' => $pendingDevices,
-            'damagedDevices' => $damagedDevices,
-            'unknownReturns' => $unknownReturns,
+            'pendingCount' => $pendingCount,
+            'damagedCount' => $damagedCount,
+            'unknownCount' => $unknownCount,
+            'historyCount' => $historyCount,
             'warehouses' => $warehouses,
             'damageReasons' => $damageReasons,
             'title' => 'Revisión de GPS',
@@ -68,6 +59,15 @@ class GpsReviewController extends Controller
                 'status' => $request->status,
                 'status_reason' => $request->status === 'damaged' ? $request->status_reason : null,
                 'reviewed_by' => $request->user()->id,
+            ]);
+
+            // Crear el registro de historial en la nueva tabla
+            \App\Models\GpsReview::create([
+                'gps_device_id' => $device->id,
+                'user_id' => $request->user()->id,
+                'status' => $request->status,
+                'reason' => $request->status === 'damaged' ? $request->status_reason : 'Revisión exitosa',
+                'observations' => $request->status === 'checked' ? 'El equipo pasó todas las pruebas técnicas.' : 'Equipo retirado por falla técnica.',
             ]);
 
             DB::commit();
@@ -171,7 +171,11 @@ class GpsReviewController extends Controller
             }
 
             // Lo eliminamos de la cola de devoluciones "desconocidas" puesto que ya se identificó y pasará a revisión
-            $distReturn->delete();
+            // Marcamos como resuelto en lugar de borrar para mantener la trazabilidad
+            $distReturn->update([
+                'resolved_at' => now(),
+                'resolved_gps_id' => $gps->id,
+            ]);
 
             DB::commit();
 
@@ -182,5 +186,17 @@ class GpsReviewController extends Controller
 
             return back()->with('error', 'Error al registrar el equipo: '.$e->getMessage())->withInput();
         }
+    }
+
+    public function history()
+    {
+        $reviews = \App\Models\GpsReview::with(['gpsDevice', 'user'])
+            ->latest()
+            ->paginate(25);
+
+        return view('pages.inventory.gps-devices.review.history', [
+            'reviews' => $reviews,
+            'title' => 'Historial de Revisiones',
+        ]);
     }
 }

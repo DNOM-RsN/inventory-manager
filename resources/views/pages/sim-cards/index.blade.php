@@ -163,7 +163,7 @@
             var table = initTailwindDataTable('#batches-table', {
                 processing: true,
                 serverSide: true,
-                ajax: '{{ route('sim-cards.index') }}',
+                ajax: '{{ route('api.sim-cards.batches') }}',
                 pdfOrientation: 'landscape',
                 columns: [
                     { data: 'created_at_fmt', name: 'created_at' },

@@ -190,7 +190,7 @@
     </div>
 
     {{-- Filters + Table --}}
-    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800" x-data="ticketFilters({ routes: { index: '{{ route('tickets.index') }}', checkUpdates: '{{ route('tickets.check-index-updates', [], false) }}' } })">
+    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800" x-data="ticketFilters({ routes: { index: '{{ route('api.tickets.data') }}', checkUpdates: '{{ route('tickets.check-index-updates', [], false) }}' } })">
         <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex items-center gap-3">
                 <span class="material-symbols-outlined text-brand-500">grid_view</span>

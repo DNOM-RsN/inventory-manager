@@ -56,7 +56,7 @@ window.initTailwindDataTable = function(selector, customConfig = {}) {
     if (!$table.length) return null;
 
     // Inyectar columna # solo si es necesario y no existe (Optimización de DOM)
-    if ($table.find('thead th.index-column').length === 0) {
+    if (!customConfig.disableAutoIndex && $table.find('thead th.index-column').length === 0) {
         $table.find('thead tr:first').prepend('<th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>');
         $table.find('tfoot tr:first').prepend('<th class="index-column"></th>');
     }
@@ -64,22 +64,27 @@ window.initTailwindDataTable = function(selector, customConfig = {}) {
     const exportFormatter = window.getExportFormatter();
     
     const defaultConfig = {
-        dom: '<"flex flex-wrap items-center justify-between gap-4 mb-4"B>rt<"flex justify-between items-center mt-4"<"flex items-center gap-4"il>p>',
-        deferRender: true, // Mejora rendimiento en datasets grandes
+        // B = Buttons, r = processing, t = table, i = info, l = length, p = pagination
+        dom: '<"flex flex-wrap items-center justify-between gap-4 mb-6"B>rt<"flex flex-col md:flex-row justify-between items-center gap-4 mt-6 px-2"<"flex items-center gap-6 text-xs font-medium text-gray-500"il>p>',
+        deferRender: true,
+        responsive: true,
         buttons: [
             {
                 extend: 'csv',
                 text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
             },
             {
                 extend: 'excel',
                 text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
             },
             {
                 extend: 'pdf',
                 text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 orientation: customConfig.pdfOrientation || 'portrait',
                 pageSize: 'A4',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
@@ -87,12 +92,20 @@ window.initTailwindDataTable = function(selector, customConfig = {}) {
             {
                 extend: 'print',
                 text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
             }
         ],
         language: window.DATATABLES_ES_LA,
         pageLength: 25,
-        lengthMenu: [[25, 50, 100, 500], [25, 50, 100, 500]],
+        lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+        drawCallback: function() {
+            // Estilizar el selector de longitud después de cada renderizado
+            $('.dataTables_length select').addClass('mx-2 h-8 rounded-lg border-gray-200 bg-gray-50 px-2 text-xs font-bold text-gray-700 outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 transition-all cursor-pointer');
+            
+            // Estilizar los botones de paginación
+            $('.dataTables_paginate .paginate_button').addClass('px-3 py-1.5 rounded-lg text-xs font-bold transition-all');
+        },
         ...customConfig
     };
 

@@ -34,21 +34,28 @@
                             'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                         class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2 transition-colors">
                         <span class="material-symbols-outlined text-[20px]">pending_actions</span>
-                        Pendientes de Revisión ({{ $pendingDevices->count() }})
+                        Pendientes de Revisión ({{ $pendingCount }})
                     </button>
                     <button @click="tab = 'damaged'"
                         :class="tab === 'damaged' ? 'border-red-500 text-red-600' :
                             'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                         class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2 transition-colors">
                         <span class="material-symbols-outlined text-[20px]">broken_image</span>
-                        Dañados ({{ $damagedDevices->count() }})
+                        Dañados ({{ $damagedCount }})
                     </button>
                     <button @click="tab = 'unknown'"
                         :class="tab === 'unknown' ? 'border-amber-500 text-amber-600' :
                             'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                         class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2 transition-colors">
                         <span class="material-symbols-outlined text-[20px]">help</span>
-                        Desconocidos ({{ $unknownReturns->count() }})
+                        Desconocidos ({{ $unknownCount }})
+                    </button>
+                    <button @click="tab = 'history'"
+                        :class="tab === 'history' ? 'border-emerald-500 text-emerald-600' :
+                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                        class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-medium flex items-center gap-2 transition-colors">
+                        <span class="material-symbols-outlined text-[20px]">history</span>
+                        Historial Completo ({{ $historyCount }})
                     </button>
                 </nav>
             </div>
@@ -129,46 +136,6 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @foreach ($pendingDevices as $device)
-                                <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
-                                                <span class="material-symbols-outlined">inventory_2</span>
-                                            </div>
-                                            <div>
-                                                <span class="block font-bold text-gray-900 dark:text-white">
-                                                    {{ $device->gpsBatch ? $device->gpsBatch->name : 'N/A' }}
-                                                </span>
-                                                @if ($device->box_code)
-                                                    <span
-                                                        class="block text-[10px] text-brand-600 dark:text-brand-400 font-black uppercase tracking-tight">Caja:
-                                                        {{ $device->box_code }}</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono font-bold text-gray-900 dark:text-gray-100">
-                                        {{ $device->imei }}</td>
-                                    <td class="px-6 py-4 text-gray-700 dark:text-gray-300">{{ $device->model }}
-                                        ({{ $device->brand }})
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="text-xs font-black text-gray-400 uppercase">{{ $device->updated_at->format('Y/m/d H:i') }}</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-right">
-                                        <button type="button"
-                                            class="btn-review inline-flex items-center gap-2 rounded-xl bg-gray-100 hover:bg-brand-50 hover:text-brand-600 dark:bg-gray-700 dark:hover:bg-brand-500/10 dark:text-gray-300 px-4 py-2 text-xs font-black uppercase tracking-widest transition-all shadow-sm"
-                                            data-id="{{ $device->id }}" data-imei="{{ $device->imei }}"
-                                            data-batch="{{ $device->gpsBatch ? $device->gpsBatch->name : 'N/A' }}">
-                                            <span class="material-symbols-outlined text-[18px]">verified</span>
-                                            Revisar
-                                        </button>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -253,45 +220,6 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @foreach ($damagedDevices as $device)
-                                <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400">
-                                                <span class="material-symbols-outlined">broken_image</span>
-                                            </div>
-                                            <span
-                                                class="font-mono font-bold text-gray-900 dark:text-gray-100">{{ $device->imei }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="inline-flex items-center rounded-lg bg-red-50 dark:bg-red-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-tight text-red-700 dark:text-red-400 border border-red-100 dark:border-red-900/30">
-                                            {{ $device->status_reason ?? 'No especificado' }}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 text-gray-700 dark:text-gray-300">{{ $device->model }}</td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="text-xs font-black text-gray-900 dark:text-gray-300">{{ $device->gpsBatch ? $device->gpsBatch->name : 'N/A' }}</span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-2">
-                                            <div class="h-6 w-6 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-[10px] font-bold text-gray-600 dark:text-gray-300">
-                                                {{ $device->reviewer ? substr($device->reviewer->name, 0, 1) : 'S' }}
-                                            </div>
-                                            <span class="text-xs font-medium text-gray-900 dark:text-gray-300">
-                                                {{ $device->reviewer ? $device->reviewer->name : 'Sistema' }}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="text-xs font-black text-gray-400 uppercase">{{ $device->updated_at->format('Y/m/d H:i') }}</span>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -375,54 +303,6 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @foreach ($unknownReturns as $ret)
-                                <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
-                                                <span class="material-symbols-outlined">help</span>
-                                            </div>
-                                            <span
-                                                class="font-mono font-bold text-gray-900 dark:text-gray-100 italic">{{ $ret->notes ?? 'N/A' }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-gray-700 dark:text-gray-300">
-                                        <div class="flex flex-col">
-                                            <span class="font-bold">{{ $ret->drop->location_name ?? 'N/A' }}</span>
-                                            <span class="text-[10px] text-gray-400 uppercase tracking-tight">Vía
-                                                Distribución</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="inline-flex items-center rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-tight text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30">
-                                            REVISIÓN (S.I.)
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span
-                                            class="text-xs font-black text-gray-400 uppercase">{{ $ret->confirmed_at ? $ret->confirmed_at->format('Y/m/d H:i') : '--' }}</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-right">
-                                        <div class="flex items-center justify-end gap-2">
-                                            @if ($ret->drop && $ret->drop->distribution_id)
-                                                <a href="{{ route('inventory.distributions.show', $ret->drop->distribution_id) }}"
-                                                    target="_blank"
-                                                    class="inline-flex items-center gap-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-300 px-3 py-2 text-[10px] font-black uppercase tracking-widest transition-all shadow-sm">
-                                                    <span class="material-symbols-outlined text-[16px]">visibility</span>
-                                                    Guía
-                                                </a>
-                                            @endif
-                                            <a href="{{ route('gps-devices.review.register-unknown-view', $ret->id) }}"
-                                                class="inline-flex items-center gap-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-400 px-3 py-2 text-[10px] font-black uppercase tracking-widest transition-all shadow-sm">
-                                                <span class="material-symbols-outlined text-[16px]">add_task</span>
-                                                Registrar Manual
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
                         </tbody>
                     </table>
                 </div>
@@ -523,6 +403,16 @@
             ];
 
             initTailwindDataTable('#table-pending', {
+                ajax: '{{ route('api.gps-devices.review.pending') }}',
+                serverSide: true,
+                disableAutoIndex: true,
+                columns: [
+                    { data: 'batch_html', name: 'gps_batch_id' },
+                    { data: 'imei', name: 'imei', className: 'font-mono font-bold' },
+                    { data: 'model_html', name: 'model' },
+                    { data: 'date_html', name: 'updated_at' },
+                    { data: 'actions_html', orderable: false, className: 'text-right' }
+                ],
                 buttons: commonButtons,
                 pageLength: 25,
                 language: {
@@ -538,6 +428,17 @@
             });
 
             initTailwindDataTable('#table-damaged', {
+                ajax: '{{ route('api.gps-devices.review.damaged') }}',
+                serverSide: true,
+                disableAutoIndex: true,
+                columns: [
+                    { data: 'imei_html', name: 'imei' },
+                    { data: 'reason_html', name: 'status_reason' },
+                    { data: 'model', name: 'model' },
+                    { data: 'batch', name: 'gps_batch_id' },
+                    { data: 'reviewer_html', name: 'reviewed_by' },
+                    { data: 'date_html', name: 'updated_at' }
+                ],
                 buttons: commonButtons,
                 pageLength: 25,
                 language: {
@@ -548,11 +449,21 @@
                                 </div>`
                 },
                 order: [
-                    [4, "desc"]
+                    [5, "desc"]
                 ]
             });
 
             initTailwindDataTable('#table-unknown', {
+                ajax: '{{ route('api.gps-devices.review.unknown') }}',
+                serverSide: true,
+                disableAutoIndex: true,
+                columns: [
+                    { data: 'detail_html', name: 'notes' },
+                    { data: 'origin_html', name: 'distribution_drop_id' },
+                    { data: 'reason_html', orderable: false },
+                    { data: 'date_html', name: 'confirmed_at' },
+                    { data: 'actions_html', orderable: false, className: 'text-right' }
+                ],
                 buttons: commonButtons,
                 pageLength: 25,
                 language: {
@@ -564,6 +475,30 @@
                 },
                 order: [
                     [3, "desc"]
+                ]
+            });
+
+            initTailwindDataTable('#table-history', {
+                ajax: '{{ route('api.gps-devices.review.history') }}',
+                serverSide: true,
+                disableAutoIndex: true,
+                columns: [
+                    { data: 'date_html', name: 'created_at' },
+                    { data: 'imei', name: 'gps_device_id', className: 'font-mono font-bold' },
+                    { data: 'reviewer', name: 'user_id' },
+                    { data: 'status_html', name: 'status' },
+                    { data: 'observations', orderable: false }
+                ],
+                buttons: commonButtons,
+                pageLength: 25,
+                language: {
+                    emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
+                                    <span class="material-symbols-outlined text-4xl text-gray-300">history</span>
+                                    <p class="font-bold text-gray-400 uppercase tracking-tighter">Sin historial de revisiones</p>
+                                </div>`
+                },
+                order: [
+                    [0, "desc"]
                 ]
             });
 

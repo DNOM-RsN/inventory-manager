@@ -24,6 +24,11 @@ class DistributionPoint extends Model
         return $this->belongsToMany(User::class);
     }
 
+    public function returns()
+    {
+        return $this->hasManyThrough(DistributionReturn::class, DistributionDrop::class);
+    }
+
     /**
      * Scope a query to only include authorized distribution points for the current user.
      */
@@ -73,10 +78,13 @@ class DistributionPoint extends Model
                 $itemable = $dropItem->distributionItem->itemable;
 
                 if ($dropItem->distributionItem->itemable_type === \App\Models\GpsDevice::class) {
-                    if ($itemable && ! in_array($itemable->status, ['installed'])) {
-                        // Assuming status check might be needed if they were installed?
-                        // Actually, logic is just adding them, we subtract returns below.
-                        $activeGpsList->push($itemable);
+                    // Un equipo solo está "activo" en una ubicación si su estado es 'distributed' o 'installed'
+                    // Si ya está en 'pending_check', 'damaged' o volvió a 'stock', debe desaparecer de aquí
+                    if ($itemable && in_array($itemable->status, ['distributed', 'installed'])) {
+                        // Evitar duplicados si se entregó varias veces el mismo equipo (por error o re-asignación)
+                        if (! $activeGpsList->contains('id', $itemable->id)) {
+                            $activeGpsList->push($itemable);
+                        }
                     }
                 } elseif ($dropItem->distributionItem->itemable_type === \App\Models\Material::class) {
                     $matName = $itemable ? $itemable->name : 'Material Desconocido';
@@ -90,9 +98,10 @@ class DistributionPoint extends Model
             // 2. Process Returns
             foreach ($drop->returns as $return) {
                 if ($return->type === 'gps') {
-                    $index = $activeGpsList->search(fn ($gps) => $gps && $gps->id === $return->item_id);
+                    // Si el equipo fue retornado, lo quitamos de la lista activa independientemente de su estado actual
+                    $index = $activeGpsList->search(fn ($gps) => $gps && $gps->id == $return->item_id);
                     if ($index !== false) {
-                        $activeGpsList->pull($index);
+                        $activeGpsList->forget($index);
                     }
                 } elseif ($return->type === 'material') {
                     $matName = $materialNames[$return->item_id] ?? 'Material Desconocido';

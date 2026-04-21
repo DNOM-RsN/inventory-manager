@@ -198,59 +198,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @foreach ($materials as $material)
-                                <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
-                                    <td class="text-center font-black text-gray-400 text-xs"></td>
-                                    <td class="px-5 py-4">
-                                        @if ($material->image_path)
-                                            <img src="{{ asset('storage/' . $material->image_path) }}"
-                                                alt="{{ $material->name }}"
-                                                class="h-10 w-10 cursor-pointer rounded-lg object-cover transition-transform hover:scale-150 shadow-sm"
-                                                onclick="Swal.fire({
-                                                    imageUrl: this.src,
-                                                    imageAlt: this.alt,
-                                                    showConfirmButton: false,
-                                                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff'
-                                                })">
-                                        @else
-                                            <div
-                                                class="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                                                <span class="material-symbols-outlined text-xl">image</span>
-                                            </div>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <span
-                                            class="text-sm font-black text-gray-900 dark:text-white">{{ $material->name }}</span>
-                                    </td>
-                                    <td>
-                                        <span
-                                            class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ Str::limit($material->description, 60) }}</span>
-                                    </td>
-                                    @canany(['materials.edit', 'materials.delete'])
-                                    <td class="text-right">
-                                        <div class="flex justify-end gap-2">
-                                            @can('materials.edit')
-                                            <button @click="openEditForm({{ $material }})"
-                                                class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                                <span class="material-symbols-outlined text-sm!">edit</span>
-                                                Editar
-                                            </button>
-                                            @endcan
-                                            
-                                            @can('materials.delete')
-                                            <button type="button"
-                                                @click="confirmDelete('{{ route('materials.destroy', $material) }}')"
-                                                class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                                <span class="material-symbols-outlined text-sm!">delete</span>
-                                                Eliminar
-                                            </button>
-                                            @endcan
-                                        </div>
-                                    </td>
-                                    @endcanany
-                                </tr>
-                            @endforeach
+                            {{-- AJAX Content --}}
                         </tbody>
                     </table>
                 </div>
@@ -398,22 +346,21 @@
                 });
             @endif
             var table = initTailwindDataTable('#materials-table', {
+                processing: true,
+                serverSide: true,
+                ajax: '{{ route('api.materials.data') }}',
                 pdfOrientation: 'landscape',
-                @canany(['materials.edit', 'materials.delete'])
-                columnDefs: [{
-                    targets: 4, // Action Column (Shifted +1)
-                    orderable: false
-                }],
-                @endcanany
-                order: [
-                    [2, 'asc'] // Order by Name (Shifted +1)
+                columns: [
+                    { data: 'image_html', name: 'image', orderable: false, searchable: false, className: 'px-5 py-4' },
+                    { data: 'name_html', name: 'name' },
+                    { data: 'desc_html', name: 'description' },
+                    @canany(['materials.edit', 'materials.delete'])
+                    { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+                    @endcanany
                 ],
-                columnDefs: [{
-                    targets: 0,
-                    render: function (data, type, row, meta) {
-                        return meta.row + meta.settings._iDisplayStart + 1;
-                    }
-                }]
+                order: [
+                    [2, 'asc'] // Order by Name (Shifted +1 because of auto index)
+                ]
             });
         });
     </script>

@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 class GpsDevice extends Model
 {
     use HasFactory;
@@ -20,6 +22,8 @@ class GpsDevice extends Model
         'reviewed_by',
         'gps_batch_id',
         'warehouse_id',
+        'distribution_id',
+        'distribution_point_id',
         'box_code',
         'programmed_by',
         'programmed_at',
@@ -55,15 +59,18 @@ class GpsDevice extends Model
         return $this->morphMany(Ticket::class, 'asset');
     }
 
-    public function programmer()
+    public function programmer(): BelongsTo
     {
-        // RETORNA EL PROGRAMADOR DEL GPS
         return $this->belongsTo(User::class, 'programmed_by');
     }
 
-    public function reviewer()
+    public function reviewer(): BelongsTo
     {
-        // RETORNA EL REVISOR DEL GPS
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function reviews(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(GpsReview::class)->latest();
     }
 }

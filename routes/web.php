@@ -72,12 +72,23 @@ Route::middleware(['auth'])->group(function () {
     // API interna — limitada a 120 peticiones por minuto para prevenir abuso
     Route::middleware('throttle:120,1')->group(function () {
         Route::get('/api/global-search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('search.global');
+        Route::get('/api/users/data', [\App\Http\Controllers\Api\UserApiController::class, 'index'])->name('api.users.data');
+        Route::get('/api/materials/data', [\App\Http\Controllers\Api\MaterialApiController::class, 'index'])->name('api.materials.data');
+        Route::get('/api/distribution-points/data', [\App\Http\Controllers\Api\DistributionPointApiController::class, 'index'])->name('api.distribution-points.data');
+        Route::get('/api/distribution-points/{distributionPoint}/history', [\App\Http\Controllers\Api\DistributionPointApiController::class, 'history'])->name('api.distribution-points.history');
+        Route::get('/api/tickets/data', [\App\Http\Controllers\Api\TicketApiController::class, 'index'])->name('api.tickets.data');
+        Route::get('/api/sim-cards/batches', [\App\Http\Controllers\Api\SimCardApiController::class, 'batches'])->name('api.sim-cards.batches');
+        Route::get('/api/sim-cards/{batch}/data', [\App\Http\Controllers\Api\SimCardApiController::class, 'batchSims'])->name('api.sim-cards.data');
         Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
         Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
         Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
         Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
         Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
         Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
+        Route::get('/api/gps-devices/review/pending', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'pending'])->name('api.gps-devices.review.pending');
+        Route::get('/api/gps-devices/review/damaged', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'damaged'])->name('api.gps-devices.review.damaged');
+        Route::get('/api/gps-devices/review/unknown', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'unknown'])->name('api.gps-devices.review.unknown');
+        Route::get('/api/gps-devices/review/history', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'history'])->name('api.gps-devices.review.history');
     });
 
     // Gestión de Dispositivos GPS
@@ -94,6 +105,7 @@ Route::middleware(['auth'])->group(function () {
 
         // Módulo de Revisión de GPS (Técnico Interno)
         Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index')->middleware('permission:gps_devices.validate');
+        Route::get('/gps-devices/review/history', [GpsReviewController::class, 'history'])->name('gps-devices.review.history')->middleware('permission:gps_devices.validate');
         Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update')->middleware('permission:gps_devices.validate');
         Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view')->middleware('permission:gps_devices.validate');
         Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown')->middleware('permission:gps_devices.validate');

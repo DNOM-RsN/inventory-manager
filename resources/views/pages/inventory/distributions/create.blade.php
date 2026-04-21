@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6" x-data="distributionCreate({ routes: { searchDistribution: '/api/gps-devices/search-distribution', searchImei: '/api/gps-devices/search-imei', availableBoxes: '/api/gps-devices/available-boxes', byBox: '/api/gps-devices/by-box' } })">
+    <div class="space-y-6" x-data="distributionCreate()">
         <x-common.page-breadcrumb pageTitle="Nueva Distribución / Ruta" />
 
         <div class="flex items-center gap-4">
@@ -29,10 +29,9 @@
             <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                 <h3 class="mb-4 text-lg font-bold text-gray-800 dark:text-white">Datos de la Ruta</h3>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Receptor
-                            (Técnico)</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Receptor (Técnico)</label>
                         <select name="recipient_id" required
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                             <option value="">Seleccionar Técnico...</option>
@@ -42,9 +41,34 @@
                         </select>
                     </div>
 
+                    <!-- Source Selection -->
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tipo de
-                            Ruta</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Origen de Inventario</label>
+                        <select name="source_id" x-model="sourceId" @change="onSourceChange()"
+                            class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                            @can('distributions.create_from_warehouse')
+                                <option value="">Bodega Central (Stock Global)</option>
+                                @if(isset($warehouses) && $warehouses->count() > 0)
+                                    <optgroup label="Almacenes Físicos">
+                                        @foreach ($warehouses as $wh)
+                                            <option value="Warehouse:{{ $wh->id }}">ALMACÉN: {{ $wh->name }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
+                            @endcan
+                            
+                            @can('distributions.create_from_point')
+                                <optgroup label="Puntos de Distribución (Cascada)">
+                                    @foreach ($distributionPoints as $point)
+                                        <option value="DistributionPoint:{{ $point->id }}">{{ $point->name }} ({{ $point->type }})</option>
+                                    @endforeach
+                                </optgroup>
+                            @endcan
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tipo de Ruta</label>
                         <div class="relative">
                             <input type="text" name="type" list="distribution-types" x-model="type"
                                 placeholder="Ej. Ruta Financiera, Dealer..."
@@ -58,10 +82,25 @@
                     </div>
 
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notas
-                            Generales</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notas Generales</label>
                         <textarea name="notes" rows="1"
-                            class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"></textarea>
+                            class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"></textarea>
+                    </div>
+
+                    <div class="flex items-center gap-4 py-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-bold text-gray-900 dark:text-gray-300">Entrega Directa</span>
+                            <div class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center"
+                                @click="isDirect = !isDirect">
+                                <input type="checkbox" name="is_direct" value="1" class="sr-only" x-model="isDirect" />
+                                <div class="block h-6 w-11 rounded-full transition-colors duration-100 ease-linear"
+                                    :class="isDirect ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-white/10'">
+                                </div>
+                                <div :class="isDirect ? 'translate-x-full' : 'translate-x-0'"
+                                    class="shadow-theme-sm absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white duration-100 ease-linear transition-transform">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -308,7 +347,304 @@
             }
         </style>
         <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-        <script src="{{ asset('js/inventory/distributions-create.js') }}?v={{ filemtime(public_path('js/inventory/distributions-create.js')) }}"></script>
+        <script>
+            function distributionCreate() {
+                return {
+                    type: '',
+                    drops: [],
+                    showCamera: false,
+                    activeDropIndex: null,
+                    html5QrcodeScanner: null,
+                    scanQuery: '',
+                    scanMessage: '',
+                    sourceId: '',
+                    isDirect: false,
+                    init() {
+                        this.addDrop();
+                    },
+
+                    onSourceChange() {
+                        // Check if there are any items added
+                        const hasItems = this.drops.some(drop => drop.items.length > 0);
+                        
+                        if (hasItems) {
+                            Swal.fire({
+                                title: '¿Cambiar origen?',
+                                text: 'Al cambiar el origen se limpiarán los equipos que ya has agregado a la lista. ¿Deseas continuar?',
+                                icon: 'warning',
+                                showCancelButton: true,
+                                confirmButtonColor: '#d33',
+                                cancelButtonColor: '#3085d6',
+                                confirmButtonText: 'Sí, limpiar y cambiar',
+                                cancelButtonText: 'Cancelar',
+                                customClass: {
+                                    popup: 'rounded-2xl',
+                                    confirmButton: 'rounded-lg px-4 py-2 font-bold',
+                                    cancelButton: 'rounded-lg px-4 py-2 font-bold'
+                                }
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    this.drops.forEach(drop => {
+                                        drop.items = [];
+                                    });
+                                } else {
+                                    // Revert change if canceled (optional, but good UX)
+                                    // This requires storing the previous value if we want to revert properly
+                                }
+                            });
+                        }
+                    },
+
+                    addDrop() {
+                        this.drops.push({
+                            point_id: '',
+                            notes: '',
+                            target_qty: 1,
+                            items: []
+                        });
+                    },
+
+                    removeDrop(index) {
+                        this.drops.splice(index, 1);
+                    },
+
+                    get activeDropName() {
+                        if (this.activeDropIndex === null) return '';
+                        return 'Punto #' + (this.activeDropIndex + 1);
+                    },
+
+                    addManualItem(dropIndex, type = 'gps') {
+                        this.drops[dropIndex].items.push({
+                            type: type,
+                            id: '',
+                            quantity: 1
+                        });
+                    },
+
+                    initTomSelect(el, item) {
+                        const ts = new TomSelect(el, {
+                            valueField: 'value',
+                            labelField: 'text',
+                            searchField: 'text',
+                            load: function(query, callback) {
+                                if(!query.length) return callback();
+                                fetch(`/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${this.sourceId}`)
+                                    .then(response => response.json())
+                                    .then(json => {
+                                        callback(json);
+                                    }).catch(()=>{
+                                        callback();
+                                    });
+                            },
+                        });
+
+                        // If item was added programmatically (like from a box scan)
+                        // Make sure TomSelect knows about its pre-existing value and text
+                        if (item.id && item.imei) {
+                            ts.addOption({ value: item.id, text: item.imei });
+                            ts.setValue(item.id, true);
+                        }
+                    },
+
+                    startScanner(dropIndex) {
+                        this.activeDropIndex = dropIndex;
+                        this.showCamera = true;
+                        this.$nextTick(() => {
+                            this.initCamera();
+                        });
+                    },
+
+                    stopScanner() {
+                        if (this.html5QrcodeScanner) {
+                            this.html5QrcodeScanner.stop().then(() => {
+                                this.html5QrcodeScanner.clear();
+                                this.html5QrcodeScanner = null;
+                            }).catch(err => console.error(err));
+                        }
+                        this.showCamera = false;
+                        this.activeDropIndex = null;
+                    },
+
+                    setScanMode(mode) {
+                        this.scanMode = mode;
+                        if (this.html5QrcodeScanner) {
+                            this.html5QrcodeScanner.stop().then(() => {
+                                this.initCamera();
+                            });
+                        }
+                    },
+
+                    initCamera() {
+                        const formats = [
+                            Html5QrcodeSupportedFormats.QR_CODE,
+                            Html5QrcodeSupportedFormats.CODE_128,
+                            Html5QrcodeSupportedFormats.EAN_13,
+                        ];
+
+                        this.html5QrcodeScanner = new Html5Qrcode("reader");
+                        const config = {
+                            fps: 10,
+                            qrbox: this.scanMode === 'qr' ? {
+                                width: 250,
+                                height: 250
+                            } : {
+                                width: 300,
+                                height: 150
+                            },
+                            formatsToSupport: formats,
+                            useBarCodeDetectorIfSupported: true
+                        };
+
+                        this.html5QrcodeScanner.start({
+                                facingMode: "environment"
+                            }, config,
+                            (decodedText) => {
+                                this.scanQuery = decodedText;
+                                this.handleScan(decodedText);
+                            },
+                            (errorMessage) => {}
+                        );
+                    },
+
+                    handleScan(code) {
+                        this.scanMessage = '';
+                        const currentDrop = this.drops[this.activeDropIndex];
+
+                        // 1. Check if Box (Boxno:...)
+                        const boxMatch = code.match(/Boxno:([A-Z0-9]+)/i);
+                        const boxNo = boxMatch ? boxMatch[1] : null;
+
+                        if (boxNo) {
+                            this.fetchBoxAndAdd(this.activeDropIndex, boxNo);
+                            return;
+                        }
+
+                        // 2. Individual IMEI (15 digits)
+                        const imeiMatch = code.match(/\d{15}/);
+                        if (imeiMatch) {
+                            const imei = imeiMatch[0];
+                            fetch(`/api/gps-devices/search-imei?imei=${imei}`)
+                                .then(res => {
+                                    if(!res.ok) throw new Error('Error de red');
+                                    return res.json();
+                                })
+                                .then(gps => {
+                                    if (gps && gps.id) {
+                                        if (this.itemExists(gps.id)) {
+                                            this.scanMessage = 'Error: GPS ya agregado.';
+                                        } else {
+                                            this.drops[this.activeDropIndex].items.push({
+                                                type: 'gps',
+                                                id: gps.id,
+                                                imei: gps.imei,
+                                                quantity: 1
+                                            });
+                                            this.scanMessage = 'GPS agregado: ' + imei;
+                                        }
+                                    } else {
+                                        this.scanMessage = 'Error: GPS no encontrado en inventario.';
+                                    }
+                                })
+                                .catch(err => {
+                                    console.error("Error al buscar IMEI", err);
+                                    this.scanMessage = 'Error de conexión al buscar el IMEI.';
+                                });
+                        }
+                    },
+
+                    itemExists(id) {
+                        return this.drops.some(drop => drop.items.some(item => item.type === 'gps' && item.id == id));
+                    },
+
+                    getDropGpsCount(index) {
+                        return this.drops[index].items.filter(i => i.type === 'gps').length;
+                    },
+
+                    addBox(dropIndex) {
+                        fetch(`/api/gps-devices/available-boxes?source_id=${this.sourceId}`)
+                            .then(res => {
+                                if(!res.ok) throw new Error('Error al obtener cajas');
+                                return res.json();
+                            })
+                            .then(boxes => {
+                                const availableBoxes = Object.keys(boxes);
+                                if (availableBoxes.length === 0) {
+                                    Swal.fire('Atención', 'No hay cajas con dispositivos disponibles en stock.', 'warning');
+                                    return;
+                                }
+
+                                Swal.fire({
+                                    title: 'Seleccionar Caja',
+                                    input: 'select',
+                                    inputOptions: availableBoxes.reduce((acc, curr) => ({
+                                        ...acc,
+                                        [curr]: curr + ` (${boxes[curr]} disp.)`
+                                    }), {}),
+                                    inputPlaceholder: 'Seleccione una caja',
+                                    showCancelButton: true,
+                                    confirmButtonText: 'Agregar',
+                                    cancelButtonText: 'Cancelar'
+                                }).then((result) => {
+                                    if (result.isConfirmed && result.value) {
+                                        this.addFromBox(dropIndex, result.value);
+                                    }
+                                });
+                            });
+                    },
+
+                    addFromBox(dropIndex, boxNo) {
+                        this.fetchBoxAndAdd(dropIndex, boxNo);
+                    },
+
+                    fetchBoxAndAdd(dropIndex, boxNo) {
+                        fetch(`/api/gps-devices/by-box?box=${boxNo}&source_id=${this.sourceId}`)
+                            .then(res => {
+                                if(!res.ok) throw new Error('Network error');
+                                return res.json();
+                            })
+                            .then(gpsInBox => {
+                                let added = 0;
+                                gpsInBox.forEach(gps => {
+                                    if (!this.itemExists(gps.id)) {
+                                        this.drops[dropIndex].items.push({
+                                            type: 'gps',
+                                            id: gps.id,
+                                            imei: gps.imei,
+                                            quantity: 1,
+                                            box_no: boxNo
+                                        });
+                                        added++;
+                                    }
+                                });
+
+                                const isScanning = this.showCamera && this.activeDropIndex === dropIndex;
+
+                                if (added > 0) {
+                                    const msg = `Caja ${boxNo}: ${added} GPS agregados.`;
+                                    if (isScanning) this.scanMessage = msg;
+                                    else window.showToast ? window.showToast('success', msg) : Swal.fire('Éxito', msg, 'success');
+                                } else {
+                                    const msg = `Caja ${boxNo} ya está escaneada o vacía.`;
+                                    if (isScanning) this.scanMessage = msg;
+                                    else Swal.fire('Atención', msg, 'warning');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Fetch box error:', error);
+                                const isScanning = this.showCamera && this.activeDropIndex === dropIndex;
+                                const msg = 'Error de red al consultar la caja.';
+                                if (isScanning) this.scanMessage = msg;
+                                else Swal.fire('Error', msg, 'error');
+                            });
+                    },
+
+                    submitForm(e) {
+                        // Optional: Validate counts match targets
+                        e.target.submit();
+                    }
+                }
+            }
+        </script>
 
         @if ($errors->any())
             <script>

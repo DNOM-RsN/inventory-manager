@@ -13,6 +13,8 @@ class DistributionItem extends Model
         'distribution_id',
         'itemable_id',
         'itemable_type',
+        'item_name_snapshot',
+        'item_model_snapshot',
         'quantity',
         'returned_to_stock',
     ];
