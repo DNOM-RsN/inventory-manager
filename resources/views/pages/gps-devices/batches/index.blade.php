@@ -31,6 +31,7 @@
                 { id: 6, name: 'Progreso', visible: true }
             ],
             toggleColumn(col) {
+                col.visible = !col.visible;
                 const dt = $('#batches-table').DataTable();
                 dt.column(col.id).visible(col.visible);
             }

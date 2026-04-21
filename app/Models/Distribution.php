@@ -14,10 +14,21 @@ class Distribution extends Model
         'recipient_id',
         'destination',
         'type',
+        'is_direct',
+        'source_id',
+        'source_type',
         'notes',
         'status',
         'confirmed_returned_gps_count',
     ];
+
+    /**
+     * Get the source of this distribution (Warehouse or DistributionPoint)
+     */
+    public function source()
+    {
+        return $this->morphTo();
+    }
 
     public function getPendingReturnsAttribute()
     {

@@ -142,10 +142,19 @@ class GpsBatchController extends Controller
         $uniqueBoxesCount = $gpsBatch->devices()->whereNotNull('box_code')->distinct()->count('box_code');
         $devicesCount = $gpsBatch->devices()->count();
 
+        // Análisis de estados para el Dashboard del Lote
+        $stats = [
+            'stock' => $gpsBatch->devices()->where('status', 'stock')->count(),
+            'distributed' => $gpsBatch->devices()->where('status', 'distributed')->count(),
+            'installed' => $gpsBatch->devices()->where('status', 'installed')->count(),
+            'review' => $gpsBatch->devices()->whereIn('status', ['pending_check', 'damaged', 'under_review'])->count(),
+        ];
+
         return view('pages.gps-devices.batches.show', [
             'batch' => $gpsBatch,
             'uniqueBoxesCount' => $uniqueBoxesCount,
             'devicesCount' => $devicesCount,
+            'stats' => $stats,
             'title' => 'Detalle de Lote GPS',
         ]);
     }
@@ -417,7 +426,7 @@ class GpsBatchController extends Controller
     {
         try {
 
-            //DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
+            // DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
             $hasDistributedDevices = \App\Models\DistributionItem::where('itemable_type', \App\Models\GpsDevice::class)
                 ->whereIn('itemable_id', $gpsBatch->devices()->pluck('id'))
                 ->exists();
@@ -429,7 +438,8 @@ class GpsBatchController extends Controller
             $gpsBatch->devices()->delete();
             $gpsBatch->delete();
             DB::commit();
-             //cierre de condicion "DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES"
+
+            // cierre de condicion "DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES"
             return response()->json(['success' => 'Lote y sus dispositivos eliminados correctamente.']);
         } catch (\Exception $e) {
             DB::rollBack();

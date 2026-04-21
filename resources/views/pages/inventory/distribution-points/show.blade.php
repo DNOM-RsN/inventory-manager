@@ -5,10 +5,18 @@
 <div class="space-y-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <x-common.page-breadcrumb pageTitle="Detalle de Ubicación" />
-        <x-ui.button variant="outline" size="sm" href="{{ route('distribution-points.index') }}">
-            <span class="material-symbols-outlined !text-sm">arrow_back</span>
-            Regresar a la Lista
-        </x-ui.button>
+        <div class="flex flex-wrap items-center gap-2">
+            @can('distributions.create_from_point')
+                <x-ui.button variant="brand" size="sm" href="{{ route('inventory.distributions.create', ['source_id' => $distributionPoint->id]) }}">
+                    <span class="material-symbols-outlined !text-sm">share</span>
+                    Distribuir desde aquí
+                </x-ui.button>
+            @endcan
+            <x-ui.button variant="outline" size="sm" href="{{ route('distribution-points.index') }}">
+                <span class="material-symbols-outlined !text-sm">arrow_back</span>
+                Regresar a la Lista
+            </x-ui.button>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -88,6 +96,9 @@
                     <button @click="tab = 'gps'" :class="tab === 'gps' ? 'bg-white dark:bg-gray-800 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'" class="px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">
                         Listado GPS
                     </button>
+                    <button @click="tab = 'returns'" :class="tab === 'returns' ? 'bg-white dark:bg-gray-800 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'" class="px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">
+                        Salidas / Retornos
+                    </button>
                     @can('distribution_points.view_materials')
                     <button @click="tab = 'materials'" :class="tab === 'materials' ? 'bg-white dark:bg-gray-800 shadow-sm text-brand-600 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'" class="px-6 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all">
                         Materiales
@@ -158,8 +169,8 @@
                             <table class="w-full text-left display" id="table-history">
                                 <thead>
                                     <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                                        <th>Cód. Entrega</th>
-                                        <th>Cód. Verificación</th>
+                                        <th>Guía de Entrega</th>
+                                        <th>Verificación</th>
                                         <th>Fecha</th>
                                         <th>Contenido</th>
                                         <th>Estado</th>
@@ -167,61 +178,6 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                    @foreach($drops as $drop)
-                                        <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
-                                            <td class="px-5 py-4">
-                                                <div class="flex items-center gap-3">
-                                                    <div class="bg-brand-500 text-white h-9 w-9 rounded-lg flex items-center justify-center font-black text-xs shadow-sm">
-                                                        #{{ $drop->id }}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td class="px-5 py-4 font-mono font-bold text-brand-600 dark:text-brand-400 text-sm">
-                                                {{ $drop->verification_code }}
-                                            </td>
-                                            <td class="px-5 py-4 text-xs font-black text-gray-400 uppercase">
-                                                {{ $drop->created_at->format('Y/m/d H:i') }}
-                                            </td>
-                                            <td class="px-5 py-4">
-                                                <div class="flex flex-wrap gap-1 max-w-[250px]">
-                                                    @php
-                                                        $visibleItems = $drop->dropItems;
-                                                        if (!auth()->user()->can('distribution_points.view_materials')) {
-                                                            $visibleItems = $visibleItems->filter(function($item) {
-                                                                return $item->distributionItem->itemable_type === 'App\Models\GpsDevice';
-                                                            });
-                                                        }
-                                                    @endphp
-                                                    @foreach($visibleItems->take(3) as $item)
-                                                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
-                                                            {{ $item->quantity }}x {{ $item->distributionItem->itemable->imei ?? $item->distributionItem->itemable->name }}
-                                                        </span>
-                                                    @endforeach
-                                                    @if($visibleItems->count() > 3)
-                                                        <span class="text-[9px] font-black text-brand-500 uppercase">+{{ $visibleItems->count() - 3 }} más</span>
-                                                    @endif
-                                                </div>
-                                            </td>
-                                            <td class="px-5 py-4">
-                                                @if($drop->status === 'confirmed')
-                                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-tighter bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400">
-                                                        Confirmado
-                                                    </span>
-                                                @else
-                                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-tighter bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400">
-                                                        Pendiente
-                                                    </span>
-                                                @endif
-                                            </td>
-                                            <td class="px-5 py-4 text-right">
-                                                <a href="{{ route('inventory.distributions.show', $drop->distribution_id) }}"
-                                                   class="inline-flex items-center gap-2 rounded-xl bg-gray-100 hover:bg-brand-50 hover:text-brand-600 dark:bg-gray-700 dark:hover:bg-brand-500/10 dark:text-gray-300 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all shadow-sm">
-                                                    <span class="material-symbols-outlined text-[16px]">visibility</span>
-                                                    Guía
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
                                 </tbody>
                             </table>
                         </div>
@@ -468,7 +424,68 @@
                         </div>
                     </div>
                 </div>
-
+                <!-- Returns List -->
+                <div x-show="tab === 'returns'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2">
+                    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
+                        <div class="p-5 flex items-center gap-3 border-b border-gray-100 dark:border-gray-700/60">
+                            <span class="material-symbols-outlined text-amber-500">logout</span>
+                            <h3 class="text-xs font-black text-gray-900 dark:text-white uppercase tracking-widest">Historial de Salidas y Equipos Retornados</h3>
+                        </div>
+                        <div class="max-w-full overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                        <th class="px-5 py-3">Equipo / Material</th>
+                                        <th class="px-5 py-3">Fecha Salida</th>
+                                        <th class="px-5 py-3">Motivo</th>
+                                        <th class="px-5 py-3 text-right">Estado Bodega</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                    @forelse($returns as $return)
+                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                                            <td class="px-5 py-3.5">
+                                                <div class="flex flex-col">
+                                                    <span class="text-xs font-bold text-gray-900 dark:text-white">
+                                                        {{ $return->type === 'gps' && $return->gps ? $return->gps->imei : ($return->type === 'gps' ? 'GPS Desconocido' : 'Material') }}
+                                                    </span>
+                                                    <span class="text-[10px] text-gray-500 uppercase font-black">Ref: #{{ str_pad($return->distribution_drop_id, 6, '0', STR_PAD_LEFT) }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-5 py-3.5">
+                                                <span class="text-xs font-medium text-gray-600 dark:text-gray-400">{{ format_date($return->created_at) }}</span>
+                                            </td>
+                                            <td class="px-5 py-3.5">
+                                                <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 uppercase dark:bg-gray-700 dark:text-gray-300">
+                                                    {{ $return->reason }}
+                                                </span>
+                                            </td>
+                                            <td class="px-5 py-3.5 text-right">
+                                                @if($return->confirmed_at)
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">
+                                                        <span class="material-symbols-outlined text-sm">check_circle</span>
+                                                        Recibido
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase text-amber-500">
+                                                        <span class="material-symbols-outlined text-sm">schedule</span>
+                                                        En Camino
+                                                    </span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="px-5 py-10 text-center text-gray-400">
+                                                <p class="text-xs font-black uppercase tracking-widest">No hay registros de salida para esta ubicación</p>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
                 @can('distribution_points.view_materials')
                 <!-- Materials List -->
                 <div x-show="tab === 'materials'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-2">
@@ -502,6 +519,20 @@
     <script>
         $(document).ready(function() {
             const tableHistory = initTailwindDataTable('#table-history', {
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '{{ route('api.distribution-points.history', $distributionPoint->id) }}',
+                    type: 'GET'
+                },
+                columns: [
+                    { data: 'guide_html', name: 'guide_id' },
+                    { data: 'verification_html', name: 'verification_code' },
+                    { data: 'date_html', name: 'created_at' },
+                    { data: 'content_html', orderable: false },
+                    { data: 'status_html', name: 'status' },
+                    { data: 'actions_html', orderable: false, className: 'text-right' }
+                ],
                 pdfOrientation: 'landscape',
                 buttons: [
                     {
@@ -531,6 +562,7 @@
             });
 
             const tableGps = initTailwindDataTable('#table-active-gps', {
+                disableAutoIndex: true,
                 pdfOrientation: 'landscape',
                 buttons: [
                     {

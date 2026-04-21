@@ -10,9 +10,7 @@ class MaterialController extends Controller
 {
     public function index()
     {
-        $materials = Material::latest()->get();
-
-        return view('pages.materials.index', compact('materials') + ['title' => 'Inventario de Materiales']);
+        return view('pages.materials.index', ['title' => 'Inventario de Materiales']);
     }
 
     public function store(Request $request)
@@ -58,7 +56,7 @@ class MaterialController extends Controller
 
     public function destroy(Material $material)
     {
-        //DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
+        // DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
         $hasDistributed = \App\Models\DistributionItem::where('itemable_type', \App\Models\Material::class)
             ->where('itemable_id', $material->id)
             ->exists();

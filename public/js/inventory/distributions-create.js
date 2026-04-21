@@ -3,6 +3,8 @@ function distributionCreate(config) {
         routes: config.routes, // { searchDistribution, searchImei, availableBoxes, byBox, store }
         type: '',
         drops: [],
+        sourceId: config.preselectedSource || '',
+        isDirect: false,
         showCamera: false,
         activeDropIndex: null,
         html5QrcodeScanner: null,
@@ -47,7 +49,7 @@ function distributionCreate(config) {
                 searchField: 'text',
                 load: function(query, callback) {
                     if(!query.length) return callback();
-                    fetch(`${self.routes.searchDistribution}?q=${encodeURIComponent(query)}`)
+                    fetch(`${self.routes.searchDistribution}?q=${encodeURIComponent(query)}&source_id=${self.sourceId}`)
                         .then(response => response.json())
                         .then(json => {
                             callback(json);
@@ -55,6 +57,36 @@ function distributionCreate(config) {
                             callback();
                         });
                 },
+                onChange: function(value) {
+                    if (!value) return;
+                    
+                    // Count how many times this ID appears in all drops
+                    let count = 0;
+                    self.drops.forEach(drop => {
+                        drop.items.forEach(i => {
+                            if (i.type === 'gps' && i.id == value) {
+                                count++;
+                            }
+                        });
+                    });
+
+                    // If count > 1, it means it's a duplicate (one is the current selection)
+                    if (count > 1) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'GPS Duplicado',
+                            text: 'Este equipo ya ha sido agregado a la distribución (individualmente o en una caja).',
+                            confirmButtonText: 'Entendido',
+                            customClass: {
+                                confirmButton: 'bg-brand-600 rounded-lg px-4 py-2 text-white font-bold'
+                            }
+                        });
+                        this.setValue('', true); // Clear the selection
+                        item.id = ''; // Sync with Alpine model
+                    } else {
+                        item.id = value; // Update Alpine model
+                    }
+                }
             });
 
             // If item was added programmatically (like from a box scan)
@@ -142,7 +174,7 @@ function distributionCreate(config) {
             const imeiMatch = code.match(/\d{15}/);
             if (imeiMatch) {
                 const imei = imeiMatch[0];
-                fetch(`${this.routes.searchImei}?imei=${imei}`)
+                fetch(`${this.routes.searchImei}?imei=${imei}&source_id=${this.sourceId}`)
                     .then(res => {
                         if(!res.ok) throw new Error('Error de red');
                         return res.json();
@@ -180,7 +212,7 @@ function distributionCreate(config) {
         },
 
         addBox(dropIndex) {
-            fetch(this.routes.availableBoxes)
+            fetch(`${this.routes.availableBoxes}?source_id=${this.sourceId}`)
                 .then(res => {
                     if(!res.ok) throw new Error('Error al obtener cajas');
                     return res.json();
@@ -216,7 +248,7 @@ function distributionCreate(config) {
         },
 
         fetchBoxAndAdd(dropIndex, boxNo) {
-            fetch(`${this.routes.byBox}?box=${boxNo}`)
+            fetch(`${this.routes.byBox}?box=${boxNo}&source_id=${this.sourceId}`)
                 .then(res => {
                     if(!res.ok) throw new Error('Network error');
                     return res.json();
@@ -257,9 +289,43 @@ function distributionCreate(config) {
                 });
         },
 
+        onSourceChange() {
+            if (this.drops.some(d => d.items.length > 0)) {
+                Swal.fire({
+                    title: '¿Cambiar origen?',
+                    text: 'Al cambiar el origen se limpiarán los artículos ya agregados para evitar inconsistencias de inventario.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, limpiar y cambiar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        this.drops.forEach(d => d.items = []);
+                    } else {
+                        // Revert sourceId if possible (need to store old value)
+                        // For now we just warn
+                    }
+                });
+            }
+        },
+
         submitForm(e) {
-            // Optional: Validate counts match targets
-            e.target.submit();
+            if (this.isDirect) {
+                Swal.fire({
+                    title: '¿Confirmar Entrega Directa?',
+                    text: 'Esta acción procesará la entrega inmediata de todos los equipos. No se requerirá confirmación técnica.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, Procesar Entrega',
+                    cancelButtonText: 'Revisar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        e.target.submit();
+                    }
+                });
+            } else {
+                e.target.submit();
+            }
         }
     }
 }

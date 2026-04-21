@@ -178,6 +178,7 @@
                     <table id="points-table" class="w-full text-left display">
                         <thead>
                             <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                <th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>
                                 <th>Nombre</th>
                                 <th>Tipo</th>
                                 <th>Stock GPS</th>
@@ -192,89 +193,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                            @foreach ($points as $point)
-                                <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
-                                    <td class="px-5 py-4">
-                                        <span
-                                            class="text-sm font-black text-gray-900 dark:text-white">{{ $point->name }}</span>
-                                    </td>
-                                    <td>
-                                        <span
-                                            class="inline-flex rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-400">
-                                            {{ $point->type }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        @php
-                                            $gpsCount = $point->active_gps->count();
-                                        @endphp
-                                        @if ($gpsCount > 0)
-                                            <span
-                                                class="inline-flex items-center gap-1 rounded-md bg-green-50 px-2 py-1 text-xs font-bold text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-green-500/10 dark:text-green-400 dark:ring-green-500/20">
-                                                <span class="material-symbols-outlined text-[14px]">router</span>
-                                                {{ $gpsCount }} Activos
-                                            </span>
-                                        @else
-                                            <span class="text-[10px] font-bold text-gray-400 uppercase">Sin Equipos</span>
-                                        @endif
-                                    </td>
-                                    @can('distribution_points.view_materials')
-                                    <td>
-                                        @if ($point->active_materials->count() > 0)
-                                            <div class="flex flex-wrap gap-1">
-                                                @foreach ($point->active_materials as $matName => $qty)
-                                                    <span
-                                                        class="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700 ring-1 ring-inset ring-blue-600/20 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/20">
-                                                        {{ $qty }}x {{ $matName }}
-                                                    </span>
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <span class="text-[10px] font-bold text-gray-400 uppercase">Sin Material</span>
-                                        @endif
-                                    </td>
-                                    @endcan
-                                    <td>
-                                        <span
-                                            class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ Str::limit($point->address, 50) }}</span>
-                                    </td>
-                                    <td>
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="text-xs font-bold text-gray-800 dark:text-gray-200">{{ $point->contact_name }}</span>
-                                            <span class="text-[10px] text-gray-500">{{ $point->contact_phone }}</span>
-                                        </div>
-                                    </td>
-                                    @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
-                                    <td class="text-right">
-                                        <div class="flex justify-end gap-2 text-nowrap">
-                                            @can('distribution_points.view')
-                                            <a href="{{ route('distribution-points.show', $point) }}"
-                                                class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-blue-600 shadow-sm transition-all hover:bg-blue-50 hover:border-blue-300 dark:bg-gray-800 dark:border-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/20">
-                                                <span class="material-symbols-outlined text-sm!">visibility</span>
-                                                Visualizar
-                                            </a>
-                                            @endcan
-                                            @can('distribution_points.edit')
-                                                <button @click="openEditForm({{ $point }})"
-                                                    class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                                    <span class="material-symbols-outlined text-sm!">edit</span>
-                                                    Editar
-                                                </button>
-                                            @endcan
-                                            @can('distribution_points.delete')
-                                                <button type="button"
-                                                    @click="confirmDelete('{{ route('distribution-points.destroy', $point) }}')"
-                                                    class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                                    <span class="material-symbols-outlined text-sm!">delete</span>
-                                                    Eliminar
-                                                </button>
-                                            @endcan
-                                        </div>
-                                    </td>
-                                    @endcanany
-                                </tr>
-                            @endforeach
+                            {{-- AJAX Content --}}
                         </tbody>
                     </table>
                 </div>
@@ -357,7 +276,23 @@
     <script>
         $(document).ready(function() {
             var table = initTailwindDataTable('#points-table', {
+                processing: true,
+                serverSide: true,
+                ajax: '{{ route('api.distribution-points.data') }}',
                 pdfOrientation: 'landscape',
+                columns: [
+                    { data: 'name_html', name: 'name', className: 'px-5 py-4' },
+                    { data: 'type_html', name: 'type' },
+                    { data: 'gps_html', name: 'active_gps', orderable: false, searchable: false },
+                    @can('distribution_points.view_materials')
+                    { data: 'materials_html', name: 'active_materials', orderable: false, searchable: false },
+                    @endcan
+                    { data: 'address_html', name: 'address' },
+                    { data: 'contact_html', name: 'contact_name' },
+                    @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
+                    { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+                    @endcanany
+                ],
                 buttons: [{
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
@@ -392,13 +327,8 @@
                         }
                     }
                 ],
-                pageLength: 15,
-                columnDefs: [{
-                    targets: @can('distribution_points.view_materials') 6 @else 5 @endcan,
-                    orderable: false
-                }],
                 order: [
-                    [0, 'asc']
+                    [1, 'asc'] // Ordered by Name (+1 because of auto index)
                 ]
             });
         });

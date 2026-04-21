@@ -14,6 +14,8 @@ class DistributionReturn extends Model
         'reason',
         'notes',
         'confirmed_at',
+        'resolved_at',
+        'resolved_gps_id',
     ];
 
     protected $casts = [
@@ -29,9 +31,19 @@ class DistributionReturn extends Model
     {
         // Simple relationship since it's Polymorphic-ish (GpsDevice or Material)
         if ($this->type === 'gps') {
-            return $this->belongsTo(GpsDevice::class, 'item_id');
+            return $this->gps();
         }
 
+        return $this->material();
+    }
+
+    public function gps()
+    {
+        return $this->belongsTo(GpsDevice::class, 'item_id');
+    }
+
+    public function material()
+    {
         return $this->belongsTo(Material::class, 'item_id');
     }
 }

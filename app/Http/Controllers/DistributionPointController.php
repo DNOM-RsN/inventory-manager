@@ -17,15 +17,7 @@ class DistributionPointController extends Controller
 
     public function index()
     {
-        $points = DistributionPoint::authorized()->latest()->get();
-
-        foreach ($points as $point) {
-            $inventory = $point->getInventory();
-            $point->active_gps = $inventory['gps'];
-            $point->active_materials = $inventory['materials'];
-        }
-
-        return view('pages.inventory.distribution-points.index', compact('points'));
+        return view('pages.inventory.distribution-points.index');
     }
 
     public function create()
@@ -49,6 +41,9 @@ class DistributionPointController extends Controller
         $activeGps = $inventory['gps'];
         $activeMaterials = $inventory['materials'];
 
+        // Get returns history
+        $returns = $distributionPoint->returns()->with(['drop', 'gps'])->latest()->get();
+
         // Get dispatch history
         $drops = $distributionPoint->drops()->with(['dropItems.distributionItem.itemable', 'returns'])->latest()->get();
 
@@ -57,7 +52,7 @@ class DistributionPointController extends Controller
             ->where('id', '!=', $distributionPoint->id)
             ->get();
 
-        return view('pages.inventory.distribution-points.show', compact('distributionPoint', 'activeGps', 'activeMaterials', 'drops', 'authorizedPoints'));
+        return view('pages.inventory.distribution-points.show', compact('distributionPoint', 'activeGps', 'activeMaterials', 'drops', 'authorizedPoints', 'returns'));
     }
 
     public function edit(DistributionPoint $distributionPoint)

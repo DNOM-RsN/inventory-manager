@@ -36,7 +36,8 @@ function ticketFilters(config) {
                 }
             };
 
-            this.table = $('#ticketsTable').DataTable({
+            this.table = initTailwindDataTable('#ticketsTable', {
+                disableAutoIndex: true,
                 processing: true,
                 serverSide: true,
                 ajax: {
@@ -44,20 +45,18 @@ function ticketFilters(config) {
                     data: (d) => Object.assign(d, this.filters)
                 },
                 columns: [
-                    { data: 'id_hash', orderable: false },
-                    { data: 'subject_fmt', orderable: true, name: 'subject' },
-                    { data: 'vehicle_plate_fmt', orderable: true, name: 'vehicle_plate' },
-                    { data: 'requested_by', orderable: false },
-                    { data: 'assigned_fmt', orderable: false },
-                    { data: 'revision_type_badge', orderable: false },
-                    { data: 'priority_badge', orderable: false },
-                    { data: 'status_badge', orderable: false },
-                    { data: 'created_at_fmt', orderable: true },
-                    { data: 'actions', orderable: false, className: 'text-right' },
+                    { data: 'id_hash', name: 'id', orderable: false, className: 'px-4 py-3 text-left' },
+                    { data: 'subject_fmt', orderable: true, name: 'subject', className: 'px-4 py-3 text-left' },
+                    { data: 'vehicle_plate_fmt', orderable: true, name: 'vehicle_plate', className: 'px-4 py-3 text-left' },
+                    { data: 'requested_by', orderable: false, className: 'px-4 py-3 text-left' },
+                    { data: 'assigned_fmt', orderable: false, className: 'px-4 py-3 text-left' },
+                    { data: 'revision_type_badge', orderable: false, className: 'px-4 py-3 text-left' },
+                    { data: 'priority_badge', orderable: false, className: 'px-4 py-3 text-left' },
+                    { data: 'status_badge', orderable: false, className: 'px-4 py-3 text-left' },
+                    { data: 'created_at_fmt', orderable: true, name: 'created_at', className: 'px-4 py-3 text-left' },
+                    { data: 'actions', orderable: false, className: 'px-4 py-3 text-right' },
                 ],
                 order: [[8, 'desc']], // Index 8 is Date
-                language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' },
-                dom: '<"flex justify-start mb-4"B>rt<"flex justify-between items-center mt-4"ip>',
                 buttons: [{
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
@@ -73,7 +72,7 @@ function ticketFilters(config) {
                         text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
                         exportOptions: { columns: ':visible', format: exportFormatter }
                     }
-                ],
+                ]
             });
 
             this.startPolling();

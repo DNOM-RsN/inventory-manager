@@ -13,6 +13,8 @@ use App\Models\DistributionReturn;
 use App\Models\GpsDevice;
 use App\Models\Material;
 use App\Models\User;
+use App\Models\Warehouse;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -22,14 +24,21 @@ use Illuminate\Support\Str;
 
 class DistributionController extends Controller implements HasMiddleware
 {
+    use AuthorizesRequests;
+
     public static function middleware(): array
     {
         return [
             new Middleware('can:distributions.view', only: ['index', 'show', 'printManifest']),
-            new Middleware('can:distributions.create', only: ['create', 'store', 'createDrop', 'storeDrop']),
+            new Middleware(function (Request $request, $next) {
+                if (Auth::user()->can('distributions.create_from_warehouse') || Auth::user()->can('distributions.create_from_point')) {
+                    return $next($request);
+                }
+                abort(403, 'No tienes permiso para crear distribuciones.');
+            }, only: ['create', 'store', 'createDrop', 'storeDrop']),
             new Middleware('can:distributions.validate', only: ['reconcile', 'returnStock']),
-            // 'validateDropView' y 'confirmDrop' podrían considerarse como edición, por lo que requerimos permiso de crear o editar
             new Middleware('can:distributions.edit', only: ['validateDropView', 'confirmDrop']),
+            new Middleware('can:distributions.delete', only: ['destroy']),
         ];
     }
 
@@ -40,42 +49,50 @@ class DistributionController extends Controller implements HasMiddleware
                 ->withCount('items');
 
             return \Yajra\DataTables\Facades\DataTables::of($distributions)
+                ->addColumn('guide_number', function ($d) {
+                    return str_pad($d->id, 6, '0', STR_PAD_LEFT);
+                })
                 ->addColumn('created_at_fmt', function ($d) {
-                    return '<div class="flex items-center justify-center gap-3"><div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"><span class="material-symbols-outlined text-lg">calendar_month</span></div><span class="text-sm font-medium text-gray-700 dark:text-gray-300">'.format_date($d->created_at).'</span></div>';
+                    return '<div class="flex items-center justify-center gap-2 sm:gap-3"><div class="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"><span class="material-symbols-outlined text-lg">calendar_month</span></div><span class="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">'.format_date($d->created_at).'</span></div>';
                 })
                 ->addColumn('recipient', function ($d) {
-                    return '<div class="flex items-center justify-center gap-3"><div class="text-gray-400 flex items-center justify-center"><span class="material-symbols-outlined text-lg">person</span></div><span class="text-sm font-bold text-gray-800 dark:text-gray-200">'.htmlspecialchars($d->recipient->name, ENT_QUOTES).'</span></div>';
+                    return '<div class="flex items-center justify-center gap-2"><div class="hidden xs:flex text-gray-400 items-center justify-center"><span class="material-symbols-outlined text-lg">person</span></div><span class="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200">'.htmlspecialchars($d->recipient->name, ENT_QUOTES).'</span></div>';
                 })
                 ->addColumn('dest', function ($d) {
-                    return '<div class="flex items-center justify-center gap-2"><span class="material-symbols-outlined text-lg text-gray-400">location_on</span><p class="text-sm text-gray-600 dark:text-gray-400">'.htmlspecialchars($d->destination, ENT_QUOTES).'</p></div>';
+                    $points = $d->drops->map(fn($drop) => $drop->distributionPoint->name ?? 'N/A')->unique();
+                    $destinationText = $points->implode(', ');
+                    if ($points->count() > 2) {
+                        $destinationText = $points->take(2)->implode(', ') . ' + ' . ($points->count() - 2) . ' más';
+                    }
+                    return '<div class="flex items-center justify-center gap-1.5" title="'.htmlspecialchars($points->implode(', '), ENT_QUOTES).'">
+                                <span class="hidden sm:inline material-symbols-outlined text-lg text-gray-400">location_on</span>
+                                <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px] font-bold uppercase tracking-tight">'.htmlspecialchars($destinationText, ENT_QUOTES).'</p>
+                            </div>';
                 })
                 ->addColumn('items_html', function ($d) {
                     return '<div class="inline-flex h-8 items-center px-4 rounded-full border border-gray-200 dark:border-gray-700"><span class="text-xs font-medium text-gray-700 dark:text-gray-300">'.$d->items_count.' Items</span></div>';
                 })
                 ->addColumn('issuer', function ($d) {
-                    return '<span class="text-sm font-medium text-gray-600 dark:text-gray-400 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-4">'.htmlspecialchars($d->issuer->name, ENT_QUOTES).'</span>';
+                    return '<span class="text-[11px] sm:text-sm font-medium text-gray-600 dark:text-gray-400 underline decoration-gray-300 dark:decoration-gray-700 underline-offset-4">'.htmlspecialchars($d->issuer->name, ENT_QUOTES).'</span>';
                 })
                 ->addColumn('progress_html', function ($d) {
                     $total = 0;
                     $reconciled = 0;
-                    foreach ($d->items as $item) {
-                        $total += $item->quantity;
-                        $reconciled += $item->returned_to_stock;
-                        foreach ($item->dropItems as $di) {
-                            if ($di->drop && ($di->drop->status === 'delivered' || $di->drop->confirmed_at)) {
-                                $reconciled += $di->quantity;
-                            }
+
+                    foreach ($d->drops as $drop) {
+                        $total++;
+                        if ($drop->status === 'delivered' || $drop->status === 'confirmed') {
+                            $reconciled++;
                         }
                     }
-                    $percent = $total > 0 ? (int) round(($reconciled / $total) * 100) : 0;
 
-                    $html = '<div class="flex flex-col items-center gap-1.5">';
-                    if ($percent < 100 && $d->status !== 'distributed') {
-                        $html .= '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-sm shadow-amber-200 dark:shadow-none"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>En Ruta</span>';
-                        $html .= '<div class="flex flex-col items-center"><span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">Progreso: '.$reconciled.'/'.$total.'</span><div class="w-16 h-1 mt-1 bg-gray-100 rounded-full dark:bg-gray-700 overflow-hidden"><div class="bg-blue-500 h-full transition-all duration-500" style="width: '.$percent.'%"></div></div></div>';
-                    } else {
-                        $html .= '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500 text-white shadow-sm shadow-emerald-200 dark:shadow-none"><span class="w-2 h-2 rounded-full bg-white"></span>Completado</span>';
-                    }
+                    $percentage = $total > 0 ? round(($reconciled / $total) * 100) : 0;
+                    $statusColor = $percentage == 100 ? 'emerald' : ($percentage > 0 ? 'amber' : 'gray');
+                    $statusText = $percentage == 100 ? 'Entregado' : ($percentage > 0 ? 'En Proceso' : 'Pendiente');
+
+                    $html = '<div class="flex flex-col gap-1.5 min-w-[120px] mx-auto">';
+                    $html .= '<div class="flex items-center justify-between px-0.5"><span class="text-[10px] font-bold uppercase tracking-wider text-'.$statusColor.'-600 dark:text-'.$statusColor.'-400">'.$statusText.'</span><span class="text-[10px] font-black text-gray-400">'.$percentage.'%</span></div>';
+                    $html .= '<div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-white/5"><div class="h-full rounded-full bg-'.$statusColor.'-500 transition-all duration-500 shadow-[0_0_8px_rgba(var(--color-'.$statusColor.'-500),0.4)]" style="width: '.$percentage.'%"></div></div>';
                     $html .= '</div>';
 
                     return $html;
@@ -88,6 +105,16 @@ class DistributionController extends Controller implements HasMiddleware
 
                     return $html;
                 })
+                ->filterColumn('recipient.name', function($query, $keyword) {
+                    $query->whereHas('recipient', function($q) use ($keyword) {
+                        $q->where('name', 'like', "%{$keyword}%");
+                    });
+                })
+                ->filterColumn('issuer.name', function($query, $keyword) {
+                    $query->whereHas('issuer', function($q) use ($keyword) {
+                        $q->where('name', 'like', "%{$keyword}%");
+                    });
+                })
                 ->rawColumns(['created_at_fmt', 'recipient', 'dest', 'items_html', 'issuer', 'progress_html', 'action'])
                 ->make(true);
         }
@@ -95,7 +122,7 @@ class DistributionController extends Controller implements HasMiddleware
         return view('pages.inventory.distributions.index', ['title' => 'Distribuciones']);
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $technicians = User::select('id', 'name')->get();
         // Ya no cargamos los 100k items preventivamente para evitar fuga de memoria
@@ -103,30 +130,54 @@ class DistributionController extends Controller implements HasMiddleware
         $materials = Material::where('quantity', '>', 0)->get();
 
         $distributionPoints = DistributionPoint::authorized()->get();
+        $warehouses = Warehouse::all();
         $types = DistributionPoint::whereNotNull('type')->distinct()->pluck('type');
 
-        return view('pages.inventory.distributions.create', compact('technicians', 'gpsDevices', 'materials', 'distributionPoints', 'types') + ['title' => 'Nueva Distribución']);
+        // Pre-seleccionamos el origen si viene por parámetro
+        $preselectedSource = $request->get('source_id');
+
+        // Validar permisos específicos según el origen
+        if (! $preselectedSource) {
+            $this->authorize('distributions.create_from_warehouse');
+        } else {
+            $this->authorize('distributions.create_from_point');
+        }
+
+        return view('pages.inventory.distributions.create', compact('technicians', 'gpsDevices', 'materials', 'distributionPoints', 'warehouses', 'types', 'preselectedSource') + ['title' => 'Nueva Distribución']);
     }
 
     public function store(StoreDistributionRequest $request)
     {
+        // Validar permisos específicos según el origen enviado en el form
+        if (! $request->source_id) {
+            $this->authorize('distributions.create_from_warehouse');
+        } else {
+            $this->authorize('distributions.create_from_point');
+        }
+
+        // Procesar origen polimórfico
+        $sourceType = null;
+        $sourceId = $request->source_id;
+
+        if ($sourceId && str_contains($sourceId, ':')) {
+            [$type, $id] = explode(':', $sourceId);
+            $sourceType = "App\Models\\$type";
+            $sourceId = $id;
+        }
 
         try {
             DB::beginTransaction();
-
-            $destination = $request->destination;
-            if (! $destination && $request->has('drops')) {
-                $type = $request->type ?? 'Distribución';
-                $count = count($request->drops);
-                $destination = "{$type}: {$count} Puntos (".now()->format('d/m/Y').')';
-            }
 
             $distribution = Distribution::create([
                 'user_id' => Auth::id() ?? 1,
                 'recipient_id' => $request->recipient_id,
                 'destination' => $destination ?? 'Distribución General',
                 'type' => $request->type,
+                'is_direct' => $request->boolean('is_direct', false),
+                'source_id' => $sourceId,
+                'source_type' => $sourceType,
                 'notes' => $request->notes,
+                'status' => $request->boolean('is_direct') ? 'distributed' : 'in_transit',
             ]);
 
             if ($request->has('drops') && is_array($request->drops)) {
@@ -141,7 +192,8 @@ class DistributionController extends Controller implements HasMiddleware
                         'location_name' => $point->name,
                         'notes' => $dropData['notes'] ?? null,
                         'verification_code' => $verificationCode,
-                        'status' => 'pending', // Estado por defecto
+                        'status' => $distribution->is_direct ? 'delivered' : 'pending',
+                        'confirmed_at' => $distribution->is_direct ? now() : null,
                     ]);
 
                     foreach ($dropData['items'] as $itemData) {
@@ -149,11 +201,19 @@ class DistributionController extends Controller implements HasMiddleware
 
                         if ($itemData['type'] === 'gps') {
                             $gps = GpsDevice::findOrFail($itemData['id']);
-                            $gps->update(['status' => 'distributed']);
+                            
+                            // Si es directo, asignamos punto de una vez. Si no, solo marcamos como distribuido.
+                            $gps->update([
+                                'status' => 'distributed',
+                                'distribution_point_id' => $distribution->is_direct ? $point->id : $gps->distribution_point_id,
+                                'distribution_id' => $distribution->id,
+                            ]);
 
                             $distItem = $distribution->items()->create([
                                 'itemable_id' => $gps->id,
                                 'itemable_type' => GpsDevice::class,
+                                'item_name_snapshot' => $gps->imei,
+                                'item_model_snapshot' => $gps->model,
                                 'quantity' => 1,
                             ]);
                         } elseif ($itemData['type'] === 'material') {
@@ -166,6 +226,7 @@ class DistributionController extends Controller implements HasMiddleware
                             $distItem = $distribution->items()->create([
                                 'itemable_id' => $material->id,
                                 'itemable_type' => Material::class,
+                                'item_name_snapshot' => $material->name,
                                 'quantity' => $itemData['quantity'],
                             ]);
                         }
@@ -188,6 +249,8 @@ class DistributionController extends Controller implements HasMiddleware
                         $distribution->items()->create([
                             'itemable_id' => $gps->id,
                             'itemable_type' => GpsDevice::class,
+                            'item_name_snapshot' => $gps->imei,
+                            'item_model_snapshot' => $gps->model,
                             'quantity' => 1,
                         ]);
                     } elseif ($itemData['type'] === 'material') {
@@ -200,6 +263,7 @@ class DistributionController extends Controller implements HasMiddleware
                         $distribution->items()->create([
                             'itemable_id' => $material->id,
                             'itemable_type' => Material::class,
+                            'item_name_snapshot' => $material->name,
                             'quantity' => $itemData['quantity'],
                         ]);
                     }
@@ -419,7 +483,7 @@ class DistributionController extends Controller implements HasMiddleware
                 if ($ret->type === 'gps') {
                     $gps = GpsDevice::find($ret->item_id);
                     if ($gps) {
-                        $gps->update(['status' => 'pending_reception']);
+                        $gps->update(['status' => 'pending_check']);
                     }
                 }
             }
@@ -568,6 +632,12 @@ class DistributionController extends Controller implements HasMiddleware
                         'reason' => 'revision',
                         'notes' => $gps ? "IMEI: {$gps->imei}" : "ID Desconocido: {$returnData['item_id']}",
                     ]);
+
+                    // Si el GPS es conocido, lo marcamos como 'pending_check' inmediatamente
+                    // para que aparezca en la lista de revisión y no quede en el limbo
+                    if ($gps) {
+                        $gps->update(['status' => 'pending_check']);
+                    }
                 }
                 $drop->update(['returned_gps_count' => $gpsReturns->count()]);
             }

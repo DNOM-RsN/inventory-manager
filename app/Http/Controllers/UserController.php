@@ -22,9 +22,7 @@ class UserController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $users = User::latest()->paginate(10);
-
-        return view('pages.users.index', compact('users') + ['title' => 'Gestión de Usuarios']);
+        return view('pages.users.index', ['title' => 'Gestión de Usuarios']);
     }
 
     public function create()

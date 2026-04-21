@@ -92,8 +92,49 @@
                 </div>
             </div>
 
-            <!-- Devices Table -->
-            <div class="lg:col-span-3">
+            <!-- Analysis Dashboard -->
+            <div class="lg:col-span-3 space-y-6">
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <!-- Stock -->
+                    <div class="rounded-2xl border border-gray-100 bg-emerald-50/30 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-emerald-600">warehouse</span>
+                            <span class="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Stock</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['stock'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">Disponibles</p>
+                    </div>
+
+                    <!-- Distributed -->
+                    <div class="rounded-2xl border border-gray-100 bg-blue-50/30 p-4 dark:border-blue-500/20 dark:bg-blue-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-blue-600">local_shipping</span>
+                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-wider">Ruta</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['distributed'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">En posesión</p>
+                    </div>
+
+                    <!-- Installed -->
+                    <div class="rounded-2xl border border-gray-100 bg-brand-50/30 p-4 dark:border-brand-500/20 dark:bg-brand-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-brand-600">verified</span>
+                            <span class="text-[10px] font-black uppercase text-brand-600 tracking-wider">Final</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['installed'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">Instalados</p>
+                    </div>
+
+                    <!-- Review -->
+                    <div class="rounded-2xl border border-gray-100 bg-red-50/30 p-4 dark:border-red-500/20 dark:bg-red-500/5">
+                        <div class="flex items-center justify-between">
+                            <span class="material-symbols-outlined text-red-600">error</span>
+                            <span class="text-[10px] font-black uppercase text-red-600 tracking-wider">Fallas</span>
+                        </div>
+                        <p class="mt-4 text-2xl font-black text-gray-900 dark:text-white">{{ $stats['review'] }}</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1 uppercase">En Revisión</p>
+                    </div>
+                </div>
                 <div
                     class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                     <div class="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
