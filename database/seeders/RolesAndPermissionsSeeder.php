@@ -114,12 +114,12 @@ class RolesAndPermissionsSeeder extends Seeder
             // 7. Asignar permisos al Técnico
             $tecnicoPermissions = $allPermissions->filter(function ($perm) {
                 return in_array($perm->slug, [
-                    'tecnicos.perfil', 
-                    'tecnicos.asignaciones', 
-                    'tickets.view', 
-                    'distributions.view', 
-                    'distributions.edit', 
-                    'distributions.create_from_point'
+                    'tecnicos.perfil',
+                    'tecnicos.asignaciones',
+                    'tickets.view',
+                    'distributions.view',
+                    'distributions.edit',
+                    'distributions.create_from_point',
                 ]);
             });
             $tecnicoRole->permissions()->sync($tecnicoPermissions->pluck('id'));

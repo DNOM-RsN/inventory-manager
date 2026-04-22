@@ -7,9 +7,9 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Inventario Global de GPS" />
             <div class="flex items-center gap-3">
-                <x-ui.button variant="outline" size="md" href="{{ route('gps-devices.mass-install.index') }}">
-                    <span class="material-symbols-outlined">upload_file</span>
-                    Carga Masiva (Instalado)
+                <x-ui.button variant="primary" size="md" href="{{ route('gps-devices.sync.index') }}">
+                    <span class="material-symbols-outlined">sync</span>
+                    Pulse Sync
                 </x-ui.button>
                 <x-ui.button variant="outline" size="md" href="{{ route('gps-batches.index') }}">
                     <span class="material-symbols-outlined">inventory_2</span>
@@ -246,6 +246,10 @@
                                 'pending_reception': {
                                     class: 'bg-amber-50 text-amber-600 ring-1 ring-amber-600/10 dark:bg-amber-500/10 dark:text-amber-400',
                                     label: 'Pendiente Recepción'
+                                },
+                                'desinstalado': {
+                                    class: 'bg-orange-50 text-orange-600 ring-1 ring-orange-600/10 dark:bg-orange-500/10 dark:text-orange-400',
+                                    label: 'Desinstalado'
                                 }
                             };
                             const status = statusMap[data] || {

@@ -103,6 +103,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
         Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
 
+        // Sincronización con Plataforma (Pulse Sync)
+        Route::prefix('gps-devices/sync')->name('gps-devices.sync.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\GpsSyncController::class, 'index'])->name('index');
+            Route::post('/preview', [\App\Http\Controllers\GpsSyncController::class, 'preview'])->name('preview');
+            Route::post('/process', [\App\Http\Controllers\GpsSyncController::class, 'process'])->name('process');
+        });
+
         // Módulo de Revisión de GPS (Técnico Interno)
         Route::get('/gps-devices/review', [GpsReviewController::class, 'index'])->name('gps-devices.review.index')->middleware('permission:gps_devices.validate');
         Route::get('/gps-devices/review/history', [GpsReviewController::class, 'history'])->name('gps-devices.review.history')->middleware('permission:gps_devices.validate');

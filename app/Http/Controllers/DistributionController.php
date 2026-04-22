@@ -59,11 +59,12 @@ class DistributionController extends Controller implements HasMiddleware
                     return '<div class="flex items-center justify-center gap-2"><div class="hidden xs:flex text-gray-400 items-center justify-center"><span class="material-symbols-outlined text-lg">person</span></div><span class="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200">'.htmlspecialchars($d->recipient->name, ENT_QUOTES).'</span></div>';
                 })
                 ->addColumn('dest', function ($d) {
-                    $points = $d->drops->map(fn($drop) => $drop->distributionPoint->name ?? 'N/A')->unique();
+                    $points = $d->drops->map(fn ($drop) => $drop->distributionPoint->name ?? 'N/A')->unique();
                     $destinationText = $points->implode(', ');
                     if ($points->count() > 2) {
-                        $destinationText = $points->take(2)->implode(', ') . ' + ' . ($points->count() - 2) . ' más';
+                        $destinationText = $points->take(2)->implode(', ').' + '.($points->count() - 2).' más';
                     }
+
                     return '<div class="flex items-center justify-center gap-1.5" title="'.htmlspecialchars($points->implode(', '), ENT_QUOTES).'">
                                 <span class="hidden sm:inline material-symbols-outlined text-lg text-gray-400">location_on</span>
                                 <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px] font-bold uppercase tracking-tight">'.htmlspecialchars($destinationText, ENT_QUOTES).'</p>
@@ -105,13 +106,13 @@ class DistributionController extends Controller implements HasMiddleware
 
                     return $html;
                 })
-                ->filterColumn('recipient.name', function($query, $keyword) {
-                    $query->whereHas('recipient', function($q) use ($keyword) {
+                ->filterColumn('recipient.name', function ($query, $keyword) {
+                    $query->whereHas('recipient', function ($q) use ($keyword) {
                         $q->where('name', 'like', "%{$keyword}%");
                     });
                 })
-                ->filterColumn('issuer.name', function($query, $keyword) {
-                    $query->whereHas('issuer', function($q) use ($keyword) {
+                ->filterColumn('issuer.name', function ($query, $keyword) {
+                    $query->whereHas('issuer', function ($q) use ($keyword) {
                         $q->where('name', 'like', "%{$keyword}%");
                     });
                 })
@@ -201,7 +202,7 @@ class DistributionController extends Controller implements HasMiddleware
 
                         if ($itemData['type'] === 'gps') {
                             $gps = GpsDevice::findOrFail($itemData['id']);
-                            
+
                             // Si es directo, asignamos punto de una vez. Si no, solo marcamos como distribuido.
                             $gps->update([
                                 'status' => 'distributed',
