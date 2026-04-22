@@ -7,6 +7,10 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Inventario Global de GPS" />
             <div class="flex items-center gap-3">
+                <x-ui.button variant="secondary" size="md" href="{{ route('reports.installations.index') }}">
+                    <span class="material-symbols-outlined">analytics</span>
+                    Historial Instalaciones
+                </x-ui.button>
                 <x-ui.button variant="primary" size="md" href="{{ route('gps-devices.sync.index') }}">
                     <span class="material-symbols-outlined">sync</span>
                     Pulse Sync

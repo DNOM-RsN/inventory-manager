@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DistributionPoint;
 use App\Models\GpsDevice;
+use App\Models\InstallationLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
@@ -42,6 +43,10 @@ class GpsSyncController extends Controller
 
             $processedRows = [];
 
+            // Optimization: Fetch all devices and points at once
+            $existingDevices = GpsDevice::select('imei')->get()->pluck('imei')->flip();
+            $allPoints = DistributionPoint::select('id', 'name')->get();
+
             foreach ($rows as $row) {
                 $stats['total_rows']++;
                 $imei = trim($this->findColumn($row, ['IMEI', 'imei']) ?? '');
@@ -50,11 +55,11 @@ class GpsSyncController extends Controller
                     continue;
                 }
 
-                $device = GpsDevice::where('imei', $imei)->first();
+                $deviceExists = isset($existingDevices[$imei]);
                 $grupoName = trim($this->findColumn($row, ['Grupo', 'grupo']) ?? '');
-                $point = $this->matchDistributionPoint($grupoName);
+                $point = $this->matchDistributionPointOptimized($grupoName, $allPoints);
 
-                if ($device) {
+                if ($deviceExists) {
                     $stats['found_devices']++;
                     if ($point) {
                         $stats['recognized_points'][$grupoName] = $point->name;
@@ -103,18 +108,44 @@ class GpsSyncController extends Controller
             $syncStartTime = now();
             $updatedCount = 0;
 
+            $imeis = array_column($syncData, 'imei');
+            $devices = GpsDevice::whereIn('imei', $imeis)->get()->keyBy('imei');
+            $logsToInsert = [];
+
             foreach ($syncData as $data) {
-                $device = GpsDevice::where('imei', $data['imei'])->first();
+                $device = $devices->get($data['imei']);
                 if ($device) {
+                    $installedAt = $this->parseDate($data['fecha']);
+
                     $device->update([
                         'vehicle_plate' => $data['localizador'],
                         'vehicle_model' => $data['modelo'],
-                        'platform_installed_at' => $this->parseDate($data['fecha']),
+                        'platform_installed_at' => $installedAt,
                         'last_sync_at' => $syncStartTime,
                         'status' => 'installed',
                         'distribution_point_id' => $data['point_id'] ?? $device->distribution_point_id,
                     ]);
+
+                    // Preparar para inserción masiva
+                    $logsToInsert[] = [
+                        'imei' => $data['imei'],
+                        'vehicle_plate' => $data['localizador'],
+                        'vehicle_model' => $data['modelo'],
+                        'original_group' => $data['grupo'],
+                        'unified_group' => $this->unifyGroupName($data['grupo']),
+                        'installed_at' => $installedAt ?? now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+
                     $updatedCount++;
+                }
+            }
+
+            // Inserción masiva de logs
+            if (! empty($logsToInsert)) {
+                foreach (array_chunk($logsToInsert, 500) as $chunk) {
+                    InstallationLog::insert($chunk);
                 }
             }
 
@@ -169,14 +200,14 @@ class GpsSyncController extends Controller
         return null;
     }
 
-    private function matchDistributionPoint(string $name)
+    private function matchDistributionPointOptimized(string $name, $allPoints)
     {
         if (empty($name)) {
             return null;
         }
 
         // 1. Exact match
-        $point = DistributionPoint::where('name', $name)->first();
+        $point = $allPoints->firstWhere('name', $name);
         if ($point) {
             return $point;
         }
@@ -184,7 +215,9 @@ class GpsSyncController extends Controller
         // 2. Cleaned match (Removing prefixes like "F3 - ")
         $cleanName = trim(preg_replace('/^[A-Z0-9]+\s*-\s*/', '', $name));
         if (! empty($cleanName)) {
-            $point = DistributionPoint::where('name', 'like', "%$cleanName%")->first();
+            $point = $allPoints->first(function ($p) use ($cleanName) {
+                return stripos($p->name, $cleanName) !== false;
+            });
             if ($point) {
                 return $point;
             }
@@ -193,15 +226,42 @@ class GpsSyncController extends Controller
         return null;
     }
 
-    private function parseDate($dateString)
+    private function parseDate($value): ?string
     {
-        if (empty($dateString)) {
+        if (empty($value)) {
             return null;
         }
+
         try {
-            return \Carbon\Carbon::parse($dateString);
+            return \Carbon\Carbon::parse($value)->format('Y-m-d H:i:s');
         } catch (\Exception $e) {
             return null;
         }
+    }
+
+    private function unifyGroupName(string $originalName): string
+    {
+        $mapping = [
+            'F1' => 'F1 - CREDI RAPID(Cogasa)',
+            'F2' => 'F2 - PRESTA YA (SPS)',
+            'F3' => 'F3 - PRESTA AUTO (SPS)',
+            'F4' => 'F4 - CREDI MOVIL (SPS)',
+            'F5' => 'F5 - CREDI RAPID(Foresta)',
+            'F6' => 'F6 - PRESTA YA(TGU)',
+            'F7' => 'F7 - PRESTA AUTO(TGU)',
+            'F8' => 'F8 - CREDI MOVIL(TGU)',
+            'F9' => 'F9 - CREDI RAPID(TGU)',
+            'F10' => 'F10 - PRESTA AUTO (CBA)',
+            'F11' => 'F11 - PRESTAYA LA ENTRADA',
+        ];
+
+        // Extraer FX del inicio del nombre
+        if (preg_match('/^(F\d+)\b/', $originalName, $matches)) {
+            $prefix = $matches[1];
+
+            return $mapping[$prefix] ?? $originalName;
+        }
+
+        return $originalName;
     }
 }

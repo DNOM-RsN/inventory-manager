@@ -66,12 +66,19 @@ class MenuHelper
                     ['name' => 'Planes / Contratos', 'path' => '/contract-types', 'permission' => 'contract_types.view'],
                 ],
             ],
-            // GRUPO DE SOPORTE
             [
                 'icon' => 'support-ticket',
                 'name' => 'Gestión Tickets',
                 'path' => '/gestion-tickets',
                 'permission' => 'tickets.view',
+            ],
+            // GRUPO DE REPORTES
+            [
+                'icon' => 'charts',
+                'name' => 'Reportes',
+                'subItems' => [
+                    ['name' => 'Historial Instalación', 'path' => '/reports/installations', 'permission' => 'gps_devices.view'],
+                ],
             ],
             // GRUPO DE USUARIOS
             [
