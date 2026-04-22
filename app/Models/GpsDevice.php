@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class GpsDevice extends Model
@@ -27,7 +26,20 @@ class GpsDevice extends Model
         'box_code',
         'programmed_by',
         'programmed_at',
+        'vehicle_plate',
+        'vehicle_model',
+        'platform_installed_at',
+        'last_sync_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'programmed_at' => 'datetime',
+            'platform_installed_at' => 'datetime',
+            'last_sync_at' => 'datetime',
+        ];
+    }
 
     public function equipmentModel()
     {

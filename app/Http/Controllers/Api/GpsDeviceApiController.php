@@ -112,26 +112,26 @@ class GpsDeviceApiController extends Controller
         if ($sourceId) {
             if (str_contains($sourceId, ':')) {
                 [$type, $id] = explode(':', $sourceId);
-                
+
                 if ($type === 'Warehouse') {
                     // Buscar equipos en un almacén específico
                     $gpsQuery->where('warehouse_id', $id)
-                             ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                             ->whereNull('distribution_point_id');
+                        ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+                        ->whereNull('distribution_point_id');
                 } else {
                     // Buscar equipos en un punto de distribución (Cascada)
                     $gpsQuery->where('distribution_point_id', $id)
-                             ->whereIn('status', ['distributed', 'installed']);
+                        ->whereIn('status', ['distributed', 'installed']);
                 }
             } else {
                 // Fallback para IDs numéricos (asumir DistributionPoint por compatibilidad)
                 $gpsQuery->where('distribution_point_id', $sourceId)
-                         ->whereIn('status', ['distributed', 'installed']);
+                    ->whereIn('status', ['distributed', 'installed']);
             }
         } else {
             // Buscamos en bodega central (Stock Global)
             $gpsQuery->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                     ->whereNull('distribution_point_id');
+                ->whereNull('distribution_point_id');
         }
 
         $gpsList = $gpsQuery->where('imei', 'LIKE', '%'.$query.'%')
@@ -156,18 +156,18 @@ class GpsDeviceApiController extends Controller
                 [$type, $id] = explode(':', $sourceId);
                 if ($type === 'Warehouse') {
                     $query->where('warehouse_id', $id)
-                          ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                          ->whereNull('distribution_point_id');
+                        ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+                        ->whereNull('distribution_point_id');
                 } else {
                     $query->where('distribution_point_id', $id)
-                          ->whereIn('status', ['distributed', 'installed']);
+                        ->whereIn('status', ['distributed', 'installed']);
                 }
             } else {
                 $query->whereIn('status', ['distributed', 'installed']);
             }
         } else {
             $query->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                  ->whereNull('distribution_point_id');
+                ->whereNull('distribution_point_id');
         }
 
         $boxes = $query->whereNotNull('box_code')
@@ -189,18 +189,18 @@ class GpsDeviceApiController extends Controller
                 [$type, $id] = explode(':', $sourceId);
                 if ($type === 'Warehouse') {
                     $query->where('warehouse_id', $id)
-                          ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                          ->whereNull('distribution_point_id');
+                        ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+                        ->whereNull('distribution_point_id');
                 } else {
                     $query->where('distribution_point_id', $id)
-                          ->whereIn('status', ['distributed', 'installed']);
+                        ->whereIn('status', ['distributed', 'installed']);
                 }
             } else {
                 $query->whereIn('status', ['distributed', 'installed']);
             }
         } else {
             $query->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                  ->whereNull('distribution_point_id');
+                ->whereNull('distribution_point_id');
         }
 
         $devices = $query->where('box_code', $boxCode)->get();

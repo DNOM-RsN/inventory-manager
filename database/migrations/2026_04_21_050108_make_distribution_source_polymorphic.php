@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('distributions', function (Blueprint $table) {
             // Quitamos la restricción de llave foránea para que pueda ser polimórfico
             $table->dropForeign(['source_id']);
-            
+
             // Añadimos el tipo de fuente
             $table->string('source_type')->nullable()->after('source_id');
         });
@@ -33,7 +33,7 @@ return new class extends Migration
     {
         Schema::table('distributions', function (Blueprint $table) {
             $table->dropColumn('source_type');
-            
+
             // Intentar restaurar la FK (esto podría fallar si hay datos de Warehouse, por eso es el down)
             $table->foreign('source_id')->references('id')->on('distribution_points')->onDelete('set null');
         });
