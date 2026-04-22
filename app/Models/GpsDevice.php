@@ -59,6 +59,12 @@ class GpsDevice extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    public function distributionPoint(): BelongsTo
+    {
+        // RETORNA EL PUNTO DE DISTRIBUCIÓN DEL GPS
+        return $this->belongsTo(DistributionPoint::class);
+    }
+
     public function simCard()
     {
         // RETORNA LA SIM CARD DEL GPS

@@ -10,7 +10,7 @@ class GpsDeviceApiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = GpsDevice::with(['simCard', 'gpsBatch', 'warehouse']);
+        $query = GpsDevice::with(['simCard', 'gpsBatch', 'warehouse', 'distributionPoint']);
 
         // PARÁMETROS DE DATATABLES
         $start = $request->input('start', 0);
@@ -25,22 +25,24 @@ class GpsDeviceApiController extends Controller
         //  CONTEO TOTAL DE GPS EN STOCK
         $totalRecords = GpsDevice::count();
 
+        // FILTROS ESPECÍFICOS (DESDE URL U OTROS MÓDULOS)
+        if ($request->filled('point_id')) {
+            $query->where('distribution_point_id', $request->point_id);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
         // BUSQUEDA DE GPS EN STOCK
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('imei', 'like', "%{$search}%")
                     ->orWhere('model', 'like', "%{$search}%")
                     ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('box_code', 'like', "%{$search}%")
-                    ->orWhere('status', 'like', "%{$search}%") // Búsqueda directa
-                    ->orWhereHas('gpsBatch', function ($sq) use ($search) {
-                        $sq->where('name', 'like', "%{$search}%");
-                    })
-                    ->orWhereHas('simCard', function ($sq) use ($search) {
-                        $sq->where('iccid', 'like', "%{$search}%");
-                    });
+                    ->orWhere('box_code', 'like', "%{$search}%");
 
-                // Mapeo inteligente para estados en español
+                // Mapeo inteligente para estados en español e inglés
                 $statusMap = [
                     'desinstalado' => 'desinstalado',
                     'instalado' => 'installed',
@@ -53,15 +55,27 @@ class GpsDeviceApiController extends Controller
                 ];
 
                 $searchLower = mb_strtolower($search);
+                $matchedStatuses = [];
                 foreach ($statusMap as $label => $dbValue) {
                     if (str_contains($label, $searchLower) || str_contains($searchLower, $label)) {
-                        $q->orWhere('status', $dbValue);
+                        $matchedStatuses[] = $dbValue;
                     }
                 }
+
+                if (! empty($matchedStatuses)) {
+                    $q->orWhereIn('status', array_unique($matchedStatuses));
+                }
+
+                $q->orWhereHas('gpsBatch', function ($sq) use ($search) {
+                    $sq->where('name', 'like', "%{$search}%");
+                })
+                    ->orWhereHas('simCard', function ($sq) use ($search) {
+                        $sq->where('iccid', 'like', "%{$search}%");
+                    });
             });
         }
 
-        // CONTEO
+        // CONTEO FILTRADO (SOLO UNA VEZ)
         $recordsFiltered = $query->count();
 
         // ORDENAMIENTO DE GPS EN STOCK
@@ -70,7 +84,7 @@ class GpsDeviceApiController extends Controller
             1 => 'brand',
             2 => 'model',
             3 => 'imei',
-            4 => 'id', // MSISDN
+            4 => 'id', // Punto de Dist.
             5 => 'id', // ICCID
             6 => 'warehouse_id',
             7 => 'box_code',
@@ -88,8 +102,6 @@ class GpsDeviceApiController extends Controller
             }
         }
 
-        // DATOS DE GPS EN STOCK
-
         $devices = $query->skip($start)->take($length)->get();
 
         $data = $devices->map(function ($device) {
@@ -99,7 +111,7 @@ class GpsDeviceApiController extends Controller
                 'brand' => $device->brand,
                 'model' => $device->model,
                 'imei' => $device->imei,
-                'msisdn' => null,
+                'distribution_point' => $device->distributionPoint ? $device->distributionPoint->name : 'N/A',
                 'iccid' => $device->simCard ? $device->simCard->iccid : null,
                 'warehouse_name' => $device->warehouse ? $device->warehouse->name : null,
                 'box_code' => $device->box_code,

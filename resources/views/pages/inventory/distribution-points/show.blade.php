@@ -6,10 +6,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <x-common.page-breadcrumb pageTitle="Detalle de Ubicación" />
         <div class="flex flex-wrap items-center gap-2">
-            @can('distributions.create_from_point')
-                <x-ui.button variant="brand" size="sm" href="{{ route('inventory.distributions.create', ['source_id' => $distributionPoint->id]) }}">
-                    <span class="material-symbols-outlined !text-sm">share</span>
-                    Distribuir desde aquí
+            @can('gps_devices.view')
+                <x-ui.button variant="success" size="sm" href="{{ route('gps-devices.index', ['point_id' => $distributionPoint->id, 'status' => 'installed']) }}">
+                    <span class="material-symbols-outlined !text-sm">router</span>
+                    GPS Instalados
                 </x-ui.button>
             @endcan
             <x-ui.button variant="outline" size="sm" href="{{ route('distribution-points.index') }}">

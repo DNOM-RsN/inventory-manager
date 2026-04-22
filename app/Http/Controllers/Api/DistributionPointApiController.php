@@ -151,6 +151,12 @@ class DistributionPointApiController extends Controller
                                         <span class="material-symbols-outlined text-sm!">visibility</span>
                                         Visualizar
                                     </a>';
+
+                    $actionsHtml .= '<a href="'.route('gps-devices.index', ['point_id' => $point->id, 'status' => 'installed']).'"
+                                        class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-emerald-600 shadow-sm transition-all hover:bg-emerald-50 hover:border-emerald-300 dark:bg-gray-800 dark:border-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/20">
+                                        <span class="material-symbols-outlined text-sm!">router</span>
+                                        GPS Instalados
+                                    </a>';
                 }
 
                 if ($user->can('distribution_points.edit')) {

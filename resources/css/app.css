@@ -881,3 +881,20 @@ pre[class*="language-"] {
         margin-right: -60px !important;
     }
 }
+@layer utilities {
+    .dataTables_scrollHead {
+        background-color: white !important;
+        border-bottom: 1px solid #e5e7eb !important;
+        z-index: 5;
+    }
+
+    .dark .dataTables_scrollHead {
+        background-color: #1d2939 !important;
+        border-bottom: 1px solid #374151 !important;
+    }
+
+    .dataTables_scrollHeadInner,
+    .dataTables_scrollHeadInner table {
+        width: 100% !important;
+    }
+}

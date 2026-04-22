@@ -99,6 +99,10 @@ window.initTailwindDataTable = function(selector, customConfig = {}) {
         language: window.DATATABLES_ES_LA,
         pageLength: 25,
         lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+        // Configuración de Scroll Global
+        scrollY: customConfig.scrollY !== undefined ? customConfig.scrollY : 'calc(100vh - 420px)',
+        scrollCollapse: true,
+        scrollX: true, // Asegurar soporte para columnas anchas
         drawCallback: function() {
             // Estilizar el selector de longitud después de cada renderizado
             $('.dataTables_length select').addClass('mx-2 h-8 rounded-lg border-gray-200 bg-gray-50 px-2 text-xs font-bold text-gray-700 outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 transition-all cursor-pointer');
