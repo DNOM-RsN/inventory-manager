@@ -32,12 +32,32 @@ class GpsDeviceApiController extends Controller
                     ->orWhere('model', 'like', "%{$search}%")
                     ->orWhere('brand', 'like', "%{$search}%")
                     ->orWhere('box_code', 'like', "%{$search}%")
+                    ->orWhere('status', 'like', "%{$search}%") // Búsqueda directa
                     ->orWhereHas('gpsBatch', function ($sq) use ($search) {
                         $sq->where('name', 'like', "%{$search}%");
                     })
                     ->orWhereHas('simCard', function ($sq) use ($search) {
                         $sq->where('iccid', 'like', "%{$search}%");
                     });
+
+                // Mapeo inteligente para estados en español
+                $statusMap = [
+                    'desinstalado' => 'desinstalado',
+                    'instalado' => 'installed',
+                    'stock' => 'stock',
+                    'en stock' => 'stock',
+                    'revisado' => 'checked',
+                    'programado' => 'programmed',
+                    'distribuido' => 'distributed',
+                    'dañado' => 'damaged',
+                ];
+
+                $searchLower = mb_strtolower($search);
+                foreach ($statusMap as $label => $dbValue) {
+                    if (str_contains($label, $searchLower) || str_contains($searchLower, $label)) {
+                        $q->orWhere('status', $dbValue);
+                    }
+                }
             });
         }
 
