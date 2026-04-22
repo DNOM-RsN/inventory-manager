@@ -26,7 +26,7 @@
                 { id: 2, name: 'Marca', visible: true },
                 { id: 3, name: 'Modelo', visible: true },
                 { id: 4, name: 'IMEI / Serie', visible: true },
-                { id: 5, name: 'MSISDN', visible: true },
+                { id: 5, name: 'Punto de Dist.', visible: true },
                 { id: 6, name: 'ICCID', visible: true },
                 { id: 7, name: 'Almacén', visible: true },
                 { id: 8, name: 'Caja', visible: true },
@@ -95,7 +95,7 @@
                             <th>Marca</th>
                             <th>Modelo</th>
                             <th>IMEI / Serie</th>
-                            <th>MSISDN (SIM)</th>
+                            <th>Punto de Dist.</th>
                             <th>ICCID (SIM)</th>
                             <th>Almacén</th>
                             <th>Caja</th>
@@ -111,13 +111,11 @@
             </div>
         </div>
 
-        </div>
     </div>
- @endsection
+    </div>
+@endsection
 
 @push('scripts')
-
-
     <script>
         $(document).ready(function() {
             var table = initTailwindDataTable('#gps-devices-table', {
@@ -126,29 +124,49 @@
                 pdfOrientation: 'landscape',
                 ajax: {
                     url: "{{ route('api.gps-devices.data') }}",
-                    type: "GET"
+                    type: "GET",
+                    data: function(d) {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        if (urlParams.has('point_id')) {
+                            d.point_id = urlParams.get('point_id');
+                        }
+                        if (urlParams.has('status')) {
+                            d.status = urlParams.get('status');
+                        }
+                    }
                 },
-                buttons: [
-                    {
+                buttons: [{
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                            format: window.getExportFormatter()
+                        }
                     },
                     {
                         extend: 'excel',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                            format: window.getExportFormatter()
+                        }
                     },
                     {
                         extend: 'pdf',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
                         orientation: 'landscape',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                            format: window.getExportFormatter()
+                        }
                     },
                     {
                         extend: 'print',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                        exportOptions: { columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], format: window.getExportFormatter() }
+                        exportOptions: {
+                            columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                            format: window.getExportFormatter()
+                        }
                     }
                 ],
                 columns: [{
@@ -186,10 +204,11 @@
                             </div>`
                     },
                     {
-                        data: 'msisdn',
-                        render: data => data ?
-                            `<span class="text-xs font-black text-brand-600 tracking-tight">${data}</span>` :
-                            '<span class="text-[10px] font-bold text-gray-300 uppercase italic">N/A</span>'
+                        data: 'distribution_point',
+                        render: data => `
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-tighter">${data}</span>
+                            </div>`
                     },
                     {
                         data: 'iccid',
