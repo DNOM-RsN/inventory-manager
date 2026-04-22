@@ -286,6 +286,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{ticket}/replacement', [\App\Http\Controllers\TicketReplacementController::class, 'store'])->name('replacement.store');
     });
 
+    // Reportes e Historiales
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/installations', [\App\Http\Controllers\InstallationReportController::class, 'index'])->name('installations.index');
+    });
+
     // ─── Portal del Técnico ───────────────────────────────────────────
     Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');

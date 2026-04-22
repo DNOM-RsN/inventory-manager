@@ -5,6 +5,10 @@
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Sincronización Inteligente" />
             <div class="flex items-center gap-3">
+                <x-ui.button variant="secondary" size="md" href="{{ route('reports.installations.index') }}">
+                    <span class="material-symbols-outlined">analytics</span>
+                    Ver Historial de Instalación
+                </x-ui.button>
                 <x-ui.button variant="outline" size="md" href="{{ route('gps-devices.index') }}">
                     <span class="material-symbols-outlined">arrow_back</span>
                     Volver al Inventario

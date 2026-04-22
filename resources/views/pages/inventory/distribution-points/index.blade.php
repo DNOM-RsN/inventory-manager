@@ -97,6 +97,10 @@
                     </x-ui.button>
                 </div>
                 <div class="flex items-center gap-3">
+                    <x-ui.button variant="secondary" size="md" href="{{ route('reports.installations.index') }}">
+                        <span class="material-symbols-outlined">analytics</span>
+                        Historial Instalaciones
+                    </x-ui.button>
                     @can('distribution_points.create')
                         <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
                             <span class="material-symbols-outlined">add_location_alt</span>
