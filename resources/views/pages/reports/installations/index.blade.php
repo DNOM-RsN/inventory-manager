@@ -6,7 +6,11 @@
 @endphp
 
 @section('content')
-<div class="space-y-6" x-data="{ activeTab: 'daily' }">
+<div class="space-y-6" x-data="{ 
+    activeTab: '{{ session('mass_load') || session('success') || session('error') ? (session('success') && str_contains(session('success'), 'diaria') ? 'mass_logs' : (session('success') ? 'mass_logs' : 'daily')) : 'daily' }}', 
+    showModal: false, 
+    selectedLog: null 
+}">
     <!-- Header & Info -->
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between px-2">
         <div>
@@ -105,6 +109,12 @@
                         class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors">
                         Resumen por Grupo
                     </button>
+                    <button 
+                        @click="activeTab = 'mass_logs'"
+                        :class="activeTab === 'mass_logs' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'"
+                        class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors">
+                        Cargas Masivas
+                    </button>
                 </div>
                 <div class="hidden sm:block">
                     <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Visualización de Datos</span>
@@ -197,6 +207,8 @@
             </table>
         </div>
 
+        </div>
+
         <!-- Summary View Table -->
         <div x-show="activeTab === 'summary'" class="p-6">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -234,7 +246,7 @@
                         <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-transparent hover:border-indigo-200 dark:hover:border-indigo-900 transition-all">
                             <div class="flex justify-between items-center">
                                 <span class="text-sm text-gray-500 dark:text-gray-400">Instalaciones promedio p/día</span>
-                                <span class="text-xl font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($dailyAverage, 2) }}</span>
+                                <span class="text-xl font-bold text-indigo-600 dark:text-indigo-400">{{ $dailyAverage ? number_format($dailyAverage, 2) : 0 }}</span>
                             </div>
                             <div class="mt-2 h-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                                 <div class="h-full bg-indigo-500" style="width: {{ min(100, $dailyAverage * 10) }}%"></div>
@@ -246,6 +258,155 @@
                                 <span class="text-sm text-gray-500 dark:text-gray-400">Proyección Mensual</span>
                                 <span class="text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ number_format($dailyAverage * $daysInMonth) }}</span>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mass Logs View -->
+        <div x-show="activeTab === 'mass_logs'" class="p-6">
+            <div class="flex flex-col lg:flex-row gap-6">
+                <!-- Upload Form -->
+                <div class="w-full lg:w-1/3">
+                    <div class="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 p-6 bg-gray-50/50 dark:bg-gray-800/20">
+                        <h4 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-indigo-600">upload_file</span>
+                            Importar Historial (20k+ filas)
+                        </h4>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                            Sube el reporte completo de Pulse para guardarlo como respaldo histórico en texto.
+                        </p>
+                        
+                        <form action="{{ route('reports.installations.import') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                            @csrf
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Archivo de Reporte (.xlsx, .csv)</label>
+                                <input type="file" name="report_file" required
+                                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-indigo-900/30 dark:file:text-indigo-400">
+                            </div>
+                            
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-500 transition-all">
+                                <span class="material-symbols-outlined">sync_alt</span>
+                                Procesar e Importar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Logs Table -->
+                <div class="w-full lg:w-2/3">
+                    <div class="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50 dark:bg-gray-800/50">
+                                <tr>
+                                    <th class="px-4 py-3 text-xs font-bold uppercase text-gray-500">Fecha Carga</th>
+                                    <th class="px-4 py-3 text-xs font-bold uppercase text-gray-500">Archivo / Usuario</th>
+                                    <th class="px-4 py-3 text-right text-xs font-bold uppercase text-gray-500">Registros</th>
+                                    <th class="px-4 py-3 text-center text-xs font-bold uppercase text-gray-500">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse($massLogs as $log)
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all">
+                                        <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                                            {{ $log->created_at->format('d/m/Y H:i') }}
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="flex flex-col">
+                                                <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $log->filename }}</span>
+                                                <span class="text-xs text-gray-500">{{ $log->user->name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 text-right text-sm font-black text-indigo-600 dark:text-indigo-400">
+                                            {{ number_format($log->row_count) }}
+                                        </td>
+                                        <td class="px-4 py-3 text-center">
+                                            <div class="flex items-center justify-center gap-3">
+                                                <a href="{{ route('reports.installations.mass_logs.show', $log) }}" class="text-gray-400 hover:text-indigo-600 transition-colors" title="Abrir Módulo de Detalles">
+                                                    <span class="material-symbols-outlined">visibility</span>
+                                                </a>
+                                                
+                                                @if(!isset($log->summary['reprocessed_at']) && !isset($log->summary['new_logs_count']))
+                                                    <form action="{{ route('reports.installations.reprocess', $log) }}" method="POST" class="inline">
+                                                        @csrf
+                                                        <button type="submit" class="text-emerald-500 hover:text-emerald-400 transition-colors" title="Reflejar en Vista Diaria">
+                                                            <span class="material-symbols-outlined">sync</span>
+                                                        </button>
+                                                    </form>
+                                                @elseif(isset($log->summary['reprocessed_at']) || isset($log->summary['new_logs_count']))
+                                                    <span class="text-emerald-500" title="Datos ya reflejados en vista diaria">
+                                                        <span class="material-symbols-outlined">check_circle</span>
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-4 py-8 text-center text-gray-500 italic">No hay cargas registradas</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4">
+                        {{ $massLogs->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Detalles -->
+        <div x-show="showModal" class="relative z-50" aria-labelledby="modal-title" role="dialog" aria-modal="true" style="display: none;">
+            <div x-show="showModal" x-transition.opacity class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/80 transition-opacity"></div>
+
+            <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+                <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                    <div x-show="showModal" 
+                         x-transition:enter="ease-out duration-300" 
+                         x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
+                         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" 
+                         x-transition:leave="ease-in duration-200" 
+                         x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" 
+                         x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
+                         @click.away="showModal = false"
+                         class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-900 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg border border-gray-100 dark:border-gray-800">
+                        
+                        <div class="bg-white dark:bg-gray-900 px-4 pb-4 pt-5 sm:p-6 sm:pb-4">
+                            <div class="sm:flex sm:items-start">
+                                <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-900/50 sm:mx-0 sm:h-10 sm:w-10">
+                                    <span class="material-symbols-outlined text-indigo-600 dark:text-indigo-400">info</span>
+                                </div>
+                                <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
+                                    <h3 class="text-lg font-bold leading-6 text-gray-900 dark:text-white" id="modal-title">Detalles de Importación</h3>
+                                    <div class="mt-4 space-y-3">
+                                        <div class="rounded-xl border border-gray-100 dark:border-gray-800 p-4 bg-gray-50 dark:bg-gray-800/40">
+                                            <template x-if="selectedLog">
+                                                <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+                                                    <li class="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-1">
+                                                        <span class="font-bold">Estado:</span>
+                                                        <span x-text="selectedLog.status === 'completed' ? 'Completado' : selectedLog.status" class="uppercase text-indigo-600 dark:text-indigo-400"></span>
+                                                    </li>
+                                                    <li class="flex justify-between border-b border-gray-200 dark:border-gray-700 pb-1">
+                                                        <span class="font-bold">Nuevos Ingresados (Vista Diaria):</span>
+                                                        <span x-text="selectedLog.new_logs_count !== undefined ? selectedLog.new_logs_count : '0'" class="font-bold text-gray-900 dark:text-white"></span>
+                                                    </li>
+                                                    <li class="flex justify-between pb-1">
+                                                        <span class="font-bold">Fecha de Procesamiento:</span>
+                                                        <span x-text="selectedLog.processed_at || selectedLog.reprocessed_at || 'Pendiente'"></span>
+                                                    </li>
+                                                </ul>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                            <button @click="showModal = false" type="button" class="mt-3 inline-flex w-full justify-center rounded-xl bg-white dark:bg-gray-800 px-3 py-2 text-sm font-bold text-gray-900 dark:text-gray-300 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 sm:mt-0 sm:w-auto transition-colors">
+                                Cerrar
+                            </button>
                         </div>
                     </div>
                 </div>
