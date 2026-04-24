@@ -100,8 +100,14 @@ class InstallationReportController extends Controller
             $totalRows = 0;
             $headerMap = null;
 
-            // Obtener todos los historiales para evitar duplicados exactos (Mismo IMEI + Misma Fecha)
+            // Optimización brutal: Buscar la última fecha registrada en el sistema
+            $lastInstallation = DB::table('installation_logs')->max('installed_at');
+            // Damos 3 días de margen de seguridad. Ignoraremos cualquier fila del Excel más vieja que esto.
+            $cutoffDate = $lastInstallation ? \Carbon\Carbon::parse($lastInstallation)->subDays(3)->format('Y-m-d H:i:s') : '2000-01-01';
+
+            // Obtener solo los historiales recientes en memoria (ahorra muchísima RAM)
             $existingLogs = DB::table('installation_logs')
+                ->where('installed_at', '>=', $cutoffDate)
                 ->select('imei', 'installed_at')
                 ->get()
                 ->mapWithKeys(function ($log) {
@@ -126,11 +132,17 @@ class InstallationReportController extends Controller
                 $grupo = trim((string)($rowValues[$headerMap['grupo']] ?? ''));
                 $modelo = trim((string)($rowValues[$headerMap['modelo']] ?? ''));
                 $fechaStr = trim((string)($rowValues[$headerMap['fecha']] ?? ''));
-
-                // Buffer para texto (Snapshot completo)
+                
+                // Buffer para texto (Snapshot completo se guarda siempre por auditoría)
                 $textBuffer[] = implode("\t", [$localizador, $imei, $grupo, $modelo, $fechaStr]);
 
                 $installedAt = $this->parseDate($fechaStr) ?? now();
+
+                // Ignorar filas muy antiguas, pasarlas por alto para no procesar 22k líneas cada día
+                if ($installedAt < $cutoffDate) {
+                    continue;
+                }
+
                 $compositeKey = $imei . '_' . $installedAt;
 
                 // Solo insertar en tabla de vista diaria si no existe exactamente con esta fecha
@@ -205,8 +217,13 @@ class InstallationReportController extends Controller
             $lines = explode("\n", $massLog->raw_data);
             $logsToInsert = [];
 
-            // Obtener todos los historiales en memoria con clave IMEI+Fecha
+            // Optimización brutal: Buscar la última fecha registrada en el sistema
+            $lastInstallation = DB::table('installation_logs')->max('installed_at');
+            $cutoffDate = $lastInstallation ? \Carbon\Carbon::parse($lastInstallation)->subDays(3)->format('Y-m-d H:i:s') : '2000-01-01';
+
+            // Obtener solo los historiales recientes en memoria
             $existingLogs = DB::table('installation_logs')
+                ->where('installed_at', '>=', $cutoffDate)
                 ->select('imei', 'installed_at')
                 ->get()
                 ->mapWithKeys(function ($log) {
@@ -225,6 +242,11 @@ class InstallationReportController extends Controller
                 $fechaStr = trim($cols[4]);
 
                 $installedAt = $this->parseDate($fechaStr) ?? now();
+                
+                if ($installedAt < $cutoffDate) {
+                    continue;
+                }
+
                 $compositeKey = $imei . '_' . $installedAt;
 
                 if (!empty($imei) && !isset($existingLogs[$compositeKey])) {
