@@ -111,10 +111,16 @@
                         Vista Diaria
                     </button>
                     <button 
+                        @click="activeTab = 'weekly'"
+                        :class="activeTab === 'weekly' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'"
+                        class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors">
+                        Resumen Semanal
+                    </button>
+                    <button 
                         @click="activeTab = 'summary'"
                         :class="activeTab === 'summary' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'"
                         class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors">
-                        Resumen por Grupo
+                        Rankings Generales
                     </button>
                     <button 
                         @click="activeTab = 'mass_logs'"
@@ -209,6 +215,78 @@
             </table>
         </div>
 
+        </div>
+
+        <!-- Weekly Summary View -->
+        <div x-show="activeTab === 'weekly'" class="p-0 overflow-x-auto">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="bg-gray-50/50 dark:bg-gray-800/30">
+                        <th class="sticky left-0 bg-white dark:bg-gray-900 z-10 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 border-r border-gray-100 dark:border-gray-800">Punto de Distribución</th>
+                        @foreach($weeksOptions as $wKey => $wInfo)
+                            <th class="px-6 py-4 text-center text-xs font-bold uppercase border-r border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400">
+                                {{ $wInfo['label'] }}
+                            </th>
+                        @endforeach
+                        <th class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50/30 dark:bg-indigo-900/10">TOTAL MES</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                    @forelse($weeklyData as $group => $weeks)
+                        @php $gTotal = 0; @endphp
+                        <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
+                            <td class="sticky left-0 bg-white dark:bg-gray-900 z-10 px-6 py-4 text-sm font-bold text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800">
+                                {{ $group }}
+                            </td>
+                            @foreach($weeksOptions as $wKey => $wInfo)
+                                @php
+                                    $count = $weeks[$wKey] ?? 0;
+                                    $gTotal += $count;
+                                @endphp
+                                <td class="px-6 py-4 text-center border-r border-gray-100 dark:border-gray-800">
+                                    @if($count > 0)
+                                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-sm font-black text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+                                            {{ $count }}
+                                        </span>
+                                    @else
+                                        <span class="text-gray-300 dark:text-gray-700 text-xs">-</span>
+                                    @endif
+                                </td>
+                            @endforeach
+                            <td class="px-6 py-4 text-right text-sm font-black text-indigo-600 bg-indigo-50/10 dark:text-indigo-400">
+                                {{ $gTotal }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ count($weeksOptions) + 2 }}" class="px-6 py-12 text-center text-gray-500">
+                                <p>No se encontraron instalaciones</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+                @if(count($weeklyData) > 0)
+                <tfoot class="border-t-2 border-gray-200 dark:border-gray-700">
+                    <tr class="bg-indigo-50/50 dark:bg-indigo-900/20">
+                        <td class="sticky left-0 bg-transparent z-10 px-6 py-4 text-sm font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">TOTALES POR SEMANA</td>
+                        @php $superTotal = 0; @endphp
+                        @foreach($weeksOptions as $wKey => $wInfo)
+                            @php
+                                $weekTotal = 0;
+                                foreach($weeklyData as $g => $wVals) {
+                                    $weekTotal += $wVals[$wKey] ?? 0;
+                                }
+                                $superTotal += $weekTotal;
+                            @endphp
+                            <td class="px-6 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">
+                                {{ $weekTotal ?: '-' }}
+                            </td>
+                        @endforeach
+                        <td class="px-6 py-4 text-right text-base font-black text-white bg-indigo-600">{{ $superTotal }}</td>
+                    </tr>
+                </tfoot>
+                @endif
+            </table>
         </div>
 
         <!-- Summary View Table -->

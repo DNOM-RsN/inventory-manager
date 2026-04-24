@@ -92,6 +92,32 @@ class InstallationReportController extends Controller
         $dailyAverage = $daysInReport > 0 ? $grandTotal / $daysInReport : 0;
         $weeklyAverage = $dailyAverage * 7;
 
+        // Construir Data para el Resumen Semanal
+        $weeklyData = [];
+        foreach ($totalsByGroup as $item) {
+            $group = $item->unified_group;
+            $weeklyData[$group] = [];
+            foreach ($weeksOptions as $wKey => $wInfo) {
+                $weeklyData[$group][$wKey] = 0;
+            }
+        }
+
+        foreach ($dailyData as $group => $logs) {
+            foreach ($logs as $log) {
+                $day = Carbon::parse($log->date)->day;
+                foreach ($weeksOptions as $wKey => $wInfo) {
+                    if ($day >= $wInfo['start'] && $day <= $wInfo['end']) {
+                        if (!isset($weeklyData[$group])) {
+                            // Parche de seguridad por si no aparece en totalsByGroup (muy raro)
+                            $weeklyData[$group] = array_fill_keys(array_keys($weeksOptions), 0);
+                        }
+                        $weeklyData[$group][$wKey] += $log->count;
+                        break;
+                    }
+                }
+            }
+        }
+
         // Historial de Cargas Masivas (Text)
         $massLogs = MassSyncLog::with('user')
             ->where('type', 'history_import')
@@ -102,6 +128,7 @@ class InstallationReportController extends Controller
             'title' => 'Historial de Instalaciones',
             'totalsByGroup' => $totalsByGroup,
             'dailyData' => $dailyData,
+            'weeklyData' => $weeklyData,
             'grandTotal' => $grandTotal,
             'dailyAverage' => $dailyAverage,
             'weeklyAverage' => $weeklyAverage,
