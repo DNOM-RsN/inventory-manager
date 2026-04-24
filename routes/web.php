@@ -288,6 +288,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/installations', [\App\Http\Controllers\InstallationReportController::class, 'index'])->name('installations.index');
+        Route::get('/installations/export', [\App\Http\Controllers\InstallationReportController::class, 'exportBilling'])->name('installations.export');
         Route::post('/installations/import', [\App\Http\Controllers\InstallationReportController::class, 'importHistory'])->name('installations.import');
         Route::post('/installations/reprocess/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'reprocessLog'])->name('installations.reprocess');
         Route::get('/installations/mass-logs/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'showMassLog'])->name('installations.mass_logs.show');
