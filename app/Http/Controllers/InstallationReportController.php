@@ -165,6 +165,7 @@ class InstallationReportController extends Controller
             'year' => $year,
             'week' => $week,
             'weeksOptions' => $weeksOptions,
+            'daysInReport' => $daysInReport,
             'startDay' => $startDay,
             'endDay' => $endDay,
             'startDate' => $startDate,
