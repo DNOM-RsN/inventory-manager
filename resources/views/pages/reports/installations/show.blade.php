@@ -94,13 +94,13 @@
 <x-datatable 
     id="historyTable" 
     ajaxUrl="{{ route('reports.installations.mass_logs.data', $massLog->id) }}"
-    columns="[
+    columns="
         { data: 'localizador', orderable: false, className: 'px-6 py-4 text-gray-900 dark:text-white font-medium' },
         { data: 'imei', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400 font-mono' },
         { data: 'grupo', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400' },
         { data: 'modelo', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400' },
         { data: 'fecha', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400' }
-    ]"
+    "
     pageLength="50"
 />
 
