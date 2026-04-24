@@ -27,7 +27,7 @@ class InstallationReportController extends Controller
             $startD = $iterDate->day;
             
             $endOfWeek = $iterDate->copy();
-            while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek < $endDate) {
+            while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek->day < $endDate->day) {
                 $endOfWeek->addDay();
             }
 
