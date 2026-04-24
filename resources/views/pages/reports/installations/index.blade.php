@@ -376,6 +376,7 @@
                                 <tr class="bg-gray-50 dark:bg-gray-800/50">
                                     <th class="px-4 py-3 text-xs font-bold uppercase text-gray-500">Punto Unificado</th>
                                     <th class="px-4 py-3 text-right text-xs font-bold uppercase text-gray-500">Cantidad</th>
+                                    <th class="px-4 py-3 text-right text-xs font-bold uppercase text-gray-500">Promedio Diario</th>
                                     <th class="px-4 py-3 text-right text-xs font-bold uppercase text-gray-500">%</th>
                                 </tr>
                             </thead>
@@ -384,6 +385,9 @@
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all">
                                         <td class="px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-300">{{ $item->unified_group }}</td>
                                         <td class="px-4 py-3 text-right text-sm font-bold text-gray-900 dark:text-white">{{ $item->total }}</td>
+                                        <td class="px-4 py-3 text-right text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                                            {{ $daysInReport > 0 ? number_format($item->total / $daysInReport, 1) : 0 }} / día
+                                        </td>
                                         <td class="px-4 py-3 text-right">
                                             <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
                                                 {{ $grandTotal > 0 ? number_format(($item->total / $grandTotal) * 100, 1) : 0 }}%
