@@ -18,14 +18,38 @@ class InstallationReportController extends Controller
 
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
-        // Semanas del mes
-        $week = $request->get('week', 'all');
+        // Construir opciones de semanas naturales (Lunes a Domingo)
+        $weeksOptions = [];
+        $iterDate = $startDate->copy();
+        $wIndex = 1;
+
+        while ($iterDate <= $endDate) {
+            $startD = $iterDate->day;
+            
+            $endOfWeek = $iterDate->copy();
+            while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek < $endDate) {
+                $endOfWeek->addDay();
+            }
+
+            $endD = $endOfWeek->day;
+
+            $weeksOptions[strval($wIndex)] = [
+                'label' => "Semana $wIndex ($startD al $endD)",
+                'start' => $startD,
+                'end' => $endD
+            ];
+
+            $wIndex++;
+            $iterDate = $endOfWeek->copy()->addDay();
+        }
+
+        $week = strval($request->get('week', 'all'));
         $startDay = 1;
         $endDay = $endDate->day;
 
-        if ($week !== 'all') {
-            $startDay = (($week - 1) * 7) + 1;
-            $endDay = min($week * 7, $endDate->day);
+        if ($week !== 'all' && isset($weeksOptions[$week])) {
+            $startDay = $weeksOptions[$week]['start'];
+            $endDay = $weeksOptions[$week]['end'];
         }
 
         // Si es el mes actual, solo contar hasta hoy para el promedio
@@ -84,6 +108,7 @@ class InstallationReportController extends Controller
             'month' => $month,
             'year' => $year,
             'week' => $week,
+            'weeksOptions' => $weeksOptions,
             'startDay' => $startDay,
             'endDay' => $endDay,
             'startDate' => $startDate,
