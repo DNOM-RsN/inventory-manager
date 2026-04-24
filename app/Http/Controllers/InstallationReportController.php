@@ -418,7 +418,11 @@ class InstallationReportController extends Controller
         $start = (int) $request->input('start', 0);
         $length = (int) $request->input('length', 50);
 
-        $pagedLines = array_slice($lines, $start, $length);
+        if ($length === -1) {
+            $pagedLines = array_slice($lines, $start);
+        } else {
+            $pagedLines = array_slice($lines, $start, $length);
+        }
 
         $data = [];
         foreach ($pagedLines as $line) {
