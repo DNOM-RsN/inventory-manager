@@ -389,25 +389,55 @@ class InstallationReportController extends Controller
 
     public function showMassLog(MassSyncLog $massLog)
     {
+        return view('pages.reports.installations.show', compact('massLog'));
+    }
+
+    public function massLogData(\Illuminate\Http\Request $request, MassSyncLog $massLog)
+    {
         ini_set('memory_limit', '512M');
 
         $lines = explode("\n", trim($massLog->raw_data));
+        // Remove empty lines early
+        $lines = array_filter($lines, fn($line) => trim($line) !== '');
 
-        $records = [];
-        foreach ($lines as $line) {
+        $recordsTotal = count($lines);
+        $recordsFiltered = $recordsTotal;
+
+        $searchValue = $request->input('search.value');
+        if (!empty($searchValue)) {
+            $searchValue = mb_strtolower($searchValue);
+            $lines = array_filter($lines, function($line) use ($searchValue) {
+                return str_contains(mb_strtolower($line), $searchValue);
+            });
+            $recordsFiltered = count($lines);
+        }
+
+        // We can ignore sorting for performance since they are chronologically ordered in the raw text 
+        // and sorting 50K strings in PHP takes memory/time. For mass import logs, search is what matters most.
+
+        $start = (int) $request->input('start', 0);
+        $length = (int) $request->input('length', 50);
+
+        $pagedLines = array_slice($lines, $start, $length);
+
+        $data = [];
+        foreach ($pagedLines as $line) {
             $cols = explode("\t", trim($line));
-            if (count($cols) < 5) continue;
-
-            $records[] = [
-                'localizador' => $cols[0] ?? '',
-                'imei'        => $cols[1] ?? '',
-                'grupo'       => $cols[2] ?? '',
-                'modelo'      => $cols[3] ?? '',
-                'fecha'       => $cols[4] ?? '',
+            $data[] = [
+                'localizador' => $cols[0] ?? '-',
+                'imei'        => $cols[1] ?? '-',
+                'grupo'       => $cols[2] ?? '-',
+                'modelo'      => $cols[3] ?? '-',
+                'fecha'       => $cols[4] ?? '-',
             ];
         }
 
-        return view('pages.reports.installations.show', compact('massLog', 'records'));
+        return response()->json([
+            'draw' => (int) $request->input('draw', 1),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data
+        ]);
     }
 
     private function parseDate($value): ?string
