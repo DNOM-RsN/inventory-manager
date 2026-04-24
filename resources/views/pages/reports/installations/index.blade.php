@@ -303,7 +303,7 @@
                         <th class="sticky left-0 bg-white dark:bg-gray-900 z-10 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 border-r border-gray-100 dark:border-gray-800">Punto de Distribución</th>
                         @foreach(range(1, 12) as $m)
                             <th class="px-6 py-4 text-center text-xs font-bold uppercase border-r border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400">
-                                {{ Carbon\Carbon::create(null, $m)->locale('es')->shortMonthName }}
+                                {{ Carbon::create(null, $m)->locale('es')->shortMonthName }}
                             </th>
                         @endforeach
                         <th class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50/30 dark:bg-indigo-900/10">TOTAL AÑO</th>
