@@ -12,12 +12,48 @@
     $(document).ready(function() {
         var exportFormatter = {
             body: function(data, row, column, node) {
+                if (!node) return data; // if DOM wasn't rendered (server-side all export)
                 var $node = $(node);
                 var $clone = $node.clone();
                 $clone.find('.material-symbols-outlined, .material-icons').remove();
                 return $clone.text().replace(/\s+/g, ' ').trim();
             }
         };
+
+        function serverSideExportAction(e, dt, button, config) {
+            var self = this;
+            var oldStart = dt.settings()[0]._iDisplayStart;
+
+            dt.one('preXhr', function (e, s, data) {
+                data.start = 0;
+                data.length = -1; // Pedir todos los datos al backend
+
+                dt.one('preDraw', function (e, settings) {
+                    var type = '';
+                    if (button[0].className.indexOf('buttons-csv') >= 0) type = 'csvHtml5';
+                    else if (button[0].className.indexOf('buttons-excel') >= 0) type = 'excelHtml5';
+                    else if (button[0].className.indexOf('buttons-pdf') >= 0) type = 'pdfHtml5';
+                    else if (button[0].className.indexOf('buttons-print') >= 0) type = 'print';
+
+                    if (type) {
+                        $.fn.dataTable.ext.buttons[type].action.call(self, e, dt, button, config);
+                    }
+
+                    dt.one('preXhr', function (e, s, data) {
+                        settings._iDisplayStart = oldStart;
+                        data.start = oldStart;
+                    });
+
+                    // Restaurar discretamente la visualización a la página original
+                    setTimeout(dt.ajax.reload, 0);
+
+                    // Cancelar este dibujado masivo en DOM para que no se congele el navegador
+                    return false;
+                });
+            });
+
+            dt.ajax.reload();
+        }
 
         var $table = $('#{{ $id }}');
 
@@ -56,24 +92,28 @@
                 {
                     extend: 'csv',
                     text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter }
+                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter },
+                    action: function(e, dt, button, config) { dt.page.info().serverSide ? serverSideExportAction.call(this, e, dt, button, config) : $.fn.dataTable.ext.buttons.csvHtml5.action.call(this, e, dt, button, config); }
                 },
                 {
                     extend: 'excel',
                     text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter }
+                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter },
+                    action: function(e, dt, button, config) { dt.page.info().serverSide ? serverSideExportAction.call(this, e, dt, button, config) : $.fn.dataTable.ext.buttons.excelHtml5.action.call(this, e, dt, button, config); }
                 },
                 {
                     extend: 'pdf',
                     text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
                     orientation: 'portrait',
                     pageSize: 'A4',
-                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter }
+                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter },
+                    action: function(e, dt, button, config) { dt.page.info().serverSide ? serverSideExportAction.call(this, e, dt, button, config) : $.fn.dataTable.ext.buttons.pdfHtml5.action.call(this, e, dt, button, config); }
                 },
                 {
                     extend: 'print',
                     text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter }
+                    exportOptions: { columns: '{!! $exportColumns !!}', format: exportFormatter },
+                    action: function(e, dt, button, config) { dt.page.info().serverSide ? serverSideExportAction.call(this, e, dt, button, config) : $.fn.dataTable.ext.buttons.print.action.call(this, e, dt, button, config); }
                 }
             ],
             language: window.DATATABLES_ES_LA,
