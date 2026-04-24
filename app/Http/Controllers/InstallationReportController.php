@@ -118,6 +118,34 @@ class InstallationReportController extends Controller
             }
         }
 
+        // Construir Data para el Resumen Anual (Por Meses en el año seleccionado)
+        $monthlyRaw = InstallationLog::select(
+            'unified_group',
+            DB::raw('MONTH(installed_at) as month_num'),
+            DB::raw('count(*) as count')
+        )
+            ->whereYear('installed_at', $year)
+            ->groupBy('unified_group', 'month_num')
+            ->get();
+
+        $monthlyData = [];
+        // Preset categories using totalsByGroup to ensure order and presence
+        foreach ($totalsByGroup as $item) {
+            $group = $item->unified_group;
+            $monthlyData[$group] = array_fill(1, 12, 0);
+            $monthlyData[$group]['total'] = 0;
+        }
+
+        foreach ($monthlyRaw as $row) {
+            $group = $row->unified_group;
+            if (!isset($monthlyData[$group])) {
+                $monthlyData[$group] = array_fill(1, 12, 0);
+                $monthlyData[$group]['total'] = 0;
+            }
+            $monthlyData[$group][$row->month_num] = $row->count;
+            $monthlyData[$group]['total'] += $row->count;
+        }
+
         // Historial de Cargas Masivas (Text)
         $massLogs = MassSyncLog::with('user')
             ->where('type', 'history_import')
@@ -129,6 +157,7 @@ class InstallationReportController extends Controller
             'totalsByGroup' => $totalsByGroup,
             'dailyData' => $dailyData,
             'weeklyData' => $weeklyData,
+            'monthlyData' => $monthlyData,
             'grandTotal' => $grandTotal,
             'dailyAverage' => $dailyAverage,
             'weeklyAverage' => $weeklyAverage,
