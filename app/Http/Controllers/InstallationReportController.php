@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\InstallationLog;
+use App\Models\MassSyncLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Spatie\SimpleExcel\SimpleExcelReader;
 
 class InstallationReportController extends Controller
 {
@@ -21,14 +23,20 @@ class InstallationReportController extends Controller
         $isCurrentMonth = ($month == Carbon::now()->month && $year == Carbon::now()->year);
         $daysInReport = $isCurrentMonth ? Carbon::now()->day : $endDate->day;
 
-        // Totales por Grupo Unificado
+        // Totales por Grupo Unificado (Ordenados por Prefijo F)
         $totalsByGroup = InstallationLog::select('unified_group', DB::raw('count(*) as total'))
             ->whereBetween('installed_at', [$startDate, $endDate])
             ->groupBy('unified_group')
-            ->orderBy('total', 'desc')
-            ->get();
+            ->get()
+            // Ordenar por prefijo F
+            ->sortBy(function ($item) {
+                if (preg_match('/^F(\d+)/i', $item->unified_group, $match)) {
+                    return (int) $match[1];
+                }
+                return 999;
+            })->values();
 
-        // Conteo Diario (Matriz para la tabla dinámica)
+        // Conteo Diario (Matriz para la tabla dinámica, Ordenada por F)
         $dailyData = InstallationLog::select(
             'unified_group',
             DB::raw('DATE(installed_at) as date'),
@@ -37,12 +45,25 @@ class InstallationReportController extends Controller
             ->whereBetween('installed_at', [$startDate, $endDate])
             ->groupBy('unified_group', 'date')
             ->get()
-            ->groupBy('unified_group');
+            // Ordenar por prefijo F
+            ->groupBy('unified_group')
+            ->sortBy(function ($logs, $group) {
+                if (preg_match('/^F(\d+)/i', $group, $match)) {
+                    return (int) $match[1];
+                }
+                return 999;
+            });
 
         // Totales Totales
         $grandTotal = $totalsByGroup->sum('total');
         $dailyAverage = $daysInReport > 0 ? $grandTotal / $daysInReport : 0;
         $weeklyAverage = $dailyAverage * 7;
+
+        // Historial de Cargas Masivas (Text)
+        $massLogs = MassSyncLog::with('user')
+            ->where('type', 'history_import')
+            ->latest()
+            ->paginate(10);
 
         return view('pages.reports.installations.index', [
             'title' => 'Historial de Instalaciones',
@@ -55,6 +76,243 @@ class InstallationReportController extends Controller
             'year' => $year,
             'startDate' => $startDate,
             'endDate' => $endDate,
+            'massLogs' => $massLogs,
         ]);
+    }
+
+    public function importHistory(Request $request)
+    {
+        $request->validate([
+            'report_file' => 'required|file|mimes:xlsx,xls,csv,txt',
+        ]);
+
+        $file = $request->file('report_file');
+        $extension = $file->getClientOriginalExtension();
+        $path = $file->storeAs('temp', 'hist_'.now()->timestamp.'.'.$extension);
+        $fullPath = storage_path('app/private/'.$path);
+
+        try {
+            $reader = SimpleExcelReader::create($fullPath, $extension)->noHeaderRow();
+            $rows = $reader->getRows();
+
+            $textBuffer = [];
+            $logsToInsert = [];
+            $totalRows = 0;
+            $headerMap = null;
+
+            // Obtener todos los historiales para evitar duplicados exactos (Mismo IMEI + Misma Fecha)
+            $existingLogs = DB::table('installation_logs')
+                ->select('imei', 'installed_at')
+                ->get()
+                ->mapWithKeys(function ($log) {
+                    return [$log->imei . '_' . $log->installed_at => true];
+                })
+                ->toArray();
+
+            foreach ($rows as $row) {
+                $rowValues = array_values($row);
+
+                if (!$headerMap) {
+                    $headerMap = $this->detectHeaders($rowValues);
+                    continue; // Skip the row (either title row or the detected header row)
+                }
+
+                $imei = trim((string)($rowValues[$headerMap['imei']] ?? ''));
+                if (empty($imei)) continue;
+
+                $totalRows++;
+
+                $localizador = trim((string)($rowValues[$headerMap['localizador']] ?? ''));
+                $grupo = trim((string)($rowValues[$headerMap['grupo']] ?? ''));
+                $modelo = trim((string)($rowValues[$headerMap['modelo']] ?? ''));
+                $fechaStr = trim((string)($rowValues[$headerMap['fecha']] ?? ''));
+
+                // Buffer para texto (Snapshot completo)
+                $textBuffer[] = implode("\t", [$localizador, $imei, $grupo, $modelo, $fechaStr]);
+
+                $installedAt = $this->parseDate($fechaStr) ?? now();
+                $compositeKey = $imei . '_' . $installedAt;
+
+                // Solo insertar en tabla de vista diaria si no existe exactamente con esta fecha
+                if (!isset($existingLogs[$compositeKey])) {
+                    $logsToInsert[] = [
+                        'imei' => $imei,
+                        'vehicle_plate' => $localizador,
+                        'vehicle_model' => $modelo,
+                        'original_group' => $grupo,
+                        'unified_group' => $this->unifyGroupName($grupo),
+                        'installed_at' => $installedAt,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+
+                    // Asegurar que no se duplique dentro de este mismo archivo
+                    $existingLogs[$compositeKey] = true;
+                }
+            }
+
+            // Guardar el log masivo "en texto"
+            MassSyncLog::create([
+                'user_id' => auth()->id(),
+                'type' => 'history_import',
+                'filename' => $file->getClientOriginalName(),
+                'row_count' => $totalRows,
+                'raw_data' => implode("\n", $textBuffer),
+                'summary' => [
+                    'status' => 'completed',
+                    'new_logs_count' => count($logsToInsert),
+                    'processed_at' => now()->toDateTimeString(),
+                ]
+            ]);
+
+            // Inserción masiva de logs únicos en chunks
+            if (!empty($logsToInsert)) {
+                foreach (array_chunk($logsToInsert, 500) as $chunk) {
+                    InstallationLog::insert($chunk);
+                }
+            }
+
+            return back()->with('success', "Se han procesado $totalRows registros válidos. Se añadieron " . count($logsToInsert) . " nuevos registros a la vista diaria.");
+
+        } catch (\Exception $e) {
+            return back()->with('error', 'Error al procesar el historial: ' . $e->getMessage());
+        }
+    }
+
+    private function detectHeaders(array $rowValues): ?array
+    {
+        $map = ['localizador' => -1, 'imei' => -1, 'grupo' => -1, 'modelo' => -1, 'fecha' => -1];
+
+        foreach ($rowValues as $index => $val) {
+            $val = strtolower(trim((string)$val));
+            if (in_array($val, ['localizador', 'placa'])) $map['localizador'] = $index;
+            elseif (in_array($val, ['imei'])) $map['imei'] = $index;
+            elseif (in_array($val, ['grupo'])) $map['grupo'] = $index;
+            elseif (in_array($val, ['modelo de transporte', 'modelo'])) $map['modelo'] = $index;
+            elseif (in_array($val, ['created time', 'fecha'])) $map['fecha'] = $index;
+        }
+
+        return $map['imei'] !== -1 ? $map : null;
+    }
+
+    public function reprocessLog(MassSyncLog $massLog)
+    {
+        ini_set('memory_limit', '512M');
+        set_time_limit(600); // 10 minutos
+        DB::connection()->disableQueryLog();
+
+        try {
+            $lines = explode("\n", $massLog->raw_data);
+            $logsToInsert = [];
+
+            // Obtener todos los historiales en memoria con clave IMEI+Fecha
+            $existingLogs = DB::table('installation_logs')
+                ->select('imei', 'installed_at')
+                ->get()
+                ->mapWithKeys(function ($log) {
+                    return [$log->imei . '_' . $log->installed_at => true];
+                })
+                ->toArray();
+
+            foreach ($lines as $line) {
+                $cols = explode("\t", $line);
+                if (count($cols) < 5) continue;
+
+                $localizador = trim($cols[0]);
+                $imei = trim($cols[1]);
+                $grupo = trim($cols[2]);
+                $modelo = trim($cols[3]);
+                $fechaStr = trim($cols[4]);
+
+                $installedAt = $this->parseDate($fechaStr) ?? now();
+                $compositeKey = $imei . '_' . $installedAt;
+
+                if (!empty($imei) && !isset($existingLogs[$compositeKey])) {
+
+                    // Solo añadir si la fecha cae dentro del mes seleccionado (opcional, pero ayuda a la coherencia)
+
+                    $logsToInsert[] = [
+                        'imei' => $imei,
+                        'vehicle_plate' => $localizador,
+                        'vehicle_model' => $modelo,
+                        'original_group' => $grupo,
+                        'unified_group' => $this->unifyGroupName($grupo),
+                        'installed_at' => $installedAt,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+
+                    // Evitar duplicados dentro del mismo bucle si el archivo tiene IMEIs repetidos
+                    $existingLogs[$compositeKey] = true;
+                }
+
+                // Insertar en bloques cada 1000 para no agotar memoria
+                if (count($logsToInsert) >= 1000) {
+                    InstallationLog::insert($logsToInsert);
+                    $logsToInsert = [];
+                }
+            }
+
+            // Insertar remanente
+            if (!empty($logsToInsert)) {
+                InstallationLog::insert($logsToInsert);
+            }
+
+            // Actualizar resumen del log
+            $summary = $massLog->summary ?? [];
+            $summary['reprocessed_at'] = now()->toDateTimeString();
+            $massLog->update(['summary' => $summary]);
+
+            return back()->with('success', "Proceso completado. Se han actualizado los registros en la vista diaria.");
+
+        } catch (\Exception $e) {
+            \Log::error("Error reprocesando log {$massLog->id}: " . $e->getMessage());
+            return back()->with('error', 'Error al reprocesar: ' . $e->getMessage());
+        }
+    }
+
+    private function parseDate($value): ?string
+    {
+        if (empty($value)) return null;
+        try {
+            return \Carbon\Carbon::parse($value)->format('Y-m-d H:i:s');
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
+
+    private function unifyGroupName(string $originalName): string
+    {
+        $mapping = [
+            'F1' => 'F1 - CREDI RAPID(Cogasa)',
+            'F2' => 'F2 - PRESTA YA (SPS)',
+            'F3' => 'F3 - PRESTA AUTO (SPS)',
+            'F4' => 'F4 - CREDI MOVIL (SPS)',
+            'F5' => 'F5 - CREDI RAPID(Foresta)',
+            'F6' => 'F6 - PRESTA YA(TGU)',
+            'F7' => 'F7 - PRESTA AUTO(TGU)',
+            'F8' => 'F8 - CREDI MOVIL(TGU)',
+            'F9' => 'F9 - CREDI RAPID(TGU)',
+            'F10' => 'F10 - PRESTA AUTO (CBA)',
+            'F11' => 'F11 - PRESTAYA LA ENTRADA',
+        ];
+
+        if (preg_match('/^(F\d+)\b/', $originalName, $matches)) {
+            $prefix = $matches[1];
+            return $mapping[$prefix] ?? $originalName;
+        }
+        return $originalName;
+    }
+
+    private function findValue(array $row, array $keys)
+    {
+        foreach ($keys as $k) {
+            foreach ($row as $key => $value) {
+                if (strcasecmp(trim($key), $k) === 0) {
+                    return trim($value);
+                }
+            }
+        }
+        return '';
     }
 }
