@@ -527,39 +527,22 @@ class InstallationReportController extends Controller
             ->whereBetween('installed_at', [$startDate, $endDate])
             ->orderBy('installed_at', 'asc');
 
-        $fileName = "facturacion_instalaciones_{$year}_{$month}" . ($week !== 'all' ? "_sem{$week}" : "") . ".csv";
+        $fileName = "facturacion_instalaciones_{$year}_{$month}" . ($week !== 'all' ? "_sem{$week}" : "") . ".xlsx";
 
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
+        $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
 
-        $callback = function () use ($query) {
-            $file = fopen('php://output', 'cw');
-            
-            // UTF-8 BOM para Excel
-            fputs($file, "\xEF\xBB\xBF");
-            
-            fputcsv($file, ['Fecha', 'Financiera', 'Vehiculo (Modelo)', 'Placa']);
+        $query->chunk(1000, function ($logs) use ($writer) {
+            foreach ($logs as $log) {
+                $fecha = $log->installed_at ? Carbon::parse($log->installed_at)->format('Y-m-d H:i:s') : '-';
+                $writer->addRow([
+                    'Fecha' => $fecha,
+                    'Financiera' => $log->unified_group ?? '-',
+                    'Vehiculo (Modelo)' => $log->vehicle_model ?? '-',
+                    'Placa' => $log->vehicle_plate ?? '-',
+                ]);
+            }
+        });
 
-            $query->chunk(1000, function ($logs) use ($file) {
-                foreach ($logs as $log) {
-                    $fecha = $log->installed_at ? Carbon::parse($log->installed_at)->format('Y-m-d H:i:s') : '-';
-                    fputcsv($file, [
-                        $fecha,
-                        $log->unified_group ?? '-',
-                        $log->vehicle_model ?? '-',
-                        $log->vehicle_plate ?? '-',
-                    ]);
-                }
-            });
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $writer->toBrowser();
     }
 }
