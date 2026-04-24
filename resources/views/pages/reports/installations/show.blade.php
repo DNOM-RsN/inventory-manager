@@ -69,11 +69,11 @@
     <!-- Data Table -->
     <div class="rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900/50 overflow-hidden">
         <div class="border-b border-gray-100 px-6 py-4 dark:border-gray-800">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Previsualización de Datos Originales</h2>
+            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Transacciones Guardadas en el Reporte</h2>
         </div>
         
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table id="historyTable" class="w-full text-left text-sm">
                 <thead class="bg-gray-50/50 dark:bg-gray-800/20">
                     <tr>
                         <th class="px-6 py-4 font-bold text-gray-900 dark:text-white">Localizador</th>
@@ -84,7 +84,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                    @forelse($paginator as $record)
+                    @forelse($records as $record)
                         <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
                             <td class="px-6 py-4 text-gray-900 dark:text-white font-medium">{{ $record['localizador'] }}</td>
                             <td class="px-6 py-4 text-gray-500 dark:text-gray-400 font-mono">{{ $record['imei'] }}</td>
@@ -103,11 +103,19 @@
                 </tbody>
             </table>
         </div>
-        @if($paginator->hasPages())
-            <div class="border-t border-gray-100 px-6 py-4 dark:border-gray-800">
-                {{ $paginator->links() }}
-            </div>
-        @endif
     </div>
 </div>
+
+<x-datatable 
+    id="historyTable" 
+    columns="[
+        { orderable: true },
+        { orderable: true },
+        { orderable: true },
+        { orderable: true },
+        { orderable: true }
+    ]"
+    pageLength="50"
+/>
+
 @endsection
