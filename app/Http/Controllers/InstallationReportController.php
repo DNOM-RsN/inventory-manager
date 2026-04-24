@@ -389,42 +389,25 @@ class InstallationReportController extends Controller
 
     public function showMassLog(MassSyncLog $massLog)
     {
-        ini_set('memory_limit', '256M');
+        ini_set('memory_limit', '512M');
 
         $lines = explode("\n", trim($massLog->raw_data));
 
-        $page = request()->get('page', 1);
-        $perPage = 100;
-        $offset = ($page - 1) * $perPage;
-
-        $chunk = array_slice($lines, $offset, $perPage);
         $records = [];
+        foreach ($lines as $line) {
+            $cols = explode("\t", trim($line));
+            if (count($cols) < 5) continue;
 
-        foreach ($chunk as $line) {
-            if (empty(trim($line))) continue;
-            $cols = explode("\t", $line);
             $records[] = [
-                'localizador' => $cols[0] ?? '-',
-                'imei' => $cols[1] ?? '-',
-                'grupo' => $cols[2] ?? '-',
-                'modelo' => $cols[3] ?? '-',
-                'fecha' => $cols[4] ?? '-',
+                'localizador' => $cols[0] ?? '',
+                'imei'        => $cols[1] ?? '',
+                'grupo'       => $cols[2] ?? '',
+                'modelo'      => $cols[3] ?? '',
+                'fecha'       => $cols[4] ?? '',
             ];
         }
 
-        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
-            $records,
-            count($lines),
-            $perPage,
-            $page,
-            ['path' => request()->url()]
-        );
-
-        return view('pages.reports.installations.show', [
-            'title' => 'Detalles de Importación Masiva',
-            'massLog' => $massLog,
-            'paginator' => $paginator
-        ]);
+        return view('pages.reports.installations.show', compact('massLog', 'records'));
     }
 
     private function parseDate($value): ?string
