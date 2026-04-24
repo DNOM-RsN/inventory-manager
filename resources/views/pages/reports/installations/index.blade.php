@@ -45,6 +45,10 @@
                 <span class="material-symbols-outlined text-[20px]">filter_list</span>
                 Filtrar
             </button>
+            <a href="{{ route('reports.installations.export', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-all" title="Descargar reporte mensual de facturación">
+                <span class="material-symbols-outlined text-[20px]">file_download</span>
+                Facturación
+            </a>
         </form>
     </div>
 

@@ -488,4 +488,78 @@ class InstallationReportController extends Controller
         }
         return '';
     }
+
+    public function exportBilling(Request $request)
+    {
+        $month = (int) $request->get('month', Carbon::now()->month);
+        $year = (int) $request->get('year', Carbon::now()->year);
+
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+
+        // Aplicar mismo filtro de semanas si se pide
+        $week = strval($request->get('week', 'all'));
+        if ($week !== 'all') {
+            $iterDate = $startDate->copy();
+            $wIndex = 1;
+            $weeksOptions = [];
+            while ($iterDate <= $endDate) {
+                $startD = $iterDate->day;
+                $endOfWeek = $iterDate->copy();
+                while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek->day < $endDate->day) {
+                    $endOfWeek->addDay();
+                }
+                $weeksOptions[strval($wIndex)] = [
+                    'start' => $startD,
+                    'end' => $endOfWeek->day
+                ];
+                $wIndex++;
+                $iterDate = $endOfWeek->copy()->addDay();
+            }
+
+            if (isset($weeksOptions[$week])) {
+                $startDate = Carbon::createFromDate($year, $month, $weeksOptions[$week]['start'])->startOfDay();
+                $endDate = Carbon::createFromDate($year, $month, $weeksOptions[$week]['end'])->endOfDay();
+            }
+        }
+
+        $query = InstallationLog::query()
+            ->whereBetween('installed_at', [$startDate, $endDate])
+            ->orderBy('installed_at', 'asc');
+
+        $fileName = "facturacion_instalaciones_{$year}_{$month}" . ($week !== 'all' ? "_sem{$week}" : "") . ".csv";
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ];
+
+        $callback = function () use ($query) {
+            $file = fopen('php://output', 'cw');
+            
+            // UTF-8 BOM para Excel
+            fputs($file, "\xEF\xBB\xBF");
+            
+            fputcsv($file, ['Fecha', 'Financiera', 'Vehiculo (Modelo)', 'Placa']);
+
+            $query->chunk(1000, function ($logs) use ($file) {
+                foreach ($logs as $log) {
+                    $fecha = $log->installed_at ? Carbon::parse($log->installed_at)->format('Y-m-d H:i:s') : '-';
+                    fputcsv($file, [
+                        $fecha,
+                        $log->unified_group ?? '-',
+                        $log->vehicle_model ?? '-',
+                        $log->vehicle_plate ?? '-',
+                    ]);
+                }
+            });
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
 }
