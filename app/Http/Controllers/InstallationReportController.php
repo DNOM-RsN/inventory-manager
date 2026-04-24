@@ -18,6 +18,15 @@ class InstallationReportController extends Controller
 
         $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
         $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+        // Semanas del mes
+        $week = $request->get('week', 'all');
+        $startDay = 1;
+        $endDay = $endDate->day;
+
+        if ($week !== 'all') {
+            $startDay = (($week - 1) * 7) + 1;
+            $endDay = min($week * 7, $endDate->day);
+        }
 
         // Si es el mes actual, solo contar hasta hoy para el promedio
         $isCurrentMonth = ($month == Carbon::now()->month && $year == Carbon::now()->year);
@@ -74,6 +83,9 @@ class InstallationReportController extends Controller
             'weeklyAverage' => $weeklyAverage,
             'month' => $month,
             'year' => $year,
+            'week' => $week,
+            'startDay' => $startDay,
+            'endDay' => $endDay,
             'startDate' => $startDate,
             'endDate' => $endDate,
             'massLogs' => $massLogs,
@@ -132,7 +144,7 @@ class InstallationReportController extends Controller
                 $grupo = trim((string)($rowValues[$headerMap['grupo']] ?? ''));
                 $modelo = trim((string)($rowValues[$headerMap['modelo']] ?? ''));
                 $fechaStr = trim((string)($rowValues[$headerMap['fecha']] ?? ''));
-                
+
                 // Buffer para texto (Snapshot completo se guarda siempre por auditoría)
                 $textBuffer[] = implode("\t", [$localizador, $imei, $grupo, $modelo, $fechaStr]);
 
@@ -242,7 +254,7 @@ class InstallationReportController extends Controller
                 $fechaStr = trim($cols[4]);
 
                 $installedAt = $this->parseDate($fechaStr) ?? now();
-                
+
                 if ($installedAt < $cutoffDate) {
                     continue;
                 }
@@ -298,11 +310,11 @@ class InstallationReportController extends Controller
         ini_set('memory_limit', '256M');
 
         $lines = explode("\n", trim($massLog->raw_data));
-        
+
         $page = request()->get('page', 1);
         $perPage = 100;
         $offset = ($page - 1) * $perPage;
-        
+
         $chunk = array_slice($lines, $offset, $perPage);
         $records = [];
 
