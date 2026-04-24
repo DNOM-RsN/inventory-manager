@@ -36,13 +36,9 @@
             
             <select name="week" class="rounded-xl border-gray-200 bg-white px-4 py-2 text-sm font-medium shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                 <option value="all" {{ $week === 'all' ? 'selected' : '' }}>Mes Completo</option>
-                <option value="1" {{ $week == 1 ? 'selected' : '' }}>Semana 1 (1-7)</option>
-                <option value="2" {{ $week == 2 ? 'selected' : '' }}>Semana 2 (8-14)</option>
-                <option value="3" {{ $week == 3 ? 'selected' : '' }}>Semana 3 (15-21)</option>
-                <option value="4" {{ $week == 4 ? 'selected' : '' }}>Semana 4 (22-28)</option>
-                @if($startDate->daysInMonth > 28)
-                    <option value="5" {{ $week == 5 ? 'selected' : '' }}>Semana 5 (29-{{ $startDate->daysInMonth }})</option>
-                @endif
+                @foreach($weeksOptions as $key => $option)
+                    <option value="{{ $key }}" {{ $week === strval($key) ? 'selected' : '' }}>{{ $option['label'] }}</option>
+                @endforeach
             </select>
             
             <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 transition-all">
