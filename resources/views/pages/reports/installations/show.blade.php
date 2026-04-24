@@ -84,22 +84,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                    @forelse($records as $record)
-                        <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors">
-                            <td class="px-6 py-4 text-gray-900 dark:text-white font-medium">{{ $record['localizador'] }}</td>
-                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400 font-mono">{{ $record['imei'] }}</td>
-                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $record['grupo'] }}</td>
-                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $record['modelo'] }}</td>
-                            <td class="px-6 py-4 text-gray-500 dark:text-gray-400">{{ $record['fecha'] }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
-                                <span class="material-symbols-outlined text-4xl opacity-20 mb-2">find_in_page</span>
-                                <p>No hay datos guardados en este resumen.</p>
-                            </td>
-                        </tr>
-                    @endforelse
+                    <!-- Data is loaded via Server-Side Ajax DataTables -->
                 </tbody>
             </table>
         </div>
@@ -108,12 +93,13 @@
 
 <x-datatable 
     id="historyTable" 
+    ajaxUrl="{{ route('reports.installations.mass_logs.data', $massLog->id) }}"
     columns="[
-        { orderable: true },
-        { orderable: true },
-        { orderable: true },
-        { orderable: true },
-        { orderable: true }
+        { data: 'localizador', orderable: false, className: 'px-6 py-4 text-gray-900 dark:text-white font-medium' },
+        { data: 'imei', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400 font-mono' },
+        { data: 'grupo', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400' },
+        { data: 'modelo', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400' },
+        { data: 'fecha', orderable: false, className: 'px-6 py-4 text-gray-500 dark:text-gray-400' }
     ]"
     pageLength="50"
 />

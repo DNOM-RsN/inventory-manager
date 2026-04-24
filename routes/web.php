@@ -291,6 +291,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/installations/import', [\App\Http\Controllers\InstallationReportController::class, 'importHistory'])->name('installations.import');
         Route::post('/installations/reprocess/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'reprocessLog'])->name('installations.reprocess');
         Route::get('/installations/mass-logs/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'showMassLog'])->name('installations.mass_logs.show');
+        Route::get('/installations/mass-logs/{massLog}/data', [\App\Http\Controllers\InstallationReportController::class, 'massLogData'])->name('installations.mass_logs.data');
     });
 
     // ─── Portal del Técnico ───────────────────────────────────────────
