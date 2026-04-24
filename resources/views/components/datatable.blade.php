@@ -31,9 +31,6 @@
             }
         }
 
-            }
-        }
-
         var table = $table.DataTable({
             processing: true,
             serverSide: {{ $ajaxUrl ? 'true' : 'false' }},
@@ -52,7 +49,7 @@
                         return meta.row + meta.settings._iDisplayStart + 1;
                     }
                 },
-                ...{!! $columns !!}
+                {!! $columns !!}
             ],
             dom: '<"flex flex-wrap items-center justify-between gap-4 mb-4"B>rt<"flex justify-between items-center mt-4"<"flex items-center gap-4"il>p>',
             buttons: [
