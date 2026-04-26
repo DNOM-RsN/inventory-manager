@@ -17,7 +17,7 @@ class RolesAndPermissionsSeeder extends Seeder
     protected array $modulePermissions = [
         'users' => ['view', 'create', 'edit', 'delete'],
         'roles' => ['view', 'create', 'edit', 'delete'],
-        'gps_devices' => ['view', 'create', 'edit', 'delete', 'validate'],
+        'gps_devices' => ['view', 'create', 'edit', 'delete', 'validate', 'sync'],
         'gps_batches' => ['view', 'create', 'edit', 'delete', 'auto_validate'],
         'sim_cards' => ['view', 'create', 'edit', 'delete', 'validate', 'auto_validate'],
         'materials' => ['view', 'create', 'edit', 'delete'],
@@ -29,6 +29,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'contract_types' => ['view', 'create', 'edit', 'delete'],
         'tickets' => ['view', 'create', 'edit', 'delete'],
         'tecnicos' => ['lista', 'asignar', 'perfil', 'asignaciones'],
+        'reports' => ['view', 'installations', 'export'],
         'settings' => ['view', 'update'],
         'audit' => ['view'],
         'docs' => ['view'],
@@ -52,6 +53,10 @@ class RolesAndPermissionsSeeder extends Seeder
         'create_from_warehouse' => 'Generar despacho desde Almacén',
         'create_from_point' => 'Generar despacho desde Punto de Distribución',
         'assign_others' => 'Asignar a otros técnicos',
+        'installations' => 'Reporte de Instalaciones',
+        'distributions' => 'Reporte de Distribuciones',
+        'inventory' => 'Reporte de Inventario',
+        'export' => 'Exportar',
     ];
 
     /**
@@ -72,6 +77,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'contract_types' => 'Tipos de Contrato',
         'tickets' => 'Tickets',
         'tecnicos' => 'Técnicos',
+        'reports' => 'Reportes',
         'settings' => 'Configuración',
         'audit' => 'Auditoría',
         'docs' => 'Documentación',
@@ -84,7 +90,10 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         DB::transaction(function () {
             // 1. Crear o actualizar Permisos
-            $this->createPermissions();
+            $createdPermissionIds = $this->createPermissions();
+
+            // 1.1 Limpiar permisos obsoletos (que no están en la configuración actual)
+            Permission::whereNotIn('id', $createdPermissionIds)->delete();
 
             // 2. Crear Roles
             $adminRole = Role::firstOrCreate(['name' => 'Admin']);
@@ -98,14 +107,14 @@ class RolesAndPermissionsSeeder extends Seeder
             // 4. Asignar todos los permisos al rol Admin
             $adminRole->permissions()->sync($allPermissions->pluck('id'));
 
-            // 5. Asignar permisos al Supervisor (Ejemplo: view y validate de todos, más todo lo de tickets)
+            // 5. Asignar permisos al Supervisor (Sincronización, Instalaciones y Exportación)
             $supervisorPermissions = $allPermissions->filter(function ($perm) {
-                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate']) ||
+                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export']) ||
                        $perm->module === 'tickets';
             });
             $supervisorRole->permissions()->sync($supervisorPermissions->pluck('id'));
 
-            // 6. Asignar permisos al Empleado (Ejemplo: solo view general y tickets completos)
+            // 6. Asignar permisos al Empleado (Solo visualización)
             $empleadoPermissions = $allPermissions->filter(function ($perm) {
                 return Str::afterLast($perm->slug, '.') === 'view' ||
                        $perm->module === 'tickets';
@@ -135,8 +144,9 @@ class RolesAndPermissionsSeeder extends Seeder
     /**
      * Crea o actualiza iterativamente los permisos basados en los módulos y acciones definidos.
      */
-    protected function createPermissions(): void
+    protected function createPermissions(): array
     {
+        $ids = [];
         foreach ($this->modulePermissions as $module => $actions) {
             foreach ($actions as $action) {
                 $slug = "{$module}.{$action}";
@@ -145,15 +155,24 @@ class RolesAndPermissionsSeeder extends Seeder
                 $actionName = $this->actionNames[$action] ?? Str::headline($action);
 
                 $name = "{$actionName} {$moduleName}";
+                
+                // Evitar redundancia en Reportes (ej. "Reporte de Instalaciones Reportes")
+                if ($module === 'reports' && !in_array($action, ['view', 'export'])) {
+                    $name = $actionName;
+                }
 
-                Permission::updateOrCreate(
+                $permission = Permission::updateOrCreate(
                     ['slug' => $slug],
                     [
-                        'name' => $name,
+                        'name' => trim($name),
                         'module' => $module,
                     ]
                 );
+
+                $ids[] = $permission->id;
             }
         }
+
+        return $ids;
     }
 }

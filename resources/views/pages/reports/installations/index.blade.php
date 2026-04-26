@@ -52,10 +52,12 @@
                 <span class="material-symbols-outlined text-[20px]">filter_list</span>
                 Filtrar
             </button>
+            @can('reports.export')
             <a href="{{ route('reports.installations.export', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-all" title="Descargar reporte mensual de facturación">
                 <span class="material-symbols-outlined text-[20px]">file_download</span>
                 Facturación
             </a>
+            @endcan
         </form>
     </div>
 
@@ -139,12 +141,14 @@
                         class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors">
                         Rankings Generales
                     </button>
+                    @can('reports.installations')
                     <button 
                         @click="activeTab = 'mass_logs'"
                         :class="activeTab === 'mass_logs' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'"
                         class="rounded-lg px-4 py-2 text-sm font-semibold transition-colors">
                         Cargas Masivas
                     </button>
+                    @endcan
                 </div>
                 <div class="hidden sm:block">
                     <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Visualización de Datos</span>
@@ -436,6 +440,7 @@
         </div>
 
         <!-- Mass Logs View -->
+        @can('reports.installations')
         <div x-show="activeTab === 'mass_logs'" class="p-6">
             <div class="flex flex-col lg:flex-row gap-6">
                 <!-- Upload Form -->
@@ -566,6 +571,7 @@
                 </div>
             </div>
         </div>
+        @endcan
 
         @push('scripts')
         <script>
