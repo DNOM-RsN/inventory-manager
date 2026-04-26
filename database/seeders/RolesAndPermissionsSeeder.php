@@ -22,7 +22,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'sim_cards' => ['view', 'create', 'edit', 'delete', 'validate', 'auto_validate'],
         'materials' => ['view', 'create', 'edit', 'delete'],
         'inventory' => ['view', 'validate'],
-        'distributions' => ['view', 'create_from_warehouse', 'create_from_point', 'edit', 'delete'],
+        'distributions' => ['view', 'create', 'create_from_warehouse', 'create_from_point', 'validate', 'edit', 'delete', 'assign_others'],
         'distribution_points' => ['view', 'create', 'edit', 'delete'],
         'clients' => ['view', 'create', 'edit', 'delete'],
         'sales' => ['view', 'create', 'edit', 'delete'],
@@ -51,6 +51,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'update' => 'Actualizar',
         'create_from_warehouse' => 'Generar despacho desde Almacén',
         'create_from_point' => 'Generar despacho desde Punto de Distribución',
+        'assign_others' => 'Asignar a otros técnicos',
     ];
 
     /**

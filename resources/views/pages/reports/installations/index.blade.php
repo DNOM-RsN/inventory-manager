@@ -6,11 +6,18 @@
 @endphp
 
 @section('content')
-<div class="space-y-6" x-data="{ 
-    activeTab: '{{ session('mass_load') || session('success') || session('error') ? (session('success') && str_contains(session('success'), 'diaria') ? 'mass_logs' : (session('success') ? 'mass_logs' : 'daily')) : 'daily' }}', 
-    showModal: false, 
-    selectedLog: null 
-}">
+<div class="space-y-6" 
+    x-data="{ 
+        activeTab: '{{ session('mass_load') || session('success') || session('error') ? (session('success') && str_contains(session('success'), 'diaria') ? 'mass_logs' : (session('success') ? 'mass_logs' : 'daily')) : 'daily' }}', 
+        showModal: false, 
+        selectedLog: null 
+    }"
+    x-init="$watch('activeTab', value => {
+        if (value === 'mass_logs') {
+            setTimeout(() => { if(window.recalculateMassLogsTable) window.recalculateMassLogsTable() }, 100);
+        }
+    })"
+>
     <!-- Header & Info -->
     <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between px-2">
         <div>
@@ -159,7 +166,7 @@
                                 </div>
                             </th>
                         @endfor
-                        <th class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50/30 dark:bg-indigo-900/10">TOTAL</th>
+                        <th class="px-6 py-4 text-right text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border-l border-gray-100 dark:border-gray-800">TOTAL</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -185,7 +192,7 @@
                                     @endif
                                 </td>
                             @endfor
-                            <td class="px-6 py-4 text-right text-sm font-black text-indigo-600 bg-indigo-50/10 dark:text-indigo-400">
+                            <td class="px-6 py-4 text-right text-sm font-black text-gray-900 bg-gray-50 dark:bg-gray-800 dark:text-white border-l border-gray-100 dark:border-gray-800">
                                 {{ $groupTotal }}
                             </td>
                         </tr>
@@ -202,8 +209,8 @@
                 </tbody>
                 @if($dailyData->count() > 0)
                 <tfoot class="border-t-2 border-gray-200 dark:border-gray-700">
-                    <tr class="bg-indigo-50/50 dark:bg-indigo-900/20">
-                        <td class="sticky left-0 bg-transparent z-10 px-6 py-4 text-sm font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">TOTAL DIARIO</td>
+                    <tr class="bg-gray-50 dark:bg-gray-800">
+                        <td class="sticky left-0 bg-gray-50 dark:bg-gray-800 z-10 px-6 py-4 text-sm font-black text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800">TOTAL DIARIO</td>
                         @php $monthGrandTotal = 0; @endphp
                         @for($d = $startDay; $d <= $endDay; $d++)
                             @php
@@ -214,11 +221,11 @@
                                 }
                                 $monthGrandTotal += $totalDay;
                             @endphp
-                            <td class="px-3 py-4 text-center text-sm font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800 last:border-r-0">
+                            <td class="px-3 py-4 text-center text-sm font-black text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800 last:border-r-0">
                                 {{ $totalDay ?: '-' }}
                             </td>
                         @endfor
-                        <td class="px-6 py-4 text-right text-sm font-black text-white bg-indigo-600">{{ $monthGrandTotal }}</td>
+                        <td class="px-6 py-4 text-right text-sm font-black text-white bg-gray-900 dark:bg-gray-700">{{ $monthGrandTotal }}</td>
                     </tr>
                 </tfoot>
                 @endif
@@ -238,7 +245,7 @@
                                 {{ $wInfo['label'] }}
                             </th>
                         @endforeach
-                        <th class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50/30 dark:bg-indigo-900/10">TOTAL MES</th>
+                        <th class="px-6 py-4 text-right text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border-l border-gray-100 dark:border-gray-800">TOTAL MES</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -263,7 +270,7 @@
                                     @endif
                                 </td>
                             @endforeach
-                            <td class="px-6 py-4 text-right text-sm font-black text-indigo-600 bg-indigo-50/10 dark:text-indigo-400">
+                            <td class="px-6 py-4 text-right text-sm font-black text-gray-900 bg-gray-50 dark:bg-gray-800 dark:text-white border-l border-gray-100 dark:border-gray-800">
                                 {{ $gTotal }}
                             </td>
                         </tr>
@@ -277,8 +284,8 @@
                 </tbody>
                 @if(count($weeklyData) > 0)
                 <tfoot class="border-t-2 border-gray-200 dark:border-gray-700">
-                    <tr class="bg-indigo-50/50 dark:bg-indigo-900/20">
-                        <td class="sticky left-0 bg-transparent z-10 px-6 py-4 text-sm font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">TOTALES POR SEMANA</td>
+                    <tr class="bg-gray-50 dark:bg-gray-800">
+                        <td class="sticky left-0 bg-gray-50 dark:bg-gray-800 z-10 px-6 py-4 text-sm font-black text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800">TOTALES POR SEMANA</td>
                         @php $superTotal = 0; @endphp
                         @foreach($weeksOptions as $wKey => $wInfo)
                             @php
@@ -288,11 +295,11 @@
                                 }
                                 $superTotal += $weekTotal;
                             @endphp
-                            <td class="px-6 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">
+                            <td class="px-6 py-4 text-center text-sm font-black text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800">
                                 {{ $weekTotal ?: '-' }}
                             </td>
                         @endforeach
-                        <td class="px-6 py-4 text-right text-base font-black text-white bg-indigo-600">{{ $superTotal }}</td>
+                        <td class="px-6 py-4 text-right text-sm font-black text-white bg-gray-900 dark:bg-gray-700">{{ $superTotal }}</td>
                     </tr>
                 </tfoot>
                 @endif
@@ -310,7 +317,7 @@
                                 {{ Carbon::create(null, $m)->locale('es')->shortMonthName }}
                             </th>
                         @endforeach
-                        <th class="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50/30 dark:bg-indigo-900/10">TOTAL AÑO</th>
+                        <th class="px-6 py-4 text-right text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border-l border-gray-100 dark:border-gray-800">TOTAL AÑO</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -333,7 +340,7 @@
                                     @endif
                                 </td>
                             @endforeach
-                            <td class="px-6 py-4 text-right text-sm font-black text-indigo-600 bg-indigo-50/10 dark:text-indigo-400">
+                            <td class="px-6 py-4 text-right text-sm font-black text-gray-900 bg-gray-50 dark:bg-gray-800 dark:text-white border-l border-gray-100 dark:border-gray-800">
                                 {{ $months['total'] }}
                             </td>
                         </tr>
@@ -347,8 +354,8 @@
                 </tbody>
                 @if(count($monthlyData) > 0)
                 <tfoot class="border-t-2 border-gray-200 dark:border-gray-700">
-                    <tr class="bg-indigo-50/50 dark:bg-indigo-900/20">
-                        <td class="sticky left-0 bg-transparent z-10 px-6 py-4 text-sm font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">TOTALES POR MES</td>
+                    <tr class="bg-gray-50 dark:bg-gray-800">
+                        <td class="sticky left-0 bg-gray-50 dark:bg-gray-800 z-10 px-6 py-4 text-sm font-black text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800">TOTALES POR MES</td>
                         @php $superTotal = 0; @endphp
                         @foreach(range(1, 12) as $m)
                             @php
@@ -358,11 +365,11 @@
                                 }
                                 $superTotal += $monthTotal;
                             @endphp
-                            <td class="px-6 py-4 text-center text-base font-black text-indigo-700 dark:text-indigo-400 border-r border-gray-100 dark:border-gray-800">
+                            <td class="px-6 py-4 text-center text-sm font-black text-gray-900 dark:text-white border-r border-gray-100 dark:border-gray-800">
                                 {{ $monthTotal ?: '-' }}
                             </td>
                         @endforeach
-                        <td class="px-6 py-4 text-right text-base font-black text-white bg-indigo-600">{{ $superTotal }}</td>
+                        <td class="px-6 py-4 text-right text-sm font-black text-white bg-gray-900 dark:bg-gray-700">{{ $superTotal }}</td>
                     </tr>
                 </tfoot>
                 @endif
@@ -433,22 +440,84 @@
             <div class="flex flex-col lg:flex-row gap-6">
                 <!-- Upload Form -->
                 <div class="w-full lg:w-1/3">
-                    <div class="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 p-6 bg-gray-50/50 dark:bg-gray-800/20">
-                        <h4 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-indigo-600">upload_file</span>
-                            Importar Historial (20k+ filas)
-                        </h4>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+                    <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <div class="mb-4 flex items-center gap-3">
+                            <div class="rounded-full bg-indigo-100 p-2 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
+                                <span class="material-symbols-outlined">upload_file</span>
+                            </div>
+                            <h3 class="font-black text-gray-900 dark:text-white uppercase tracking-tight text-sm">Importar Historial (20k+)</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
                             Sube el reporte completo de Pulse para guardarlo como respaldo histórico en texto.
                         </p>
                         
-                        <form action="{{ route('reports.installations.import') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <form action="{{ route('reports.installations.import') }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                              @submit="Swal.fire({
+                                  title: 'Procesando Historial',
+                                  text: 'Estamos analizando y guardando más de 20,000 registros. Por favor, no cierres esta ventana.',
+                                  icon: 'info',
+                                  allowOutsideClick: false,
+                                  allowEscapeKey: false,
+                                  showConfirmButton: false,
+                                  didOpen: () => {
+                                      Swal.showLoading();
+                                  }
+                              })">
                             @csrf
-                            <div class="space-y-2">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Archivo de Reporte (.xlsx, .csv)</label>
+                            <div class="relative group" x-data="{ fileName: null }">
                                 <input type="file" name="report_file" required
-                                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-indigo-900/30 dark:file:text-indigo-400">
+                                       class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                       @change="fileName = $event.target.files[0] ? $event.target.files[0].name : null"
+                                >
+                                <div :class="fileName ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/5' : 'border-gray-200 dark:border-gray-700 group-hover:border-gray-300 dark:group-hover:border-gray-600'" 
+                                     class="border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center gap-4 transition-all">
+                                    <div :class="fileName ? 'bg-emerald-500 text-white' : 'bg-gray-50 text-gray-400 dark:bg-gray-800'"
+                                         class="flex h-14 w-14 items-center justify-center rounded-2xl transition-colors">
+                                        <template x-if="!fileName">
+                                            <span class="material-symbols-outlined text-3xl">cloud_upload</span>
+                                        </template>
+                                        <template x-if="fileName">
+                                            <span class="material-symbols-outlined text-3xl">table_view</span>
+                                        </template>
+                                    </div>
+                                    <div class="text-center">
+                                        <p class="text-sm font-black uppercase tracking-tight" 
+                                           :class="fileName ? 'text-emerald-700 dark:text-emerald-400' : 'text-gray-700 dark:text-gray-300'"
+                                           x-text="fileName ? fileName : 'Haz clic o arrastra tu reporte'"></p>
+                                        <p class="text-xs font-medium text-gray-400 mt-1" x-show="!fileName">Formatos: .xlsx, .xls o .csv</p>
+                                        <p class="text-xs font-black text-emerald-600 dark:text-emerald-500 mt-1 uppercase tracking-widest" x-show="fileName">¡Archivo listo!</p>
+                                    </div>
+                                </div>
                             </div>
+                            
+                            <!-- Toggle / Checkbox for replacing last month's data -->
+                            <div class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800" x-data="{ updateLastMonth: false }">
+                                <div class="mb-4 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="rounded-full bg-yellow-100 p-2 text-yellow-600 dark:bg-yellow-500/20 dark:text-yellow-400">
+                                            <span class="material-symbols-outlined text-lg">lightbulb</span>
+                                        </div>
+                                        <h3 class="font-black text-gray-900 dark:text-white uppercase tracking-tight text-sm">Actualizar Mes Pasado</h3>
+                                    </div>
+                                </div>
+                                <p class="mb-4 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                                    Reemplazo total (Purga y Recarga) de todos los datos del mes anterior.
+                                </p>
+                                <label class="flex cursor-pointer select-none items-center justify-center gap-4 p-3 border border-gray-200 rounded-2xl dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                    <span class="text-sm font-bold uppercase transition-colors" :class="!updateLastMonth ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-600'">No</span>
+                                    <div class="relative">
+                                        <input type="checkbox" name="update_last_month" value="1" class="sr-only" x-model="updateLastMonth" />
+                                        <div class="block h-6 w-11 rounded-full"
+                                            :class="updateLastMonth ? 'bg-yellow-500' : 'bg-gray-200 dark:bg-white/10'">
+                                        </div>
+                                        <div :class="updateLastMonth ? 'translate-x-full' : 'translate-x-0'"
+                                            class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-100 ease-in-out">
+                                        </div>
+                                    </div>
+                                    <span class="text-sm font-bold uppercase transition-colors" :class="updateLastMonth ? 'text-yellow-600 dark:text-yellow-400' : 'text-gray-400 dark:text-gray-600'">Sí</span>
+                                </label>
+                            </div>
+
                             
                             <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-500 transition-all">
                                 <span class="material-symbols-outlined">sync_alt</span>
@@ -459,67 +528,121 @@
                 </div>
 
                 <!-- Logs Table -->
-                <div class="w-full lg:w-2/3">
-                    <div class="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800">
-                        <table class="w-full text-left">
-                            <thead class="bg-gray-50 dark:bg-gray-800/50">
-                                <tr>
-                                    <th class="px-4 py-3 text-xs font-bold uppercase text-gray-500">Fecha Carga</th>
-                                    <th class="px-4 py-3 text-xs font-bold uppercase text-gray-500">Archivo / Usuario</th>
-                                    <th class="px-4 py-3 text-right text-xs font-bold uppercase text-gray-500">Registros</th>
-                                    <th class="px-4 py-3 text-center text-xs font-bold uppercase text-gray-500">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                                @forelse($massLogs as $log)
-                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-all">
-                                        <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                                            {{ $log->created_at->format('d/m/Y H:i') }}
-                                        </td>
-                                        <td class="px-4 py-3">
-                                            <div class="flex flex-col">
-                                                <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $log->filename }}</span>
-                                                <span class="text-xs text-gray-500">{{ $log->user->name }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="px-4 py-3 text-right text-sm font-black text-indigo-600 dark:text-indigo-400">
-                                            {{ number_format($log->row_count) }}
-                                        </td>
-                                        <td class="px-4 py-3 text-center">
-                                            <div class="flex items-center justify-center gap-3">
-                                                <a href="{{ route('reports.installations.mass_logs.show', $log) }}" class="text-gray-400 hover:text-indigo-600 transition-colors" title="Abrir Módulo de Detalles">
-                                                    <span class="material-symbols-outlined">visibility</span>
-                                                </a>
-                                                
-                                                @if(!isset($log->summary['reprocessed_at']) && !isset($log->summary['new_logs_count']))
-                                                    <form action="{{ route('reports.installations.reprocess', $log) }}" method="POST" class="inline">
-                                                        @csrf
-                                                        <button type="submit" class="text-emerald-500 hover:text-emerald-400 transition-colors" title="Reflejar en Vista Diaria">
-                                                            <span class="material-symbols-outlined">sync</span>
-                                                        </button>
-                                                    </form>
-                                                @elseif(isset($log->summary['reprocessed_at']) || isset($log->summary['new_logs_count']))
-                                                    <span class="text-emerald-500" title="Datos ya reflejados en vista diaria">
-                                                        <span class="material-symbols-outlined">check_circle</span>
-                                                    </span>
-                                                @endif
-                                            </div>
-                                        </td>
+                <div class="w-full lg:w-2/3 space-y-4" x-data="{ logSearch: '' }">
+                    <div class="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden">
+                        <div class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="material-symbols-outlined text-indigo-500">history</span>
+                                <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Historial de Importaciones</h3>
+                            </div>
+
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">search</span>
+                                <input type="text" x-model="logSearch" 
+                                    @input="$('#mass-logs-table').DataTable().search(logSearch).draw()"
+                                    placeholder="Buscar por archivo o usuario..."
+                                    class="h-9 w-full sm:w-64 rounded-lg border border-gray-300 bg-white pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-indigo-300 focus:ring-4 focus:ring-indigo-500/5 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 outline-none transition-all">
+                            </div>
+                        </div>
+
+                        <div class="header-separator"></div>
+
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table id="mass-logs-table" class="w-full text-left display" style="width: 100%">
+                                <thead class="bg-gray-50 dark:bg-gray-800/50">
+                                    <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400 whitespace-nowrap">
+                                        <th class="px-4 py-3">Fecha Carga</th>
+                                        <th class="px-4 py-3">Archivo / Usuario</th>
+                                        <th class="px-4 py-3 text-right">Registros</th>
+                                        <th class="px-4 py-3 text-center">Acciones</th>
                                     </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="px-4 py-8 text-center text-gray-500 italic">No hay cargas registradas</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="mt-4">
-                        {{ $massLogs->links() }}
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                    {{-- Loaded via AJAX --}}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        @push('scripts')
+        <script>
+            $(document).ready(function() {
+                const table = initTailwindDataTable('#mass-logs-table', {
+                    processing: true,
+                    serverSide: true,
+                    autoWidth: false,
+                    ajax: {
+                        url: "{{ route('reports.installations.mass_logs.data_index') }}",
+                        type: "GET"
+                    },
+                    columns: [
+                        { 
+                            data: 'created_at',
+                            width: '150px',
+                            render: data => `<span class="text-xs font-bold text-gray-600 dark:text-gray-400">${data}</span>`
+                        },
+                        { 
+                            data: 'filename',
+                            render: (data, type, row) => `
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-bold text-gray-900 dark:text-white">${data}</span>
+                                    <span class="text-[10px] uppercase font-black text-gray-400 tracking-tight">${row.user_name}</span>
+                                </div>`
+                        },
+                        { 
+                            data: 'row_count',
+                            width: '100px',
+                            className: 'text-right',
+                            render: data => `<span class="text-sm font-black text-indigo-600 dark:text-indigo-400">${data}</span>`
+                        },
+                        {
+                            data: null,
+                            width: '100px',
+                            orderable: false,
+                            className: 'text-center',
+                            render: function(data) {
+                                const isReprocessed = data.summary && (data.summary.reprocessed_at || data.summary.new_logs_count !== undefined);
+                                
+                                let reprocessBtn = '';
+                                if (!isReprocessed) {
+                                    reprocessBtn = `
+                                        <form action="${data.reprocess_url}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" class="text-emerald-500 hover:text-emerald-400 transition-all hover:scale-110" title="Reflejar en Vista Diaria">
+                                                <span class="material-symbols-outlined">sync</span>
+                                            </button>
+                                        </form>`;
+                                } else {
+                                    reprocessBtn = `
+                                        <span class="text-emerald-500" title="Datos ya reflejados en vista diaria">
+                                            <span class="material-symbols-outlined">check_circle</span>
+                                        </span>`;
+                                }
+
+                                return `
+                                    <div class="flex items-center justify-center gap-4">
+                                        <a href="${data.view_url}" class="text-gray-400 hover:text-indigo-600 transition-all hover:scale-110" title="Abrir Módulo de Detalles">
+                                            <span class="material-symbols-outlined">visibility</span>
+                                        </a>
+                                        ${reprocessBtn}
+                                    </div>`;
+                            }
+                        }
+                    ],
+                    order: [[0, 'desc']],
+                    pageLength: 10
+                });
+
+                // Función global para que Alpine pueda llamarla
+                window.recalculateMassLogsTable = function() {
+                    table.columns.adjust().draw();
+                };
+            });
+        </script>
+        @endpush
 
         <!-- Modal de Detalles -->
         <div x-show="showModal" class="relative z-50" aria-labelledby="modal-title" role="dialog" aria-modal="true" style="display: none;">

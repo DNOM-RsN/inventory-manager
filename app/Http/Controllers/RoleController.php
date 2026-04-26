@@ -21,11 +21,71 @@ class RoleController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $roles = Role::withCount('users')->latest()->paginate(10);
+        if ($request->ajax()) {
+            $roles = Role::withCount('users');
 
-        return view('pages.roles.index', compact('roles') + ['title' => 'Gestión de Roles']);
+            return \Yajra\DataTables\Facades\DataTables::of($roles)
+                ->addColumn('role_html', function ($role) {
+                    $color = match ($role->name) {
+                        'Admin' => 'purple',
+                        'Supervisor' => 'amber',
+                        'Técnico' => 'emerald',
+                        'Empleado' => 'blue',
+                        default => 'gray'
+                    };
+
+                    return '<div class="flex items-center gap-3 font-black uppercase tracking-tighter text-gray-900 dark:text-white">
+                                <span class="inline-flex items-center gap-1.5 rounded-full bg-'.$color.'-50 px-2.5 py-0.5 text-[10px] font-black uppercase text-'.$color.'-700 ring-1 ring-inset ring-'.$color.'-600/20 dark:bg-'.$color.'-500/10 dark:text-'.$color.'-400 dark:ring-'.$color.'-400/20">
+                                    <span class="material-symbols-outlined !text-[14px]">'.($role->name === 'Admin' ? 'verified_user' : 'badge').'</span>
+                                    '.$role->name.'
+                                </span>
+                            </div>';
+                })
+                ->addColumn('users_html', function ($role) {
+                    return '<span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-black uppercase text-blue-700 ring-1 ring-inset ring-blue-600/20 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-400/20">
+                                '.$role->users_count.' Usuarios
+                            </span>';
+                })
+                ->addColumn('created_at_fmt', function ($role) {
+                    return format_date($role->created_at, false);
+                })
+                ->addColumn('actions_html', function ($role) {
+                    $html = '<div class="flex items-center justify-end gap-2">';
+
+                    $html .= '<a href="'.route('roles.edit', $role).'" class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
+                                <span class="material-symbols-outlined !text-sm">edit</span>
+                                Editar
+                              </a>';
+
+                    if ($role->name !== 'Admin' && $role->users_count == 0) {
+                        $deleteUrl = route('roles.destroy', $role);
+                        $html .= '<button type="button" onclick="confirmDeleteRole(\''.$role->id.'\', \''.$role->name.'\', \''.$deleteUrl.'\')" class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
+                                    <span class="material-symbols-outlined !text-sm">delete</span>
+                                    Eliminar
+                                  </button>';
+                    } else if ($role->name === 'Admin') {
+                        $html .= '<div class="inline-flex items-center gap-1 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-400 dark:bg-white/5 dark:border-white/5 cursor-not-allowed" title="Sistema Protegido">
+                                    <span class="material-symbols-outlined !text-sm">lock</span>
+                                    Fijo
+                                  </div>';
+                    } else {
+                         $html .= '<div class="inline-flex items-center gap-1 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-400 dark:bg-white/5 dark:border-white/5 cursor-not-allowed" title="Rol en uso ('.$role->users_count.' usuarios)">
+                                    <span class="material-symbols-outlined !text-sm">group</span>
+                                    En Uso
+                                  </div>';
+                    }
+
+                    $html .= '</div>';
+
+                    return $html;
+                })
+                ->rawColumns(['role_html', 'users_html', 'actions_html'])
+                ->make(true);
+        }
+
+        return view('pages.roles.index', ['title' => 'Gestión de Roles']);
     }
 
     public function create()

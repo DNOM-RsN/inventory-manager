@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DistributionPoint;
 use App\Models\GpsDevice;
 use App\Models\InstallationLog;
+use App\Models\MassSyncLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
@@ -110,12 +111,14 @@ class GpsSyncController extends Controller
 
             $imeis = array_column($syncData, 'imei');
             $devices = GpsDevice::whereIn('imei', $imeis)->get()->keyBy('imei');
+            $textBuffer = [];
             $logsToInsert = [];
-
+            
             foreach ($syncData as $data) {
                 $device = $devices->get($data['imei']);
                 if ($device) {
                     $installedAt = $this->parseDate($data['fecha']);
+                    $oldInstalledAt = $device->platform_installed_at ? $device->platform_installed_at->format('Y-m-d H:i:s') : null;
 
                     $device->update([
                         'vehicle_plate' => $data['localizador'],
@@ -126,24 +129,52 @@ class GpsSyncController extends Controller
                         'distribution_point_id' => $data['point_id'] ?? $device->distribution_point_id,
                     ]);
 
-                    // Preparar para inserción masiva
-                    $logsToInsert[] = [
-                        'imei' => $data['imei'],
-                        'vehicle_plate' => $data['localizador'],
-                        'vehicle_model' => $data['modelo'],
-                        'original_group' => $data['grupo'],
-                        'unified_group' => $this->unifyGroupName($data['grupo']),
-                        'installed_at' => $installedAt ?? now(),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
+                    // Solo registrar en InstallationLog si es una FECHA NUEVA (Evita duplicados de 20k líneas diarias)
+                    if ($installedAt && $installedAt !== $oldInstalledAt) {
+                        $logsToInsert[] = [
+                            'imei' => $data['imei'],
+                            'vehicle_plate' => $data['localizador'],
+                            'vehicle_model' => $data['modelo'],
+                            'original_group' => $data['grupo'],
+                            'unified_group' => $this->unifyGroupName($data['grupo']),
+                            'installed_at' => $installedAt,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
 
                     $updatedCount++;
                 }
+                
+                // Siempre guardamos en el buffer de texto para el historial masivo
+                $textBuffer[] = implode("\t", [
+                    $data['imei'],
+                    $data['localizador'],
+                    $data['grupo'],
+                    $data['modelo'],
+                    $data['fecha']
+                ]);
             }
 
-            // Inserción masiva de logs
+            // Guardar Historial en Texto (Eficiente para 20k+)
+            MassSyncLog::create([
+                'user_id' => auth()->id(),
+                'type' => 'sync',
+                'filename' => session('sync_file'),
+                'row_count' => count($syncData),
+                'raw_data' => implode("\n", $textBuffer),
+                'summary' => [
+                    'updated_devices' => $updatedCount,
+                    'processed_at' => $syncStartTime->toDateTimeString(),
+                ]
+            ]);
+
+            // Inserción masiva de logs (Opcional: puedes limitar esto si el usuario quiere CERO duplicidad en rows)
             if (! empty($logsToInsert)) {
+                // Si el usuario dijo "separemos sincronización de historial", 
+                // tal vez no quiere que el sync llene la tabla de InstallationLog.
+                // Por ahora lo dejamos para no romper la vista diaria, 
+                // pero procesado en chunks para que no explote.
                 foreach (array_chunk($logsToInsert, 500) as $chunk) {
                     InstallationLog::insert($chunk);
                 }

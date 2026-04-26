@@ -25,7 +25,7 @@ class InstallationReportController extends Controller
 
         while ($iterDate <= $endDate) {
             $startD = $iterDate->day;
-            
+
             $endOfWeek = $iterDate->copy();
             while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek->day < $endDate->day) {
                 $endOfWeek->addDay();
@@ -146,17 +146,15 @@ class InstallationReportController extends Controller
             $monthlyData[$group]['total'] += $row->count;
         }
 
-        // Historial de Cargas Masivas (Text)
-        $massLogs = MassSyncLog::with('user')
-            ->where('type', 'history_import')
-            ->latest()
-            ->paginate(10);
+        // Historial de Cargas Masivas (Empty, now loaded via AJAX)
+        $massLogs = [];
 
         return view('pages.reports.installations.index', [
             'title' => 'Historial de Instalaciones',
             'totalsByGroup' => $totalsByGroup,
             'dailyData' => $dailyData,
             'weeklyData' => $weeklyData,
+            'dailyDataAll' => $dailyData, // Para el dashboard si se requiere
             'monthlyData' => $monthlyData,
             'grandTotal' => $grandTotal,
             'dailyAverage' => $dailyAverage,
@@ -174,6 +172,62 @@ class InstallationReportController extends Controller
         ]);
     }
 
+    /**
+     * Data AJAX para la tabla de cargas masivas
+     */
+    public function massLogsData(Request $request)
+    {
+        $query = MassSyncLog::with('user')
+            ->where('type', 'history_import');
+
+        // Búsqueda simple
+        if ($search = $request->input('search.value')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('filename', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($quu) use ($search) {
+                        $quu->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $totalRecords = $query->count();
+
+        // Ordenamiento
+        $orderColumnIndex = $request->input('order.0.column', 0);
+        $orderDir = $request->input('order.0.dir', 'desc');
+        $columns = ['created_at', 'filename', 'row_count', 'created_at']; // Mapeo de columnas
+        
+        if (isset($columns[$orderColumnIndex])) {
+            $query->orderBy($columns[$orderColumnIndex], $orderDir);
+        }
+
+        // Paginación
+        $start = $request->input('start', 0);
+        $length = $request->input('length', 10);
+        
+        $logs = $query->skip($start)->take($length)->get();
+
+        $data = $logs->map(function($log) {
+            return [
+                'id' => $log->id,
+                'created_at' => $log->created_at->format('d/m/Y H:i'),
+                'filename' => $log->filename,
+                'user_name' => $log->user->name ?? 'Sistema',
+                'row_count' => number_format($log->row_count),
+                'summary' => $log->summary,
+                'view_url' => route('reports.installations.mass_logs.show', $log),
+                'reprocess_url' => route('reports.installations.reprocess', $log),
+            ];
+        });
+
+        return response()->json([
+            'draw' => intval($request->input('draw')),
+            'recordsTotal' => MassSyncLog::where('type', 'history_import')->count(),
+            'recordsFiltered' => $totalRecords,
+            'data' => $data,
+        ]);
+    }
+
     public function importHistory(Request $request)
     {
         $request->validate([
@@ -185,7 +239,18 @@ class InstallationReportController extends Controller
         $path = $file->storeAs('temp', 'hist_'.now()->timestamp.'.'.$extension);
         $fullPath = storage_path('app/private/'.$path);
 
+        $updateLastMonth = $request->boolean('update_last_month');
+
         try {
+            if ($updateLastMonth) {
+                // Eliminar instalaciones del mes pasado para reemplazarlas totalmente
+                $lastMonth = now()->subMonth();
+                DB::table('installation_logs')
+                    ->whereYear('installed_at', $lastMonth->year)
+                    ->whereMonth('installed_at', $lastMonth->month)
+                    ->delete();
+            }
+
             $reader = SimpleExcelReader::create($fullPath, $extension)->noHeaderRow();
             $rows = $reader->getRows();
 
@@ -412,7 +477,7 @@ class InstallationReportController extends Controller
             $recordsFiltered = count($lines);
         }
 
-        // We can ignore sorting for performance since they are chronologically ordered in the raw text 
+        // We can ignore sorting for performance since they are chronologically ordered in the raw text
         // and sorting 50K strings in PHP takes memory/time. For mass import logs, search is what matters most.
 
         $start = (int) $request->input('start', 0);
@@ -523,25 +588,62 @@ class InstallationReportController extends Controller
             }
         }
 
-        $query = InstallationLog::query()
-            ->whereBetween('installed_at', [$startDate, $endDate])
-            ->orderBy('installed_at', 'asc');
-
         $fileName = "facturacion_instalaciones_{$year}_{$month}" . ($week !== 'all' ? "_sem{$week}" : "") . ".xlsx";
 
         $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
 
-        $query->chunk(1000, function ($logs) use ($writer) {
-            foreach ($logs as $log) {
-                $fecha = $log->installed_at ? Carbon::parse($log->installed_at)->format('Y-m-d H:i:s') : '-';
-                $writer->addRow([
-                    'Fecha' => $fecha,
-                    'Financiera' => $log->unified_group ?? '-',
-                    'Vehiculo (Modelo)' => $log->vehicle_model ?? '-',
-                    'Placa' => $log->vehicle_plate ?? '-',
-                ]);
+        // Agrupar e identificar financieras reales del periodo
+        $unifiedGroups = InstallationLog::query()
+            ->select('unified_group')
+            ->whereBetween('installed_at', [$startDate, $endDate])
+            ->distinct()
+            ->pluck('unified_group')
+            ->sortBy(function ($item) {
+                if (preg_match('/^F(\d+)/i', $item, $match)) {
+                    return (int) $match[1];
+                }
+                return 999;
+            })->values();
+
+        $isFirstSheet = true;
+
+        foreach ($unifiedGroups as $group) {
+            // Excel sheet names max 31 valid chars without special symbols
+            $sheetName = preg_replace('/[\\\\\/\?\*\[\]\:]/', '', $group);
+            $sheetName = substr(trim($sheetName), 0, 31);
+            if (empty($sheetName)) $sheetName = 'Unknown';
+
+            if (!$isFirstSheet) {
+                $writer->addNewSheetAndMakeItCurrent($sheetName);
+            } else {
+                $writer->nameCurrentSheet($sheetName);
+                $isFirstSheet = false;
             }
-        });
+
+            $index = 1;
+            InstallationLog::query()
+                ->whereBetween('installed_at', [$startDate, $endDate])
+                ->where('unified_group', $group)
+                ->orderBy('installed_at', 'asc')
+                ->chunk(1000, function ($logs) use ($writer, &$index) {
+                    foreach ($logs as $log) {
+                        $fecha = $log->installed_at ? Carbon::parse($log->installed_at)->format('Y-m-d H:i:s') : '-';
+                        $writer->addRow([
+                            '#' => $index++,
+                            'Fecha' => $fecha,
+                            'Financiera' => $log->unified_group ?? '-',
+                            'Vehículo (Modelo)' => $log->vehicle_model ?? '-',
+                            'Placa' => $log->vehicle_plate ?? '-',
+                        ]);
+                    }
+                });
+        }
+
+        if ($isFirstSheet) {
+            // Fallback si no hay registros
+            $writer->nameCurrentSheet('Sin Datos');
+            $writer->addRow(['#' => '-', 'Fecha' => '-', 'Financiera' => '-', 'Vehículo (Modelo)' => '-', 'Placa' => '-']);
+        }
 
         return $writer->toBrowser();
     }

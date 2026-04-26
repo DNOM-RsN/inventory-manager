@@ -1,88 +1,108 @@
 @extends('layouts.app')
 
 @section('content')
-    <div
-        class="main-content group-data-[sidebar-size=lg]:xl:ml-[300px] group-data-[sidebar-size=lg]:ltr:ml-[300px] group-data-[sidebar-size=lg]:rtl:mr-[300px] group-data-[sidebar-size=sm]:xl:ml-[80px] group-data-[sidebar-size=sm]:ltr:ml-[80px] group-data-[sidebar-size=sm]:rtl:mr-[80px] group-data-[sidebar-size=hidden]:xl:ml-0 transition-all duration-300">
-        <div class="p-6">
-            <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between mb-5">
-                <h1 class="text-xl font-bold text-gray-800 dark:text-white">Roles & Permissions</h1>
+    <div class="space-y-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <x-common.page-breadcrumb pageTitle="Roles & Permisos" />
+            <div class="flex items-center gap-3">
                 <a href="{{ route('roles.create') }}"
-                    class="btn btn-primary inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900">
-                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    New Role
+                    class="inline-flex h-10 sm:h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 sm:px-5 text-sm font-bold text-white shadow-lg shadow-brand-200 transition-all hover:bg-brand-700 hover:shadow-brand-300 dark:shadow-none">
+                    <span class="material-symbols-outlined text-sm">add_moderator</span>
+                    <span class="">Nuevo Rol</span>
                 </a>
             </div>
+        </div>
 
-            @if (session('success'))
-                <div class="mb-4 rounded-lg bg-green-50 p-4 text-sm text-green-800 dark:bg-gray-800 dark:text-green-400"
-                    role="alert">
-                    <span class="font-medium">Success!</span> {{ session('success') }}
+        <div x-data="{
+            search: '',
+            filtersOpen: false,
+            columns: [
+                { id: 0, name: 'Rol', visible: true },
+                { id: 1, name: 'Usuarios', visible: true },
+                { id: 2, name: 'Registro', visible: true }
+            ],
+            toggleColumn(col) {
+                const table = $('#roles-table').DataTable();
+                table.column(col.id).visible(col.visible);
+            }
+        }"
+            class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+
+            <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-brand-500">admin_panel_settings</span>
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Gestión de Roles y
+                        Seguridad del Sistema</h3>
                 </div>
-            @endif
 
-            @if (session('error'))
-                <div class="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-800 dark:bg-gray-800 dark:text-red-400"
-                    role="alert">
-                    <span class="font-medium">Error!</span> {{ session('error') }}
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <span
+                            class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                        <input type="text" x-model="search" @input="$('#roles-table').DataTable().search(search).draw()"
+                            placeholder="Buscar rol..."
+                            class="h-10 rounded-lg border border-gray-300 bg-white pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 outline-none transition-all">
+                    </div>
+
+                    <div class="relative" @click.away="filtersOpen = false">
+                        <button @click="filtersOpen = !filtersOpen"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 transition-all">
+                            <span class="material-symbols-outlined text-base">filter_list</span>
+                            Filtros
+                        </button>
+
+                        <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
+                            x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                            <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
+                                Visibles</p>
+                            <div class="space-y-1">
+                                <template x-for="col in columns" :key="col.id">
+                                    <label
+                                        class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors">
+                                        <input type="checkbox" x-model="col.visible" @change="toggleColumn(col)"
+                                            class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-700">
+                                        <span class="text-xs font-bold text-gray-700 dark:text-gray-300"
+                                            x-text="col.name"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            @endif
-
-            <div class="overflow-hidden rounded-lg border border-gray-200 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
-                    <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-800 dark:text-gray-400">
-                        <tr>
-                            <th scope="col" class="px-6 py-3">Role Name</th>
-                            <th scope="col" class="px-6 py-3">Users Count</th>
-                            <th scope="col" class="px-6 py-3">Created At</th>
-                            <th scope="col" class="px-6 py-3 text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                        @foreach ($roles as $role)
-                            <tr class="bg-white hover:bg-gray-50 dark:bg-gray-900 dark:hover:bg-gray-800">
-                                <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">
-                                    {{ $role->name }}
-                                </td>
-                                <td class="px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-300">
-                                        {{ $role->users_count }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4">
-                                    {{ format_date($role->created_at, false) }}
-                                </td>
-                                <td class="px-6 py-4 text-right">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <a href="{{ route('roles.edit', $role) }}"
-                                            class="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 transition-all hover:bg-blue-600 hover:text-white dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-600 dark:hover:text-white">
-                                            Edit
-                                        </a>
-                                        @if ($role->name !== 'Admin' && $role->users_count == 0)
-                                            <form action="{{ route('roles.destroy', $role) }}" method="POST"
-                                                onsubmit="return confirm('Are you sure you want to delete this role?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                    class="inline-flex items-center gap-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 transition-all hover:bg-red-600 hover:text-white dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white">
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
             </div>
 
-            <div class="mt-4">
-                {{ $roles->links() }}
+            <div class="header-separator"></div>
+
+            <div class="max-w-full overflow-x-auto rounded-b-2xl">
+                <table id="roles-table" class="w-full text-left display">
+                    <thead>
+                        <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            <th>Nombre del Rol</th>
+                            <th class="text-center">Usuarios</th>
+                            <th class="text-center">Registro</th>
+                            <th class="text-right pr-5">Gestión</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                </table>
             </div>
         </div>
     </div>
+
+    {{-- Form oculto para delete roles --}}
+    <form id="delete-role-form" method="POST" class="hidden">
+        @csrf
+        @method('DELETE')
+    </form>
 @endsection
+
+@push('scripts')
+    <script>
+        window.routes = {
+            rolesData: "{{ route('roles.index') }}"
+        };
+        window.serverSessionError = {!! session('error') ? json_encode(session('error')) : 'null' !!};
+    </script>
+    <script src="{{ asset('js/roles/index.js') }}?v={{ filemtime(public_path('js/roles/index.js')) }}"></script>
+@endpush
