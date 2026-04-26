@@ -6,8 +6,18 @@ use App\Models\Distribution;
 use App\Models\DistributionReturn;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 
-class DistributionReportController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class DistributionReportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:reports.export', only: ['exportReturnsExcel']),
+        ];
+    }
+
     public function exportReturnsExcel(Distribution $distribution)
     {
         $fileName = 'Reporte_Revision_GPS_Control_'.str_pad($distribution->id, 6, '0', STR_PAD_LEFT).'.xlsx';

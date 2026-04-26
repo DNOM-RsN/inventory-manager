@@ -11,10 +11,12 @@
                     <span class="material-symbols-outlined">analytics</span>
                     Historial Instalaciones
                 </x-ui.button>
+                @can('gps_devices.sync')
                 <x-ui.button variant="primary" size="md" href="{{ route('gps-devices.sync.index') }}">
                     <span class="material-symbols-outlined">sync</span>
                     Pulse Sync
                 </x-ui.button>
+                @endcan
                 <x-ui.button variant="outline" size="md" href="{{ route('gps-batches.index') }}">
                     <span class="material-symbols-outlined">inventory_2</span>
                     Ver por Lotes

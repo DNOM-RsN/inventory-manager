@@ -9,8 +9,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
 
-class InstallationReportController extends Controller
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+
+class InstallationReportController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:reports.view', only: ['index']),
+            new Middleware('can:reports.export', only: ['exportBilling']),
+            new Middleware('can:reports.installations', except: ['index', 'exportBilling']),
+        ];
+    }
+
     public function index(Request $request)
     {
         $month = $request->get('month', Carbon::now()->month);

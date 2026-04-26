@@ -77,7 +77,7 @@ class MenuHelper
                 'icon' => 'charts',
                 'name' => 'Reportes',
                 'subItems' => [
-                    ['name' => 'Historial Instalación', 'path' => '/reports/installations', 'permission' => 'gps_devices.view'],
+                    ['name' => 'Historial Instalación', 'path' => '/reports/installations', 'permission' => 'reports.view'],
                 ],
             ],
             // GRUPO DE USUARIOS
