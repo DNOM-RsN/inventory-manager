@@ -32,43 +32,59 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div>
                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Receptor (Técnico)</label>
-                        <select name="recipient_id" required
-                            class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                            <option value="">Seleccionar Técnico...</option>
-                            @foreach ($technicians as $tech)
-                                <option value="{{ $tech->id }}">{{ $tech->name }}</option>
-                            @endforeach
-                        </select>
+                        @canany(['distributions.create', 'distributions.assign_others'])
+                            <select name="recipient_id" required
+                                class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                <option value="">Seleccionar Técnico...</option>
+                                @foreach ($technicians as $tech)
+                                    <option value="{{ $tech->id }}" {{ Auth::id() == $tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <div class="relative">
+                                <select name="recipient_id" required
+                                    class="h-11 w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500 cursor-not-allowed dark:border-gray-700 dark:bg-gray-900/50 dark:text-gray-400"
+                                    readonly style="pointer-events: none;">
+                                    <option value="{{ Auth::id() }}" selected>{{ Auth::user()->name }}</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none">
+                                    <span class="material-symbols-outlined text-gray-400 text-sm">lock</span>
+                                </div>
+                            </div>
+                        @endcanany
                     </div>
 
                     <!-- Source Selection -->
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Origen de Inventario</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Origen de
+                            Inventario</label>
                         <select name="source_id" x-model="sourceId" @change="onSourceChange()"
                             class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                            @can('distributions.create_from_warehouse')
+                            @canany(['distributions.create', 'distributions.create_from_warehouse'])
                                 <option value="">Bodega Central (Stock Global)</option>
-                                @if(isset($warehouses) && $warehouses->count() > 0)
+                                @if (isset($warehouses) && $warehouses->count() > 0)
                                     <optgroup label="Almacenes Físicos">
                                         @foreach ($warehouses as $wh)
                                             <option value="Warehouse:{{ $wh->id }}">ALMACÉN: {{ $wh->name }}</option>
                                         @endforeach
                                     </optgroup>
                                 @endif
-                            @endcan
-                            
-                            @can('distributions.create_from_point')
+                            @endcanany
+
+                            @canany(['distributions.create', 'distributions.create_from_point'])
                                 <optgroup label="Puntos de Distribución (Cascada)">
                                     @foreach ($distributionPoints as $point)
-                                        <option value="DistributionPoint:{{ $point->id }}">{{ $point->name }} ({{ $point->type }})</option>
+                                        <option value="DistributionPoint:{{ $point->id }}">{{ $point->name }}
+                                            ({{ $point->type }})</option>
                                     @endforeach
                                 </optgroup>
-                            @endcan
+                            @endcanany
                         </select>
                     </div>
 
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tipo de Ruta</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Tipo de
+                            Ruta</label>
                         <div class="relative">
                             <input type="text" name="type" list="distribution-types" x-model="type"
                                 placeholder="Ej. Ruta Financiera, Dealer..."
@@ -82,7 +98,8 @@
                     </div>
 
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notas Generales</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notas
+                            Generales</label>
                         <textarea name="notes" rows="1"
                             class="w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"></textarea>
                     </div>
@@ -105,35 +122,103 @@
                 </div>
             </div>
 
-            <!-- Global Scanner Area (Hidden by default, shown when scanning active) -->
-            <div x-show="showCamera" x-transition
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
-                <div class="w-full max-w-lg rounded-2xl bg-white p-4 dark:bg-gray-800 relative">
-                    <button type="button" @click="stopScanner()"
-                        class="absolute top-2 right-2 p-2 text-gray-500 hover:text-red-500">
-                        <span class="material-symbols-outlined">close</span>
-                    </button>
-
-                    <h3 class="text-center font-bold mb-2 dark:text-white">
-                        Escaneando para: <span class="text-brand-600" x-text="activeDropName"></span>
-                    </h3>
-
-                    <div id="reader" class="w-full h-64 bg-black rounded-lg overflow-hidden"></div>
-
-                    <div class="mt-4 flex justify-between items-center text-sm">
-                        <div class="text-gray-500">Último: <span x-text="scanQuery || 'Esperando...'"
-                                class="font-mono font-bold text-black dark:text-white"></span></div>
-                        <span x-text="scanMessage"
-                            :class="scanMessage.includes('Error') ? 'text-red-500' : 'text-green-500'"></span>
+            <!-- Global Scanner Area -->
+            <div x-show="showCamera" x-cloak x-transition:enter="transition ease-out duration-300"
+                x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/95 backdrop-blur-sm p-4">
+                <div class="w-full max-w-lg rounded-3xl bg-white shadow-2xl dark:bg-gray-800 relative overflow-hidden">
+                    <!-- Scanner Header -->
+                    <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="h-10 w-10 rounded-xl bg-brand-50 dark:bg-brand-500/10 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-brand-600 dark:text-brand-400"
+                                    x-text="scanMode === 'qr' ? 'qr_code_2' : 'barcode_scanner'"></span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-900 dark:text-white leading-tight"
+                                    x-text="scanMode === 'qr' ? 'Escaneo de QR' : 'Escaneo de Barras'"></h3>
+                                <p class="text-xs text-brand-600 dark:text-brand-400 font-medium" x-text="activeDropName">
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" @click="stopScanner()"
+                            class="h-10 w-10 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-red-500 transition-all dark:hover:bg-white/5">
+                            <span class="material-symbols-outlined">close</span>
+                        </button>
                     </div>
 
-                    <div class="mt-4 flex gap-2">
-                        <button type="button" @click="setScanMode('barcode')"
-                            :class="scanMode === 'barcode' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-600'"
-                            class="flex-1 py-2 rounded-lg text-xs font-bold uppercase">Barras (Cajas)</button>
-                        <button type="button" @click="setScanMode('qr')"
-                            :class="scanMode === 'qr' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-600'"
-                            class="flex-1 py-2 rounded-lg text-xs font-bold uppercase">QR (Individual)</button>
+                    <!-- Scanner Viewport Area -->
+                    <div
+                        class="relative bg-black aspect-square overflow-hidden border-b border-gray-100 dark:border-gray-700">
+                        <div id="reader" class="w-full h-full"></div>
+
+                        <!-- Custom Premium Overlay -->
+                        <div class="absolute inset-0 pointer-events-none z-10 flex items-center justify-center">
+                            <div :class="scanMode === 'qr' ? 'w-64 h-64' : 'w-72 h-40'"
+                                class="relative border-2 border-white/20 rounded-2xl transition-all duration-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
+
+                                <!-- Scanning Line Animation -->
+                                <div class="animate-scan-line h-[2px] bg-brand-500 shadow-[0_0_15px_#3c50e0] opacity-80">
+                                </div>
+
+                                <!-- Corners -->
+                                <div
+                                    class="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-brand-500 rounded-tl-lg">
+                                </div>
+                                <div
+                                    class="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-brand-500 rounded-tr-lg">
+                                </div>
+                                <div
+                                    class="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-brand-500 rounded-bl-lg">
+                                </div>
+                                <div
+                                    class="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-brand-500 rounded-br-lg">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer / Info -->
+                    <div class="p-6">
+                        <div
+                            class="mb-5 flex items-center justify-between rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Último
+                                    Código</span>
+                                <span x-text="scanQuery || 'Esperando...'"
+                                    class="font-mono text-sm font-bold text-gray-800 dark:text-white"></span>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Estado</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div class="h-2 w-2 rounded-full animate-pulse"
+                                        :class="scanMessage.includes('Error') ? 'bg-red-500' : (scanMessage ? 'bg-emerald-500' :
+                                            'bg-brand-500')">
+                                    </div>
+                                    <span x-text="scanMessage || 'Buscando...'"
+                                        :class="scanMessage.includes('Error') ? 'text-red-600' : 'text-emerald-600'"
+                                        class="text-xs font-bold"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button type="button" @click="setScanMode('qr')"
+                                :class="scanMode === 'qr' ? 'bg-brand-600 text-white shadow-lg shadow-brand-500/20' :
+                                    'bg-gray-100 text-gray-500 dark:bg-white/5'"
+                                class="flex-1 flex items-center justify-center gap-2 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                <span class="material-symbols-outlined text-xl">qr_code_2</span>
+                                QR INDIVIDUAL
+                            </button>
+                            <button type="button" @click="setScanMode('barcode')"
+                                :class="scanMode === 'barcode' ? 'bg-brand-600 text-white shadow-lg shadow-brand-500/20' :
+                                    'bg-gray-100 text-gray-500 dark:bg-white/5'"
+                                class="flex-1 flex items-center justify-center gap-2 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
+                                <span class="material-symbols-outlined text-xl">barcode_scanner</span>
+                                BARRAS (CAJAS)
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -205,7 +290,8 @@
                                 <div class="grid grid-cols-4 sm:flex gap-2 w-full sm:w-auto">
                                     <button type="button" @click="startScanner(index)" title="Escanear QR/Barras"
                                         class="flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-white hover:bg-brand-700 transition-colors shadow-sm focus:ring-2 focus:ring-brand-500/50 dark:bg-brand-500/20 dark:text-brand-300 dark:border dark:border-brand-500/30 dark:hover:bg-brand-500/30 dark:shadow-none">
-                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">qr_code_scanner</span>
+                                        <span
+                                            class="material-symbols-outlined text-[20px] sm:text-sm">qr_code_scanner</span>
                                         <span class="hidden sm:inline">Escanear</span>
                                     </button>
                                     <button type="button" @click="addBox(index)" title="Agregar Caja"
@@ -213,12 +299,14 @@
                                         <span class="material-symbols-outlined text-[20px] sm:text-sm">inventory_2</span>
                                         <span class="hidden sm:inline">Caja</span>
                                     </button>
-                                    <button type="button" @click="addManualItem(index, 'gps')" title="Agregar GPS Manual"
+                                    <button type="button" @click="addManualItem(index, 'gps')"
+                                        title="Agregar GPS Manual"
                                         class="flex items-center justify-center gap-1.5 rounded-lg bg-gray-200 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-300 transition-colors shadow-sm dark:bg-gray-700 dark:text-gray-300 dark:border dark:border-gray-600 dark:hover:bg-gray-600 dark:shadow-none">
                                         <span class="material-symbols-outlined text-[20px] sm:text-sm">router</span>
                                         <span class="hidden sm:inline">GPS</span>
                                     </button>
-                                    <button type="button" @click="addManualItem(index, 'material')" title="Agregar Material Manual"
+                                    <button type="button" @click="addManualItem(index, 'material')"
+                                        title="Agregar Material Manual"
                                         class="flex items-center justify-center gap-1.5 rounded-lg bg-amber-100 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200 transition-colors shadow-sm dark:bg-amber-500/20 dark:text-amber-300 dark:border dark:border-amber-500/30 dark:hover:bg-amber-500/30 dark:shadow-none">
                                         <span class="material-symbols-outlined text-[20px] sm:text-sm">category</span>
                                         <span class="hidden sm:inline">Material</span>
@@ -242,7 +330,8 @@
                                                         x-model="item.id" required x-ref="gpsSelect"
                                                         class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white">
                                                         <template x-if="item.id && item.imei">
-                                                            <option :value="item.id" x-text="item.imei" selected></option>
+                                                            <option :value="item.id" x-text="item.imei" selected>
+                                                            </option>
                                                         </template>
                                                     </select>
                                                     <template x-if="item.box_no">
@@ -322,28 +411,62 @@
                 border: none !important;
                 color: rgba(255, 255, 255, 0.9) !important;
             }
+
             .dark .ts-control input {
                 color: rgba(255, 255, 255, 0.9) !important;
             }
-            .dark .ts-wrapper.single .ts-control, .dark .ts-wrapper.single .ts-control input {
+
+            .dark .ts-wrapper.single .ts-control,
+            .dark .ts-wrapper.single .ts-control input {
                 cursor: pointer;
             }
+
             .dark .ts-dropdown {
-                background-color: #1f2937 !important; /* bg-gray-800 */
+                background-color: #1f2937 !important;
+                /* bg-gray-800 */
                 border-color: rgba(255, 255, 255, 0.1) !important;
                 color: rgba(255, 255, 255, 0.9) !important;
             }
+
             .dark .ts-dropdown .option {
                 color: rgba(255, 255, 255, 0.9) !important;
             }
+
             .dark .ts-dropdown .option.active,
             .dark .ts-dropdown .option:hover {
-                background-color: #374151 !important; /* bg-gray-700 */
+                background-color: #374151 !important;
+                /* bg-gray-700 */
                 color: white !important;
             }
+
             .dark .ts-control .item {
                 color: rgba(255, 255, 255, 0.9) !important;
                 background: transparent !important;
+            }
+
+            /* Animación para el láser del escáner */
+            @keyframes scan-line {
+                0% {
+                    top: 0%;
+                    opacity: 0.8;
+                }
+
+                50% {
+                    top: 100%;
+                    opacity: 1;
+                }
+
+                100% {
+                    top: 0%;
+                    opacity: 0.8;
+                }
+            }
+
+            .animate-scan-line {
+                animation: scan-line 3s infinite ease-in-out;
+                position: absolute;
+                width: 100%;
+                z-index: 20;
             }
         </style>
         <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
@@ -357,6 +480,7 @@
                     html5QrcodeScanner: null,
                     scanQuery: '',
                     scanMessage: '',
+                    scanMode: 'qr',
                     sourceId: '',
                     isDirect: false,
                     init() {
@@ -366,7 +490,7 @@
                     onSourceChange() {
                         // Check if there are any items added
                         const hasItems = this.drops.some(drop => drop.items.length > 0);
-                        
+
                         if (hasItems) {
                             Swal.fire({
                                 title: '¿Cambiar origen?',
@@ -427,12 +551,13 @@
                             labelField: 'text',
                             searchField: 'text',
                             load: function(query, callback) {
-                                if(!query.length) return callback();
-                                fetch(`/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${this.sourceId}`)
+                                if (!query.length) return callback();
+                                fetch(
+                                        `/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${this.sourceId}`)
                                     .then(response => response.json())
                                     .then(json => {
                                         callback(json);
-                                    }).catch(()=>{
+                                    }).catch(() => {
                                         callback();
                                     });
                             },
@@ -441,7 +566,10 @@
                         // If item was added programmatically (like from a box scan)
                         // Make sure TomSelect knows about its pre-existing value and text
                         if (item.id && item.imei) {
-                            ts.addOption({ value: item.id, text: item.imei });
+                            ts.addOption({
+                                value: item.id,
+                                text: item.imei
+                            });
                             ts.setValue(item.id, true);
                         }
                     },
@@ -478,12 +606,13 @@
                         const formats = [
                             Html5QrcodeSupportedFormats.QR_CODE,
                             Html5QrcodeSupportedFormats.CODE_128,
+                            Html5QrcodeSupportedFormats.CODE_39,
                             Html5QrcodeSupportedFormats.EAN_13,
                         ];
 
                         this.html5QrcodeScanner = new Html5Qrcode("reader");
                         const config = {
-                            fps: 10,
+                            fps: 20, // Aumentado para mayor fluidez
                             qrbox: this.scanMode === 'qr' ? {
                                 width: 250,
                                 height: 250
@@ -491,14 +620,20 @@
                                 width: 300,
                                 height: 150
                             },
+                            aspectRatio: 1.0,
                             formatsToSupport: formats,
-                            useBarCodeDetectorIfSupported: true
+                            experimentalFeatures: {
+                                useBarCodeDetectorIfSupported: true
+                            }
                         };
 
                         this.html5QrcodeScanner.start({
                                 facingMode: "environment"
                             }, config,
                             (decodedText) => {
+                                // Evitar scans duplicados inmediatos
+                                if (this.scanQuery === decodedText && this.scanMessage.includes('agregado')) return;
+
                                 this.scanQuery = decodedText;
                                 this.handleScan(decodedText);
                             },
@@ -525,7 +660,7 @@
                             const imei = imeiMatch[0];
                             fetch(`/api/gps-devices/search-imei?imei=${imei}`)
                                 .then(res => {
-                                    if(!res.ok) throw new Error('Error de red');
+                                    if (!res.ok) throw new Error('Error de red');
                                     return res.json();
                                 })
                                 .then(gps => {
@@ -563,7 +698,7 @@
                     addBox(dropIndex) {
                         fetch(`/api/gps-devices/available-boxes?source_id=${this.sourceId}`)
                             .then(res => {
-                                if(!res.ok) throw new Error('Error al obtener cajas');
+                                if (!res.ok) throw new Error('Error al obtener cajas');
                                 return res.json();
                             })
                             .then(boxes => {
@@ -599,7 +734,7 @@
                     fetchBoxAndAdd(dropIndex, boxNo) {
                         fetch(`/api/gps-devices/by-box?box=${boxNo}&source_id=${this.sourceId}`)
                             .then(res => {
-                                if(!res.ok) throw new Error('Network error');
+                                if (!res.ok) throw new Error('Network error');
                                 return res.json();
                             })
                             .then(gpsInBox => {
@@ -622,7 +757,8 @@
                                 if (added > 0) {
                                     const msg = `Caja ${boxNo}: ${added} GPS agregados.`;
                                     if (isScanning) this.scanMessage = msg;
-                                    else window.showToast ? window.showToast('success', msg) : Swal.fire('Éxito', msg, 'success');
+                                    else window.showToast ? window.showToast('success', msg) : Swal.fire('Éxito', msg,
+                                        'success');
                                 } else {
                                     const msg = `Caja ${boxNo} ya está escaneada o vacía.`;
                                     if (isScanning) this.scanMessage = msg;

@@ -11,11 +11,11 @@
                             @php $loginLogo = $globalLoginLogo ?? $globalAppLogo; @endphp
                             @if ($loginLogo)
                                 <div class="flex justify-center mb-4">
-                                    <img src="{{ asset($loginLogo) }}" alt="Logo" class="w-16 h-16 object-contain">
+                                    <img src="{{ asset($loginLogo) }}" alt="Logo" class="w-68 h-68 object-contain">
                                 </div>
                             @else
                                 <div class="flex justify-center mb-4">
-                                    <img src="{{ asset('images/logo/logo.svg') }}" alt="Logo" class="w-16 h-16">
+                                    <img src="{{ asset('images/logo/logo.svg') }}" alt="Logo" class="w-68 h-68">
                                 </div>
                             @endif
                             <h1 class="text-title-sm sm:text-title-md mb-2 font-semibold text-gray-800 dark:text-white/90">
@@ -54,20 +54,20 @@
                                     @endif
 
                                     <!-- Demo Credentials Hint (For User Convenience)
-                                        <div
-                                            class="mb-4 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-gray-800 dark:text-blue-400 border border-blue-100 dark:border-gray-700">
-                                            <p class="font-bold mb-1">Demo Credentials:</p>
-                                            <div class="flex flex-col gap-1">
-                                                <div class="flex justify-between">
-                                                    <span>Email:</span>
-                                                    <span class="font-mono">admin@example.com</span>
-                                                </div>
-                                                <div class="flex justify-between">
-                                                    <span>Password:</span>
-                                                    <span class="font-mono">password</span>
-                                                </div>
-                                            </div>
-                                        </div>-->
+                                                <div
+                                                    class="mb-4 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-gray-800 dark:text-blue-400 border border-blue-100 dark:border-gray-700">
+                                                    <p class="font-bold mb-1">Demo Credentials:</p>
+                                                    <div class="flex flex-col gap-1">
+                                                        <div class="flex justify-between">
+                                                            <span>Email:</span>
+                                                            <span class="font-mono">admin@example.com</span>
+                                                        </div>
+                                                        <div class="flex justify-between">
+                                                            <span>Password:</span>
+                                                            <span class="font-mono">password</span>
+                                                        </div>
+                                                    </div>
+                                                </div>-->
 
                                     <!-- Email -->
                                     <div>

@@ -76,11 +76,11 @@
             @if ($sidebarImage && $sidebarImageExists)
                 {{-- Dynamic Branding --}}
                 <img x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
-                    src="{{ asset($sidebarImage) }}" alt="Logo" class="max-h-10 w-auto object-contain" />
+                    src="{{ asset($sidebarImage) }}" alt="Logo" class="max-h-20 w-auto object-contain" />
 
                 <img x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
                     src="{{ asset($globalAppLogo) }}" alt="Icon"
-                    class="w-8 h-8 rounded-lg object-contain bg-white shadow-sm" />
+                    class="w-12 h-12 rounded-lg object-contain bg-white shadow-sm" />
             @else
                 {{-- Fallback: Show Text Name if logo is missing --}}
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/20">

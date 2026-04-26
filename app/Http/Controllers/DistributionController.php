@@ -31,7 +31,9 @@ class DistributionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:distributions.view', only: ['index', 'show', 'printManifest']),
             new Middleware(function (Request $request, $next) {
-                if (Auth::user()->can('distributions.create_from_warehouse') || Auth::user()->can('distributions.create_from_point')) {
+                if (Auth::user()->can('distributions.create') || 
+                    Auth::user()->can('distributions.create_from_warehouse') || 
+                    Auth::user()->can('distributions.create_from_point')) {
                     return $next($request);
                 }
                 abort(403, 'No tienes permiso para crear distribuciones.');
@@ -137,8 +139,10 @@ class DistributionController extends Controller implements HasMiddleware
         // Pre-seleccionamos el origen si viene por parámetro
         $preselectedSource = $request->get('source_id');
 
-        // Validar permisos específicos según el origen
-        if (! $preselectedSource) {
+        // Validar permisos específicos según el origen (con fallback al permiso general)
+        if (Auth::user()->can('distributions.create')) {
+            // Permiso concedido globalmente
+        } elseif (! $preselectedSource) {
             $this->authorize('distributions.create_from_warehouse');
         } else {
             $this->authorize('distributions.create_from_point');
@@ -149,8 +153,10 @@ class DistributionController extends Controller implements HasMiddleware
 
     public function store(StoreDistributionRequest $request)
     {
-        // Validar permisos específicos según el origen enviado en el form
-        if (! $request->source_id) {
+        // Validar permisos específicos según el origen enviado en el form (con fallback al permiso general)
+        if (Auth::user()->can('distributions.create')) {
+            // Permiso concedido globalmente
+        } elseif (! $request->source_id) {
             $this->authorize('distributions.create_from_warehouse');
         } else {
             $this->authorize('distributions.create_from_point');
