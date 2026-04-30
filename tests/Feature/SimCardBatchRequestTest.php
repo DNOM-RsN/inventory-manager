@@ -2,18 +2,23 @@
 
 use App\Http\Requests\SimCardBatch\StoreSimCardBatchRequest;
 use App\Http\Requests\SimCardBatch\ValidateSimCardBatchRequest;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
-uses(RefreshDatabase::class);
-
 it('exige archivo Excel/CSV o datos en texto plano crudo (data) para importar Lotes (Store)', function () {
+    // Insertar una marca para que el validador pase (regla exists:brands,name)
+    DB::table('brands')->insert([
+        'name' => 'TIGO',
+        'type' => 'sim',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
     $request = new StoreSimCardBatchRequest;
 
     // 1. Simular envío vacío (falla porque no hay FILE ni DATA)
-    $validatorEmpty = Validator::make(['received_at' => '2026-03-31'], $request->rules());
+    $validatorEmpty = Validator::make(['received_at' => '2026-03-31', 'brand' => 'TIGO'], $request->rules());
     expect($validatorEmpty->fails())->toBeTrue();
     expect($validatorEmpty->errors()->has('file'))->toBeTrue('Debe fallar si no hay FILE ni DATA');
     expect($validatorEmpty->errors()->has('data'))->toBeTrue('Debe fallar si no hay FILE ni DATA');
@@ -22,6 +27,7 @@ it('exige archivo Excel/CSV o datos en texto plano crudo (data) para importar Lo
     $validatorData = Validator::make([
         'data' => "Iccid\tBoxNo\n1234567890123456789\tB01",
         'received_at' => '2026-03-31',
+        'brand' => 'TIGO',
     ], $request->rules());
     expect($validatorData->passes())->toBeTrue('Debe pasar si proveemos DATA de texto crudo copiando y pegando desde Excel');
 
@@ -30,6 +36,7 @@ it('exige archivo Excel/CSV o datos en texto plano crudo (data) para importar Lo
     $validatorFileFail = Validator::make([
         'file' => $pdfFile,
         'received_at' => '2026-03-31',
+        'brand' => 'TIGO',
     ], $request->rules());
     expect($validatorFileFail->fails())->toBeTrue('MIME erróneo: El PDF debería ser rechazado.');
     expect($validatorFileFail->errors()->has('file'))->toBeTrue();
@@ -39,6 +46,7 @@ it('exige archivo Excel/CSV o datos en texto plano crudo (data) para importar Lo
     $validatorFileOk = Validator::make([
         'file' => $csvFile,
         'received_at' => '2026-03-31',
+        'brand' => 'TIGO',
     ], $request->rules());
     expect($validatorFileOk->passes())->toBeTrue('MIME correcto: CSV debe ser admitido.');
 });

@@ -23,8 +23,15 @@ class AppServiceProvider extends ServiceProvider
 
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('permissions')) {
-                // Cache the list of available slugs to avoid a DB query on every request
-                $slugs = \Illuminate\Support\Facades\Cache::rememberForever('all_permission_slugs', function () {
+                // Definir un gate dinámico para cualquier slug de permiso (formato modulo.accion)
+                \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+                    if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
+                        return true;
+                    }
+                });
+
+                // Registrar gates para slugs conocidos (esto ayuda con el autocompletado y validación de can())
+                $slugs = \Illuminate\Support\Facades\Cache::remember('all_permission_slugs', 3600, function () {
                     return \App\Models\Permission::pluck('slug')->toArray();
                 });
 
@@ -33,6 +40,17 @@ class AppServiceProvider extends ServiceProvider
                         return $user->hasPermission($slug);
                     });
                 }
+
+                // Fallback para permisos nuevos creados en runtime (ej. en tests)
+                \Illuminate\Support\Facades\Gate::after(function ($user, $ability, $result) {
+                    if ($result === null && is_string($ability) && str_contains($ability, '.')) {
+                        return $user->hasPermission($ability);
+                    }
+                });
+
+                \Illuminate\Support\Facades\Gate::guessPolicyNamesUsing(function ($modelClass) {
+                    return 'App\\Policies\\'.class_basename($modelClass).'Policy';
+                });
             }
         } catch (\Exception $e) {
             // Log or ignore during migration issues

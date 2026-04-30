@@ -6,10 +6,7 @@ use App\Models\SimCard;
 use App\Models\TechnicianAssignment;
 use App\Models\TechnicianAssignmentItem;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-
-uses(RefreshDatabase::class);
 
 it('loads technician profile extremely fast without N+1 queries', function () {
     try {

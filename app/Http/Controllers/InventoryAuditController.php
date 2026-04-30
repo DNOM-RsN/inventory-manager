@@ -19,6 +19,7 @@ class InventoryAuditController extends Controller
 
     public function index(Request $request)
     {
+        $this->authorize('viewAny', InventoryAudit::class);
         if ($request->ajax()) {
             $audits = InventoryAudit::with('warehouse', 'createdBy')
                 ->withCount([
@@ -65,6 +66,7 @@ class InventoryAuditController extends Controller
 
     public function create()
     {
+        $this->authorize('create', InventoryAudit::class);
         $warehouses = Warehouse::select('id', 'name')->get();
 
         return view('pages.inventory.audits.create', [
@@ -75,6 +77,7 @@ class InventoryAuditController extends Controller
 
     public function store(StoreInventoryAuditRequest $request)
     {
+        $this->authorize('create', InventoryAudit::class);
 
         if (! $request->has('audit_gps') && ! $request->has('audit_sims')) {
             return back()->withErrors(['error' => 'Debes seleccionar al menos un tipo de componente a auditar (GPS o SIM Cards).'])->withInput();
@@ -152,16 +155,25 @@ class InventoryAuditController extends Controller
 
     public function show(InventoryAudit $inventoryAudit)
     {
+        $this->authorize('view', $inventoryAudit);
         $audit = $inventoryAudit->load('warehouse', 'createdBy');
 
+        // Unificamos las consultas de estadísticas en una sola
+        $counts = $audit->items()
+            ->selectRaw('status, count(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+
         $stats = [
-            'total' => $audit->items()->count(),
-            'matched' => $audit->items()->where('status', 'matched')->count(),
-            'missing' => $audit->items()->where('status', 'missing')->count(),
-            'surplus' => $audit->items()->where('status', 'surplus')->count(),
+            'total' => array_sum($counts),
+            'matched' => $counts['matched'] ?? 0,
+            'missing' => $counts['missing'] ?? 0,
+            'surplus' => $counts['surplus'] ?? 0,
         ];
-        $stats['progress'] = $stats['total'] > 0
-            ? round(($stats['matched'] / $stats['total']) * 100)
+
+        $stats['progress'] = ($stats['total'] - $stats['surplus']) > 0
+            ? round(($stats['matched'] / ($stats['total'] - $stats['surplus'])) * 100)
             : 0;
 
         // Desglose por modelo de dispositivo
@@ -206,6 +218,7 @@ class InventoryAuditController extends Controller
 
     public function scanView(InventoryAudit $inventoryAudit)
     {
+        $this->authorize('perform', $inventoryAudit);
         abort_unless($inventoryAudit->isEditable(), 403, 'Esta auditoría ya no acepta cambios.');
 
         return view('pages.inventory.audits.scan', [
@@ -218,6 +231,7 @@ class InventoryAuditController extends Controller
 
     public function processScan(ProcessScanInventoryAuditRequest $request, InventoryAudit $inventoryAudit)
     {
+        $this->authorize('perform', $inventoryAudit);
         abort_unless($inventoryAudit->isEditable(), 403);
 
         $code = trim($request->code);
@@ -382,6 +396,7 @@ class InventoryAuditController extends Controller
 
     public function processExcel(ProcessExcelInventoryAuditRequest $request, InventoryAudit $inventoryAudit)
     {
+        $this->authorize('perform', $inventoryAudit);
         abort_unless($inventoryAudit->isEditable(), 403);
 
         $file = $request->file('file');
@@ -490,6 +505,7 @@ class InventoryAuditController extends Controller
 
     public function reconcile(InventoryAudit $inventoryAudit)
     {
+        $this->authorize('reconcile', $inventoryAudit);
         abort_unless($inventoryAudit->isEditable(), 403);
 
         DB::beginTransaction();

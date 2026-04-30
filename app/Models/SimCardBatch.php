@@ -14,10 +14,14 @@ class SimCardBatch extends Model
         'brand',
         'quantity',
         'received_at',
+        'status',
+        'summary',
+        'raw_data',
     ];
 
     protected $casts = [
         'received_at' => 'date',
+        'summary' => 'json',
     ];
 
     public function simCards()

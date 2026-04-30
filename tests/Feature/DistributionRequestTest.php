@@ -5,10 +5,7 @@ use App\Http\Requests\Distribution\StoreDropDistributionRequest;
 use App\Models\Distribution;
 use App\Models\Material;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
-
-uses(RefreshDatabase::class);
 
 it('rechaza despachos sin destinatario (recipient_id)', function () {
     $request = new StoreDistributionRequest;

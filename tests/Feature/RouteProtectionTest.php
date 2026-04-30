@@ -4,11 +4,8 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\RolePermissionCacheService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 
 use function Pest\Laravel\actingAs;
-
-uses(RefreshDatabase::class);
 
 beforeEach(function () {
     // Seed basic permissions needed for the test
@@ -16,6 +13,7 @@ beforeEach(function () {
     Permission::updateOrCreate(['slug' => 'gps_batches.create'], ['name' => 'Create Batches', 'module' => 'gps_batches']);
     Permission::updateOrCreate(['slug' => 'gps_devices.view'], ['name' => 'View Devices', 'module' => 'gps_devices']);
 
+    \Illuminate\Support\Facades\Cache::forget('all_permission_slugs');
     $this->role = Role::create(['name' => 'Test Role '.uniqid()]);
     $this->user = User::factory()->create(['role_id' => $this->role->id]);
 });

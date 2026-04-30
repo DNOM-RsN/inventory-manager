@@ -65,6 +65,9 @@ class TicketService
                     'attachment_descriptions' => ['Evidencia de Cierre'],
                 ]);
             }
+
+            // Elimina los mensajes internos para ahorrar espacio al cerrar
+            $ticket->messages()->where('is_internal', true)->delete();
         }
 
         return $ticket->update($data);

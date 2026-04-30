@@ -30,7 +30,7 @@
                     <div class="p-8">
                         <form action="{{ route('gps-devices.sync.preview') }}" method="POST" enctype="multipart/form-data" class="space-y-8">
                             @csrf
-                            <div class="space-y-4">
+                             <div class="space-y-4">
                                 <p class="text-[11px] font-black uppercase tracking-widest text-gray-400">Seleccionar Reporte de Plataforma</p>
                                 <div class="relative group">
                                     <input type="file" name="report_file" required
@@ -47,6 +47,62 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+
+                            {{-- Toggle para Warehouse Sync --}}
+                            <div class="rounded-3xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 p-6" x-data="{ syncWarehouse: false }">
+                                <div class="mb-4 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="rounded-full bg-brand-100 p-2 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400">
+                                            <span class="material-symbols-outlined text-lg">warehouse</span>
+                                        </div>
+                                        <h3 class="font-black text-gray-900 dark:text-white uppercase tracking-tight text-sm">Regularizar Equipos en Almacén</h3>
+                                    </div>
+                                </div>
+                                <p class="mb-4 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 uppercase font-bold tracking-tight">
+                                    Si el equipo aparece en plataforma pero sigue en "Almacén", se moverá automáticamente al PD detectado y pasará a Instalado.
+                                </p>
+                                <label class="flex cursor-pointer select-none items-center justify-center gap-4 p-3 border border-gray-200 rounded-2xl dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                    <span class="text-xs font-black uppercase transition-colors" :class="!syncWarehouse ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-600'">No</span>
+                                    <div class="relative">
+                                        <input type="checkbox" name="sync_warehouse" value="1" class="sr-only" x-model="syncWarehouse" />
+                                        <div class="block h-6 w-11 rounded-full border border-transparent transition-colors"
+                                            :class="syncWarehouse ? 'bg-brand-500' : 'bg-gray-200 dark:bg-white/10'">
+                                        </div>
+                                        <div :class="syncWarehouse ? 'translate-x-full' : 'translate-x-0'"
+                                            class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out">
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-black uppercase transition-colors" :class="syncWarehouse ? 'text-brand-600 dark:text-brand-400' : 'text-gray-400 dark:text-gray-600'">Sí</span>
+                                </label>
+                            </div>
+
+                            {{-- Toggle: Proteger Estado (No Desinstalar) --}}
+                            <div class="rounded-3xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 p-6" x-data="{ skipUninstall: false }">
+                                <div class="mb-4 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="rounded-full bg-rose-100 p-2 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400">
+                                            <span class="material-symbols-outlined text-lg">shield_lock</span>
+                                        </div>
+                                        <h3 class="font-black text-gray-900 dark:text-white uppercase tracking-tight text-sm">Proteger Estado (No Desinstalar)</h3>
+                                    </div>
+                                </div>
+                                <p class="mb-4 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400 uppercase font-bold tracking-tight">
+                                    Los equipos instalados que no aparezcan en el reporte <span class="text-rose-600 dark:text-rose-400">NO</span> serán marcados como desinstalados. Útil para reportes parciales.
+                                </p>
+                                <label class="flex cursor-pointer select-none items-center justify-center gap-4 p-3 border border-gray-200 rounded-2xl dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                    <span class="text-xs font-black uppercase transition-colors" :class="!skipUninstall ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-600'">No</span>
+                                    <div class="relative">
+                                        <input type="checkbox" name="skip_uninstall" value="1" class="sr-only" x-model="skipUninstall" />
+                                        <div class="block h-6 w-11 rounded-full border border-transparent transition-colors"
+                                            :class="skipUninstall ? 'bg-rose-500' : 'bg-gray-200 dark:bg-white/10'">
+                                        </div>
+                                        <div :class="skipUninstall ? 'translate-x-full' : 'translate-x-0'"
+                                            class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out">
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-black uppercase transition-colors" :class="skipUninstall ? 'text-rose-600 dark:text-rose-400' : 'text-gray-400 dark:text-gray-600'">Sí</span>
+                                </label>
                             </div>
 
                             <div class="flex items-center justify-end gap-4">

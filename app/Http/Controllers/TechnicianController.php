@@ -11,10 +11,13 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class TechnicianController extends Controller
 {
+    public function __construct(
+        protected \App\Services\TechnicianAssignmentService $assignmentService
+    ) {}
+
     /**
      * Lista todos los técnicos (usuarios activos) con contadores de asignaciones.
      */
@@ -138,51 +141,12 @@ class TechnicianController extends Controller
             return back()->withErrors(['msg' => 'Debes seleccionar al menos un equipo o material.']);
         }
 
-        DB::transaction(function () use ($user, $request, $gpsImeis, $simIccids, $materials) {
-            $assignment = TechnicianAssignment::create([
-                'user_id' => $user->id,
-                'assigned_by' => Auth::id(),
-                'status' => 'active',
-                'notes' => $request->notes,
-            ]);
-
-            // GPS
-            $gpsDevices = GpsDevice::whereIn('imei', $gpsImeis)->get();
-            foreach ($gpsDevices as $gps) {
-                TechnicianAssignmentItem::create([
-                    'technician_assignment_id' => $assignment->id,
-                    'item_type' => 'gps',
-                    'item_id' => $gps->id,
-                    'quantity' => 1,
-                    'status' => 'assigned',
-                ]);
-                // Marcar GPS como "en campo"
-                $gps->update(['status' => 'campo']);
-            }
-
-            // SIM
-            $simCards = SimCard::whereIn('iccid', $simIccids)->get();
-            foreach ($simCards as $sim) {
-                TechnicianAssignmentItem::create([
-                    'technician_assignment_id' => $assignment->id,
-                    'item_type' => 'sim',
-                    'item_id' => $sim->id,
-                    'quantity' => 1,
-                    'status' => 'assigned',
-                ]);
-            }
-
-            // Materiales
-            foreach ($materials as $mat) {
-                TechnicianAssignmentItem::create([
-                    'technician_assignment_id' => $assignment->id,
-                    'item_type' => 'material',
-                    'item_id' => $mat['id'],
-                    'quantity' => $mat['quantity'] ?? 1,
-                    'status' => 'assigned',
-                ]);
-            }
-        });
+        $this->assignmentService->assign($user, [
+            'gps_imeis' => $gpsImeis,
+            'sim_iccids' => $simIccids,
+            'materials' => $materials,
+            'notes' => $request->notes,
+        ]);
 
         return redirect()->route('tecnicos.show', $user)
             ->with('success', 'Asignación registrada exitosamente.');
@@ -193,11 +157,7 @@ class TechnicianController extends Controller
      */
     public function returnItem(Request $request, TechnicianAssignmentItem $item)
     {
-
-        $item->update([
-            'status' => 'returned',
-            'returned_at' => now(),
-        ]);
+        $this->assignmentService->returnItem($item);
 
         // Si era GPS, restaurar a stock
         if ($item->item_type === 'gps') {

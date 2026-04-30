@@ -70,6 +70,13 @@ class TicketReplacementController extends Controller
             'is_internal' => false,
         ]);
 
+        if (request()->ajax() || request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Reemplazo de GPS aprobado correctamente.',
+            ]);
+        }
+
         return back()->with('success', 'Reemplazo de GPS aprobado correctamente.');
     }
 
@@ -104,6 +111,13 @@ class TicketReplacementController extends Controller
             'message' => 'Solicitud de reemplazo de GPS Rechazada. Motivo: '.$request->rejection_reason,
             'is_internal' => false,
         ]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Reemplazo de GPS rechazado.',
+            ]);
+        }
 
         return back()->with('success', 'Reemplazo de GPS rechazado.');
     }

@@ -15,6 +15,32 @@
         </div>
     </div>
 
+    <!-- Progress Bar for Background Jobs -->
+    @if(($massLog->summary['status'] ?? '') === 'processing')
+        <div class="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 dark:border-blue-900/30 dark:bg-blue-900/10">
+            <div class="flex items-center gap-4">
+                <div class="flex-1">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="relative flex h-3 w-3">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+                            </span>
+                            <span class="text-sm font-bold text-blue-900 dark:text-blue-200">Sincronizando registros con la vista diaria (Segundo Plano)...</span>
+                        </div>
+                        <span class="text-sm font-black text-blue-900 dark:text-blue-200">{{ $massLog->summary['progress'] ?? 0 }}%</span>
+                    </div>
+                    <div class="h-2 w-full rounded-full bg-blue-200 dark:bg-blue-800 overflow-hidden">
+                        <div class="h-full rounded-full bg-blue-600 transition-all duration-500" style="width: {{ $massLog->summary['progress'] ?? 0 }}%"></div>
+                    </div>
+                </div>
+                <button onclick="window.location.reload()" class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 dark:bg-blue-900/40 dark:text-blue-300" title="Actualizar">
+                    <span class="material-symbols-outlined !text-xl">refresh</span>
+                </button>
+            </div>
+        </div>
+    @endif
+
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900/50">

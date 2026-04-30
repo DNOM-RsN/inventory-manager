@@ -767,6 +767,113 @@ if ($current === 'replacement') {
             @endif
         @endif
     </div>
+
+    {{-- Chat de Actividad del Ticket --}}
+    <div class="max-w-5xl mx-auto mt-6">
+        <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col"
+            style="height: 480px;">
+
+            {{-- Header --}}
+            <div
+                class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
+                <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
+                    Historial de Actividad
+                </h3>
+                <span class="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
+                    @php $externalCount = $ticket->messages->where('is_internal', false)->count(); @endphp
+                    {{ $externalCount }} {{ Str::plural('mensaje', $externalCount) }}
+                </span>
+            </div>
+
+            {{-- Área de mensajes (scroll interno) --}}
+            <div id="tecnico-messages-scroll-area"
+                class="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50/40 dark:bg-gray-900/20 scroll-smooth"
+                style="scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
+                <style>
+                    #tecnico-messages-scroll-area::-webkit-scrollbar {
+                        width: 4px;
+                    }
+
+                    #tecnico-messages-scroll-area::-webkit-scrollbar-track {
+                        background: transparent;
+                    }
+
+                    #tecnico-messages-scroll-area::-webkit-scrollbar-thumb {
+                        background-color: #e2e8f0;
+                        border-radius: 20px;
+                    }
+
+                    #tecnico-messages-scroll-area:hover::-webkit-scrollbar-thumb {
+                        background-color: #94a3b8;
+                    }
+
+                    .dark #tecnico-messages-scroll-area::-webkit-scrollbar-thumb {
+                        background-color: #374151;
+                    }
+                </style>
+
+                <div id="tecnico-messages-container" class="px-4 py-3 space-y-1 w-full">
+                    @if ($ticket->messages->isEmpty())
+                        <div class="flex flex-col items-center justify-center h-full py-16 text-center gap-2">
+                            <span
+                                class="material-symbols-outlined text-5xl text-gray-200 dark:text-gray-700">chat_bubble_outline</span>
+                            <p class="text-xs font-black uppercase text-gray-300 dark:text-gray-600">Sin mensajes aún</p>
+                        </div>
+                    @else
+                        @include('pages.tickets.partials.messages', [
+                            'messages' => $ticket->messages->where('is_internal', false),
+                        ])
+                    @endif
+                </div>
+            </div>
+
+            {{-- Formulario de envío --}}
+            <div class="flex-none border-t border-gray-100 dark:border-gray-700 p-3 bg-white dark:bg-gray-800">
+                <form action="{{ route('tickets.message', $ticket) }}" method="POST" enctype="multipart/form-data"
+                    class="space-y-2 ajax-message-form tecnico-msg-form" id="tecnico-message-form">
+                    @csrf
+
+                    {{-- Preview de imagen adjunta --}}
+                    <div id="tecnico-img-preview-container" class="hidden flex-wrap gap-2">
+                        <div class="relative inline-block">
+                            <img id="tecnico-img-preview-thumb" src="" alt="Preview"
+                                class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
+                            <button type="button" id="tecnico-img-preview-remove"
+                                class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
+                                <span class="material-symbols-outlined !text-[12px]">close</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea id="tecnico-msg-textarea" name="message" rows="2"
+                        placeholder="Escribe una respuesta... o pega una imagen (Ctrl+V)"
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 resize-none transition-all"></textarea>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <input type="file" name="attachments[]" accept="image/*" class="hidden"
+                                id="tecnico-file-input">
+                            <label for="tecnico-file-input"
+                                class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
+                                title="Adjuntar imagen">
+                                <span class="material-symbols-outlined !text-[16px]">image</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="is_internal"
+                                    class="rounded border-gray-300 text-amber-500 w-3.5 h-3.5">
+                                <span class="text-xs font-bold text-gray-400">Interna</span>
+                            </label>
+                        </div>
+                        <button type="submit"
+                            class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
+                            <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -776,13 +883,154 @@ if ($current === 'replacement') {
             let currentStatus = '{{ $ticket->status }}';
             let updatesUrl = '{{ route('tickets.check-updates', $ticket, false) }}';
             let timeoutId = null;
+            let isPolling = false;
 
+            // ─── Chat Image Preview & Clipboard Paste ─────────────────────
+            const tecnicoFileInput = document.getElementById('tecnico-file-input');
+            const tecnicoPreviewCont = document.getElementById('tecnico-img-preview-container');
+            const tecnicoPreviewThumb = document.getElementById('tecnico-img-preview-thumb');
+            const tecnicoRemoveBtn = document.getElementById('tecnico-img-preview-remove');
+            const tecnicoTextarea = document.getElementById('tecnico-msg-textarea');
+
+            function tecnicoShowPreview(file) {
+                if (!file || !file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    tecnicoPreviewThumb.src = e.target.result;
+                    tecnicoPreviewCont.classList.remove('hidden');
+                    tecnicoPreviewCont.classList.add('flex');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function tecnicoClearPreview() {
+                tecnicoPreviewThumb.src = '';
+                tecnicoPreviewCont.classList.add('hidden');
+                tecnicoPreviewCont.classList.remove('flex');
+                tecnicoFileInput.value = '';
+            }
+
+            tecnicoFileInput.addEventListener('change', function() {
+                if (tecnicoFileInput.files.length > 0) {
+                    const file = tecnicoFileInput.files[0];
+                    if (!file.type.startsWith('image/')) {
+                        if (window.Swal) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Tipo no permitido',
+                                text: 'Solo se permiten imágenes.',
+                                toast: true,
+                                position: 'top-end',
+                                showConfirmButton: false,
+                                timer: 3500
+                            });
+                        }
+                        tecnicoFileInput.value = '';
+                        return;
+                    }
+                    tecnicoShowPreview(file);
+                }
+            });
+
+            tecnicoTextarea.addEventListener('paste', function(e) {
+                const items = (e.clipboardData || window.clipboardData).items;
+                for (const item of items) {
+                    if (item.type.startsWith('image/')) {
+                        e.preventDefault();
+                        const file = item.getAsFile();
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        tecnicoFileInput.files = dt.files;
+                        tecnicoShowPreview(file);
+                        break;
+                    }
+                }
+            });
+
+            tecnicoRemoveBtn.addEventListener('click', tecnicoClearPreview);
+
+            // ─── AJAX Form Submit ──────────────────────────────────────────
+            const tecnicoForm = document.getElementById('tecnico-message-form');
+            tecnicoForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const submitBtn = tecnicoForm.querySelector('[type="submit"]');
+                const originalBtnContent = submitBtn.innerHTML;
+                submitBtn.disabled = true;
+                submitBtn.innerHTML =
+                    '<span class="material-symbols-outlined animate-spin !text-[14px]">progress_activity</span> Enviando...';
+
+                try {
+                    const formData = new FormData(tecnicoForm);
+                    const response = await fetch(tecnicoForm.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')
+                                .content
+                        }
+                    });
+
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        const data = await response.json();
+                        if (data.success) {
+                            const wasInternal = tecnicoForm.querySelector('[name="is_internal"]')
+                                ?.checked;
+                            tecnicoForm.reset();
+                            tecnicoClearPreview();
+                            if (wasInternal && tecnicoForm.querySelector('[name="is_internal"]')) {
+                                tecnicoForm.querySelector('[name="is_internal"]').checked = true;
+                            }
+                            if (window.Swal) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: data.message || 'Enviado',
+                                    toast: true,
+                                    position: 'top-end',
+                                    showConfirmButton: false,
+                                    timer: 3000,
+                                    timerProgressBar: true
+                                });
+                            }
+                            if (timeoutId) clearTimeout(timeoutId);
+                            poll();
+                        } else {
+                            throw new Error(data.message || 'Error al enviar');
+                        }
+                    } else {
+                        window.location.reload();
+                    }
+                } catch (error) {
+                    if (window.Swal) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: error.message || 'No se pudo enviar el mensaje'
+                        });
+                    }
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnContent;
+                }
+            });
+
+            // ─── Scroll helper ─────────────────────────────────────────────
+            const tecnicoScrollArea = document.getElementById('tecnico-messages-scroll-area');
+
+            function tecnicoScrollToBottom() {
+                tecnicoScrollArea.scrollTop = tecnicoScrollArea.scrollHeight;
+            }
+            tecnicoScrollToBottom();
+
+            // ─── Polling ───────────────────────────────────────────────────
             const poll = async () => {
+                if (isPolling) return;
                 if (document.hidden) {
-                    timeoutId = setTimeout(poll, 10000);
+                    timeoutId = setTimeout(poll, 1000);
                     return;
                 }
-
+                isPolling = true;
                 try {
                     const url = new URL(updatesUrl, window.location.origin);
                     url.searchParams.append('last_message_id', lastMessageId);
@@ -806,42 +1054,51 @@ if ($current === 'replacement') {
                         if (data.correction_requested) {
                             Swal.fire({
                                 title: '¡Atención!',
-                                text: "El supervisor ha evaluado tu reporte: " + data
+                                text: 'El supervisor ha evaluado tu reporte: ' + data
                                     .correction_message,
                                 icon: 'warning',
                                 confirmButtonText: 'Revisar y corregir',
-                                confirmButtonColor: '#4f46e5', // brand-600
+                                confirmButtonColor: '#4f46e5',
                                 allowOutsideClick: false
-                            }).then(() => {
-                                window.location.reload();
-                            });
-                            return; // Se detiene el polling hasta que confirme y recargue
+                            }).then(() => window.location.reload());
+                            return;
                         }
 
-                        if (data.status_changed || data.has_new_messages) {
-                            if (data.status_changed && data.new_status === 'closed') {
+                        if (data.has_new_messages && data.html) {
+                            const container = document.getElementById('tecnico-messages-container');
+                            const placeholder = container.querySelector('#empty-messages-placeholder');
+                            if (placeholder) placeholder.remove();
+                            container.insertAdjacentHTML('beforeend', data.html);
+                            lastMessageId = data.latest_id;
+                            tecnicoScrollToBottom();
+                        }
+
+                        if (data.status_changed) {
+                            currentStatus = data.new_status;
+                            if (data.new_status === 'closed') {
                                 Swal.fire({
                                     title: '¡Ticket Cerrado!',
                                     text: 'El usuario ha validado y cerrado el ticket.',
                                     icon: 'success',
                                     confirmButtonText: 'Entendido',
-                                    confirmButtonColor: '#10b981', // emerald-500
+                                    confirmButtonColor: '#10b981',
                                     allowOutsideClick: false
-                                }).then(() => {
-                                    window.location.reload();
-                                });
+                                }).then(() => window.location.reload());
                                 return;
                             }
-
-                            window.location.reload();
-                            return;
+                            if (data.protocol_updated || data.replacement_updated) {
+                                window.location.reload();
+                                return;
+                            }
                         }
                     }
                 } catch (err) {
-                    console.error("Error polling ticket updates:", err);
+                    console.error('Error polling ticket updates:', err);
+                } finally {
+                    isPolling = false;
                 }
 
-                timeoutId = setTimeout(poll, 10000);
+                timeoutId = setTimeout(poll, 1000);
             };
 
             poll();

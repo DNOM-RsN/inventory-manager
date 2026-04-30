@@ -2,11 +2,8 @@
 
 use App\Http\Requests\GpsProgramming\LinkGpsProgrammingRequest;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-
-uses(RefreshDatabase::class);
 
 it('permite autorizar enlace a un equipo GPS limpio (sin SIM)', function () {
     $user = User::factory()->create();

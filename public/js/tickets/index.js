@@ -86,7 +86,7 @@ function ticketFilters(config) {
             const poll = async () => {
                 // Buena Práctica 1: Pausar si la pestaña está oculta (ahorra recursos del servidor)
                 if (document.hidden) {
-                    timeoutId = setTimeout(poll, 10000);
+                    timeoutId = setTimeout(poll, 1000);
                     return;
                 }
 

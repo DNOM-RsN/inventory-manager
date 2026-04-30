@@ -23,7 +23,7 @@ class AddMessageTicketRequest extends FormRequest
     {
         return [
             'message' => 'required|string',
-            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp|max:5120',
             'attachment_descriptions.*' => 'nullable|string|max:255',
         ];
     }

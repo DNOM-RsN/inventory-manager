@@ -546,6 +546,11 @@
                     },
 
                     initTomSelect(el, item) {
+                        // Capturamos referencias al contexto Alpine para usarlas dentro
+                        // de los callbacks de TomSelect donde `this` cambia de contexto.
+                        const currentSourceId = this.sourceId || '';
+                        const self = this;
+
                         const ts = new TomSelect(el, {
                             valueField: 'value',
                             labelField: 'text',
@@ -553,18 +558,41 @@
                             load: function(query, callback) {
                                 if (!query.length) return callback();
                                 fetch(
-                                        `/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${this.sourceId}`)
+                                        `/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${encodeURIComponent(currentSourceId)}`)
                                     .then(response => response.json())
                                     .then(json => {
-                                        callback(json);
+                                        // Filtrar GPS que ya están agregados en cualquier drop
+                                        const usedIds = new Set(
+                                            self.drops.flatMap(d =>
+                                                d.items
+                                                .filter(i => i.type === 'gps' && i.id)
+                                                .map(i => String(i.id))
+                                            )
+                                        );
+                                        const filtered = json.filter(g => !usedIds.has(String(g.value)));
+                                        callback(filtered);
                                     }).catch(() => {
                                         callback();
                                     });
                             },
+                            onChange: function(value) {
+                                if (!value) return;
+                                // Contar cuántas veces aparece este GPS en todos los drops
+                                const count = self.drops.flatMap(d => d.items)
+                                    .filter(i => i.type === 'gps' && String(i.id) === String(value))
+                                    .length;
+                                // Si ya existe más de una vez (la actual + al menos otra), revertir
+                                if (count > 1) {
+                                    this.clear(true);
+                                    window.showToast
+                                        ? window.showToast('warning', 'Este GPS ya fue agregado en la lista.')
+                                        : Swal.fire('Duplicado', 'Este GPS ya fue agregado en la lista.', 'warning');
+                                }
+                            },
                         });
 
-                        // If item was added programmatically (like from a box scan)
-                        // Make sure TomSelect knows about its pre-existing value and text
+                        // Si el ítem fue agregado programáticamente (escaneo de caja/QR),
+                        // informar a TomSelect del valor preexistente.
                         if (item.id && item.imei) {
                             ts.addOption({
                                 value: item.id,

@@ -2,10 +2,7 @@
 
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
-
-uses(LazilyRefreshDatabase::class);
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 

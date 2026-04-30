@@ -33,3 +33,16 @@ walkthrough.md
 implementation_plan.md
 task.md
 
+# Debug & Temp files
+*.txt
+*.json
+!composer.json
+!package.json
+!tsconfig.json
+!jsconfig.json
+temp_*
+pest_*
+check_*
+clean.txt
+diff.txt
+

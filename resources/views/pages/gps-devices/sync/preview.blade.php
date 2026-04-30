@@ -19,7 +19,7 @@
         </div>
 
         <!-- Estadísticas Rápidas -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800">
                 <div class="flex items-center gap-4">
                     <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
@@ -44,6 +44,17 @@
             </div>
             <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800">
                 <div class="flex items-center gap-4">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-500/10 dark:text-purple-400">
+                        <span class="material-symbols-outlined">warehouse</span>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">En Almacén</p>
+                        <h3 class="text-2xl font-black text-gray-900 dark:text-white">{{ $stats['warehouse_devices'] }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800">
+                <div class="flex items-center gap-4">
                     <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
                         <span class="material-symbols-outlined">help</span>
                     </div>
@@ -54,6 +65,45 @@
                 </div>
             </div>
         </div>
+
+        @if(session('sync_warehouse'))
+            <div class="rounded-2xl border border-purple-200 bg-purple-50 p-4 dark:border-purple-900/30 dark:bg-purple-900/10">
+                <div class="flex items-center gap-3 text-purple-800 dark:text-purple-300">
+                    <span class="material-symbols-outlined text-lg">info</span>
+                    <p class="text-xs font-bold uppercase tracking-tight">Modo Regularización Activo: Los {{ $stats['warehouse_devices'] }} equipos en almacén pasarán a Punto de Distribución e Instalado.</p>
+                </div>
+            </div>
+        @else
+            @if($stats['warehouse_devices'] > 0)
+                <div class="rounded-2xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/50">
+                    <div class="flex items-center gap-3 text-gray-600 dark:text-gray-400">
+                        <span class="material-symbols-outlined text-lg">block</span>
+                        <p class="text-xs font-bold uppercase tracking-tight">Omitiendo {{ $stats['warehouse_devices'] }} equipos en almacén según configuración.</p>
+                    </div>
+                </div>
+            @endif
+        @endif
+
+        @if(session('sync_skip_uninstall'))
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-900/30 dark:bg-rose-900/10">
+                <div class="flex items-center gap-3 text-rose-800 dark:text-rose-300">
+                    <span class="material-symbols-outlined text-lg">shield_lock</span>
+                    <p class="text-xs font-bold uppercase tracking-tight">Modo Protección Activo: Los equipos instalados ausentes del reporte <strong>NO</strong> serán marcados como Desinstalados.</p>
+                </div>
+            </div>
+        @else
+            <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/30 dark:bg-amber-900/10">
+                <div class="flex items-center gap-3 text-amber-800 dark:text-amber-300">
+                    <span class="material-symbols-outlined text-lg">warning</span>
+                    <p class="text-xs font-bold uppercase tracking-tight">Auto-Limpieza Activa: Los equipos instalados ausentes del reporte pasarán automáticamente a Desinstalado.</p>
+                </div>
+            </div>
+        @endif
+
+
+        @php
+            $missing_points = array_keys($stats['missing_points'] ?? []);
+        @endphp
 
         @if(count($missing_points) > 0)
             <!-- Alerta de Grupos Faltantes -->
@@ -131,96 +181,13 @@
     </style>
 @push('scripts')
     <script>
-        $(document).ready(function() {
-            const syncData = @json(session('sync_data', []));
-
-            initTailwindDataTable('#sync-preview-table', {
-                data: syncData,
-                pageLength: 25,
-                dom: 'frtip',
-                columns: [
-                    { 
-                        data: 'imei',
-                        render: data => `
-                            <div class="flex items-center gap-2 font-mono text-xs font-black tracking-widest text-gray-800 dark:text-gray-300">
-                                <span class="material-symbols-outlined text-gray-400 text-sm">barcode_scanner</span>
-                                ${data}
-                            </div>`
-                    },
-                    { 
-                        data: 'localizador',
-                        render: data => `<span class="text-xs font-bold text-gray-600 dark:text-gray-300">${data || '<i class="text-gray-400 font-normal">N/A</i>'}</span>`
-                    },
-                    { 
-                        data: 'grupo',
-                        render: data => `<span class="text-[10px] font-black text-gray-400 uppercase tracking-tight">${data || '(Sin Grupo)'}</span>`
-                    },
-                    { 
-                        data: 'point_id',
-                        className: 'text-center',
-                        render: function(data, type, row) {
-                            if (data) {
-                                return `<span class="badge badge-success">MOVER A PD #${data}</span>`;
-                            } else if (row.grupo) {
-                                return `<span class="badge badge-amber">ASIGNAR A PD ACTUAL</span>`;
-                            } else {
-                                return `<span class="badge badge-gray">SÓLO INSTALADO</span>`;
-                            }
-                        }
-                    }
-                ],
-                order: [[0, 'asc']]
-            });
-
-            $('#sync-confirm-form').on('submit', function(e) {
-                e.preventDefault();
-                
-                Swal.fire({
-                    title: 'Procesando Sincronización',
-                    text: 'Estamos vinculando los equipos y actualizando estados. Por favor, no cierres esta ventana.',
-                    allowOutsideClick: false,
-                    didOpen: () => {
-                        Swal.showLoading();
-                    },
-                    customClass: {
-                        popup: 'rounded-2xl border-none shadow-2xl',
-                        title: 'text-lg font-black uppercase tracking-tight text-gray-900',
-                        htmlContainer: 'text-sm font-medium text-gray-500'
-                    }
-                });
-
-                $.ajax({
-                    url: $(this).attr('action'),
-                    type: 'POST',
-                    data: $(this).serialize(),
-                    success: function(response) {
-                        if (response.success) {
-                            Swal.fire({
-                                title: '¡Éxito!',
-                                text: response.message,
-                                icon: 'success',
-                                confirmButtonText: 'Ir al Inventario',
-                                customClass: {
-                                    confirmButton: 'rounded-xl bg-brand-600 px-8 py-3 text-xs font-black uppercase tracking-widest text-white shadow-xl shadow-brand-500/25 transition-all hover:bg-brand-700 active:scale-95 border-none outline-none'
-                                }
-                            }).then(() => {
-                                window.location.href = "{{ route('gps-devices.index') }}";
-                            });
-                        }
-                    },
-                    error: function(xhr) {
-                        Swal.fire({
-                            title: 'Error en Proceso',
-                            text: xhr.responseJSON?.message || 'Ocurrió un error inesperado durante la sincronización.',
-                            icon: 'error',
-                            customClass: {
-                                confirmButton: 'rounded-xl bg-gray-900 px-8 py-3 text-xs font-black uppercase tracking-widest text-white transition-all border-none outline-none'
-                            }
-                        });
-                    }
-                });
-            });
-        });
+        window.pageConfig = {
+            syncData: @json(session('sync_data', [])),
+            routes: {
+                gpsIndex: "{{ route('gps-devices.index') }}"
+            }
+        };
     </script>
+    @vite(['resources/js/pages/gps-devices/sync-preview.js'])
 @endpush
 @endsection

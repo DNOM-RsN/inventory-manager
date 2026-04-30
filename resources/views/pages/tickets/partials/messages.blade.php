@@ -1,50 +1,67 @@
 @foreach($messages as $msg)
-{{-- si es EXTERNO poner fondo gris oscuro --}}
-<div class="flex gap-4 p-5 {{ $msg->is_internal ? 'bg-gray-100 dark:bg-gray-700' : '' }}"> {{-- si es interno poner fondo gris oscuro --}}
-    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {{ $msg->is_internal ? 'bg-amber-600 dark:bg-amber-500/20 text-white' : 'bg-brand-50 dark:bg-brand-500/10 text-brand-600' }} font-black text-sm">
-        {{ strtoupper(substr($msg->user?->name ?? 'S', 0, 1)) }}
-    </div>
-    <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2 mb-1">
-            <span class="text-sm font-black text-gray-900 dark:text-white">{{ $msg->user?->name ?? 'Sistema' }}</span>
+    @php
+        $isMe = $msg->user_id === auth()->id();
+    @endphp
+    <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }} mb-4">
+        <div style="max-width: 85%; min-width: 0; word-break: break-word; overflow-wrap: anywhere;"
+             class="flex flex-col {{ $isMe ? 'items-end' : 'items-start' }}">
 
-            <span class="text-xs text-gray-400 ml-auto">{{ format_date($msg->created_at) }}</span>
-        </div>
-        <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ $msg->message }}</p>
-        {{-- Attachments --}}
-        {{-- si es interno poner fondo gris oscuro --}}
-        @if($msg->attachment_paths)
-        <div class="mt-3 flex flex-wrap gap-2">
-            @foreach($msg->attachment_paths as $i => $path)
-            @php 
-                // Fix for corrupted array-in-array records
-                $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
-                $url = '';
-                if (is_string($safePath) && $safePath !== '') {
-                    if (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
-                        $url = asset($safePath);
-                    } else {
-                        $url = Storage::url($safePath);
-                    }
-                }
-            @endphp
-            @if($url !== '')
-            <a href="{{ $url }}" target="_blank" class="group relative">
-                <img src="{{ $url }}"
-                class="h-20 w-20 rounded-xl object-cover
-                ring-2 
-                ring-white
-                 dark:ring-gray-700 shadow group-hover:ring-
-                 brand-500 transition-all" alt="Evidencia"> {{-- si es interno poner fondo gris oscuro --}}
-                @if(!empty($msg->attachment_descriptions[$i]))
-                <p class="text-[10px] text-gray-400 mt-1 text-center max-w-[80px] truncate">{{ $msg->attachment_descriptions[$i] }}</p>
+            {{-- User Name & Date --}}
+            <div class="flex items-center gap-2 mb-1 px-1">
+                @if(!$isMe)
+                    <span class="text-[10px] font-black text-gray-400 uppercase tracking-tight">{{ $msg->user?->name ?? 'Sistema' }}</span>
                 @endif
-            </a>
-            @endif
-            @endforeach
+                <span class="text-[9px] font-bold text-gray-400">{{ format_date($msg->created_at) }}</span>
+                @if($isMe)
+                    <span class="text-[10px] font-black text-brand-500 uppercase tracking-tight">Tú</span>
+                @endif
+            </div>
+
+            {{-- Bubble --}}
+            <div style="word-break: break-word; overflow-wrap: anywhere; width: 100%;"
+                 class="rounded-2xl px-4 py-2 shadow-sm text-sm
+                    {{ $isMe
+                        ? ($msg->is_internal
+                            ? 'bg-amber-600 text-white rounded-tr-none'
+                            : 'bg-brand-600 text-white rounded-tr-none')
+                        : ($msg->is_internal
+                            ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-500/30 rounded-tl-none'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-100 dark:border-gray-700 rounded-tl-none')
+                    }}">
+
+                @if($msg->is_internal)
+                    <div class="flex items-center gap-1 mb-1 text-[9px] font-black uppercase tracking-widest {{ $isMe ? 'text-amber-100' : 'text-amber-600 dark:text-amber-400' }}">
+                        <span class="material-symbols-outlined !text-[11px]">lock</span> Nota Interna
+                    </div>
+                @endif
+
+                <p style="word-break: break-word; overflow-wrap: anywhere; white-space: pre-wrap;" class="leading-relaxed">{{ $msg->message }}</p>
+
+                @if($msg->attachment_paths)
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach($msg->attachment_paths as $i => $path)
+                            @php
+                                $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
+                                $url = '';
+                                if (is_string($safePath) && $safePath !== '') {
+                                    if (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
+                                        $url = asset($safePath);
+                                    } else {
+                                        $url = Storage::url($safePath);
+                                    }
+                                }
+                            @endphp
+                            @if($url !== '')
+                                <a href="{{ $url }}" target="_blank" class="group/img relative">
+                                    <img src="{{ $url }}"
+                                         class="h-20 w-20 rounded-xl object-cover ring-2 {{ $isMe ? 'ring-brand-400' : 'ring-gray-100 dark:ring-gray-700' }} shadow-sm transition-all group-hover/img:scale-105"
+                                         alt="Evidencia">
+                                </a>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         </div>
-        @endif
     </div>
-</div>
-{{-- FIN si es interno poner fondo gris oscuro --}}
 @endforeach

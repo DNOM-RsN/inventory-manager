@@ -1,4 +1,5 @@
 import "./bootstrap";
+import "./utils/datatable-helper";
 import { registerSW } from "virtual:pwa-register";
 
 if ("serviceWorker" in navigator) {

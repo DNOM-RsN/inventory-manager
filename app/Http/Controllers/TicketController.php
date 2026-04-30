@@ -124,11 +124,20 @@ class TicketController extends Controller
         $lastMessageId = $request->get('last_message_id', 0);
         $currentStatus = $request->get('current_status', '');
 
-        $newMessages = $ticket->messages()
+        // Los técnicos solo ven mensajes externos; admins/supervisores ven todos
+        $isTechnician = $ticket->assigned_to === $request->user()->id
+            && ! $request->user()->role?->permissions->contains('name', 'tickets.manage');
+
+        $newMessagesQuery = $ticket->messages()
             ->with(['user'])
             ->where('id', '>', $lastMessageId)
-            ->orderBy('id', 'asc')
-            ->get();
+            ->orderBy('id', 'asc');
+
+        if ($isTechnician) {
+            $newMessagesQuery->where('is_internal', false);
+        }
+
+        $newMessages = $newMessagesQuery->get();
 
         $html = '';
         $correctionMessage = null;
@@ -252,6 +261,13 @@ class TicketController extends Controller
             'attachment_descriptions' => $descriptions ?: null,
         ]);
 
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Respuesta agregada correctamente.',
+            ]);
+        }
+
         return back()->with('success', 'Respuesta agregada.');
     }
 
@@ -368,6 +384,9 @@ class TicketController extends Controller
             'attachment_descriptions' => ['Captura de Validación GPS en Plataforma'],
         ]);
 
+        // Elimina los mensajes internos para ahorrar espacio antes de cerrar
+        $ticket->messages()->where('is_internal', true)->delete();
+
         // Cambia estado a cerrado y marca protocolo como resuelto (si existe)
         $ticket->update(['status' => 'closed']);
         if ($ticket->protocol) {
@@ -375,6 +394,13 @@ class TicketController extends Controller
             if (! $ticket->protocol->completed_at) {
                 $ticket->protocol->update(['completed_at' => now()]);
             }
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Ticket validado y cerrado correctamente.',
+            ]);
         }
 
         return back()->with('success', 'El ticket ha sido validado y cerrado correctamente con la foto adjunta.');
@@ -394,6 +420,13 @@ class TicketController extends Controller
             'message' => 'CORRECCIÓN SOLICITADA ('.strtoupper($request->step_to_return).'): '.$request->message,
             'is_internal' => true,
         ]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Protocolo devuelto para corrección.',
+            ]);
+        }
 
         return back()->with('success', 'Protocolo devuelto al técnico para corrección.');
     }

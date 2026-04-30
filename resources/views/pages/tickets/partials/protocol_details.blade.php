@@ -144,7 +144,7 @@
 
                         @if($r->status === 'pending' && Auth::user()->role?->name === 'Admin')
                             <div class="flex gap-3 pt-4 border-t border-gray-200/50 dark:border-gray-700/50" x-data="{ showReject: false }">
-                                <form action="{{ route('tickets.replacement.approve', $ticket) }}" method="POST" class="inline">
+                                <form action="{{ route('tickets.replacement.approve', $ticket) }}" method="POST" class="inline ajax-message-form">
                                     @csrf
                                     <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white hover:bg-emerald-500 transition-colors">
                                         <span class="material-symbols-outlined text-[18px]">check_circle</span> Aprobar Reemplazo
@@ -155,7 +155,7 @@
                                 </button>
 
                                 <div x-show="showReject" style="display:none;" class="w-full mt-3">
-                                    <form action="{{ route('tickets.replacement.reject', $ticket) }}" method="POST" class="flex flex-col gap-2">
+                                    <form action="{{ route('tickets.replacement.reject', $ticket) }}" method="POST" class="flex flex-col gap-2 ajax-message-form">
                                         @csrf
                                         <input type="text" name="rejection_reason" required placeholder="Escribe el motivo del rechazo..." class="w-full rounded-xl border-red-200 text-sm focus:ring-red-500 focus:border-red-500 dark:bg-gray-800 dark:border-red-900/50 dark:text-white">
                                         <button type="submit" class="self-end inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-black text-white hover:bg-red-500 transition-colors">
@@ -282,9 +282,10 @@
                             @if($closureMsg && !empty($closureMsg->attachment_paths))
                             <div class="flex flex-wrap gap-4 shrink-0">
                                 @foreach($closureMsg->attachment_paths as $path)
-                                <a href="{{ $p->getPhotoUrl($path) }}" target="_blank" class="block shrink-0">
+                                @php $imgUrl = \Illuminate\Support\Facades\Storage::url($path); @endphp
+                                <a href="{{ $imgUrl }}" target="_blank" class="block shrink-0">
                                     <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase mb-1">Evidencia</p>
-                                    <img src="{{ $p->getPhotoUrl($path) }}" class="h-24 w-36 object-cover rounded-xl border border-emerald-200 dark:border-emerald-700 shadow-sm hover:ring-2 hover:ring-emerald-500 transition-all">
+                                    <img src="{{ $imgUrl }}" class="h-24 w-36 object-cover rounded-xl border border-emerald-200 dark:border-emerald-700 shadow-sm hover:ring-2 hover:ring-emerald-500 transition-all">
                                 </a>
                                 @endforeach
                             </div>
@@ -333,7 +334,7 @@
                             </h4>
                             <button type="button" @click="showValidate = false" class="text-gray-400 hover:text-gray-600"><span class="material-symbols-outlined">close</span></button>
                         </div>
-                        <form action="{{ route('tickets.validate_close', $ticket) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <form action="{{ route('tickets.validate_close', $ticket) }}" method="POST" enctype="multipart/form-data" class="space-y-4 ajax-message-form">
                             @csrf
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
@@ -363,7 +364,7 @@
                             </h4>
                             <button type="button" @click="showReject = false" class="text-gray-400 hover:text-gray-600"><span class="material-symbols-outlined">close</span></button>
                         </div>
-                        <form action="{{ route('tickets.protocol.reject', $ticket) }}" method="POST" class="space-y-4">
+                        <form action="{{ route('tickets.protocol.reject', $ticket) }}" method="POST" class="space-y-4 ajax-message-form">
                             @csrf
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div class="space-y-1">

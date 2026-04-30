@@ -6,7 +6,13 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
     plugins: [
         laravel({
-            input: ["resources/css/app.css", "resources/js/app.js", "resources/js/csrf-refresh.js"],
+            input: [
+                "resources/css/app.css", 
+                "resources/js/app.js", 
+                "resources/js/csrf-refresh.js",
+                "resources/js/pages/gps-devices/index.js",
+                "resources/js/pages/gps-devices/sync-preview.js"
+            ],
             refresh: true,
         }),
         tailwindcss(),
@@ -32,6 +38,24 @@ export default defineConfig({
         host: true,
         hmr: {
             host: 'localhost',
+        },
+    },
+    build: {
+        chunkSizeWarningLimit: 1600,
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (id.includes('node_modules')) {
+                        if (id.includes('apexcharts')) {
+                            return 'vendor-charts';
+                        }
+                        if (id.includes('fullcalendar')) {
+                            return 'vendor-calendar';
+                        }
+                        return 'vendor';
+                    }
+                },
+            },
         },
     },
 });

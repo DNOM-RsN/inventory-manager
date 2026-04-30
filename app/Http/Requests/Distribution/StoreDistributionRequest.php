@@ -18,6 +18,8 @@ class StoreDistributionRequest extends FormRequest
             'type' => 'nullable|string',
             'destination' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
+            'source_id' => 'nullable|string',
+            'is_direct' => 'nullable|boolean',
             'drops' => 'nullable|array',
             'drops.*.point_id' => 'required_with:drops|exists:distribution_points,id',
             'drops.*.items' => 'required_with:drops|array|min:1',

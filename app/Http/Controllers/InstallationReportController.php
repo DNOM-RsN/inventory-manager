@@ -6,11 +6,10 @@ use App\Models\InstallationLog;
 use App\Models\MassSyncLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Spatie\SimpleExcel\SimpleExcelReader;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Spatie\SimpleExcel\SimpleExcelReader;
 
 class InstallationReportController extends Controller implements HasMiddleware
 {
@@ -48,7 +47,7 @@ class InstallationReportController extends Controller implements HasMiddleware
             $weeksOptions[strval($wIndex)] = [
                 'label' => "Semana $wIndex ($startD al $endD)",
                 'start' => $startD,
-                'end' => $endD
+                'end' => $endD,
             ];
 
             $wIndex++;
@@ -78,6 +77,7 @@ class InstallationReportController extends Controller implements HasMiddleware
                 if (preg_match('/^F(\d+)/i', $item->unified_group, $match)) {
                     return (int) $match[1];
                 }
+
                 return 999;
             })->values();
 
@@ -96,6 +96,7 @@ class InstallationReportController extends Controller implements HasMiddleware
                 if (preg_match('/^F(\d+)/i', $group, $match)) {
                     return (int) $match[1];
                 }
+
                 return 999;
             });
 
@@ -119,7 +120,7 @@ class InstallationReportController extends Controller implements HasMiddleware
                 $day = Carbon::parse($log->date)->day;
                 foreach ($weeksOptions as $wKey => $wInfo) {
                     if ($day >= $wInfo['start'] && $day <= $wInfo['end']) {
-                        if (!isset($weeklyData[$group])) {
+                        if (! isset($weeklyData[$group])) {
                             // Parche de seguridad por si no aparece en totalsByGroup (muy raro)
                             $weeklyData[$group] = array_fill_keys(array_keys($weeksOptions), 0);
                         }
@@ -150,7 +151,7 @@ class InstallationReportController extends Controller implements HasMiddleware
 
         foreach ($monthlyRaw as $row) {
             $group = $row->unified_group;
-            if (!isset($monthlyData[$group])) {
+            if (! isset($monthlyData[$group])) {
                 $monthlyData[$group] = array_fill(1, 12, 0);
                 $monthlyData[$group]['total'] = 0;
             }
@@ -208,7 +209,7 @@ class InstallationReportController extends Controller implements HasMiddleware
         $orderColumnIndex = $request->input('order.0.column', 0);
         $orderDir = $request->input('order.0.dir', 'desc');
         $columns = ['created_at', 'filename', 'row_count', 'created_at']; // Mapeo de columnas
-        
+
         if (isset($columns[$orderColumnIndex])) {
             $query->orderBy($columns[$orderColumnIndex], $orderDir);
         }
@@ -216,10 +217,10 @@ class InstallationReportController extends Controller implements HasMiddleware
         // Paginación
         $start = $request->input('start', 0);
         $length = $request->input('length', 10);
-        
+
         $logs = $query->skip($start)->take($length)->get();
 
-        $data = $logs->map(function($log) {
+        $data = $logs->map(function ($log) {
             return [
                 'id' => $log->id,
                 'created_at' => $log->created_at->format('d/m/Y H:i'),
@@ -271,53 +272,46 @@ class InstallationReportController extends Controller implements HasMiddleware
             $totalRows = 0;
             $headerMap = null;
 
-            // Optimización brutal: Buscar la última fecha registrada en el sistema
-            $lastInstallation = DB::table('installation_logs')->max('installed_at');
-            // Damos 3 días de margen de seguridad. Ignoraremos cualquier fila del Excel más vieja que esto.
-            $cutoffDate = $lastInstallation ? \Carbon\Carbon::parse($lastInstallation)->subDays(3)->format('Y-m-d H:i:s') : '2000-01-01';
-
-            // Obtener solo los historiales recientes en memoria (ahorra muchísima RAM)
+            // Obtener todo el historial de instalaciones en memoria para verificar duplicados.
+            // Con ~22k registros, esto consume pocos MB y es mucho más robusto que usar un cutoff de fecha.
             $existingLogs = DB::table('installation_logs')
-                ->where('installed_at', '>=', $cutoffDate)
                 ->select('imei', 'installed_at')
                 ->get()
                 ->mapWithKeys(function ($log) {
-                    return [$log->imei . '_' . $log->installed_at => true];
+                    return [$log->imei.'_'.$log->installed_at => true];
                 })
                 ->toArray();
 
             foreach ($rows as $row) {
                 $rowValues = array_values($row);
 
-                if (!$headerMap) {
+                if (! $headerMap) {
                     $headerMap = $this->detectHeaders($rowValues);
+
                     continue; // Skip the row (either title row or the detected header row)
                 }
 
-                $imei = trim((string)($rowValues[$headerMap['imei']] ?? ''));
-                if (empty($imei)) continue;
+                $imei = trim((string) ($rowValues[$headerMap['imei']] ?? ''));
+                if (empty($imei)) {
+                    continue;
+                }
 
                 $totalRows++;
 
-                $localizador = trim((string)($rowValues[$headerMap['localizador']] ?? ''));
-                $grupo = trim((string)($rowValues[$headerMap['grupo']] ?? ''));
-                $modelo = trim((string)($rowValues[$headerMap['modelo']] ?? ''));
-                $fechaStr = trim((string)($rowValues[$headerMap['fecha']] ?? ''));
+                $localizador = trim((string) ($rowValues[$headerMap['localizador']] ?? ''));
+                $grupo = trim((string) ($rowValues[$headerMap['grupo']] ?? ''));
+                $modelo = trim((string) ($rowValues[$headerMap['modelo']] ?? ''));
+                $fechaStr = trim((string) ($rowValues[$headerMap['fecha']] ?? ''));
 
                 // Buffer para texto (Snapshot completo se guarda siempre por auditoría)
                 $textBuffer[] = implode("\t", [$localizador, $imei, $grupo, $modelo, $fechaStr]);
 
                 $installedAt = $this->parseDate($fechaStr) ?? now();
 
-                // Ignorar filas muy antiguas, pasarlas por alto para no procesar 22k líneas cada día
-                if ($installedAt < $cutoffDate) {
-                    continue;
-                }
-
-                $compositeKey = $imei . '_' . $installedAt;
+                $compositeKey = $imei.'_'.$installedAt;
 
                 // Solo insertar en tabla de vista diaria si no existe exactamente con esta fecha
-                if (!isset($existingLogs[$compositeKey])) {
+                if (! isset($existingLogs[$compositeKey])) {
                     $logsToInsert[] = [
                         'imei' => $imei,
                         'vehicle_plate' => $localizador,
@@ -345,20 +339,20 @@ class InstallationReportController extends Controller implements HasMiddleware
                     'status' => 'completed',
                     'new_logs_count' => count($logsToInsert),
                     'processed_at' => now()->toDateTimeString(),
-                ]
+                ],
             ]);
 
             // Inserción masiva de logs únicos en chunks
-            if (!empty($logsToInsert)) {
+            if (! empty($logsToInsert)) {
                 foreach (array_chunk($logsToInsert, 500) as $chunk) {
                     InstallationLog::insert($chunk);
                 }
             }
 
-            return back()->with('success', "Se han procesado $totalRows registros válidos. Se añadieron " . count($logsToInsert) . " nuevos registros a la vista diaria.");
+            return back()->with('success', "Se han procesado $totalRows registros válidos. Se añadieron ".count($logsToInsert).' nuevos registros a la vista diaria.');
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Error al procesar el historial: ' . $e->getMessage());
+            return back()->with('error', 'Error al procesar el historial: '.$e->getMessage());
         }
     }
 
@@ -367,12 +361,18 @@ class InstallationReportController extends Controller implements HasMiddleware
         $map = ['localizador' => -1, 'imei' => -1, 'grupo' => -1, 'modelo' => -1, 'fecha' => -1];
 
         foreach ($rowValues as $index => $val) {
-            $val = strtolower(trim((string)$val));
-            if (in_array($val, ['localizador', 'placa'])) $map['localizador'] = $index;
-            elseif (in_array($val, ['imei'])) $map['imei'] = $index;
-            elseif (in_array($val, ['grupo'])) $map['grupo'] = $index;
-            elseif (in_array($val, ['modelo de transporte', 'modelo'])) $map['modelo'] = $index;
-            elseif (in_array($val, ['created time', 'fecha'])) $map['fecha'] = $index;
+            $val = strtolower(trim((string) $val));
+            if (in_array($val, ['localizador', 'placa'])) {
+                $map['localizador'] = $index;
+            } elseif (in_array($val, ['imei'])) {
+                $map['imei'] = $index;
+            } elseif (in_array($val, ['grupo'])) {
+                $map['grupo'] = $index;
+            } elseif (in_array($val, ['modelo de transporte', 'modelo'])) {
+                $map['modelo'] = $index;
+            } elseif (in_array($val, ['created time', 'fecha'])) {
+                $map['fecha'] = $index;
+            }
         }
 
         return $map['imei'] !== -1 ? $map : null;
@@ -380,88 +380,14 @@ class InstallationReportController extends Controller implements HasMiddleware
 
     public function reprocessLog(MassSyncLog $massLog)
     {
-        ini_set('memory_limit', '512M');
-        set_time_limit(600); // 10 minutos
-        DB::connection()->disableQueryLog();
-
-        try {
-            $lines = explode("\n", $massLog->raw_data);
-            $logsToInsert = [];
-
-            // Optimización brutal: Buscar la última fecha registrada en el sistema
-            $lastInstallation = DB::table('installation_logs')->max('installed_at');
-            $cutoffDate = $lastInstallation ? \Carbon\Carbon::parse($lastInstallation)->subDays(3)->format('Y-m-d H:i:s') : '2000-01-01';
-
-            // Obtener solo los historiales recientes en memoria
-            $existingLogs = DB::table('installation_logs')
-                ->where('installed_at', '>=', $cutoffDate)
-                ->select('imei', 'installed_at')
-                ->get()
-                ->mapWithKeys(function ($log) {
-                    return [$log->imei . '_' . $log->installed_at => true];
-                })
-                ->toArray();
-
-            foreach ($lines as $line) {
-                $cols = explode("\t", $line);
-                if (count($cols) < 5) continue;
-
-                $localizador = trim($cols[0]);
-                $imei = trim($cols[1]);
-                $grupo = trim($cols[2]);
-                $modelo = trim($cols[3]);
-                $fechaStr = trim($cols[4]);
-
-                $installedAt = $this->parseDate($fechaStr) ?? now();
-
-                if ($installedAt < $cutoffDate) {
-                    continue;
-                }
-
-                $compositeKey = $imei . '_' . $installedAt;
-
-                if (!empty($imei) && !isset($existingLogs[$compositeKey])) {
-
-                    // Solo añadir si la fecha cae dentro del mes seleccionado (opcional, pero ayuda a la coherencia)
-
-                    $logsToInsert[] = [
-                        'imei' => $imei,
-                        'vehicle_plate' => $localizador,
-                        'vehicle_model' => $modelo,
-                        'original_group' => $grupo,
-                        'unified_group' => $this->unifyGroupName($grupo),
-                        'installed_at' => $installedAt,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
-
-                    // Evitar duplicados dentro del mismo bucle si el archivo tiene IMEIs repetidos
-                    $existingLogs[$compositeKey] = true;
-                }
-
-                // Insertar en bloques cada 1000 para no agotar memoria
-                if (count($logsToInsert) >= 1000) {
-                    InstallationLog::insert($logsToInsert);
-                    $logsToInsert = [];
-                }
-            }
-
-            // Insertar remanente
-            if (!empty($logsToInsert)) {
-                InstallationLog::insert($logsToInsert);
-            }
-
-            // Actualizar resumen del log
-            $summary = $massLog->summary ?? [];
-            $summary['reprocessed_at'] = now()->toDateTimeString();
-            $massLog->update(['summary' => $summary]);
-
-            return back()->with('success', "Proceso completado. Se han actualizado los registros en la vista diaria.");
-
-        } catch (\Exception $e) {
-            \Log::error("Error reprocesando log {$massLog->id}: " . $e->getMessage());
-            return back()->with('error', 'Error al reprocesar: ' . $e->getMessage());
+        // Verificar si ya se está procesando
+        if (($massLog->summary['status'] ?? '') === 'processing') {
+            return back()->with('error', 'Este log ya se está procesando en segundo plano.');
         }
+
+        \App\Jobs\ReprocessInstallationLogJob::dispatch($massLog);
+
+        return back()->with('success', 'Se ha iniciado el reprocesamiento en segundo plano. El progreso se actualizará en breve.');
     }
 
     public function showMassLog(MassSyncLog $massLog)
@@ -471,45 +397,63 @@ class InstallationReportController extends Controller implements HasMiddleware
 
     public function massLogData(\Illuminate\Http\Request $request, MassSyncLog $massLog)
     {
-        ini_set('memory_limit', '512M');
-
-        $lines = explode("\n", trim($massLog->raw_data));
-        // Remove empty lines early
-        $lines = array_filter($lines, fn($line) => trim($line) !== '');
-
-        $recordsTotal = count($lines);
-        $recordsFiltered = $recordsTotal;
-
-        $searchValue = $request->input('search.value');
-        if (!empty($searchValue)) {
-            $searchValue = mb_strtolower($searchValue);
-            $lines = array_filter($lines, function($line) use ($searchValue) {
-                return str_contains(mb_strtolower($line), $searchValue);
-            });
-            $recordsFiltered = count($lines);
+        $rawData = trim($massLog->raw_data);
+        if (empty($rawData)) {
+            return response()->json(['draw' => (int) $request->input('draw', 1), 'recordsTotal' => 0, 'recordsFiltered' => 0, 'data' => []]);
         }
 
-        // We can ignore sorting for performance since they are chronologically ordered in the raw text
-        // and sorting 50K strings in PHP takes memory/time. For mass import logs, search is what matters most.
+        // Usar un flujo de memoria para procesar eficientemente línea por línea
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, $rawData);
+        rewind($stream);
+
+        $searchValue = $request->input('search.value');
+        $hasSearch = ! empty($searchValue);
+        $searchLower = $hasSearch ? mb_strtolower($searchValue) : null;
+
+        $lines = [];
+        $recordsTotal = 0;
+        $recordsFiltered = 0;
 
         $start = (int) $request->input('start', 0);
         $length = (int) $request->input('length', 50);
-
-        if ($length === -1) {
-            $pagedLines = array_slice($lines, $start);
-        } else {
-            $pagedLines = array_slice($lines, $start, $length);
+        if ($length <= 0) {
+            $length = 50;
         }
 
+        while (($line = fgets($stream)) !== false) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+
+            $recordsTotal++;
+
+            if ($hasSearch) {
+                if (str_contains(mb_strtolower($line), $searchLower)) {
+                    $recordsFiltered++;
+                    if ($recordsFiltered > $start && count($lines) < $length) {
+                        $lines[] = $line;
+                    }
+                }
+            } else {
+                $recordsFiltered++; // Sin búsqueda, filtered == total
+                if ($recordsTotal > $start && count($lines) < $length) {
+                    $lines[] = $line;
+                }
+            }
+        }
+        fclose($stream);
+
         $data = [];
-        foreach ($pagedLines as $line) {
+        foreach ($lines as $line) {
             $cols = explode("\t", trim($line));
             $data[] = [
                 'localizador' => $cols[0] ?? '-',
-                'imei'        => $cols[1] ?? '-',
-                'grupo'       => $cols[2] ?? '-',
-                'modelo'      => $cols[3] ?? '-',
-                'fecha'       => $cols[4] ?? '-',
+                'imei' => $cols[1] ?? '-',
+                'grupo' => $cols[2] ?? '-',
+                'modelo' => $cols[3] ?? '-',
+                'fecha' => $cols[4] ?? '-',
             ];
         }
 
@@ -517,13 +461,15 @@ class InstallationReportController extends Controller implements HasMiddleware
             'draw' => (int) $request->input('draw', 1),
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered,
-            'data' => $data
+            'data' => $data,
         ]);
     }
 
     private function parseDate($value): ?string
     {
-        if (empty($value)) return null;
+        if (empty($value)) {
+            return null;
+        }
         try {
             return \Carbon\Carbon::parse($value)->format('Y-m-d H:i:s');
         } catch (\Exception $e) {
@@ -549,8 +495,10 @@ class InstallationReportController extends Controller implements HasMiddleware
 
         if (preg_match('/^(F\d+)\b/', $originalName, $matches)) {
             $prefix = $matches[1];
+
             return $mapping[$prefix] ?? $originalName;
         }
+
         return $originalName;
     }
 
@@ -563,6 +511,7 @@ class InstallationReportController extends Controller implements HasMiddleware
                 }
             }
         }
+
         return '';
     }
 
@@ -588,7 +537,7 @@ class InstallationReportController extends Controller implements HasMiddleware
                 }
                 $weeksOptions[strval($wIndex)] = [
                     'start' => $startD,
-                    'end' => $endOfWeek->day
+                    'end' => $endOfWeek->day,
                 ];
                 $wIndex++;
                 $iterDate = $endOfWeek->copy()->addDay();
@@ -600,7 +549,7 @@ class InstallationReportController extends Controller implements HasMiddleware
             }
         }
 
-        $fileName = "facturacion_instalaciones_{$year}_{$month}" . ($week !== 'all' ? "_sem{$week}" : "") . ".xlsx";
+        $fileName = "facturacion_instalaciones_{$year}_{$month}".($week !== 'all' ? "_sem{$week}" : '').'.xlsx';
 
         $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
 
@@ -614,6 +563,7 @@ class InstallationReportController extends Controller implements HasMiddleware
                 if (preg_match('/^F(\d+)/i', $item, $match)) {
                     return (int) $match[1];
                 }
+
                 return 999;
             })->values();
 
@@ -623,9 +573,11 @@ class InstallationReportController extends Controller implements HasMiddleware
             // Excel sheet names max 31 valid chars without special symbols
             $sheetName = preg_replace('/[\\\\\/\?\*\[\]\:]/', '', $group);
             $sheetName = substr(trim($sheetName), 0, 31);
-            if (empty($sheetName)) $sheetName = 'Unknown';
+            if (empty($sheetName)) {
+                $sheetName = 'Unknown';
+            }
 
-            if (!$isFirstSheet) {
+            if (! $isFirstSheet) {
                 $writer->addNewSheetAndMakeItCurrent($sheetName);
             } else {
                 $writer->nameCurrentSheet($sheetName);

@@ -3,13 +3,10 @@
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
-
-uses(LazilyRefreshDatabase::class);
 
 /**
  * Crea un usuario administrador con los roles necesarios para autenticarse.

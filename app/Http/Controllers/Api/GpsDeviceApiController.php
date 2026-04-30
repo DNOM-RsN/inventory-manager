@@ -131,13 +131,16 @@ class GpsDeviceApiController extends Controller
     public function searchDistributionGps(Request $request)
     {
         $query = $request->get('q', '');
-        $sourceId = $request->get('source_id'); // ID de Punto de Distribución (opcional)
+        $sourceId = $request->get('source_id');
+
+        // Sanear valores inválidos que puede enviar JS (undefined, null, string vacío)
+        if (in_array($sourceId, ['undefined', 'null', '', null], true)) {
+            $sourceId = null;
+        }
 
         if (strlen($query) < 2) {
             return response()->json([]);
         }
-
-        $gpsQuery = GpsDevice::query();
 
         $gpsQuery = GpsDevice::query();
 

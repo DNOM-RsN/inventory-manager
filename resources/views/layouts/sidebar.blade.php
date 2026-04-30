@@ -98,7 +98,7 @@
     </div>
 
     <!-- Navigation Menu -->
-    <div class="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar mt-20 lg:mt-24 xl:mt-0">
+    <div class="flex flex-col flex-1 overflow-y-auto duration-300 ease-linear no-scrollbar mt-20 lg:mt-24 xl:mt-0">
         <nav class="mb-6">
             <div class="flex flex-col gap-4">
                 @foreach ($menuGroups as $groupIndex => $menuGroup)
@@ -302,8 +302,30 @@
                 @endforeach
             </div>
         </nav>
+    </div>
 
+    <!-- Sidebar Footer / Version -->
+    <div class="mt-auto py-4 px-5 border-t border-gray-100 dark:border-gray-800 flex items-center"
+        :class="(!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen) ? 'justify-center' : 'justify-between'">
+        
+        <div x-show="$store.sidebar.isExpanded || $store.sidebar.isHovered || $store.sidebar.isMobileOpen"
+             class="flex items-center gap-2 text-xs font-semibold text-gray-400 dark:text-gray-500 whitespace-nowrap"
+             x-transition:enter="transition-opacity duration-300 delay-100"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100">
+            <span>{{ $globalAppName ?? config('app.name', 'App') }}</span>
+            <span class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-700"></span>
+            <span class="text-brand-500 dark:text-brand-400">{{ env('APP_VERSION', 'v3.5.0') }}</span>
+        </div>
 
+        <div x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
+             class="text-[10px] font-black text-gray-400 dark:text-gray-500 cursor-help"
+             title="{{ env('APP_VERSION', 'v3.5.0') }}"
+             x-transition:enter="transition-opacity duration-300 delay-100"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100">
+            {{ str_replace('v', '', env('APP_VERSION', 'v3.5.0')) }}
+        </div>
     </div>
 </aside>
 
