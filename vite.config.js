@@ -26,8 +26,21 @@ export default defineConfig({
             },
             workbox: {
                 cleanupOutdatedCaches: true,
-                globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-                globIgnores: ["**/storage/**", "**/archivos_tickets/**", "**/settings/**"],
+                globDirectory: 'public',
+                globPatterns: [
+                    'build/assets/*.css',
+                    'build/assets/*.js',
+                    'pwa-*.png',
+                    'favicon.ico'
+                ],
+                globIgnores: [
+                    "**/storage/**",
+                    "**/settings/**",
+                    "**/archivos_tickets/**"
+                ],
+                modifyURLPrefix: {
+                    'build/': '/build/'
+                },
                 navigateFallback: null,
             },
             // El manifiesto es ahora dinámico vía Laravel (/manifest.json)

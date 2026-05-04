@@ -27,6 +27,9 @@ Route::get('/', function () {
 // PWA Manifest dinámico
 Route::get('/manifest.json', [\App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
 
+// Sirve el logo de la app de forma pública (resuelve rutas de storage y public sin symlink)
+Route::get('/app-logo', [\App\Http\Controllers\PwaController::class, 'serveLogo'])->name('pwa.logo');
+
 // Ruta CSRF — limitada a 30 peticiones por minuto
 Route::get('/refresh-csrf', function () {
     return csrf_token();
@@ -146,12 +149,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/sim-cards/{batch}/validate', [SimCardBatchController::class, 'validateView'])->name('sim-cards.validate');
     Route::post('/sim-cards/{batch}/validate', [SimCardBatchController::class, 'validateAction'])->name('sim-cards.validate.action');
     Route::delete('/sim-cards/{batch}', [SimCardBatchController::class, 'destroy'])->name('sim-cards.destroy');
-
-    // Tickets
-    Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
-    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
-    Route::put('/tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
-    Route::delete('/tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
 
     // Módulo de Materiales
     Route::get('/materials', [MaterialController::class, 'index'])->name('materials.index');
