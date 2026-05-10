@@ -1,4 +1,5 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const express = require('express');
 const cors = require('cors');
 const {
@@ -15,9 +16,15 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.API_KEY;
-const LARAVEL_URL = process.env.LARAVEL_URL;
+// Tomamos las variables directamente del .env de Laravel
+const PORT = process.env.BOT_PORT || 3000;
+const API_KEY = process.env.BOT_API_TOKEN;
+const LARAVEL_URL = process.env.APP_URL;
+
+if (!API_KEY || !LARAVEL_URL) {
+    console.error('❌ ERROR FATAL: No se encontró BOT_API_TOKEN o APP_URL en el archivo .env de Laravel.');
+    process.exit(1);
+}
 
 let sock;
 

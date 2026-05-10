@@ -11,31 +11,28 @@ Este es el microservicio puente basado en Node.js y la librería **Baileys** par
 ## Seguridad (Doble Vía)
 Este servicio utiliza un esquema de seguridad cerrado a través de Bearer Tokens (JWT Simétrico de clave compartida).
 
-* **De Laravel hacia Node:** Laravel debe enviar el `BOT_API_TOKEN` como `Bearer` en el header `Authorization` en cada orden de envío de mensaje.
-* **De Node hacia Laravel:** Node.js enviará la variable `API_KEY` como `Bearer Token` para atravesar el middleware de seguridad `BotApiToken` de Laravel.
-
-**Ambas claves (`BOT_API_TOKEN` en Laravel y `API_KEY` en Node.js) DEBEN ser idénticas.**
+* **De Laravel hacia Node:** Laravel envía el `BOT_API_TOKEN` como `Bearer` en el header `Authorization`.
+* **De Node hacia Laravel:** Node.js enviará esa misma variable como `Bearer Token` para atravesar el middleware de seguridad `BotApiToken` de Laravel.
 
 ## Instalación
 
 1. Asegúrate de tener **Node.js v18+** instalado en el servidor.
-2. Clona/copia esta carpeta en el servidor.
+2. Clona/copia esta carpeta en el servidor (dentro de la raíz de Laravel).
 3. Instala las dependencias:
    ```bash
    npm install
    ```
 
-## Configuración
+## Configuración (Integrada con Laravel)
 
-Copia el archivo de entorno y llénalo:
+¡No necesitas crear un `.env` nuevo! El microservicio está programado para subir un nivel de carpeta (`../.env`) y **leer el mismo archivo `.env` de Laravel**.
 
-```bash
-cp .env.example .env
+Asegúrate de que en el `.env` raíz de tu proyecto Laravel existan estas variables:
+```env
+APP_URL=http://localhost:8000
+BOT_API_TOKEN=tu_token_secreto_de_64_caracteres_aqui
+BOT_PORT=3000 # Opcional, por defecto 3000
 ```
-
-Abre el archivo `.env`:
-* `API_KEY`: Pega aquí el token aleatorio de 64 caracteres.
-* `LARAVEL_URL`: Escribe la URL completa de tu backend Laravel (ej. `https://mi-crm.com`).
 
 ## Ejecución
 
