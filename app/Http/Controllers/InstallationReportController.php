@@ -674,4 +674,103 @@ class InstallationReportController extends Controller implements HasMiddleware
 
         return $writer->toBrowser();
     }
+
+    public function exportDaily(Request $request)
+    {
+        $month = (int) $request->get('month', Carbon::now()->month);
+        $year = (int) $request->get('year', Carbon::now()->year);
+
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+
+        // Aplicar mismo filtro de semanas si se pide
+        $week = strval($request->get('week', 'all'));
+        $startDay = 1;
+        $endDay = $endDate->day;
+
+        if ($week !== 'all') {
+            $iterDate = $startDate->copy();
+            $wIndex = 1;
+            $weeksOptions = [];
+            while ($iterDate <= $endDate) {
+                $startD = $iterDate->day;
+                $endOfWeek = $iterDate->copy();
+                while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek->day < $endDate->day) {
+                    $endOfWeek->addDay();
+                }
+                $weeksOptions[strval($wIndex)] = [
+                    'start' => $startD,
+                    'end' => $endOfWeek->day,
+                ];
+                $wIndex++;
+                $iterDate = $endOfWeek->copy()->addDay();
+            }
+
+            if (isset($weeksOptions[$week])) {
+                $startDay = $weeksOptions[$week]['start'];
+                $endDay = $weeksOptions[$week]['end'];
+                $startDate = Carbon::createFromDate($year, $month, $startDay)->startOfDay();
+                $endDate = Carbon::createFromDate($year, $month, $endDay)->endOfDay();
+            }
+        }
+
+        $fileName = "reporte_diario_instalaciones_{$year}_{$month}".($week !== 'all' ? "_sem{$week}" : '').'.xlsx';
+        $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
+
+        // Cabecera
+        $header = ['Punto de Distribución'];
+        for ($d = $startDay; $d <= $endDay; $d++) {
+            $header[] = (string) $d;
+        }
+        $header[] = 'TOTAL';
+        $writer->addRow($header);
+
+        // Datos Diarios
+        $dailyData = InstallationLog::select(
+            'unified_group',
+            DB::raw('DATE(installed_at) as date'),
+            DB::raw('count(*) as count')
+        )
+            ->whereBetween('installed_at', [$startDate, $endDate])
+            ->groupBy('unified_group', 'date')
+            ->get()
+            ->groupBy('unified_group')
+            ->sortBy(function ($logs, $group) {
+                if (preg_match('/^F(\d+)/i', $group, $match)) {
+                    return (int) $match[1];
+                }
+
+                return 999;
+            });
+
+        $totalsPerDay = array_fill($startDay, $endDay - $startDay + 1, 0);
+        $grandTotal = 0;
+
+        foreach ($dailyData as $group => $logs) {
+            $row = [$group];
+            $groupTotal = 0;
+
+            for ($d = $startDay; $d <= $endDay; $d++) {
+                $currentDateStr = Carbon::create($year, $month, $d)->format('Y-m-d');
+                $count = $logs->where('date', $currentDateStr)->first()?->count ?? 0;
+                $row[] = $count ?: '0';
+                $groupTotal += $count;
+                $totalsPerDay[$d] += $count;
+            }
+
+            $row[] = $groupTotal;
+            $grandTotal += $groupTotal;
+            $writer->addRow($row);
+        }
+
+        // Fila de Totales
+        $footer = ['TOTAL DIARIO'];
+        foreach ($totalsPerDay as $dayTotal) {
+            $footer[] = $dayTotal ?: '0';
+        }
+        $footer[] = $grandTotal;
+        $writer->addRow($footer);
+
+        return $writer->toBrowser();
+    }
 }

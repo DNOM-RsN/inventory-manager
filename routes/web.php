@@ -84,6 +84,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/api/sim-cards/{batch}/data', [\App\Http\Controllers\Api\SimCardApiController::class, 'batchSims'])->name('api.sim-cards.data');
         Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
         Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
+        Route::post('/api/gps-devices/search-imeis-bulk', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImeisBulk'])->name('api.gps-devices.search-imeis-bulk');
         Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
         Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
         Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
@@ -286,6 +287,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/installations', [\App\Http\Controllers\InstallationReportController::class, 'index'])->name('installations.index');
         Route::get('/installations/export', [\App\Http\Controllers\InstallationReportController::class, 'exportBilling'])->name('installations.export');
+        Route::get('/installations/export-daily', [\App\Http\Controllers\InstallationReportController::class, 'exportDaily'])->name('installations.export_daily');
         Route::post('/installations/import', [\App\Http\Controllers\InstallationReportController::class, 'importHistory'])->name('installations.import');
         Route::post('/installations/reprocess/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'reprocessLog'])->name('installations.reprocess');
         Route::get('/installations/mass-logs/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'showMassLog'])->name('installations.mass_logs.show');
@@ -296,10 +298,13 @@ Route::middleware(['auth'])->group(function () {
     // ─── Portal del Técnico ───────────────────────────────────────────
     Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
+        Route::get('/check-installation-plate', [\App\Http\Controllers\TechnicianPortalController::class, 'checkInstallationPlate'])->name('check-installation-plate');
+        Route::post('/generate-ticket', [\App\Http\Controllers\TechnicianPortalController::class, 'storeTicket'])->name('generate-ticket');
         Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
         Route::post('/{ticket}/protocol/start', [\App\Http\Controllers\TicketProtocolController::class, 'start'])->name('protocol.start');
         Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
     });
+
 });
 
 // Páginas de error (Públicas)

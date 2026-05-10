@@ -19,21 +19,25 @@ class DashboardController extends Controller
         $gpsTotal = 0;
         $gpsStock = 0;
         $gpsDistributed = 0;
+        $gpsInstalled = 0;
         $simTotal = 0;
         $simStock = 0;
+        $simPending = 0;
         $ticketOpen = 0;
         $ticketResolved = 0;
 
         // Solo obtenemos métricas globales si el usuario tiene permisos en inventario o tickets
         if ($user->hasPermission('inventory.view') || $user->hasPermission('tickets.view')) {
-            // Guardamos las métricas básicas en caché por 5 minutos para ahorrar consultas
-            $metrics = \Illuminate\Support\Facades\Cache::remember('dashboard.metrics', 300, function () {
+            // Guardamos las métricas básicas en caché por 1 minuto para mayor dinamismo
+            $metrics = \Illuminate\Support\Facades\Cache::remember('dashboard.metrics', 60, function () {
                 return [
                     'gpsTotal' => GpsDevice::count(),
-                    'gpsStock' => GpsDevice::where('status', 'stock')->count(),
+                    'gpsStock' => GpsDevice::whereIn('status', ['stock', 'desinstalado'])->count(),
                     'gpsDistributed' => GpsDevice::where('status', 'distributed')->count(),
+                    'gpsInstalled' => GpsDevice::where('status', 'installed')->count(),
                     'simTotal' => SimCard::count(),
                     'simStock' => SimCard::where('sim_status', 'stock')->count(),
+                    'simPending' => SimCard::where('sim_status', 'pending_reception')->count(),
                     'ticketOpen' => Ticket::whereIn('status', ['open', 'in_process'])->count(),
                     'ticketResolved' => Ticket::whereIn('status', ['resolved', 'closed'])->count(),
                 ];
@@ -42,8 +46,10 @@ class DashboardController extends Controller
             $gpsTotal = $metrics['gpsTotal'];
             $gpsStock = $metrics['gpsStock'];
             $gpsDistributed = $metrics['gpsDistributed'];
+            $gpsInstalled = $metrics['gpsInstalled'] ?? 0;
             $simTotal = $metrics['simTotal'];
             $simStock = $metrics['simStock'];
+            $simPending = $metrics['simPending'] ?? 0;
             $ticketOpen = $metrics['ticketOpen'];
             $ticketResolved = $metrics['ticketResolved'];
         }
@@ -92,20 +98,60 @@ class DashboardController extends Controller
 
         // Métricas de Prioridad de Tickets Abiertos
         $priorityChartData = ['labels' => [], 'data' => [], 'colors' => []];
+        $ticketRevisionChartData = ['labels' => [], 'data' => [], 'colors' => []];
+        $ticketProblemChartData = ['labels' => [], 'data' => [], 'colors' => []];
+
         if ($user->hasPermission('tickets.view')) {
-            $priorityCounts = Ticket::whereIn('status', ['open', 'in_process'])
+            $priorityCounts = Ticket::whereIn('status', ['open', 'in_progress', 'reopened'])
                 ->select('priority', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
                 ->groupBy('priority')
                 ->pluck('count', 'priority');
 
             $priorityChartData = [
-                'labels' => ['Baja', 'Media', 'Alta'],
+                'labels' => ['Baja', 'Media', 'Alta', 'Urgente'],
                 'data' => [
-                    $priorityCounts->get('low', 0) ?? $priorityCounts->get('Baja', 0),
-                    $priorityCounts->get('medium', 0) ?? $priorityCounts->get('Media', 0),
-                    $priorityCounts->get('high', 0) ?? $priorityCounts->get('Alta', 0),
+                    (int) ($priorityCounts->get('low', 0) ?? 0),
+                    (int) ($priorityCounts->get('medium', 0) ?? 0),
+                    (int) ($priorityCounts->get('high', 0) ?? 0),
+                    (int) ($priorityCounts->get('urgent', 0) ?? 0),
                 ],
-                'colors' => ['#10B981', '#F59E0B', '#EF4444'],
+                'colors' => ['#10B981', '#F59E0B', '#F97316', '#EF4444'],
+            ];
+
+            // Revision Type (Domicilio vs Financiera)
+            $revisionCounts = Ticket::select('asset_type', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
+                ->whereIn('status', ['open', 'in_progress', 'reopened'])
+                ->whereNotNull('asset_type')
+                ->where('asset_type', '!=', '')
+                ->groupBy('asset_type')
+                ->pluck('count', 'asset_type');
+
+            $ticketRevisionChartData = [
+                'labels' => $revisionCounts->keys()->toArray(),
+                'data' => $revisionCounts->values()->map(fn ($v) => (int) $v)->toArray(),
+                'colors' => ['#3B82F6', '#8B5CF6', '#EC4899'], // Blue, Purple, Pink
+            ];
+
+            // Problem Types (Top 5 causes from recent protocols)
+            $recentProtocols = \App\Models\TicketProtocol::whereHas('ticket', function ($q) {
+                $q->whereIn('status', ['resolved', 'closed']);
+            })->latest()->take(200)->get();
+
+            $causesCount = [];
+            foreach ($recentProtocols as $p) {
+                if (! empty($p->diagnostic['causes']) && is_array($p->diagnostic['causes'])) {
+                    foreach ($p->diagnostic['causes'] as $cause) {
+                        $causesCount[$cause] = ($causesCount[$cause] ?? 0) + 1;
+                    }
+                }
+            }
+            arsort($causesCount);
+            $topCauses = array_slice($causesCount, 0, 5, true);
+
+            $ticketProblemChartData = [
+                'labels' => array_keys($topCauses),
+                'data' => array_values($topCauses),
+                'colors' => ['#F43F5E', '#FB923C', '#FACC15', '#4ADE80', '#2DD4BF'],
             ];
         }
 
@@ -148,9 +194,14 @@ class DashboardController extends Controller
 
         // Datos para Gráfica de Torta: Estado de los Equipos GPS
         $gpsChartData = [
-            'labels' => ['En Stock', 'Asignados', 'Otros'],
-            'data' => [$gpsStock, $gpsDistributed, max(0, $gpsTotal - ($gpsStock + $gpsDistributed))],
-            'colors' => ['#10B981', '#3B82F6', '#6B7280'],
+            'labels' => ['En Stock', 'Asignados', 'Instalados', 'Otros'],
+            'data' => [
+                $gpsStock,
+                $gpsDistributed,
+                $gpsInstalled,
+                max(0, $gpsTotal - ($gpsStock + $gpsDistributed + $gpsInstalled)),
+            ],
+            'colors' => ['#10B981', '#3B82F6', '#6366F1', '#94A3B8'],
         ];
 
         // Datos para Gráfica de Barras: Distribuciones de los últimos 7 días
@@ -184,8 +235,10 @@ class DashboardController extends Controller
             'gpsTotal' => $gpsTotal,
             'gpsStock' => $gpsStock,
             'gpsDistributed' => $gpsDistributed,
+            'gpsInstalled' => $gpsInstalled,
             'simTotal' => $simTotal,
             'simStock' => $simStock,
+            'simPending' => $simPending,
             'ticketOpen' => $ticketOpen,
             'ticketResolved' => $ticketResolved,
             'recentDistributions' => $recentDistributions,
@@ -198,6 +251,8 @@ class DashboardController extends Controller
             'topTechnicians' => $topTechnicians,
             'topProgrammers' => $topProgrammers,
             'priorityChartData' => $priorityChartData,
+            'ticketRevisionChartData' => $ticketRevisionChartData,
+            'ticketProblemChartData' => $ticketProblemChartData,
             'recentSales' => $recentSales,
         ]);
     }

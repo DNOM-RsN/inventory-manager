@@ -282,6 +282,113 @@ document.addEventListener('DOMContentLoaded', function() {
         window.priorityChart = priorityChart;
     }
 
+    // --- Revision Type Chart (Donut) ---
+    const revisionColors = window.dashConfig.ticketRevisionChartData.colors || ['#3B82F6', '#8B5CF6', '#EC4899'];
+    const revisionLabels = window.dashConfig.ticketRevisionChartData.labels || [];
+    const revisionData = window.dashConfig.ticketRevisionChartData.data || [];
+
+    const revisionOptions = {
+        series: revisionData,
+        labels: revisionLabels,
+        chart: {
+            type: 'donut',
+            height: 300,
+            fontFamily: 'Outfit, sans-serif',
+            background: 'transparent',
+        },
+        colors: revisionColors,
+        plotOptions: {
+            pie: {
+                donut: {
+                    size: '65%',
+                    labels: {
+                        show: true,
+                        name: { show: true },
+                        value: {
+                            show: true,
+                            color: themeColors.donutTotal,
+                            fontSize: '24px',
+                            fontWeight: 700
+                        },
+                        total: {
+                            show: true,
+                            label: 'Total',
+                            color: themeColors.text
+                        }
+                    }
+                }
+            }
+        },
+        legend: { position: 'bottom' },
+        theme: { mode: isDark ? 'dark' : 'light' }
+    };
+
+    const revisionEl = document.querySelector("#revisionTypeChart");
+    if (revisionEl) {
+        const revisionChart = new ApexCharts(revisionEl, revisionOptions);
+        revisionChart.render();
+        window.revisionChart = revisionChart;
+    }
+
+    // --- Problem Type Chart (Horizontal Bar) ---
+    const problemColors = window.dashConfig.ticketProblemChartData.colors || ['#F43F5E', '#FB923C', '#FACC15', '#4ADE80', '#2DD4BF'];
+    const problemLabels = window.dashConfig.ticketProblemChartData.labels || [];
+    const problemData = window.dashConfig.ticketProblemChartData.data || [];
+
+    const problemOptions = {
+        series: [{
+            name: 'Casos',
+            data: problemData
+        }],
+        chart: {
+            type: 'bar',
+            height: 300,
+            fontFamily: 'Outfit, sans-serif',
+            toolbar: { show: false },
+            background: 'transparent',
+        },
+        colors: [problemColors[0]],
+        plotOptions: {
+            bar: {
+                horizontal: true,
+                distributed: true,
+                borderRadius: 4,
+                barHeight: '60%',
+            }
+        },
+        dataLabels: { enabled: true },
+        xaxis: {
+            categories: problemLabels,
+            labels: {
+                style: {
+                    colors: themeColors.text,
+                    fontSize: '11px'
+                }
+            }
+        },
+        yaxis: {
+            labels: {
+                style: {
+                    colors: themeColors.text,
+                    fontSize: '11px'
+                }
+            }
+        },
+        grid: {
+            borderColor: themeColors.grid,
+            xaxis: { lines: { show: true } }
+        },
+        legend: { show: false },
+        theme: { mode: isDark ? 'dark' : 'light' }
+    };
+
+    const problemEl = document.querySelector("#problemTypeChart");
+    if (problemEl) {
+        const problemChart = new ApexCharts(problemEl, problemOptions);
+        problemChart.render();
+        window.problemChart = problemChart;
+    }
+
     // --- Dynamic Dark Mode Handler ---
     const updateCharts = () => {
         isDark = document.documentElement.classList.contains('dark');
@@ -368,6 +475,38 @@ document.addEventListener('DOMContentLoaded', function() {
                 tooltip: {
                     theme: isDark ? 'dark' : 'light'
                 }
+            });
+        }
+
+        // Update Revision Chart
+        if (window.revisionChart) {
+            window.revisionChart.updateOptions({
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            labels: {
+                                name: { color: themeColors.text },
+                                value: { color: themeColors.donutTotal },
+                                total: { color: themeColors.text }
+                            }
+                        }
+                    }
+                },
+                theme: { mode: isDark ? 'dark' : 'light' }
+            });
+        }
+
+        // Update Problem Chart
+        if (window.problemChart) {
+            window.problemChart.updateOptions({
+                xaxis: {
+                    labels: { style: { colors: themeColors.text } }
+                },
+                yaxis: {
+                    labels: { style: { colors: themeColors.text } }
+                },
+                grid: { borderColor: themeColors.grid },
+                theme: { mode: isDark ? 'dark' : 'light' }
             });
         }
     };
