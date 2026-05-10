@@ -1,16 +1,19 @@
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
-const express = require('express');
-const cors = require('cors');
-const {
-    default: makeWASocket,
-    DisconnectReason,
-    useMultiFileAuthState,
-    downloadMediaMessage
-} = require('@whiskeysockets/baileys');
-const pino = require('pino');
-const axios = require('axios');
-const qrcode = require('qrcode-terminal');
+import path from 'path';
+import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+import express from 'express';
+import cors from 'cors';
+import pkg from '@whiskeysockets/baileys';
+import pino from 'pino';
+import axios from 'axios';
+import qrcode from 'qrcode-terminal';
+
+const { default: makeWASocket, DisconnectReason, useMultiFileAuthState, downloadMediaMessage } = pkg;
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const app = express();
 app.use(cors());
@@ -67,9 +70,10 @@ async function notifyLaravelStatus(status) {
 
 // ─── INICIALIZACIÓN DE WHATSAPP BAILEYS ────────────────────────────────
 async function connectToWhatsApp() {
-    const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys');
+    const { state, saveCreds } = await useMultiFileAuthState(path.join(__dirname, 'auth_info_baileys'));
 
     sock = makeWASocket({
+
         auth: state,
         printQRInTerminal: true,
         logger: pino({ level: 'silent' }), // Evita spam en consola
