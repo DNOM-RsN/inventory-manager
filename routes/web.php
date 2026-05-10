@@ -305,6 +305,21 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
     });
 
+    // ─── Módulo WhatsApp (Admin) ──────────────────────────────────────
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WhatsappController::class, 'index'])->name('index');
+        Route::put('/credentials', [\App\Http\Controllers\WhatsappController::class, 'updateCredentials'])->name('credentials.update');
+        Route::post('/toggle', [\App\Http\Controllers\WhatsappController::class, 'toggleAutomation'])->name('toggle');
+        Route::get('/qr-status', [\App\Http\Controllers\WhatsappController::class, 'getQrStatus'])->name('qr-status');
+    });
+
+});
+
+// ─── Webhooks del Bot WhatsApp (Sin autenticación web, protegidos por Token) ─
+Route::prefix('api/bot')->name('api.bot.')->middleware(['throttle:60,1', 'bot-api-token'])->group(function () {
+    Route::post('/webhook/message', [\App\Http\Controllers\Api\BotWebhookController::class, 'receiveMessage'])->name('webhook.message');
+    Route::post('/webhook/media', [\App\Http\Controllers\Api\BotWebhookController::class, 'receiveMedia'])->name('webhook.media');
+    Route::post('/webhook/status', [\App\Http\Controllers\Api\BotWebhookController::class, 'updateStatus'])->name('webhook.status');
 });
 
 // Páginas de error (Públicas)
