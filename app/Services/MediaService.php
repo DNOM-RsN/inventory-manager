@@ -20,20 +20,87 @@ class MediaService
     {
         $dest = public_path($subfolder);
 
-        // Crear el árbol de directorios recursivamente si no existe
         if (! File::exists($dest)) {
             File::makeDirectory($dest, 0777, true, true);
         }
 
-        // Mover el archivo subido
-        $file->move($dest, $filename);
-
-        // Ajustar permisos (0644) para que servidores web (Apache/Nginx) puedan entregar el archivo
         $fullPath = $dest.'/'.$filename;
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        // Si es una imagen, intentamos optimizarla y redimensionarla
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp']) && extension_loaded('gd')) {
+            try {
+                $this->optimizeImage($file->getRealPath(), $fullPath, $extension);
+            } catch (\Exception $e) {
+                // Si falla la optimización por cualquier razón, movemos el original como fallback
+                $file->move($dest, $filename);
+            }
+        } else {
+            // Para otros archivos o si GD no está disponible, mover directamente
+            $file->move($dest, $filename);
+        }
+
         if (File::exists($fullPath)) {
             chmod($fullPath, 0644);
         }
 
         return $subfolder.'/'.$filename;
+    }
+
+    /**
+     * Optimiza y redimensiona una imagen antes de guardarla.
+     */
+    private function optimizeImage(string $sourcePath, string $destinationPath, string $extension): void
+    {
+        $maxDimension = 1200; // Tamaño máximo en píxeles
+        $quality = 75;       // Calidad de compresión
+
+        // Cargar la imagen según su tipo
+        $image = match ($extension) {
+            'jpg', 'jpeg' => imagecreatefromjpeg($sourcePath),
+            'png' => imagecreatefrompng($sourcePath),
+            'webp' => imagecreatefromwebp($sourcePath),
+            default => null,
+        };
+
+        if (! $image) {
+            throw new \Exception('No se pudo cargar la imagen.');
+        }
+
+        // Obtener dimensiones originales
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        // Calcular nuevas dimensiones manteniendo la relación de aspecto
+        if ($width > $maxDimension || $height > $maxDimension) {
+            if ($width > $height) {
+                $newWidth = $maxDimension;
+                $newHeight = (int) ($height * ($maxDimension / $width));
+            } else {
+                $newHeight = $maxDimension;
+                $newWidth = (int) ($width * ($maxDimension / $height));
+            }
+
+            $canvas = imagecreatetruecolor($newWidth, $newHeight);
+
+            // Preservar transparencia para PNG/WebP
+            if (in_array($extension, ['png', 'webp'])) {
+                imagealphablending($canvas, false);
+                imagesavealpha($canvas, true);
+            }
+
+            imagecopyresampled($canvas, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+            imagedestroy($image);
+            $image = $canvas;
+        }
+
+        // Guardar la imagen optimizada
+        match ($extension) {
+            'jpg', 'jpeg' => imagejpeg($image, $destinationPath, $quality),
+            'png' => imagepng($image, $destinationPath, (int) ($quality / 10)), // PNG usa 0-9
+            'webp' => imagewebp($image, $destinationPath, $quality),
+        };
+
+        imagedestroy($image);
     }
 }

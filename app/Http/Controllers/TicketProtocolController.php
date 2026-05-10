@@ -42,7 +42,7 @@ class TicketProtocolController extends Controller
 
         $step = $request->input('step');
 
-        $stepsOrder = ['exterior', 'reception', 'installation', 'diagnostic', 'replacement', 'solution', 'connections', 'final', 'completed'];
+        $stepsOrder = ['exterior', 'functionality', 'reception', 'installation', 'diagnostic', 'replacement', 'solution', 'connections', 'final', 'completed'];
         $currentIndex = array_search($protocol->step_current, $stepsOrder);
         $requestIndex = array_search($step, $stepsOrder);
 
@@ -84,6 +84,21 @@ class TicketProtocolController extends Controller
 
                 $protocol->update([
                     'exterior_photos' => $data,
+                    'step_current' => $nextStepFunc('functionality'),
+                ]);
+                break;
+
+            case 'functionality':
+                $protocol->update([
+                    'functionality_check' => $request->only([
+                        'ac_works',
+                        'lights_works',
+                        'windows_works',
+                        'camera_works',
+                        'screen_works',
+                        'radio_works',
+                        'observations',
+                    ]),
                     'step_current' => $nextStepFunc('reception'),
                 ]);
                 break;
@@ -103,12 +118,21 @@ class TicketProtocolController extends Controller
 
             case 'installation':
                 $data = $protocol->installation_photos ?? ['photos' => []];
-                if ($request->hasFile('photos')) {
+                if ($request->hasFile('photos') || $request->hasFile('photo_inst_1') || $request->hasFile('photo_inst_2') || $request->hasFile('photo_inst_3')) {
                     $photos = [];
-                    foreach ($request->file('photos') as $idx => $file) {
-                        $photos[] = app(\App\Services\MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_'.date('His').'_'.$idx.'.'.$file->extension());
+                    // Manejar formato múltiple antiguo
+                    if ($request->hasFile('photos')) {
+                        foreach ($request->file('photos') as $idx => $file) {
+                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_'.date('His').'_'.$idx.'.'.$file->extension());
+                        }
                     }
-                    $data['photos'] = array_merge($data['photos'], $photos); // Add new ones or replace? Let's just append or replace
+                    // Manejar nuevos campos individuales del diseño premium
+                    foreach (['photo_inst_1', 'photo_inst_2', 'photo_inst_3'] as $idx => $field) {
+                        if ($request->hasFile($field)) {
+                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($request->file($field), $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_premium_'.date('His').'_'.$idx.'.'.$request->file($field)->extension());
+                        }
+                    }
+                    $data['photos'] = array_merge($data['photos'], $photos);
                 }
                 $data['comment'] = $request->input('comment');
 
@@ -189,12 +213,24 @@ class TicketProtocolController extends Controller
                 $data = $protocol->new_connections ?? ['has_new' => 0, 'photos' => []];
                 $data['has_new'] = $request->input('has_new');
 
-                if ($request->input('has_new') && $request->hasFile('photos')) {
+                if ($request->input('has_new')) {
                     $photos = [];
-                    foreach ($request->file('photos') as $idx => $file) {
-                        $photos[] = app(\App\Services\MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_'.date('His').'_'.$idx.'.'.$file->extension());
+                    // Antiguo múltiple
+                    if ($request->hasFile('photos')) {
+                        foreach ($request->file('photos') as $idx => $file) {
+                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_'.date('His').'_'.$idx.'.'.$file->extension());
+                        }
                     }
-                    $data['photos'] = array_merge($data['photos'] ?? [], $photos);
+                    // Nuevos individuales
+                    foreach (['photo_conn_1', 'photo_conn_2'] as $idx => $field) {
+                        if ($request->hasFile($field)) {
+                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($request->file($field), $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_premium_'.date('His').'_'.$idx.'.'.$request->file($field)->extension());
+                        }
+                    }
+
+                    if (! empty($photos)) {
+                        $data['photos'] = array_merge($data['photos'] ?? [], $photos);
+                    }
                 } elseif (! $request->input('has_new')) {
                     $data['photos'] = []; // Clear photos if they say no new
                 }
@@ -216,6 +252,21 @@ class TicketProtocolController extends Controller
                 }
                 if ($request->hasFile('photo_final_tachometer')) {
                     $data['final_tachometer'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_tachometer'), $p, 'final_tacometro.'.$request->file('photo_final_tachometer')->extension());
+                }
+                if ($request->hasFile('photo_cabin')) {
+                    $data['cabin'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_cabin'), $p, 'final_cabina.'.$request->file('photo_cabin')->extension());
+                }
+                if ($request->hasFile('photo_final_front')) {
+                    $data['final_front'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_front'), $p, 'final_exterior_frente.'.$request->file('photo_final_front')->extension());
+                }
+                if ($request->hasFile('photo_final_rear')) {
+                    $data['final_rear'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_rear'), $p, 'final_exterior_atras.'.$request->file('photo_final_rear')->extension());
+                }
+                if ($request->hasFile('photo_final_left')) {
+                    $data['final_left'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_left'), $p, 'final_exterior_izq.'.$request->file('photo_final_left')->extension());
+                }
+                if ($request->hasFile('photo_final_right')) {
+                    $data['final_right'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_right'), $p, 'final_exterior_der.'.$request->file('photo_final_right')->extension());
                 }
 
                 $protocol->update([

@@ -31,13 +31,15 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div>
-                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Receptor (Técnico)</label>
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Receptor
+                            (Técnico)</label>
                         @canany(['distributions.create', 'distributions.assign_others'])
                             <select name="recipient_id" required
                                 class="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                                 <option value="">Seleccionar Técnico...</option>
                                 @foreach ($technicians as $tech)
-                                    <option value="{{ $tech->id }}" {{ Auth::id() == $tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
+                                    <option value="{{ $tech->id }}" {{ Auth::id() == $tech->id ? 'selected' : '' }}>
+                                        {{ $tech->name }}</option>
                                 @endforeach
                             </select>
                         @else
@@ -75,7 +77,8 @@
                                 <optgroup label="Puntos de Distribución (Cascada)">
                                     @foreach ($distributionPoints as $point)
                                         <option value="DistributionPoint:{{ $point->id }}">{{ $point->name }}
-                                            ({{ $point->type }})</option>
+                                            ({{ $point->type }})
+                                        </option>
                                     @endforeach
                                 </optgroup>
                             @endcanany
@@ -280,116 +283,148 @@
                             </div>
                         </div>
 
-                        <!-- Items Section -->
+                        <!-- Items Table -->
                         <div
-                            class="bg-gray-50 rounded-xl p-4 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                                <h4 class="text-sm font-bold text-gray-700 dark:text-gray-300">
-                                    Artículos Asignados (<span x-text="drop.items.length"></span>)
-                                </h4>
-                                <div class="grid grid-cols-4 sm:flex gap-2 w-full sm:w-auto">
-                                    <button type="button" @click="startScanner(index)" title="Escanear QR/Barras"
-                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-white hover:bg-brand-700 transition-colors shadow-sm focus:ring-2 focus:ring-brand-500/50 dark:bg-brand-500/20 dark:text-brand-300 dark:border dark:border-brand-500/30 dark:hover:bg-brand-500/30 dark:shadow-none">
-                                        <span
-                                            class="material-symbols-outlined text-[20px] sm:text-sm">qr_code_scanner</span>
-                                        <span class="hidden sm:inline">Escanear</span>
-                                    </button>
-                                    <button type="button" @click="addBox(index)" title="Agregar Caja"
-                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition-colors shadow-sm focus:ring-2 focus:ring-indigo-500/50 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border dark:border-indigo-500/30 dark:hover:bg-indigo-500/30 dark:shadow-none">
-                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">inventory_2</span>
-                                        <span class="hidden sm:inline">Caja</span>
-                                    </button>
-                                    <button type="button" @click="addManualItem(index, 'gps')"
-                                        title="Agregar GPS Manual"
-                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-gray-200 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-300 transition-colors shadow-sm dark:bg-gray-700 dark:text-gray-300 dark:border dark:border-gray-600 dark:hover:bg-gray-600 dark:shadow-none">
-                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">router</span>
-                                        <span class="hidden sm:inline">GPS</span>
-                                    </button>
-                                    <button type="button" @click="addManualItem(index, 'material')"
-                                        title="Agregar Material Manual"
-                                        class="flex items-center justify-center gap-1.5 rounded-lg bg-amber-100 px-2 py-2 sm:px-3 sm:py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200 transition-colors shadow-sm dark:bg-amber-500/20 dark:text-amber-300 dark:border dark:border-amber-500/30 dark:hover:bg-amber-500/30 dark:shadow-none">
-                                        <span class="material-symbols-outlined text-[20px] sm:text-sm">category</span>
-                                        <span class="hidden sm:inline">Material</span>
-                                    </button>
-                                </div>
+                            class="mt-4 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
+                            <!-- Table Toolbar -->
+                            <div
+                                class="p-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 flex flex-wrap items-center gap-2">
+                                <button type="button" @click="startScanner(index)"
+                                    class="flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700 transition-all shadow-sm">
+                                    <span class="material-symbols-outlined text-[16px]">qr_code_scanner</span>
+                                    Escanear
+                                </button>
+                                <button type="button" @click="addBox(index)"
+                                    class="flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition-all shadow-sm">
+                                    <span class="material-symbols-outlined text-[16px]">inventory_2</span>
+                                    Caja
+                                </button>
+                                <button type="button" @click="openBulkAddModal(index)"
+                                    class="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 transition-all shadow-sm">
+                                    <span class="material-symbols-outlined text-[16px]">list_alt</span>
+                                    Pegado Masivo
+                                </button>
+                                <div class="w-px h-5 bg-gray-300 dark:bg-gray-600 mx-1"></div>
+                                <button type="button" @click="addManualItem(index, 'gps')"
+                                    class="flex items-center gap-1 rounded-lg bg-white border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-100 transition-all dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600">
+                                    <span class="material-symbols-outlined text-[16px]">router</span>
+                                    + GPS
+                                </button>
+                                <button type="button" @click="addManualItem(index, 'material')"
+                                    class="flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition-all dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400 dark:hover:bg-amber-500/20">
+                                    <span class="material-symbols-outlined text-[16px]">category</span>
+                                    + Material
+                                </button>
                             </div>
 
-                            <!-- Items List -->
-                            <div class="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
-                                <template x-for="(item, iIndex) in drop.items" :key="iIndex">
-                                    <div
-                                        class="flex items-center justify-between bg-white p-2 rounded-lg border border-gray-200 shadow-sm dark:bg-gray-800 dark:border-gray-600">
-                                        <div class="flex items-center gap-3 flex-1">
-                                            <span class="material-symbols-outlined text-gray-400"
-                                                x-text="item.type === 'gps' ? 'router' : 'category'"></span>
-
-                                            <!-- GPS Selector -->
-                                            <template x-if="item.type === 'gps'">
-                                                <div class="flex-1 flex gap-2 items-center" x-init="initTomSelect($refs.gpsSelect, item)">
-                                                    <select :name="'drops[' + index + '][items][' + iIndex + '][id]'"
-                                                        x-model="item.id" required x-ref="gpsSelect"
-                                                        class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white">
-                                                        <template x-if="item.id && item.imei">
-                                                            <option :value="item.id" x-text="item.imei" selected>
-                                                            </option>
-                                                        </template>
-                                                    </select>
-                                                    <template x-if="item.box_no">
-                                                        <span
-                                                            class="px-2 py-1 bg-blue-100 text-blue-700 text-[10px] font-bold rounded uppercase whitespace-nowrap"
-                                                            x-text="'Caja: ' + item.box_no"></span>
+                            <!-- Table Container (Max Height) -->
+                            <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                                <table class="w-full text-left text-sm">
+                                    <thead class="bg-gray-50 dark:bg-gray-900/50 sticky top-0 z-10 shadow-sm">
+                                        <tr>
+                                            <th
+                                                class="px-4 py-2 font-bold text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider w-10">
+                                                Tipo</th>
+                                            <th
+                                                class="px-4 py-2 font-bold text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider">
+                                                Artículo / Selección</th>
+                                            <th
+                                                class="px-4 py-2 font-bold text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider w-24 text-center">
+                                                Cant.</th>
+                                            <th
+                                                class="px-4 py-2 font-bold text-gray-500 dark:text-gray-400 text-xs uppercase tracking-wider w-12 text-center">
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                                        <template x-for="(item, iIndex) in drop.items" :key="item.uid || iIndex">
+                                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                <td class="px-4 py-2 text-center">
+                                                    <span class="material-symbols-outlined"
+                                                        :class="item.type === 'gps' ? 'text-blue-500' : 'text-amber-500'"
+                                                        x-text="item.type === 'gps' ? 'router' : 'category'"></span>
+                                                </td>
+                                                <td class="px-4 py-2">
+                                                    <!-- GPS Selector -->
+                                                    <template x-if="item.type === 'gps'">
+                                                        <div class="flex flex-col sm:flex-row gap-2 sm:items-center table-gps-container"
+                                                            x-init="initTomSelect($refs.gpsSelect, item, index)">
+                                                            <select x-model="item.id" x-ref="gpsSelect"
+                                                                class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white min-w-[200px]">
+                                                                <template x-if="item.id && item.imei">
+                                                                    <option :value="item.id"
+                                                                        x-text="item.imei + ' (' + (item.brand || '') + ' ' + (item.model || '') + ')' + (item.box_no ? ' [Caja: ' + item.box_no + ']' : '')"
+                                                                        selected></option>
+                                                                </template>
+                                                            </select>
+                                                            <template x-if="item.box_no">
+                                                                <span
+                                                                    class="px-2 py-1 bg-blue-100 text-blue-700 text-[10px] font-bold rounded uppercase whitespace-nowrap dark:bg-blue-900/50 dark:text-blue-300"
+                                                                    x-text="'Caja: ' + item.box_no"></span>
+                                                            </template>
+                                                        </div>
                                                     </template>
-                                                </div>
-                                            </template>
 
-                                            <!-- Material Selector -->
-                                            <template x-if="item.type === 'material'">
-                                                <select :name="'drops[' + index + '][items][' + iIndex + '][id]'"
-                                                    x-model="item.id" required autocomplete="off"
-                                                    class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white">
-                                                    <option value="">Seleccionar Material...</option>
-                                                    @foreach ($materials as $mat)
-                                                        <option value="{{ $mat->id }}">{{ $mat->name }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </template>
-                                            <input type="hidden"
-                                                :name="'drops[' + index + '][items][' + iIndex + '][type]'"
-                                                :value="item.type">
-                                        </div>
-
-                                        <div class="flex items-center gap-3 ml-4">
-                                            <template x-if="item.type === 'material'">
-                                                <input type="number"
-                                                    :name="'drops[' + index + '][items][' + iIndex + '][quantity]'"
-                                                    x-model="item.quantity" min="1"
-                                                    class="w-16 h-8 rounded text-xs text-center border-gray-200 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                            </template>
-                                            <template x-if="item.type === 'gps'">
-                                                <input type="hidden"
-                                                    :name="'drops[' + index + '][items][' + iIndex + '][quantity]'"
-                                                    value="1">
-                                            </template>
-
-                                            <button type="button" @click="drop.items.splice(iIndex, 1)"
-                                                class="text-gray-400 hover:text-red-500">
-                                                <span class="material-symbols-outlined text-sm">close</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </template>
+                                                    <!-- Material Selector -->
+                                                    <template x-if="item.type === 'material'">
+                                                        <select x-model="item.id" autocomplete="off"
+                                                            class="h-8 w-full rounded text-xs border border-gray-200 bg-white px-2 py-1 focus:ring-brand-500/20 focus:border-brand-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                                                            <option value="">Seleccionar Material...</option>
+                                                            @foreach ($materials as $mat)
+                                                                <option value="{{ $mat->id }}">{{ $mat->name }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </template>
+                                                </td>
+                                                <td class="px-4 py-2 text-center">
+                                                    <template x-if="item.type === 'material'">
+                                                        <input type="number" x-model="item.quantity" min="1"
+                                                            class="w-16 h-8 rounded text-xs text-center border-gray-200 focus:ring-brand-500/20 focus:border-brand-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white mx-auto block">
+                                                    </template>
+                                                    <template x-if="item.type === 'gps'">
+                                                        <span
+                                                            class="text-xs text-gray-500 dark:text-gray-400 font-bold block">1</span>
+                                                    </template>
+                                                </td>
+                                                <td class="px-4 py-2 text-center">
+                                                    <button type="button" @click="drop.items.splice(iIndex, 1)"
+                                                        class="text-gray-400 hover:text-red-500 transition-colors p-1 rounded hover:bg-red-50 dark:hover:bg-red-500/10 inline-flex items-center justify-center">
+                                                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
                                 <div x-show="drop.items.length === 0"
-                                    class="text-center py-4 text-xs text-gray-400 italic">
-                                    No hay artículos. Escanea o agrega manualmente.
+                                    class="flex flex-col items-center justify-center py-8 px-4 text-center bg-gray-50 dark:bg-gray-900/30">
+                                    <span class="material-symbols-outlined text-3xl text-gray-400 mb-2">inventory_2</span>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                        Punto vacío. Escanea o agrega manualmente.
+                                    </p>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Hidden Inputs para enviar los datos de los items en el form submit -->
+                        <template x-for="(item, iIndex) in drop.items" :key="item.uid || iIndex">
+                            <div>
+                                <input type="hidden" :name="'drops[' + index + '][items][' + iIndex + '][id]'"
+                                    :value="item.id">
+                                <input type="hidden" :name="'drops[' + index + '][items][' + iIndex + '][type]'"
+                                    :value="item.type">
+                                <input type="hidden" :name="'drops[' + index + '][items][' + iIndex + '][quantity]'"
+                                    :value="item.quantity">
+                            </div>
+                        </template>
                     </div>
                 </template>
 
                 <button type="button" @click="addDrop()"
-                    class="w-full rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50 p-6 text-gray-500 transition-all hover:bg-gray-100 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-900/50">
-                    <span class="material-symbols-outlined text-3xl mb-2">add_location_alt</span>
+                    class="w-full rounded-2xl border-2 border-dashed border-gray-300 bg-gray-50/50 p-6 text-gray-500 transition-all hover:bg-brand-500/50 hover:border-brand-300/50 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800/30 dark:text-gray-400 dark:hover:bg-brand-500/10 dark:hover:border-brand-500/50 dark:hover:text-brand-400 group">
+                    <span
+                        class="material-symbols-outlined text-3xl mb-2 transition-transform group-hover:scale-110">add_location_alt</span>
                     <div class="font-bold">Agregar Punto de Entrega</div>
                 </button>
             </div>
@@ -401,19 +436,57 @@
                 </button>
             </div>
         </form>
+
+
     </div>
 
     @push('scripts')
         <style>
-            /* Correcciones TomSelect para Modo Oscuro en esta vista */
+            /* Correcciones TomSelect para Modo Oscuro globales de la vista */
             .dark .ts-control {
                 background-color: transparent !important;
                 border: none !important;
-                color: rgba(255, 255, 255, 0.9) !important;
+                color: #fff !important;
             }
 
             .dark .ts-control input {
-                color: rgba(255, 255, 255, 0.9) !important;
+                color: #fff !important;
+            }
+
+            .dark .ts-control input::placeholder {
+                color: rgba(255, 255, 255, 0.4) !important;
+            }
+
+            /* Estilos específicos para aislar el selector de GPS dentro de la tabla dinámica */
+            .table-gps-container .ts-wrapper {
+                width: 100%;
+                min-width: 200px;
+            }
+
+            .table-gps-container .ts-control {
+                background-color: #fff !important;
+                border: 1px solid #e5e7eb !important;
+                border-radius: 0.375rem !important;
+                /* rounded-md */
+                min-height: 2rem !important;
+                /* h-8 = 32px */
+                padding: 0.25rem 0.5rem !important;
+                /* py-1 px-2 */
+                box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            }
+
+            .dark .table-gps-container .ts-control {
+                background-color: #374151 !important;
+                /* bg-gray-700 */
+                border: 1px solid #4b5563 !important;
+                /* border-gray-600 */
+                color: #fff !important;
+            }
+
+            .dark .table-gps-container .ts-control.focus {
+                border-color: #6366f1 !important;
+                /* focus:border-brand-500 */
+                box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2) !important;
             }
 
             .dark .ts-wrapper.single .ts-control,
@@ -538,14 +611,15 @@
                     },
 
                     addManualItem(dropIndex, type = 'gps') {
-                        this.drops[dropIndex].items.push({
+                        this.drops[dropIndex].items.unshift({
+                            uid: Date.now() + Math.random(),
                             type: type,
                             id: '',
                             quantity: 1
                         });
                     },
 
-                    initTomSelect(el, item) {
+                    initTomSelect(el, item, dropIndex) {
                         // Capturamos referencias al contexto Alpine para usarlas dentro
                         // de los callbacks de TomSelect donde `this` cambia de contexto.
                         const currentSourceId = this.sourceId || '';
@@ -555,10 +629,12 @@
                             valueField: 'value',
                             labelField: 'text',
                             searchField: 'text',
+                            dropdownParent: 'body',
                             load: function(query, callback) {
                                 if (!query.length) return callback();
                                 fetch(
-                                        `/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${encodeURIComponent(currentSourceId)}`)
+                                        `/api/gps-devices/search-distribution?q=${encodeURIComponent(query)}&source_id=${encodeURIComponent(currentSourceId)}`
+                                    )
                                     .then(response => response.json())
                                     .then(json => {
                                         // Filtrar GPS que ya están agregados en cualquier drop
@@ -575,6 +651,41 @@
                                         callback();
                                     });
                             },
+                            onItemAdd: function(value, itemEl) {
+                                // Al seleccionar manualmente, actualizamos el objeto item con los datos adicionales
+                                const option = this.options[value];
+                                if (option) {
+                                    item.imei = option.imei;
+                                    item.brand = option.brand;
+                                    item.model = option.model;
+                                    item.box_no = option.box_code;
+                                }
+                            },
+                            render: {
+                                option: function(data, escape) {
+                                    return `
+                                        <div class="p-2 border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700 flex flex-col gap-1 cursor-pointer">
+                                            <div class="flex justify-between items-center">
+                                                <span class="font-bold text-gray-800 dark:text-gray-200">${escape(data.imei)}</span>
+                                                ${data.box_code ? `<span class="px-2 py-0.5 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 text-[10px] rounded font-bold uppercase tracking-wide">Caja: ${escape(data.box_code)}</span>` : ''}
+                                            </div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                                                <span class="material-symbols-outlined text-[14px]">branding_watermark</span>
+                                                ${escape(data.brand || 'N/A')} ${escape(data.model || '')}
+                                            </div>
+                                        </div>
+                                    `;
+                                },
+                                item: function(data, escape) {
+                                    const boxLabel = data.box_code || data.box_no ?
+                                        `<span class="ml-2 px-1.5 py-0.5 bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 text-[10px] rounded font-bold uppercase">Caja: ${escape(data.box_code || data.box_no)}</span>` :
+                                        '';
+                                    const brandModel = (data.brand || data.model) ?
+                                        `<span class="ml-1 text-gray-400 dark:text-gray-500">(${escape(data.brand || '')} ${escape(data.model || '')})</span>` :
+                                        '';
+                                    return `<div class="flex items-center text-sm font-medium">${escape(data.imei)}${brandModel}${boxLabel}</div>`;
+                                }
+                            },
                             onChange: function(value) {
                                 if (!value) return;
                                 // Contar cuántas veces aparece este GPS en todos los drops
@@ -584,9 +695,9 @@
                                 // Si ya existe más de una vez (la actual + al menos otra), revertir
                                 if (count > 1) {
                                     this.clear(true);
-                                    window.showToast
-                                        ? window.showToast('warning', 'Este GPS ya fue agregado en la lista.')
-                                        : Swal.fire('Duplicado', 'Este GPS ya fue agregado en la lista.', 'warning');
+                                    window.showToast ?
+                                        window.showToast('warning', 'Este GPS ya fue agregado en la lista.') :
+                                        Swal.fire('Duplicado', 'Este GPS ya fue agregado en la lista.', 'warning');
                                 }
                             },
                         });
@@ -594,9 +705,16 @@
                         // Si el ítem fue agregado programáticamente (escaneo de caja/QR),
                         // informar a TomSelect del valor preexistente.
                         if (item.id && item.imei) {
+                            const optionText = item.imei + (item.brand ? ` (${item.brand} ${item.model || ''})` : '') + (item
+                                .box_no ? ` [Caja: ${item.box_no}]` : '');
                             ts.addOption({
                                 value: item.id,
-                                text: item.imei
+                                text: optionText,
+                                imei: item.imei,
+                                brand: item.brand,
+                                model: item.model,
+                                box_code: item.box_no,
+                                box_no: item.box_no // Para compatibilidad en render
                             });
                             ts.setValue(item.id, true);
                         }
@@ -696,10 +814,14 @@
                                         if (this.itemExists(gps.id)) {
                                             this.scanMessage = 'Error: GPS ya agregado.';
                                         } else {
-                                            this.drops[this.activeDropIndex].items.push({
+                                            this.drops[this.activeDropIndex].items.unshift({
+                                                uid: Date.now() + Math.random(),
                                                 type: 'gps',
                                                 id: gps.id,
                                                 imei: gps.imei,
+                                                brand: gps.brand,
+                                                model: gps.model,
+                                                box_no: gps.box_code,
                                                 quantity: 1
                                             });
                                             this.scanMessage = 'GPS agregado: ' + imei;
@@ -769,10 +891,13 @@
                                 let added = 0;
                                 gpsInBox.forEach(gps => {
                                     if (!this.itemExists(gps.id)) {
-                                        this.drops[dropIndex].items.push({
+                                        this.drops[dropIndex].items.unshift({
+                                            uid: Date.now() + Math.random(),
                                             type: 'gps',
                                             id: gps.id,
                                             imei: gps.imei,
+                                            brand: gps.brand,
+                                            model: gps.model,
                                             quantity: 1,
                                             box_no: boxNo
                                         });
@@ -799,6 +924,114 @@
                                 const msg = 'Error de red al consultar la caja.';
                                 if (isScanning) this.scanMessage = msg;
                                 else Swal.fire('Error', msg, 'error');
+                            });
+                    },
+
+                    openBulkAddModal(dropIndex) {
+                        Swal.fire({
+                            title: 'Integración Masiva de IMEIs',
+                            html: `
+                                <div class="text-left space-y-4">
+                                    <p class="text-xs text-gray-500">Pega aquí la lista de IMEIs (15 dígitos). El sistema buscará cuáles están disponibles en el origen seleccionado y los agregará automáticamente a este punto.</p>
+                                    <textarea id="bulk-imeis-area" class="w-full h-48 rounded-xl border border-gray-200 p-4 font-mono text-sm dark:bg-gray-900 dark:border-gray-700" placeholder="861000000000001&#10;861000000000002..."></textarea>
+                                </div>
+                            `,
+                            showCancelButton: true,
+                            confirmButtonText: 'Procesar e Integrar',
+                            cancelButtonText: 'Cancelar',
+                            width: '600px',
+                            focusConfirm: false,
+                            preConfirm: () => {
+                                const text = document.getElementById('bulk-imeis-area').value;
+                                if (!text.trim()) {
+                                    Swal.showValidationMessage('Por favor ingresa al menos un IMEI');
+                                    return false;
+                                }
+                                return text;
+                            }
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                this.processBulkAdd(dropIndex, result.value);
+                            }
+                        });
+                    },
+
+                    processBulkAdd(dropIndex, text) {
+                        Swal.fire({
+                            title: 'Procesando...',
+                            text: 'Validando IMEIs en inventario',
+                            allowOutsideClick: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                            }
+                        });
+
+                        fetch('{{ url("/api/gps-devices/search-imeis-bulk") }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                },
+                                body: JSON.stringify({
+                                    imeis: text,
+                                    source_id: this.sourceId
+                                })
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                let added = 0;
+                                let alreadyAdded = 0;
+
+                                if (data.found && data.found.length > 0) {
+                                    data.found.forEach(gps => {
+                                        if (!this.itemExists(gps.id)) {
+                                            this.drops[dropIndex].items.unshift({
+                                                uid: Date.now() + Math.random(),
+                                                type: 'gps',
+                                                id: gps.id,
+                                                imei: gps.imei,
+                                                brand: gps.brand,
+                                                model: gps.model,
+                                                box_no: gps.box_code,
+                                                quantity: 1
+                                            });
+                                            added++;
+                                        } else {
+                                            alreadyAdded++;
+                                        }
+                                    });
+                                }
+
+                                const totalFound = data.found ? data.found.length : 0;
+                                const notFound = data.not_found ? data.not_found.length : 0;
+
+                                let summaryHtml = `
+                                    <div class="text-left text-sm space-y-2">
+                                        <p class="text-emerald-600 font-bold">✓ ${added} equipos agregados con éxito.</p>
+                                        ${alreadyAdded > 0 ? `<p class="text-amber-600 font-bold">! ${alreadyAdded} equipos ya estaban en la lista.</p>` : ''}
+                                        ${notFound > 0 ? `<p class="text-rose-600 font-bold">✗ ${notFound} equipos no se encontraron en el origen seleccionado o no están disponibles.</p>` : ''}
+                                    </div>
+                                `;
+
+                                if (notFound > 0) {
+                                    summaryHtml += `
+                                        <div class="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-100 dark:bg-gray-900 dark:border-gray-700">
+                                            <p class="text-[10px] font-bold text-gray-400 uppercase mb-2">No encontrados:</p>
+                                            <p class="font-mono text-[10px] break-all">${data.not_found.join(', ')}</p>
+                                        </div>
+                                    `;
+                                }
+
+                                Swal.fire({
+                                    title: 'Resultado de Integración',
+                                    html: summaryHtml,
+                                    icon: added > 0 ? 'success' : 'info',
+                                    confirmButtonText: 'Entendido'
+                                });
+                            })
+                            .catch(err => {
+                                console.error(err);
+                                Swal.fire('Error', 'No se pudo completar la búsqueda masiva.', 'error');
                             });
                     },
 

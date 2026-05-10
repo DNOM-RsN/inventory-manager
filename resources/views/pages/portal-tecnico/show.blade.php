@@ -41,12 +41,24 @@
             class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6 flex flex-wrap gap-4 items-center justify-between">
             <div>
                 <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
-                <div class="flex items-center gap-3 mt-2 mb-3">
+                <div class="flex flex-wrap items-center gap-2 mt-2 mb-3">
                     @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
                     <span
-                        class="inline-flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-600">
-                        <span class="material-symbols-outlined !text-[14px]">engineering</span>
+                        class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                        <span class="material-symbols-outlined !text-[12px]">engineering</span>
                         {{ $ticket->assignedTo?->name ?? 'Técnico Sin Asignar' }}
+                    </span>
+                    @if($ticket->asset_type)
+                    <span
+                        class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-1 rounded-lg border border-brand-200 dark:border-brand-500/30">
+                        <span class="material-symbols-outlined !text-[12px]">category</span>
+                        {{ $ticket->asset_type }}
+                    </span>
+                    @endif
+                    <span
+                        class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider {{ $ticket->priority === 'urgent' ? 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30' : 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30' }} px-2 py-1 rounded-lg border">
+                        <span class="material-symbols-outlined !text-[12px]">priority_high</span>
+                        {{ $ticket->priority === 'urgent' ? 'Urgente' : 'Media' }}
                     </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
@@ -119,6 +131,7 @@
                     $current = request()->query('step', $protocol->step_current);
                     $steps = [
                         'exterior' => 'Fotos Exteriores',
+                        'functionality' => 'Estado Funcional',
                         'reception' => 'Recepción Vehículo',
                         'installation' => 'Inspección Instalación',
                         'diagnostic' => 'Diagnóstico',
@@ -143,11 +156,9 @@
                             <h3 class="font-black uppercase text-xs text-gray-400 mb-4 px-2 tracking-wider">Pasos del
                                 Protocolo</h3>
                             <nav class="space-y-1">
-                                @php $reached = true; @endphp
+                                @php $stepsOrder = array_keys($steps); @endphp
                                 @foreach ($steps as $key => $label)
                                     @php
-                                        // If they haven't reached the overall protocol step_current, they can't click future steps
-                                        $stepsOrder = array_keys($steps);
                                         $globalIndex = array_search($protocol->step_current, $stepsOrder);
                                         $thisIndex = array_search($key, $stepsOrder);
 
@@ -155,26 +166,24 @@
                                             $thisIndex <= $globalIndex || $protocol->step_current === 'completed';
 
                                         $isActive = $current === $key;
-                                        $isPast = $reached && !$isActive;
-                                        if ($isActive) {
-                                            $reached = false;
-                                        }
+                                        // Un paso está completado si su índice es menor al índice del paso global actual
+                                        $isCompleted = $thisIndex < $globalIndex || $protocol->step_current === 'completed';
 
                                         $wrapperTag = $isClickable ? 'a' : 'div';
                                         $hrefAttr = $isClickable ? 'href="?step=' . $key . '"' : '';
                                     @endphp
                                     <{{ $wrapperTag }} {!! $hrefAttr !!}
-                                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {{ $isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400 ring-1 ring-brand-200 dark:ring-brand-500/30' : ($isPast ? 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50' : 'text-gray-300 dark:text-gray-600 opacity-50') }}">
+                                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {{ $isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400 ring-1 ring-brand-200 dark:ring-brand-500/30' : ($isClickable ? 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50' : 'text-gray-300 dark:text-gray-600 opacity-50') }}">
                                         <span
-                                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold {{ $isActive ? 'bg-brand-600 text-white' : ($isPast ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400') }}">
-                                            @if ($isPast)
+                                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold {{ $isActive ? 'bg-brand-600 text-white' : ($isCompleted ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400') }}">
+                                            @if ($isCompleted && !$isActive)
                                                 <span class="material-symbols-outlined !text-[14px]">check</span>
                                             @else
                                                 {{ $loop->iteration }}
                                             @endif
                                         </span>
                                         <span class="text-sm font-bold">{{ $label }}</span>
-                                        </{{ $wrapperTag }}>
+                                    </{{ $wrapperTag }}>
                                 @endforeach
                             </nav>
                         </div>
@@ -218,10 +227,19 @@
                                 </div>
 
                                 @php
-                                    // Obtener el último mensaje del ticket que no sea interno
-                                    $latestCorrection = $ticket->messages->where('is_internal', false)->last();
+                                    // Obtener el último mensaje del ticket que no sea interno y que NO sea del técnico actual
+                                    $latestCorrection = $ticket->messages
+                                        ->where('is_internal', false)
+                                        ->where('user_id', '!=', auth()->id())
+                                        ->last();
+
+                                    // Solo mostrar si el mensaje es MÁS RECIENTE que la última actualización del protocolo
+                                    $showCorrection =
+                                        $latestCorrection &&
+                                        (!$protocol->updated_at || $latestCorrection->created_at > $protocol->updated_at);
                                 @endphp
-                                @if ($latestCorrection)
+
+                                @if ($showCorrection)
                                     <div
                                         class="mx-4 sm:mx-6 mt-6 p-4 rounded-2xl border-2 border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 flex items-start gap-4 shadow-sm">
                                         <span
@@ -299,8 +317,83 @@
                                                             del Tacómetro</label>
                                                         <input type="text" name="tachometer_comment"
                                                             value="{{ $protocol->exterior_photos['tachometer_comment'] ?? '' }}"
-                                                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-sm focus:ring-brand-500"
+                                                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-brand-500"
                                                             placeholder="Ej: Testigo check engine encendido">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endif
+
+                                        {{-- ========================================== --}}
+                                        {{-- STEP: FUNCTIONALITY --}}
+                                        {{-- ========================================== --}}
+                                        @if ($current === 'functionality')
+                                            <div class="space-y-6">
+                                                <div class="flex items-center gap-3 border-b border-gray-100 dark:border-gray-700 pb-4 mb-6">
+                                                    <div class="h-10 w-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400 flex items-center justify-center">
+                                                        <span class="material-symbols-outlined">settings_input_component</span>
+                                                    </div>
+                                                    <div>
+                                                        <h3 class="text-lg font-black text-gray-900 dark:text-white">Estado Funcional del Vehículo</h3>
+                                                        <p class="text-xs text-gray-500 dark:text-gray-400">Verifica el funcionamiento antes de la intervención</p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="space-y-6"
+                                                    x-data="{
+                                                        f: {
+                                                            ac_works: '{{ $protocol->functionality_check['ac_works'] ?? '' }}',
+                                                            lights_works: '{{ $protocol->functionality_check['lights_works'] ?? '' }}',
+                                                            windows_works: '{{ $protocol->functionality_check['windows_works'] ?? '' }}',
+                                                            camera_works: '{{ $protocol->functionality_check['camera_works'] ?? '' }}',
+                                                            screen_works: '{{ $protocol->functionality_check['screen_works'] ?? '' }}',
+                                                            radio_works: '{{ $protocol->functionality_check['radio_works'] ?? '' }}'
+                                                        }
+                                                    }">
+                                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                        @php
+                                                            $checks = [
+                                                                'ac_works' => ['label' => 'Aire Acondicionado', 'icon' => 'ac_unit', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
+                                                                'lights_works' => ['label' => 'Luces Generales', 'icon' => 'light_mode', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
+                                                                'windows_works' => ['label' => 'Vidrios Eléctricos', 'icon' => 'window', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
+                                                                'camera_works' => ['label' => 'Cámara de Reversa', 'icon' => 'videocam', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
+                                                                'radio_works' => ['label' => 'Radio / Sonido', 'icon' => 'radio', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
+                                                                'screen_works' => ['label' => 'Pantalla de Infoentretenimiento', 'icon' => 'monitor', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona', 'no_tiene' => 'N/A']],
+                                                            ];
+                                                        @endphp
+
+                                                        @foreach ($checks as $field => $info)
+                                                            <div class="p-4 rounded-3xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/20">
+                                                                <div class="flex items-center gap-3 mb-4">
+                                                                    <span class="material-symbols-outlined text-gray-400 !text-lg">{{ $info['icon'] }}</span>
+                                                                    <span class="text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $info['label'] }}</span>
+                                                                </div>
+                                                                <div class="flex flex-col gap-2">
+                                                                    @foreach ($info['options'] as $val => $text)
+                                                                        <label 
+                                                                            :class="f.{{ $field }} === '{{ $val }}' 
+                                                                                ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 ring-1 ring-brand-500/50' 
+                                                                                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700'"
+                                                                            class="flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all cursor-pointer shadow-sm group">
+                                                                            <input type="radio" name="{{ $field }}" value="{{ $val }}" required
+                                                                                x-model="f.{{ $field }}"
+                                                                                class="h-5 w-5 text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-700 dark:border-gray-600">
+                                                                            <span class="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"
+                                                                                :class="f.{{ $field }} === '{{ $val }}' ? 'text-brand-700 dark:text-brand-400' : ''">
+                                                                                {{ $text }}
+                                                                            </span>
+                                                                        </label>
+                                                                    @endforeach
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+
+                                                    <div class="space-y-1">
+                                                        <label class="block text-xs font-bold uppercase text-gray-500">Observaciones Extras / Comentarios</label>
+                                                        <textarea name="observations" rows="3"
+                                                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-brand-500"
+                                                            placeholder="Ej: El aire enfría poco, una luz trasera está quemada...">{{ $protocol->functionality_check['observations'] ?? '' }}</textarea>
                                                     </div>
                                                 </div>
                                             </div>
@@ -345,7 +438,7 @@
                                                             class="block text-xs font-bold uppercase text-gray-500">Observaciones
                                                             Generales *</label>
                                                         <textarea name="comment" required rows="3"
-                                                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500"
+                                                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-brand-500"
                                                             placeholder="Describe brevemente el estado inicial...">{{ $protocol->reception_observations['comment'] ?? '' }}</textarea>
                                                     </div>
                                                 </div>
@@ -378,18 +471,22 @@
                                                     </div>
                                                 @endif
                                                 <div class="space-y-4">
-                                                    <label class="block text-xs font-bold uppercase text-gray-500">Fotos de
-                                                        la Instalación Actual (Sube al menos 1) *</label>
-                                                    <input type="file" name="photos[]" multiple
-                                                        {{ $hasInst ? '' : 'required' }} accept="image/*"
-                                                        class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-gray-50 file:text-gray-700 dark:file:bg-gray-700 dark:file:text-white cursor-pointer ring-1 ring-inset ring-gray-200 dark:ring-gray-600 rounded-xl">
+                                                    <label class="block text-xs font-bold uppercase text-gray-500">Fotos de la Instalación Actual (Sube al menos 1) *</label>
+                                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                                        <x-forms.file-upload name="photo_inst_1" label="Evidencia Instalación 1"
+                                                            required="{{ $hasInst ? 'false' : 'true' }}" />
+                                                        <x-forms.file-upload name="photo_inst_2" label="Evidencia Instalación 2 (Opcional)"
+                                                            required="false" />
+                                                        <x-forms.file-upload name="photo_inst_3" label="Evidencia Instalación 3 (Opcional)"
+                                                            required="false" />
+                                                    </div>
                                                 </div>
                                                 <div class="space-y-1 mt-6">
                                                     <label
                                                         class="block text-xs font-bold uppercase text-gray-500">Comentarios
                                                         sobre la instalación *</label>
                                                     <textarea name="comment" required rows="3"
-                                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500"
+                                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-brand-500"
                                                         placeholder="Ej: Empalmes expuestos, relevador suelto...">{{ $protocol->installation_photos['comment'] ?? '' }}</textarea>
                                                 </div>
                                             </div>
@@ -430,7 +527,7 @@
                                                         class="block text-xs font-bold uppercase text-gray-500">Comentario
                                                         del Diagnóstico *</label>
                                                     <textarea name="comment" required rows="3"
-                                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500">{{ $ticket->protocol->diagnostic['comment'] ?? '' }}</textarea>
+                                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-brand-500">{{ $ticket->protocol->diagnostic['comment'] ?? '' }}</textarea>
                                                 </div>
 
                                                 <hr class="border-gray-100 dark:border-gray-700 my-6">
@@ -482,24 +579,14 @@
                                                         </div>
                                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                             <template x-if="needsGps && isRequestingReplacement">
-                                                                <div>
-                                                                    <label
-                                                                        class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Foto
-                                                                        IMEI del Original *</label>
-                                                                    <input type="file" name="imei_photo_path"
-                                                                        accept="image/*"
-                                                                        class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-amber-100 file:text-amber-800 dark:file:bg-amber-500/20 dark:file:text-amber-400 cursor-pointer ring-1 ring-inset ring-amber-200 dark:ring-amber-500/30 rounded-xl bg-white dark:bg-gray-800">
-                                                                </div>
+                                                                <x-forms.file-upload name="imei_photo_path"
+                                                                    label="Foto IMEI del Original *"
+                                                                    required="true" />
                                                             </template>
                                                             <template x-if="needsSim && isRequestingReplacement">
-                                                                <div>
-                                                                    <label
-                                                                        class="block text-xs font-bold uppercase text-amber-700 dark:text-amber-500 mb-1">Foto
-                                                                        ICCID/SIM Módulo *</label>
-                                                                    <input type="file" name="iccid_photo_path"
-                                                                        accept="image/*"
-                                                                        class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-amber-100 file:text-amber-800 dark:file:bg-amber-500/20 dark:file:text-amber-400 cursor-pointer ring-1 ring-inset ring-amber-200 dark:ring-amber-500/30 rounded-xl bg-white dark:bg-gray-800">
-                                                                </div>
+                                                                <x-forms.file-upload name="iccid_photo_path"
+                                                                    label="Foto ICCID/SIM Módulo *"
+                                                                    required="true" />
                                                             </template>
                                                         </div>
                                                     </div>
@@ -609,7 +696,7 @@
                                                         class="block text-xs font-bold uppercase text-gray-500">Comentario
                                                         Técnico de la Solución *</label>
                                                     <textarea name="comment" required rows="3"
-                                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-3 text-sm focus:ring-brand-500">{{ $protocol->solution['comment'] ?? '' }}</textarea>
+                                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-brand-500">{{ $protocol->solution['comment'] ?? '' }}</textarea>
                                                 </div>
                                             </div>
                                         @endif
@@ -646,35 +733,37 @@
                                                     </div>
                                                 </div>
 
-                                                <div x-show="hasNew === '1'" style="display:none;"
-                                                    class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-                                                    <div
-                                                        class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-4 text-sm text-blue-800 dark:text-blue-300">
-                                                        ⚠️ Al realizar modificaciones, debes subir las fotos de cómo
-                                                        quedaron los empalmes terminados y aislados.
-                                                        @if ($hasConn)
-                                                            <br><b class="text-xs">¡Ya subiste fotos previamente! Subir
-                                                                nuevas fotos las añadirá a las existentes.</b>
-                                                        @endif
-                                                    </div>
-                                                    @if ($hasConn)
-                                                        <div class="flex flex-wrap gap-4 mb-4">
-                                                            @foreach ($protocol->new_connections['photos'] as $p)
-                                                                <a href="{{ $protocol->getPhotoUrl($p) }}"
-                                                                    target="_blank">
-                                                                    <img src="{{ $protocol->getPhotoUrl($p) }}"
-                                                                        class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
-                                                                </a>
-                                                            @endforeach
+                                                <template x-if="hasNew === '1'">
+                                                    <div class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                                                        <div
+                                                            class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-4 text-sm text-blue-800 dark:text-blue-300">
+                                                            ⚠️ Al realizar modificaciones, debes subir las fotos de cómo
+                                                            quedaron los empalmes terminados y aislados.
+                                                            @if ($hasConn)
+                                                                <br><b class="text-xs">¡Ya subiste fotos previamente! Subir
+                                                                    nuevas fotos las añadirá a las existentes.</b>
+                                                            @endif
                                                         </div>
-                                                    @endif
-                                                    <label class="block text-xs font-bold uppercase text-gray-500">Fotos de
-                                                        las Nuevas Conexiones *</label>
-                                                    <input type="file" name="photos[]" multiple
-                                                        x-bind:required="hasNew === '1' && !{{ $hasConn ? 'true' : 'false' }}"
-                                                        accept="image/*"
-                                                        class="w-full text-sm text-gray-500 file:mr-3 file:rounded-xl file:py-2.5 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-gray-50 file:text-gray-700 dark:file:bg-gray-700 dark:file:text-white cursor-pointer ring-1 ring-inset ring-gray-200 dark:ring-gray-600 rounded-xl">
-                                                </div>
+                                                        @if ($hasConn)
+                                                            <div class="flex flex-wrap gap-4 mb-4">
+                                                                @foreach ($protocol->new_connections['photos'] as $p)
+                                                                    <a href="{{ $protocol->getPhotoUrl($p) }}"
+                                                                        target="_blank">
+                                                                        <img src="{{ $protocol->getPhotoUrl($p) }}"
+                                                                            class="h-20 w-20 object-cover rounded-xl border border-gray-200 shadow-sm hover:opacity-80 transition-opacity">
+                                                                    </a>
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+                                                        <label class="block text-xs font-bold uppercase text-gray-500">Fotos de las Nuevas Conexiones *</label>
+                                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                                            <x-forms.file-upload name="photo_conn_1" label="Conexión 1"
+                                                                required="{{ $hasConn ? 'false' : 'true' }}" />
+                                                            <x-forms.file-upload name="photo_conn_2" label="Conexión 2 (Opcional)"
+                                                                required="false" />
+                                                        </div>
+                                                    </div>
+                                                </template>
                                             </div>
                                         @endif
 
@@ -709,8 +798,6 @@
                                                         <x-forms.file-upload name="photo_gps_location"
                                                             required="{{ $hasFin && !empty($protocol->final_photos['gps_location']) ? 'false' : 'true' }}"
                                                             existing-url="{{ !empty($protocol->final_photos['gps_location']) ? $protocol->getPhotoUrl($protocol->final_photos['gps_location']) : '' }}" />
-                                                        <p class="text-xs text-gray-400">Demuestra dónde quedó
-                                                            amarrado/escondido el módulo.</p>
                                                     </div>
                                                     <div class="space-y-3">
                                                         <label
@@ -719,8 +806,6 @@
                                                         <x-forms.file-upload name="photo_dashboard_assembly"
                                                             required="{{ $hasFin && !empty($protocol->final_photos['dashboard_assembly']) ? 'false' : 'true' }}"
                                                             existing-url="{{ !empty($protocol->final_photos['dashboard_assembly']) ? $protocol->getPhotoUrl($protocol->final_photos['dashboard_assembly']) : '' }}" />
-                                                        <p class="text-xs text-gray-400">Evidencia de que el
-                                                            tablero/cobertores quedaron bien cerrados y sin daños.</p>
                                                     </div>
                                                     <div class="space-y-3">
                                                         <label
@@ -729,8 +814,46 @@
                                                         <x-forms.file-upload name="photo_final_tachometer"
                                                             required="{{ $hasFin && !empty($protocol->final_photos['final_tachometer']) ? 'false' : 'true' }}"
                                                             existing-url="{{ !empty($protocol->final_photos['final_tachometer']) ? $protocol->getPhotoUrl($protocol->final_photos['final_tachometer']) : '' }}" />
-                                                        <p class="text-xs text-gray-400">Verifica que no hay nuevos
-                                                            testigos de error encendidos.</p>
+                                                    </div>
+                                                    <div class="space-y-3">
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Foto:
+                                                            Cabina Terminada *</label>
+                                                        <x-forms.file-upload name="photo_cabin"
+                                                            required="{{ $hasFin && !empty($protocol->final_photos['cabin']) ? 'false' : 'true' }}"
+                                                            existing-url="{{ !empty($protocol->final_photos['cabin']) ? $protocol->getPhotoUrl($protocol->final_photos['cabin']) : '' }}" />
+                                                    </div>
+                                                    <div class="space-y-3">
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Foto:
+                                                            Frente Final *</label>
+                                                        <x-forms.file-upload name="photo_final_front"
+                                                            required="{{ $hasFin && !empty($protocol->final_photos['final_front']) ? 'false' : 'true' }}"
+                                                            existing-url="{{ !empty($protocol->final_photos['final_front']) ? $protocol->getPhotoUrl($protocol->final_photos['final_front']) : '' }}" />
+                                                    </div>
+                                                    <div class="space-y-3">
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Foto:
+                                                            Atrás Final *</label>
+                                                        <x-forms.file-upload name="photo_final_rear"
+                                                            required="{{ $hasFin && !empty($protocol->final_photos['final_rear']) ? 'false' : 'true' }}"
+                                                            existing-url="{{ !empty($protocol->final_photos['final_rear']) ? $protocol->getPhotoUrl($protocol->final_photos['final_rear']) : '' }}" />
+                                                    </div>
+                                                    <div class="space-y-3">
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Foto:
+                                                            Lado Izquierdo Final *</label>
+                                                        <x-forms.file-upload name="photo_final_left"
+                                                            required="{{ $hasFin && !empty($protocol->final_photos['final_left']) ? 'false' : 'true' }}"
+                                                            existing-url="{{ !empty($protocol->final_photos['final_left']) ? $protocol->getPhotoUrl($protocol->final_photos['final_left']) : '' }}" />
+                                                    </div>
+                                                    <div class="space-y-3">
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Foto:
+                                                            Lado Derecho Final *</label>
+                                                        <x-forms.file-upload name="photo_final_right"
+                                                            required="{{ $hasFin && !empty($protocol->final_photos['final_right']) ? 'false' : 'true' }}"
+                                                            existing-url="{{ !empty($protocol->final_photos['final_right']) ? $protocol->getPhotoUrl($protocol->final_photos['final_right']) : '' }}" />
                                                     </div>
                                                 </div>
                                             </div>
@@ -781,8 +904,8 @@ if ($current === 'replacement') {
                     Historial de Actividad
                 </h3>
                 <span class="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
-                    @php $externalCount = $ticket->messages->where('is_internal', false)->count(); @endphp
-                    {{ $externalCount }} {{ Str::plural('mensaje', $externalCount) }}
+                    @php $messageCount = $ticket->messages->count(); @endphp
+                    {{ $messageCount }} {{ Str::plural('mensaje', $messageCount) }}
                 </span>
             </div>
 
@@ -822,7 +945,7 @@ if ($current === 'replacement') {
                         </div>
                     @else
                         @include('pages.tickets.partials.messages', [
-                            'messages' => $ticket->messages->where('is_internal', false),
+                            'messages' => $ticket->messages,
                         ])
                     @endif
                 </div>

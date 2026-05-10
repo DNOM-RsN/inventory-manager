@@ -146,6 +146,21 @@
                                     class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
 
+                            <!-- Placa del Vehículo -->
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Placa del Vehículo</label>
+                                <input type="text" name="vehicle_plate" value="{{ $ticket->vehicle_plate }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                            </div>
+
+                            <!-- IMEI GPS -->
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">IMEI GPS</label>
+                                <input type="text" name="imei" value="{{ $ticket->imei }}"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
+                            </div>
+
+
                             <!-- Tipo Revisión -->
                             <div>
                                 <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Tipo de Revisión</label>

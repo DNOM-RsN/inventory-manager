@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\InstallationLog;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
+use App\Services\TicketService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -46,6 +48,73 @@ class TechnicianPortalController extends Controller
         $priorities = Ticket::PRIORITIES;
 
         return view('pages.portal-tecnico.index', compact('tickets', 'stats', 'ticketsByStatus', 'statuses', 'priorities') + ['title' => 'Mi Panel de Tickets']);
+    }
+
+    /**
+     * Verifica si una placa existe en el reporte de instalaciones.
+     */
+    public function checkInstallationPlate(Request $request)
+    {
+        $plate = strtoupper(trim($request->plate));
+
+        if (! $plate) {
+            return response()->json(['exists' => false]);
+        }
+
+        $log = InstallationLog::where('vehicle_plate', $plate)->first();
+
+        if (! $log) {
+            return response()->json([
+                'exists' => false,
+                'message' => 'Placa no encontrada en registros de instalación.',
+            ]);
+        }
+
+        return response()->json([
+            'exists' => true,
+            'model' => $log->vehicle_model,
+            'installed_at' => $log->installed_at ? $log->installed_at->format('d/m/Y') : ($log->created_at ? $log->created_at->format('d/m/Y') : 'N/A'),
+            'financiera' => $log->unified_group,
+            'imei' => $log->imei,
+        ]);
+    }
+
+    /**
+     * Crea un nuevo ticket desde el portal técnico.
+     */
+    public function storeTicket(Request $request, TicketService $service)
+    {
+        $request->validate([
+            'plate' => 'required|string',
+            'reason' => 'required|string',
+            'model' => 'nullable|string',
+            'financiera' => 'nullable|string',
+            'imei' => 'nullable|string',
+            'revision_type' => 'nullable|in:Domicilio,Financiera',
+            'priority' => 'nullable|in:medium,urgent',
+        ]);
+
+        $ticketData = [
+            'subject' => 'REVISIÓN - '.strtoupper($request->plate),
+            'description' => $request->reason,
+            'vehicle_plate' => strtoupper($request->plate),
+            'vehicle_model' => $request->model,
+            'client_name' => $request->financiera,
+            'imei' => $request->imei,
+            'asset_type' => $request->revision_type ?? 'Domicilio',
+            'priority' => $request->priority ?? 'urgent',
+            'status' => 'open',
+            'assigned_to' => Auth::id(),
+            'user_id' => Auth::id(),
+        ];
+
+        // Usamos el servicio para asegurar consistencia (uuid, etc)
+        $ticket = $service->createTicket($ticketData);
+
+        return response()->json([
+            'success' => true,
+            'redirect' => route('tecnico-portal.show', $ticket),
+        ]);
     }
 
     /**

@@ -15,6 +15,10 @@ class ConfirmDropDistributionRequest extends FormRequest
     {
         return [
             'verification_code' => 'required|string',
+            'delivered_gps' => 'nullable|array',
+            'delivered_gps.*' => 'integer|exists:distribution_drop_items,id',
+            'delivered_materials' => 'nullable|array',
+            'delivered_materials.*' => 'integer|min:0',
             'returns' => 'nullable|array',
             'returns.*.type' => 'required|in:gps,material',
             'returns.*.item_id' => 'required',

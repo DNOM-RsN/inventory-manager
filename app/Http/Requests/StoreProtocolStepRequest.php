@@ -42,6 +42,17 @@ class StoreProtocolStepRequest extends FormRequest
                     'tachometer_comment' => 'nullable|string|max:255',
                 ];
 
+            case 'functionality':
+                return [
+                    'ac_works' => 'required|in:si,no',
+                    'lights_works' => 'required|in:si,no',
+                    'windows_works' => 'required|in:si,no',
+                    'camera_works' => 'required|in:si,no',
+                    'screen_works' => 'required|in:si,no,no_tiene',
+                    'radio_works' => 'required|in:si,no',
+                    'observations' => 'nullable|string|max:500',
+                ];
+
             case 'reception':
                 $hasData = ! empty($protocol->reception_observations['photo']);
 
@@ -54,8 +65,9 @@ class StoreProtocolStepRequest extends FormRequest
                 $hasData = ! empty($protocol->installation_photos['photos']);
 
                 return [
-                    'photos' => $hasData ? 'nullable|array' : 'required|array|min:1',
-                    'photos.*' => 'image|max:5120',
+                    'photo_inst_1' => $hasData ? 'nullable|image|max:10240' : 'required|image|max:10240',
+                    'photo_inst_2' => 'nullable|image|max:10240',
+                    'photo_inst_3' => 'nullable|image|max:10240',
                     'comment' => 'required|string',
                 ];
 
@@ -111,8 +123,8 @@ class StoreProtocolStepRequest extends FormRequest
 
                 return [
                     'has_new' => 'required|boolean',
-                    'photos' => ($this->input('has_new') && ! $hasData) ? 'required|array' : 'nullable|array',
-                    'photos.*' => 'image|max:30120',
+                    'photo_conn_1' => ($this->input('has_new') && ! $hasData) ? 'required|image|max:10240' : 'nullable|image|max:10240',
+                    'photo_conn_2' => 'nullable|image|max:10240',
                 ];
 
             case 'final':
@@ -122,6 +134,11 @@ class StoreProtocolStepRequest extends FormRequest
                     'photo_gps_location' => $hasData && ! empty($protocol->final_photos['gps_location']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
                     'photo_dashboard_assembly' => $hasData && ! empty($protocol->final_photos['dashboard_assembly']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
                     'photo_final_tachometer' => $hasData && ! empty($protocol->final_photos['final_tachometer']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_cabin' => $hasData && ! empty($protocol->final_photos['cabin']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_final_front' => $hasData && ! empty($protocol->final_photos['final_front']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_final_rear' => $hasData && ! empty($protocol->final_photos['final_rear']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_final_left' => $hasData && ! empty($protocol->final_photos['final_left']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
+                    'photo_final_right' => $hasData && ! empty($protocol->final_photos['final_right']) ? 'nullable|image|max:30120' : 'required|image|max:30120',
                 ];
 
             default:

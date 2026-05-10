@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,
+            'bot-api-token' => \App\Http\Middleware\BotApiToken::class,
         ]);
         $middleware->appendToGroup('web', \App\Http\Middleware\PreventBackHistory::class);
     })

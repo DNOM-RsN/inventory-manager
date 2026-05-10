@@ -65,20 +65,22 @@ class TicketController extends Controller
         }
 
         $count = Ticket::where('vehicle_plate', $plate)->count();
-        if ($count == 0) {
-            return response()->json(['count' => 0]);
-        }
-
         $lastTicket = Ticket::where('vehicle_plate', $plate)->latest()->first();
-        $localizedStatus = Ticket::STATUSES[$lastTicket->status] ?? $lastTicket->status;
+        $localizedStatus = $lastTicket ? (Ticket::STATUSES[$lastTicket->status] ?? $lastTicket->status) : null;
+
+        $installation = \App\Models\InstallationLog::where('vehicle_plate', $plate)->latest()->first();
 
         return response()->json([
             'count' => $count,
-            'last_ticket_id' => $lastTicket->id,
-            'last_subject' => Str::limit($lastTicket->subject, 50),
-            'last_date' => format_date($lastTicket->created_at, false),
+            'last_ticket_id' => $lastTicket?->id,
+            'last_subject' => $lastTicket ? Str::limit($lastTicket->subject, 50) : null,
+            'last_date' => $lastTicket ? format_date($lastTicket->created_at, false) : null,
             'last_status' => $localizedStatus,
             'history_url' => route('tickets.index', ['vehicle_plate' => $plate]),
+            // Vehicle details from installation log
+            'vehicle_model' => $installation?->vehicle_model,
+            'imei' => $installation?->imei,
+            'client_name' => $installation?->client_name,
         ]);
     }
 
@@ -132,10 +134,6 @@ class TicketController extends Controller
             ->with(['user'])
             ->where('id', '>', $lastMessageId)
             ->orderBy('id', 'asc');
-
-        if ($isTechnician) {
-            $newMessagesQuery->where('is_internal', false);
-        }
 
         $newMessages = $newMessagesQuery->get();
 

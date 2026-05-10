@@ -79,8 +79,10 @@
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">IMEI del GPS</label>
                     <input type="text" name="imei" value="{{ old('imei') }}" placeholder="15 dígitos"
+                        x-model="imei"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
+
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Tipo de Corte</label>
                     <select name="cut_type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
@@ -106,8 +108,10 @@
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Cliente</label>
                     <input type="text" name="client_name" value="{{ old('client_name') }}" placeholder="Ej: Juan Pérez"
+                        x-model="client_name"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
+
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Teléfono</label>
                     <input type="text" name="client_phone" value="{{ old('client_phone') }}" placeholder="Ej: 9999-9999"
@@ -116,8 +120,10 @@
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Modelo de Vehículo</label>
                     <input type="text" name="vehicle_model" value="{{ old('vehicle_model') }}" placeholder="Ej: Toyota Hilux"
+                        x-model="vehicle_model"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                 </div>
+
             </div>
 
             {{-- Description --}}
