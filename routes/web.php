@@ -305,6 +305,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
     });
 
+    // ─── Módulo Nueva Venta CRM ───────────────────────────────────────────────
+    Route::prefix('crm/ventas')->name('crm.ventas.')->group(function () {
+        Route::get('/crear', [\App\Http\Controllers\SalesCrmController::class, 'create'])->name('create');
+        Route::post('/', [\App\Http\Controllers\SalesCrmController::class, 'store'])->name('store');
+        Route::get('/buscar-placa', [\App\Http\Controllers\SalesCrmController::class, 'searchPlate'])->name('search-plate');
+        Route::get('/buscar-gps', [\App\Http\Controllers\SalesCrmController::class, 'searchGps'])->name('search-gps');
+        Route::get('/autocomplete-gps', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteGps'])->name('autocomplete-gps');
+    });
+
     // ─── Módulo CRM ──────────────────────────────────────────────────────────
     Route::prefix('crm')->name('crm.')->group(function () {
         Route::get('/', [\App\Http\Controllers\CrmController::class, 'index'])->name('index');
