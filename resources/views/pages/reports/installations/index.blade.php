@@ -53,10 +53,16 @@
                 Filtrar
             </button>
             @can('reports.export')
-            <a href="{{ route('reports.installations.export', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-all" title="Descargar reporte mensual de facturación">
-                <span class="material-symbols-outlined text-[20px]">file_download</span>
-                Facturación
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('reports.installations.export', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-all" title="Descargar reporte mensual de facturación">
+                    <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+                    Facturación
+                </a>
+                <a href="{{ route('reports.installations.export_daily', request()->query()) }}" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 transition-all" title="Descargar matriz de instalaciones diarias">
+                    <span class="material-symbols-outlined text-[20px]">calendar_view_month</span>
+                    Descargar Diarias
+                </a>
+            </div>
             @endcan
         </form>
     </div>

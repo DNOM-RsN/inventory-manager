@@ -106,10 +106,18 @@ class DistributionService
         }
 
         if ($distItem) {
-            $drop->dropItems()->create([
+            $dropItem = $drop->dropItems()->create([
                 'distribution_item_id' => $distItem->id,
                 'quantity' => $itemData['quantity'] ?? 1,
             ]);
+
+            // Si es un GPS y ya está entregado (por ser distribución directa), actualizamos el punto de ubicación
+            if ($drop->status === 'delivered' && $distItem->itemable_type === GpsDevice::class) {
+                $gps = $distItem->itemable;
+                if ($gps) {
+                    $gps->update(['distribution_point_id' => $drop->distribution_point_id]);
+                }
+            }
         }
     }
 
@@ -269,8 +277,22 @@ class DistributionService
             ]);
 
             // 2. Procesar entrega de equipos GPS
-            // Eliminamos de este "drop" los que no fueron marcados como finalmente entregados
             if (isset($data['delivered_gps'])) {
+                // Actualizar punto de distribución en los equipos confirmados
+                $deliveredItems = $drop->dropItems()
+                    ->whereIn('id', $data['delivered_gps'])
+                    ->with('distributionItem.itemable')
+                    ->get();
+
+                foreach ($deliveredItems as $di) {
+                    if ($di->distributionItem->itemable_type === GpsDevice::class) {
+                        $gps = $di->distributionItem->itemable;
+                        if ($gps) {
+                            $gps->update(['distribution_point_id' => $drop->distribution_point_id]);
+                        }
+                    }
+                }
+
                 $drop->dropItems()
                     ->whereHas('distributionItem', fn ($q) => $q->where('itemable_type', GpsDevice::class))
                     ->whereNotIn('id', $data['delivered_gps'])

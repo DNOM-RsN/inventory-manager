@@ -10,39 +10,30 @@ class GpsDeviceApiController extends Controller
 {
     public function index(Request $request)
     {
-        $query = GpsDevice::with(['simCard', 'gpsBatch', 'warehouse', 'distributionPoint']);
+        $query = GpsDevice::query()->with(['simCard', 'gpsBatch', 'warehouse', 'distributionPoint']);
 
-        // PARÁMETROS DE DATATABLES
-        $start = $request->input('start', 0);
-        $length = $request->input('length', 10);
-        $search = $request->input('search.value');
-        $orderColumnIndex = $request->input('order.0.column');
-        $orderDir = strtolower($request->input('order.0.dir', 'asc'));
-        if (! in_array($orderDir, ['asc', 'desc'])) {
-            $orderDir = 'asc';
-        }
-
-        //  CONTEO TOTAL DE GPS EN STOCK
+        // ── Conteos Iniciales ────────────────────────────────────────
         $totalRecords = GpsDevice::count();
 
-        // FILTROS ESPECÍFICOS (DESDE URL U OTROS MÓDULOS)
+        // ── Filtros por Parámetros de URL ────────────────────────────
         if ($request->filled('point_id')) {
-            $query->where('distribution_point_id', $request->point_id);
+            $query->where('gps_devices.distribution_point_id', $request->point_id);
         }
 
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            $query->where('gps_devices.status', $request->status);
         }
 
-        // BUSQUEDA DE GPS EN STOCK
+        // ── Búsqueda Global (DataTables) ─────────────────────────────
+        $search = $request->input('search.value');
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('imei', 'like', "%{$search}%")
-                    ->orWhere('model', 'like', "%{$search}%")
-                    ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('box_code', 'like', "%{$search}%");
+                $q->where('gps_devices.imei', 'like', "%{$search}%")
+                    ->orWhere('gps_devices.model', 'like', "%{$search}%")
+                    ->orWhere('gps_devices.brand', 'like', "%{$search}%")
+                    ->orWhere('gps_devices.box_code', 'like', "%{$search}%");
 
-                // Mapeo inteligente para estados en español e inglés
+                // Mapeo inteligente para estados
                 $statusMap = [
                     'desinstalado' => 'desinstalado',
                     'instalado' => 'installed',
@@ -57,13 +48,13 @@ class GpsDeviceApiController extends Controller
                 $searchLower = mb_strtolower($search);
                 $matchedStatuses = [];
                 foreach ($statusMap as $label => $dbValue) {
-                    if (str_contains($label, $searchLower) || str_contains($searchLower, $label)) {
+                    if (str_contains($label, $searchLower)) {
                         $matchedStatuses[] = $dbValue;
                     }
                 }
 
                 if (! empty($matchedStatuses)) {
-                    $q->orWhereIn('status', array_unique($matchedStatuses));
+                    $q->orWhereIn('gps_devices.status', array_unique($matchedStatuses));
                 }
 
                 $q->orWhereHas('gpsBatch', function ($sq) use ($search) {
@@ -75,21 +66,25 @@ class GpsDeviceApiController extends Controller
             });
         }
 
-        // CONTEO FILTRADO (SOLO UNA VEZ)
+        // ── Conteo Filtrado ──────────────────────────────────────────
         $recordsFiltered = $query->count();
 
-        // ORDENAMIENTO DE GPS EN STOCK
+        // ── Ordenamiento ─────────────────────────────────────────────
+        // Los índices vienen desplazados en +1 por la columna de autoincremento (#) en el frontend
         $columns = [
-            0 => 'gps_batch_id',
-            1 => 'brand',
-            2 => 'model',
-            3 => 'imei',
-            4 => 'id', // Punto de Dist.
-            5 => 'id', // ICCID
-            6 => 'warehouse_id',
-            7 => 'box_code',
-            8 => 'status',
+            1 => 'gps_batch_id',
+            2 => 'brand',
+            3 => 'model',
+            4 => 'imei',
+            5 => 'distribution_point_id',
+            6 => 'sim_card_id',
+            7 => 'warehouse_id',
+            8 => 'box_code',
+            9 => 'status',
         ];
+
+        $orderColumnIndex = $request->input('order.0.column');
+        $orderDir = strtolower($request->input('order.0.dir', 'asc'));
 
         if (isset($columns[$orderColumnIndex])) {
             $colName = $columns[$orderColumnIndex];
@@ -98,9 +93,15 @@ class GpsDeviceApiController extends Controller
                     ->orderBy('gps_batches.name', $orderDir)
                     ->select('gps_devices.*');
             } else {
-                $query->orderBy($colName, $orderDir);
+                $query->orderBy('gps_devices.'.$colName, $orderDir);
             }
+        } else {
+            $query->latest('gps_devices.created_at');
         }
+
+        // ── Paginación y Obtención ───────────────────────────────────
+        $start = $request->input('start', 0);
+        $length = $request->input('length', 25);
 
         $devices = $query->skip($start)->take($length)->get();
 
@@ -177,6 +178,10 @@ class GpsDeviceApiController extends Controller
             return [
                 'value' => $g->id,
                 'text' => $g->imei.' ('.$g->model.')'.($g->box_code ? " [Caja: {$g->box_code}]" : ''),
+                'imei' => $g->imei,
+                'brand' => $g->brand,
+                'model' => $g->model,
+                'box_code' => $g->box_code,
             ];
         }));
     }
@@ -252,6 +257,50 @@ class GpsDeviceApiController extends Controller
             ->first();
 
         return response()->json($device);
+    }
+
+    public function searchImeisBulk(Request $request)
+    {
+        $imeisText = $request->input('imeis', '');
+        $sourceId = $request->input('source_id');
+
+        $imeis = preg_split('/[\r\n, ]+/', $imeisText, -1, PREG_SPLIT_NO_EMPTY);
+        $imeis = array_unique($imeis);
+
+        if (empty($imeis)) {
+            return response()->json([]);
+        }
+
+        $query = GpsDevice::with('gpsBatch');
+
+        if ($sourceId) {
+            if (str_contains($sourceId, ':')) {
+                [$type, $id] = explode(':', $sourceId);
+                if ($type === 'Warehouse') {
+                    $query->where('warehouse_id', $id)
+                        ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+                        ->whereNull('distribution_point_id');
+                } else {
+                    $query->where('distribution_point_id', $id)
+                        ->whereIn('status', ['distributed', 'installed']);
+                }
+            } else {
+                $query->where('distribution_point_id', $sourceId)
+                    ->whereIn('status', ['distributed', 'installed']);
+            }
+        } else {
+            $query->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
+                ->whereNull('distribution_point_id');
+        }
+
+        $devices = $query->whereIn('imei', $imeis)->get();
+        $foundImeis = $devices->pluck('imei')->toArray();
+        $notFoundImeis = array_diff($imeis, $foundImeis);
+
+        return response()->json([
+            'found' => $devices,
+            'not_found' => array_values($notFoundImeis),
+        ]);
     }
 
     public function getModelsByBrand(Request $request)

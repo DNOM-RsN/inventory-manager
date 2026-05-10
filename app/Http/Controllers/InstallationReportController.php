@@ -190,55 +190,79 @@ class InstallationReportController extends Controller implements HasMiddleware
      */
     public function massLogsData(Request $request)
     {
-        $query = MassSyncLog::with('user')
-            ->where('type', 'history_import');
+        try {
+            $query = MassSyncLog::with('user')
+                ->select(['id', 'user_id', 'type', 'filename', 'row_count', 'summary', 'created_at', 'updated_at'])
+                ->where('type', 'history_import');
 
-        // Búsqueda simple
-        if ($search = $request->input('search.value')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('filename', 'like', "%{$search}%")
-                    ->orWhereHas('user', function ($quu) use ($search) {
-                        $quu->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
+            // Búsqueda simple
+            if ($search = $request->input('search.value')) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('filename', 'like', "%{$search}%")
+                        ->orWhereHas('user', function ($quu) use ($search) {
+                            $quu->where('name', 'like', "%{$search}%");
+                        });
+                });
+            }
 
-        $totalRecords = $query->count();
+            $totalRecords = $query->count();
 
-        // Ordenamiento
-        $orderColumnIndex = $request->input('order.0.column', 0);
-        $orderDir = $request->input('order.0.dir', 'desc');
-        $columns = ['created_at', 'filename', 'row_count', 'created_at']; // Mapeo de columnas
+            // Ordenamiento (Ajustado por columna # inyectada por helper)
+            $orderColumnIndex = intval($request->input('order.0.column', 0));
+            $orderDir = $request->input('order.0.dir', 'desc');
 
-        if (isset($columns[$orderColumnIndex])) {
-            $query->orderBy($columns[$orderColumnIndex], $orderDir);
-        }
-
-        // Paginación
-        $start = $request->input('start', 0);
-        $length = $request->input('length', 10);
-
-        $logs = $query->skip($start)->take($length)->get();
-
-        $data = $logs->map(function ($log) {
-            return [
-                'id' => $log->id,
-                'created_at' => $log->created_at->format('d/m/Y H:i'),
-                'filename' => $log->filename,
-                'user_name' => $log->user->name ?? 'Sistema',
-                'row_count' => number_format($log->row_count),
-                'summary' => $log->summary,
-                'view_url' => route('reports.installations.mass_logs.show', $log),
-                'reprocess_url' => route('reports.installations.reprocess', $log),
+            // Mapeo: 0=# (no sort), 1=Fecha, 2=Archivo, 3=Registros
+            $columns = [
+                1 => 'created_at',
+                2 => 'filename',
+                3 => 'row_count',
             ];
-        });
 
-        return response()->json([
-            'draw' => intval($request->input('draw')),
-            'recordsTotal' => MassSyncLog::where('type', 'history_import')->count(),
-            'recordsFiltered' => $totalRecords,
-            'data' => $data,
-        ]);
+            if (isset($columns[$orderColumnIndex])) {
+                $query->orderBy($columns[$orderColumnIndex], $orderDir);
+            } else {
+                $query->orderBy('created_at', 'desc');
+            }
+
+            // Paginación
+            $start = intval($request->input('start', 0));
+            $length = intval($request->input('length', 10));
+
+            $logs = $query->skip($start)->take($length)->get();
+
+            $data = $logs->map(function ($log) {
+                return [
+                    'id' => $log->id,
+                    'created_at' => $log->created_at ? $log->created_at->format('d/m/Y H:i') : '-',
+                    'filename' => $log->filename ?? 'Sin nombre',
+                    'user_name' => $log->user->name ?? 'Sistema',
+                    'row_count' => number_format($log->row_count ?? 0),
+                    'summary' => $log->summary,
+                    'view_url' => route('reports.installations.mass_logs.show', $log),
+                    'reprocess_url' => route('reports.installations.reprocess', $log),
+                ];
+            });
+
+            return response()->json([
+                'draw' => intval($request->input('draw')),
+                'recordsTotal' => MassSyncLog::where('type', 'history_import')->count(),
+                'recordsFiltered' => intval($totalRecords),
+                'data' => $data,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('MassSyncLogs AJAX Error: '.$e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'request' => $request->all(),
+            ]);
+
+            return response()->json([
+                'draw' => intval($request->input('draw')),
+                'recordsTotal' => 0,
+                'recordsFiltered' => 0,
+                'data' => [],
+                'error' => 'Error del Servidor: '.$e->getMessage().' (Ver logs para más detalles)',
+            ], 200);
+        }
     }
 
     public function importHistory(Request $request)
@@ -397,72 +421,111 @@ class InstallationReportController extends Controller implements HasMiddleware
 
     public function massLogData(\Illuminate\Http\Request $request, MassSyncLog $massLog)
     {
-        $rawData = trim($massLog->raw_data);
-        if (empty($rawData)) {
-            return response()->json(['draw' => (int) $request->input('draw', 1), 'recordsTotal' => 0, 'recordsFiltered' => 0, 'data' => []]);
-        }
-
-        // Usar un flujo de memoria para procesar eficientemente línea por línea
-        $stream = fopen('php://temp', 'r+');
-        fwrite($stream, $rawData);
-        rewind($stream);
-
-        $searchValue = $request->input('search.value');
-        $hasSearch = ! empty($searchValue);
-        $searchLower = $hasSearch ? mb_strtolower($searchValue) : null;
-
-        $lines = [];
-        $recordsTotal = 0;
-        $recordsFiltered = 0;
-
-        $start = (int) $request->input('start', 0);
-        $length = (int) $request->input('length', 50);
-        if ($length <= 0) {
-            $length = 50;
-        }
-
-        while (($line = fgets($stream)) !== false) {
-            $line = trim($line);
-            if ($line === '') {
-                continue;
+        try {
+            // El servidor de producción tiene max_allowed_packet bajo; leer raw_data por fragmentos.
+            $rawData = trim($this->readRawDataChunked($massLog->id));
+            if (empty($rawData)) {
+                return response()->json(['draw' => (int) $request->input('draw', 1), 'recordsTotal' => 0, 'recordsFiltered' => 0, 'data' => []]);
             }
 
-            $recordsTotal++;
+            // Usar un flujo de memoria para procesar eficientemente línea por línea
+            $stream = fopen('php://temp', 'r+');
+            fwrite($stream, $rawData);
+            rewind($stream);
 
-            if ($hasSearch) {
-                if (str_contains(mb_strtolower($line), $searchLower)) {
-                    $recordsFiltered++;
-                    if ($recordsFiltered > $start && count($lines) < $length) {
+            $searchValue = $request->input('search.value');
+            $hasSearch = ! empty($searchValue);
+            $searchLower = $hasSearch ? mb_strtolower($searchValue) : null;
+
+            $lines = [];
+            $recordsTotal = 0;
+            $recordsFiltered = 0;
+
+            $start = (int) $request->input('start', 0);
+            $length = (int) $request->input('length', 50);
+            if ($length <= 0) {
+                $length = 50;
+            }
+
+            while (($line = fgets($stream)) !== false) {
+                $line = trim($line);
+                if ($line === '') {
+                    continue;
+                }
+
+                $recordsTotal++;
+
+                if ($hasSearch) {
+                    if (str_contains(mb_strtolower($line), $searchLower)) {
+                        $recordsFiltered++;
+                        if ($recordsFiltered > $start && count($lines) < $length) {
+                            $lines[] = $line;
+                        }
+                    }
+                } else {
+                    $recordsFiltered++; // Sin búsqueda, filtered == total
+                    if ($recordsTotal > $start && count($lines) < $length) {
                         $lines[] = $line;
                     }
                 }
-            } else {
-                $recordsFiltered++; // Sin búsqueda, filtered == total
-                if ($recordsTotal > $start && count($lines) < $length) {
-                    $lines[] = $line;
-                }
             }
-        }
-        fclose($stream);
+            fclose($stream);
 
-        $data = [];
-        foreach ($lines as $line) {
-            $cols = explode("\t", trim($line));
-            $data[] = [
-                'localizador' => $cols[0] ?? '-',
-                'imei' => $cols[1] ?? '-',
-                'grupo' => $cols[2] ?? '-',
-                'modelo' => $cols[3] ?? '-',
-                'fecha' => $cols[4] ?? '-',
-            ];
-        }
+            $data = [];
+            foreach ($lines as $line) {
+                $cols = explode("\t", trim($line));
+                $data[] = [
+                    'localizador' => $cols[0] ?? '-',
+                    'imei' => $cols[1] ?? '-',
+                    'grupo' => $cols[2] ?? '-',
+                    'modelo' => $cols[3] ?? '-',
+                    'fecha' => $cols[4] ?? '-',
+                ];
+            }
 
-        return response()->json([
-            'draw' => (int) $request->input('draw', 1),
-            'recordsTotal' => $recordsTotal,
-            'recordsFiltered' => $recordsFiltered,
-            'data' => $data,
-        ]);
+            return response()->json([
+                'draw' => (int) $request->input('draw', 1),
+                'recordsTotal' => $recordsTotal,
+                'recordsFiltered' => $recordsFiltered,
+                'data' => $data,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('MassLogData AJAX Error: '.$e->getMessage(), [
+                'massLog' => $massLog->id,
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json([
+                'draw' => (int) $request->input('draw', 1),
+                'recordsTotal' => 0,
+                'recordsFiltered' => 0,
+                'data' => [],
+                'error' => 'Error del Servidor: '.$e->getMessage(),
+            ], 200);
+        }
+    }
+
+    /**
+     * Lee el campo raw_data en fragmentos de 64 KB para evitar errores
+     * SQLSTATE[01004] causados por un max_allowed_packet bajo en el servidor.
+     */
+    private function readRawDataChunked(int $id, int $chunkSize = 65536): string
+    {
+        $rawData = '';
+        $offset = 1; // SUBSTRING en MySQL usa índice base-1
+
+        do {
+            $result = DB::selectOne(
+                'SELECT SUBSTRING(raw_data, ?, ?) AS chunk FROM mass_sync_logs WHERE id = ?',
+                [$offset, $chunkSize, $id]
+            );
+
+            $chunk = $result->chunk ?? '';
+            $rawData .= $chunk;
+            $offset += $chunkSize;
+        } while (strlen($chunk) === $chunkSize);
+
+        return $rawData;
     }
 
     private function parseDate($value): ?string
@@ -608,6 +671,105 @@ class InstallationReportController extends Controller implements HasMiddleware
             $writer->nameCurrentSheet('Sin Datos');
             $writer->addRow(['#' => '-', 'Fecha' => '-', 'Financiera' => '-', 'Vehículo (Modelo)' => '-', 'Placa' => '-']);
         }
+
+        return $writer->toBrowser();
+    }
+
+    public function exportDaily(Request $request)
+    {
+        $month = (int) $request->get('month', Carbon::now()->month);
+        $year = (int) $request->get('year', Carbon::now()->year);
+
+        $startDate = Carbon::createFromDate($year, $month, 1)->startOfMonth();
+        $endDate = Carbon::createFromDate($year, $month, 1)->endOfMonth();
+
+        // Aplicar mismo filtro de semanas si se pide
+        $week = strval($request->get('week', 'all'));
+        $startDay = 1;
+        $endDay = $endDate->day;
+
+        if ($week !== 'all') {
+            $iterDate = $startDate->copy();
+            $wIndex = 1;
+            $weeksOptions = [];
+            while ($iterDate <= $endDate) {
+                $startD = $iterDate->day;
+                $endOfWeek = $iterDate->copy();
+                while ($endOfWeek->dayOfWeekIso !== 7 && $endOfWeek->day < $endDate->day) {
+                    $endOfWeek->addDay();
+                }
+                $weeksOptions[strval($wIndex)] = [
+                    'start' => $startD,
+                    'end' => $endOfWeek->day,
+                ];
+                $wIndex++;
+                $iterDate = $endOfWeek->copy()->addDay();
+            }
+
+            if (isset($weeksOptions[$week])) {
+                $startDay = $weeksOptions[$week]['start'];
+                $endDay = $weeksOptions[$week]['end'];
+                $startDate = Carbon::createFromDate($year, $month, $startDay)->startOfDay();
+                $endDate = Carbon::createFromDate($year, $month, $endDay)->endOfDay();
+            }
+        }
+
+        $fileName = "reporte_diario_instalaciones_{$year}_{$month}".($week !== 'all' ? "_sem{$week}" : '').'.xlsx';
+        $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
+
+        // Cabecera
+        $header = ['Punto de Distribución'];
+        for ($d = $startDay; $d <= $endDay; $d++) {
+            $header[] = (string) $d;
+        }
+        $header[] = 'TOTAL';
+        $writer->addRow($header);
+
+        // Datos Diarios
+        $dailyData = InstallationLog::select(
+            'unified_group',
+            DB::raw('DATE(installed_at) as date'),
+            DB::raw('count(*) as count')
+        )
+            ->whereBetween('installed_at', [$startDate, $endDate])
+            ->groupBy('unified_group', 'date')
+            ->get()
+            ->groupBy('unified_group')
+            ->sortBy(function ($logs, $group) {
+                if (preg_match('/^F(\d+)/i', $group, $match)) {
+                    return (int) $match[1];
+                }
+
+                return 999;
+            });
+
+        $totalsPerDay = array_fill($startDay, $endDay - $startDay + 1, 0);
+        $grandTotal = 0;
+
+        foreach ($dailyData as $group => $logs) {
+            $row = [$group];
+            $groupTotal = 0;
+
+            for ($d = $startDay; $d <= $endDay; $d++) {
+                $currentDateStr = Carbon::create($year, $month, $d)->format('Y-m-d');
+                $count = $logs->where('date', $currentDateStr)->first()?->count ?? 0;
+                $row[] = $count ?: '0';
+                $groupTotal += $count;
+                $totalsPerDay[$d] += $count;
+            }
+
+            $row[] = $groupTotal;
+            $grandTotal += $groupTotal;
+            $writer->addRow($row);
+        }
+
+        // Fila de Totales
+        $footer = ['TOTAL DIARIO'];
+        foreach ($totalsPerDay as $dayTotal) {
+            $footer[] = $dayTotal ?: '0';
+        }
+        $footer[] = $grandTotal;
+        $writer->addRow($footer);
 
         return $writer->toBrowser();
     }

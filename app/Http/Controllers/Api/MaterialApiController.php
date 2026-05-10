@@ -99,8 +99,7 @@ class MaterialApiController extends Controller
                 $actionsHtml .= '<div class="flex justify-end gap-2">';
 
                 if ($user->can('materials.edit')) {
-                    $jsonMaterial = e(json_encode($material));
-                    $actionsHtml .= '<button @click="openEditForm(JSON.parse(\''.$jsonMaterial.'\'))"
+                    $actionsHtml .= '<button @click="openEditForm('.e(json_encode($material)).')"
                                         class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
                                         <span class="material-symbols-outlined text-sm!">edit</span>
                                         Editar

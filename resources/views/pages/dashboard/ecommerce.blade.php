@@ -139,8 +139,15 @@
                     <span
                         class="flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-green-700 dark:bg-green-500/10 dark:text-green-400">
                         <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>
-                        {{ $simStock }} Disponibles
+                        {{ $simStock }} Stock
                     </span>
+                    @if($simPending > 0)
+                        <span
+                            class="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                            {{ $simPending }} Pendientes
+                        </span>
+                    @endif
                 </div>
             </div>
             @endcan
@@ -419,17 +426,47 @@
 
         <!-- Charts Row 2 -->
         <div data-id="row-charts-2" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-
-            <!-- Donut Chart -->
+            <!-- Donut Chart: GPS Status -->
             <div
                 class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 {{ !auth()->user()->hasPermission('inventory.view') ? 'lg:col-span-3' : '' }}">
-                <div class="mb-6">
-                    <h3 class="font-bold text-gray-900 dark:text-white">Estado de Stock GPS</h3>
+                <div class="mb-6 flex items-center justify-between">
+                    <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2 text-sm uppercase tracking-tight">
+                        <span class="material-symbols-outlined text-green-500">inventory_2</span>
+                        Estado de Stock GPS
+                    </h3>
                 </div>
                 <div class="flex min-h-[300px] items-center justify-center">
                     <div id="gpsStatusChart" class="w-full flex justify-center"></div>
                 </div>
             </div>
+
+            @can('tickets.view')
+                <!-- Donut Chart: Revision Type -->
+                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="mb-6 flex items-center justify-between">
+                        <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2 text-sm uppercase tracking-tight">
+                            <span class="material-symbols-outlined text-blue-500">home_repair_service</span>
+                            Tipos de Revisión
+                        </h3>
+                    </div>
+                    <div class="flex min-h-[300px] items-center justify-center">
+                        <div id="revisionTypeChart" class="w-full flex justify-center"></div>
+                    </div>
+                </div>
+
+                <!-- Horizontal Bar Chart: Problem Categories -->
+                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                    <div class="mb-6 flex items-center justify-between">
+                        <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2 text-sm uppercase tracking-tight">
+                            <span class="material-symbols-outlined text-red-500">troubleshoot</span>
+                            Categorías de Problemas
+                        </h3>
+                    </div>
+                    <div class="flex min-h-[300px] items-center justify-center">
+                        <div id="problemTypeChart" class="w-full flex justify-center"></div>
+                    </div>
+                </div>
+            @endcan
         </div>
 
         <!-- Tables Section -->
@@ -646,7 +683,9 @@
         window.dashConfig = {
             gpsChartData: @json($gpsChartData ?? []),
             distributionChartData: @json($distributionChartData ?? []),
-            priorityChartData: @json($priorityChartData ?? [])
+            priorityChartData: @json($priorityChartData ?? []),
+            ticketRevisionChartData: @json($ticketRevisionChartData ?? []),
+            ticketProblemChartData: @json($ticketProblemChartData ?? [])
         };
     </script>
     <script src="{{ asset('js/dashboard/ecommerce-charts.js') }}?v={{ filemtime(public_path('js/dashboard/ecommerce-charts.js')) }}"></script>

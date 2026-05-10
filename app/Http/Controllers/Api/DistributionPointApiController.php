@@ -160,8 +160,7 @@ class DistributionPointApiController extends Controller
                 }
 
                 if ($user->can('distribution_points.edit')) {
-                    $jsonPoint = e(json_encode($point));
-                    $actionsHtml .= '<button @click="openEditForm(JSON.parse(\''.$jsonPoint.'\'))"
+                    $actionsHtml .= '<button @click="openEditForm('.e(json_encode($point)).')"
                                         class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
                                         <span class="material-symbols-outlined text-sm!">edit</span>
                                         Editar
@@ -256,16 +255,23 @@ class DistributionPointApiController extends Controller
             $dateHtml = '<span class="text-xs font-black text-gray-400 uppercase">'.format_date($drop->created_at, false).'</span>';
 
             // Content
-            $visibleItems = $drop->dropItems;
+            $visibleItems = $drop->dropItems->filter(fn ($item) => $item->distributionItem !== null);
+
             if (! $canViewMaterials) {
                 $visibleItems = $visibleItems->filter(function ($item) {
-                    return $item->distributionItem->itemable_type === 'App\Models\GpsDevice';
+                    $type = $item->distributionItem->itemable_type;
+
+                    return $type === \App\Models\GpsDevice::class || $type === 'gps_devices';
                 });
             }
 
             $contentHtml = '<div class="flex flex-wrap gap-1 max-w-[250px]">';
             foreach ($visibleItems->take(3) as $item) {
-                $itemName = $item->distributionItem->itemable->imei ?? $item->distributionItem->itemable->name;
+                $itemName = $item->distributionItem->itemable?->imei
+                    ?? $item->distributionItem->itemable?->name
+                    ?? $item->distributionItem->item_name_snapshot
+                    ?? 'Item Desconocido';
+
                 $contentHtml .= '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
                                      '.$item->quantity.'x '.e($itemName).'
                                  </span>';
