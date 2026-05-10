@@ -305,6 +305,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
     });
 
+    // ─── Módulo CRM ──────────────────────────────────────────────────────────
+    Route::prefix('crm')->name('crm.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\CrmController::class, 'index'])->name('index');
+        Route::get('/counts', [\App\Http\Controllers\CrmController::class, 'counts'])->name('counts');
+        Route::get('/{client}', [\App\Http\Controllers\CrmController::class, 'show'])->name('show');
+        Route::post('/{client}/status', [\App\Http\Controllers\CrmController::class, 'changeStatus'])->name('status');
+    });
+
     // ─── Módulo WhatsApp (Admin) ──────────────────────────────────────
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WhatsappController::class, 'index'])->name('index');
