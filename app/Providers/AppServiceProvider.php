@@ -24,11 +24,13 @@ class AppServiceProvider extends ServiceProvider
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('permissions')) {
                 // Definir un gate dinámico para cualquier slug de permiso (formato modulo.accion)
+                /*
                 \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
                     if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
                         return true;
                     }
                 });
+                */
 
                 // Registrar gates para slugs conocidos (esto ayuda con el autocompletado y validación de can())
                 $slugs = \Illuminate\Support\Facades\Cache::remember('all_permission_slugs', 3600, function () {

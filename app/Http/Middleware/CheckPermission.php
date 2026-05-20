@@ -23,9 +23,11 @@ class CheckPermission
         }
 
         // Admin always bypasses permissions
+        /*
         if ($user->isAdmin()) {
             return $next($request);
         }
+        */
 
         // Check if user has at least one of the required permissions
         foreach ($permissions as $permission) {

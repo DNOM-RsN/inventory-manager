@@ -65,9 +65,11 @@ class User extends Authenticatable
 
     public function hasPermission($permissionSlug)
     {
+        /*
         if ($this->isAdmin()) {
             return true;
         }
+        */
 
         if (! $this->role_id) {
             return false;

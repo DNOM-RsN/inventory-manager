@@ -140,7 +140,10 @@ class TicketController extends Controller
         $html = '';
         $correctionMessage = null;
         if ($newMessages->isNotEmpty()) {
-            $html = view('pages.tickets.partials.messages', ['messages' => $newMessages])->render();
+            $html = view('pages.tickets.partials.messages', [
+                'messages' => $newMessages,
+                'canDeleteMessages' => $request->user()->hasPermission('tickets.delete_message'),
+            ])->render();
 
             // Buscar si alguno de los mensajes nuevos es una solicitud de corrección
             $lastMsg = $newMessages->last();
