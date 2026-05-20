@@ -10,6 +10,7 @@
 - [📋 Requisitos del Sistema](#-requisitos-del-sistema)
 - [🚀 Instalación y Despliegue](#-instalación-y-despliegue)
 - [🛠️ Documentación Técnica](#-documentación-técnica)
+- [🤖 WhatsApp Bot Microservice](#-whatsapp-bot-microservice)
 - [📖 Glosario de Términos](#-glosario-de-términos)
 - [🔄 Historial de Versiones](#-historial-de-versiones)
 - [📄 Licencia](#-licencia)
@@ -167,6 +168,38 @@ La aplicación es instalable y soporta funcionamiento offline básico gracias a 
 2.  **In Transit:** En proceso de envío en una distribución.
 3.  **Distributed:** En manos de un técnico.
 4.  **Installed:** Asociado a una Venta Activa.
+
+---
+
+## 🤖 WhatsApp Bot Microservice
+
+El sistema incluye un microservicio independiente en Node.js (ubicado en `whatsapp-microservice/`) para la conexión con WhatsApp Web mediante Baileys.
+
+### 🏠 Configuración Local
+1.  **Instalar dependencias:**
+    ```bash
+    cd whatsapp-microservice && npm install
+    ```
+2.  **Configurar `.env`:** Crea un archivo `.env` dentro de la carpeta del microservicio:
+    ```env
+    BOT_API_TOKEN=tu_token_seguro
+    APP_URL=http://localhost:8000
+    ```
+3.  **Iniciar el Bot:**
+    ```bash
+    npm run bot
+    ```
+
+### 🚀 Despliegue en cPanel (Spaceship)
+Este bot está optimizado para hostings compartidos que usan Phusion Passenger.
+
+1.  **Crear App Node.js:** En cPanel → Node.js App, usa `index.js` como archivo de inicio.
+2.  **Variables de Entorno:** Configura `NODE_ENV=production` y los mismos tokens que en Laravel.
+3.  **URL de Vinculación:** En el `.env` de **Laravel**, apunta a la URL pública del bot:
+    ```env
+    BOT_MICROSERVICE_URL=https://gruporsn.site/bot
+    ```
+4.  **Persistencia:** El bot usa la carpeta `auth_info_baileys` para guardar la sesión. Asegúrate de que el hosting tenga permisos de escritura.
 
 ---
 

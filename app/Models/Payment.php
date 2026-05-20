@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -17,6 +16,7 @@ class Payment extends Model
         'status',
         'voucher_path',
         'period',
+        'due_date',
         'validated_at',
     ];
 
@@ -24,6 +24,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'due_date' => 'date',
             'validated_at' => 'datetime',
         ];
     }

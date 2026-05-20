@@ -338,7 +338,7 @@
                             @csrf
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <x-forms.file-upload name="validation_photo" label="Foto/Captura de Plataforma GPS *" required="true" />
+                                    <x-forms.file-upload name="validation_photo" label="Foto/Captura de Plataforma GPS (Opcional)" />
                                 </div>
 
 

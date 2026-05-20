@@ -20,6 +20,7 @@ class WhatsappSetting extends Model
         'qr_last_connected_at',
         // Toggles de automatización
         'toggle_payment_reminders',
+        'toggle_contract_reminders',
         'toggle_promise_reminders',
         'toggle_postventa_checkin',
         'toggle_auto_menu_response',
@@ -30,6 +31,7 @@ class WhatsappSetting extends Model
         return [
             'qr_last_connected_at' => 'datetime',
             'toggle_payment_reminders' => 'boolean',
+            'toggle_contract_reminders' => 'boolean',
             'toggle_promise_reminders' => 'boolean',
             'toggle_postventa_checkin' => 'boolean',
             'toggle_auto_menu_response' => 'boolean',

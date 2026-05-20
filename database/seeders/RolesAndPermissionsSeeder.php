@@ -27,10 +27,11 @@ class RolesAndPermissionsSeeder extends Seeder
         'clients' => ['view', 'create', 'edit', 'delete'],
         'sales' => ['view', 'create', 'edit', 'delete'],
         'contract_types' => ['view', 'create', 'edit', 'delete'],
-        'tickets' => ['view', 'create', 'edit', 'delete'],
+        'tickets' => ['view', 'create', 'edit', 'delete', 'delete_message'],
         'tecnicos' => ['lista', 'asignar', 'perfil', 'asignaciones'],
         'reports' => ['view', 'installations', 'export'],
         'settings' => ['view', 'update'],
+        'whatsapp' => ['view', 'update', 'test', 'logs'],
         'audit' => ['view'],
         'docs' => ['view'],
     ];
@@ -43,6 +44,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'create' => 'Crear',
         'edit' => 'Editar',
         'delete' => 'Eliminar',
+        'delete_message' => 'Eliminar Mensajes del Chat',
         'validate' => 'Validar / Auditar',
         'lista' => 'Ver Lista',
         'asignar' => 'Asignar',
@@ -57,6 +59,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'distributions' => 'Reporte de Distribuciones',
         'inventory' => 'Reporte de Inventario',
         'export' => 'Exportar',
+        'test' => 'Enviar Prueba',
+        'logs' => 'Ver Logs',
     ];
 
     /**
@@ -79,6 +83,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'tecnicos' => 'Técnicos',
         'reports' => 'Reportes',
         'settings' => 'Configuración',
+        'whatsapp' => 'WhatsApp Bot',
         'audit' => 'Auditoría',
         'docs' => 'Documentación',
     ];
@@ -109,15 +114,17 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // 5. Asignar permisos al Supervisor (Sincronización, Instalaciones y Exportación)
             $supervisorPermissions = $allPermissions->filter(function ($perm) {
-                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export']) ||
-                       $perm->module === 'tickets';
+                return (in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export']) ||
+                       $perm->module === 'tickets') &&
+                       $perm->slug !== 'tickets.delete_message';
             });
             $supervisorRole->permissions()->sync($supervisorPermissions->pluck('id'));
 
             // 6. Asignar permisos al Empleado (Solo visualización)
             $empleadoPermissions = $allPermissions->filter(function ($perm) {
-                return Str::afterLast($perm->slug, '.') === 'view' ||
-                       $perm->module === 'tickets';
+                return (Str::afterLast($perm->slug, '.') === 'view' ||
+                       $perm->module === 'tickets') &&
+                       $perm->slug !== 'tickets.delete_message';
             });
             $empleadoRole->permissions()->sync($empleadoPermissions->pluck('id'));
 
@@ -155,9 +162,9 @@ class RolesAndPermissionsSeeder extends Seeder
                 $actionName = $this->actionNames[$action] ?? Str::headline($action);
 
                 $name = "{$actionName} {$moduleName}";
-                
+
                 // Evitar redundancia en Reportes (ej. "Reporte de Instalaciones Reportes")
-                if ($module === 'reports' && !in_array($action, ['view', 'export'])) {
+                if ($module === 'reports' && ! in_array($action, ['view', 'export'])) {
                     $name = $actionName;
                 }
 

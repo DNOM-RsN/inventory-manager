@@ -55,5 +55,11 @@ it('crea un ticket correctamente con evidencia usando TicketService', function (
     $message = $ticket->messages()->first();
     expect($message)->not->toBeNull();
     expect($message->attachment_paths)->toBeArray()->not->toBeEmpty();
-    Storage::disk('public')->assertExists($message->attachment_paths[0]);
+
+    $filePath = public_path($message->attachment_paths[0]);
+    expect(Illuminate\Support\Facades\File::exists($filePath))->toBeTrue();
+
+    if (Illuminate\Support\Facades\File::exists($filePath)) {
+        Illuminate\Support\Facades\File::delete($filePath);
+    }
 });

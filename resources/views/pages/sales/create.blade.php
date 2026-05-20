@@ -25,7 +25,7 @@
                                         class="mt-1 block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                                         <option value="">-- Seleccione --</option>
                                         @foreach ($clients as $client)
-                                            <option value="{{ $client->id }}">{{ $client->name }} ({{ $client->email }})
+                                            <option value="{{ $client->id }}" class="py-1 px-2">{{ $client->name }} ({{ $client->email }})
                                             </option>
                                         @endforeach
                                     </select>
@@ -45,9 +45,9 @@
                                     class="block text-sm font-medium text-gray-700 dark:text-gray-300">Seleccionar
                                     Dispositivos (Stock)</label>
                                 <select name="gps_device_ids[]" id="gps_device_ids" multiple required
-                                    class="mt-1 block h-40 w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                    class="mt-1 block h-40 w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                                     @foreach ($gpsDevices as $gps)
-                                        <option value="{{ $gps->id }}">{{ $gps->imei }} -
+                                        <option value="{{ $gps->id }}" class="py-1 px-2 my-0.5 rounded-md">{{ $gps->imei }} -
                                             {{ $gps->name ?? 'Sin nombre' }}
                                         </option>
                                     @endforeach
@@ -77,7 +77,7 @@
                                         <option value="">-- Seleccione --</option>
                                         @foreach ($contractTypes as $type)
                                             <option value="{{ $type->id }}" data-price="{{ $type->price }}"
-                                                data-months="{{ $type->billing_period_months }}">
+                                                data-months="{{ $type->billing_period_months }}" class="py-1 px-2">
                                                 {{ $type->name }} - {{ format_currency($type->price) }} /
                                                 {{ $type->billing_period_months }} mes(es)
                                             </option>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\CrmStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\WhatsappController;
 use App\Models\Client;
 use App\Models\Payment;
 use Illuminate\Http\JsonResponse;

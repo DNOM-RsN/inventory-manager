@@ -245,7 +245,11 @@ class TicketController extends Controller
 
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $i => $file) {
-                $paths[] = $file->store($ticket->getStoragePath('mensajes'), 'public');
+                $paths[] = app(\App\Services\MediaService::class)->savePublicly(
+                    $file,
+                    $ticket->getStoragePath('mensajes'),
+                    'adjunto_'.date('His').'_'.$i.'.'.$file->extension()
+                );
                 $descriptions[] = $request->input('attachment_descriptions.'.$i, '');
             }
         }
@@ -267,6 +271,20 @@ class TicketController extends Controller
         }
 
         return back()->with('success', 'Respuesta agregada.');
+    }
+
+    // ─── Eliminar Mensaje del Chat (Solo Admin) ───────────────────────
+    public function deleteMessage(Ticket $ticket, TicketMessage $message)
+    {
+        abort_if($message->ticket_id !== $ticket->id, 404);
+
+        $message->delete();
+
+        if (request()->ajax() || request()->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back()->with('success', 'Mensaje eliminado correctamente.');
     }
 
     // ─── Reabrir Ticket ───────────────────────────────────────────────
@@ -315,12 +333,37 @@ class TicketController extends Controller
     // ─── Generación de PDF: Ticket Individual ─────────────────────────
     public function generatePdf(Ticket $ticket)
     {
-        $ticket->load(['user', 'assignedTo', 'protocol', 'messages.user', 'replacement.requestedBy', 'replacement.approvedBy', 'replacement.oldGps', 'replacement.newGps']);
+        $ticket->load([
+            'user',
+            'assignedTo',
+            'protocol',
+            'messages.user',
+            'replacement.requestedBy',
+            'replacement.approvedBy',
+            'replacement.oldGps',
+            'replacement.newGps',
+
+            'gpsDevice.equipmentModel.brand',
+            'distributionPoint',
+        ]);
 
         $appName = app_setting('app_name', config('app.name'));
         $logoPath = app_setting('login_logo', app_setting('logo_path', app_setting('app_logo')));
 
-        return view('pages.tickets.pdf.ticket', compact('ticket', 'appName', 'logoPath'));
+        $statusLabel = Ticket::STATUSES[$ticket->status] ?? $ticket->status;
+        $priorityLabel = Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority;
+        $vehicleModel = $ticket->vehicle_model ?? '—';
+        $distributionPointName = $ticket->distributionPoint?->name ?? '—';
+
+        return view('pages.tickets.pdf.ticket', compact(
+            'ticket',
+            'appName',
+            'logoPath',
+            'statusLabel',
+            'priorityLabel',
+            'vehicleModel',
+            'distributionPointName'
+        ));
     }
 
     // ─── Generación de PDF: Reporte por Rango de Fechas ───────────────
@@ -365,21 +408,30 @@ class TicketController extends Controller
             'total' => $tickets->count(),
         ];
 
-        return view('pages.tickets.pdf.report', compact('tickets', 'appName', 'logoPath', 'request', 'stats'));
+        $statuses = Ticket::STATUSES;
+        $priorities = Ticket::PRIORITIES;
+
+        return view('pages.tickets.pdf.report', compact('tickets', 'appName', 'logoPath', 'request', 'stats', 'statuses', 'priorities'));
     }
 
     public function validateAndClose(ValidateCloseTicketRequest $request, Ticket $ticket)
     {
-
-        $photoPath = $request->file('validation_photo')->store($ticket->getStoragePath('validacion_admin'), 'public');
+        $photoPath = null;
+        if ($request->hasFile('validation_photo')) {
+            $photoPath = app(\App\Services\MediaService::class)->savePublicly(
+                $request->file('validation_photo'),
+                $ticket->getStoragePath('validacion_admin'),
+                'validacion_cierre_'.date('His').'.'.$request->file('validation_photo')->extension()
+            );
+        }
 
         // Crea el mensaje visible simulado como el cierre y validación
         $ticket->messages()->create([
             'user_id' => Auth::id(),
             'message' => 'TICKET VALIDADO Y CERRADO. '.($request->message ?? ''),
             'is_internal' => false,
-            'attachment_paths' => [$photoPath],
-            'attachment_descriptions' => ['Captura de Validación GPS en Plataforma'],
+            'attachment_paths' => $photoPath ? [$photoPath] : null,
+            'attachment_descriptions' => $photoPath ? ['Captura de Validación GPS en Plataforma'] : null,
         ]);
 
         // Elimina los mensajes internos para ahorrar espacio antes de cerrar
@@ -436,7 +488,11 @@ class TicketController extends Controller
         $msg = \App\Models\TicketMessage::where('ticket_id', $ticket->id)->findOrFail($request->message_id);
 
         if ($request->hasFile('attachment')) {
-            $path = $request->file('attachment')->store($ticket->getStoragePath('mensajes'), 'public');
+            $path = app(\App\Services\MediaService::class)->savePublicly(
+                $request->file('attachment'),
+                $ticket->getStoragePath('mensajes'),
+                'adjunto_extra_'.date('His').'.'.$request->file('attachment')->extension()
+            );
 
             $paths = $msg->attachment_paths ?? [];
             $paths[] = $path;

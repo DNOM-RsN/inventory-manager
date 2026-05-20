@@ -14,7 +14,7 @@ class ValidateCloseTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'validation_photo' => 'required|image|max:10240',
+            'validation_photo' => 'nullable|image|max:10240',
             'message' => 'nullable|string',
         ];
     }

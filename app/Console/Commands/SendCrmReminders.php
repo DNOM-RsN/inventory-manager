@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\CrmStatus;
 use App\Jobs\SendWhatsappMessageJob;
 use App\Models\Client;
+use App\Models\ClientContract;
 use App\Models\WhatsappSetting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -63,6 +64,13 @@ class SendCrmReminders extends Command
             $this->info('- Check-in Postventa está DESACTIVADO.');
         }
 
+        // 4. Recordatorios de Pago de Contrato
+        if ($setting->toggle_contract_reminders) {
+            $this->processContractReminders($today);
+        } else {
+            $this->info('- Recordatorios de Contratos están DESACTIVADOS.');
+        }
+
         $this->info('Escaneo finalizado.');
 
         return Command::SUCCESS;
@@ -90,17 +98,23 @@ class SendCrmReminders extends Command
         $delaySeconds = 0;
 
         foreach ($clients as $client) {
-            $message = "Hola {$client->name} 👋, somos de la plataforma de GPS.\n\nTe escribimos para recordarte tu promesa de pago programada para el día de hoy.\n\nPor favor envíanos el comprobante cuando hayas realizado el pago respondiendo a este mensaje para actualizar tu estado en el sistema. ¡Gracias! 😊";
+            $contract = $client->contracts()->where('status', 'active')->first();
+            $amountFormat = $contract ? format_currency($contract->amount) : format_currency(0);
+            $template = \App\Models\CrmTemplate::getRotative('promise_followup');
 
-            // Enviar Job con retraso escalonado (1-3 minutos de separación)
-            SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
-                ->delay(now()->addSeconds($delaySeconds));
+            if ($template) {
+                $message = $template->parse([
+                    'nombre' => $client->name,
+                    'monto' => $amountFormat,
+                    'fecha' => $today->format('d/m/Y'),
+                ]);
 
-            // Actualizar fecha de seguimiento para no volver a enviar hoy
-            $client->update(['last_followup_at' => now()]);
+                SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
+                    ->delay(now()->addSeconds($delaySeconds));
 
-            // Aumentar el delay entre 60 y 180 segundos
-            $delaySeconds += rand(60, 180);
+                $client->update(['last_followup_at' => now()]);
+                $delaySeconds += rand(60, 180);
+            }
         }
     }
 
@@ -109,7 +123,6 @@ class SendCrmReminders extends Command
      */
     protected function processPaymentReminders(Carbon $today): void
     {
-        // Clientes que llevan en pago pendiente, y su último seguimiento fue hace más de 2 días
         $clients = Client::where('crm_status', CrmStatus::PagoPendiente)
             ->where(function ($query) use ($today) {
                 $query->whereNull('last_followup_at')
@@ -120,17 +133,26 @@ class SendCrmReminders extends Command
 
         $this->info("Encontrados {$clients->count()} clientes en Pago Pendiente estancados.");
 
-        $delaySeconds = 30; // Diferente semilla de delay base para este bloque
+        $delaySeconds = 30;
 
         foreach ($clients as $client) {
-            $message = "Hola {$client->name} 👋\n\nNotamos que tienes un pago pendiente en nuestro sistema. Para proceder con la activación/creación de tu cuenta, necesitamos el comprobante de pago.\n\nPuedes enviar la foto del depósito o transferencia directamente por aquí. Si ya lo enviaste, ignora este mensaje. ¡Estamos a la orden! 🚙";
+            $contract = $client->contracts()->where('status', 'active')->first();
+            $amountFormat = $contract ? format_currency($contract->amount) : format_currency(0);
+            $template = \App\Models\CrmTemplate::getRotative('payment_reminder');
 
-            SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
-                ->delay(now()->addSeconds($delaySeconds));
+            if ($template) {
+                $message = $template->parse([
+                    'nombre' => $client->name,
+                    'monto' => $amountFormat,
+                    'fecha' => $today->addDays(3)->format('d/m/Y'),
+                ]);
 
-            $client->update(['last_followup_at' => now()]);
+                SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
+                    ->delay(now()->addSeconds($delaySeconds));
 
-            $delaySeconds += rand(60, 180);
+                $client->update(['last_followup_at' => now()]);
+                $delaySeconds += rand(60, 180);
+            }
         }
     }
 
@@ -139,12 +161,9 @@ class SendCrmReminders extends Command
      */
     protected function processPostventaCheckin(Carbon $today): void
     {
-        // Clientes en "Entregado", que pasaron a ese estado hace exactamente 2 días (usamos statusHistories o approx logic).
-        // Por simplificar, si no han recibido followup y están Entregados, se les envía (asumiendo que acaban de crearse).
-        // Podríamos usar el `updated_at` como proxy de cuándo cambió de estado.
         $clients = Client::where('crm_status', CrmStatus::Entregado)
             ->whereDate('updated_at', '<=', $today->copy()->subDays(2))
-            ->whereNull('last_followup_at') // Solo enviamos el postventa UNA vez
+            ->whereNull('last_followup_at')
             ->whereNotNull('whatsapp_number')
             ->get();
 
@@ -153,17 +172,73 @@ class SendCrmReminders extends Command
         $delaySeconds = 15;
 
         foreach ($clients as $client) {
-            $message = "Hola {$client->name} 🌟,\n\nEsperamos que todo esté marchando excelente con tu nuevo sistema GPS instalado.\n\nTe escribimos para saber: ¿Ha estado funcionando todo bien? ¿Tienes alguna duda con la plataforma?\n\nEstamos a tu disposición ante cualquier consulta. ¡Feliz viaje! 🚗💨";
+            $template = \App\Models\CrmTemplate::getRotative('post_sale');
 
-            SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
-                ->delay(now()->addSeconds($delaySeconds));
+            if ($template) {
+                $message = $template->parse([
+                    'nombre' => $client->name,
+                    'vehiculo' => $client->active_plates ?? 'tu vehículo',
+                ]);
 
-            // Registramos el seguimiento
-            $client->update(['last_followup_at' => now()]);
-            // Opcional: auto-avanzar el CRM a "SeguimientoPostventa"
-            $client->changeStatus(CrmStatus::SeguimientoPostventa, null, 'Mensaje automático de Check-in enviado.');
+                SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
+                    ->delay(now()->addSeconds($delaySeconds));
 
-            $delaySeconds += rand(60, 120);
+                $client->update(['last_followup_at' => now()]);
+                $client->changeStatus(CrmStatus::SeguimientoPostventa, null, 'Mensaje automático de Check-in enviado.');
+
+                $delaySeconds += rand(60, 120);
+            }
+        }
+    }
+
+    /**
+     * Envía recordatorios a clientes con contratos activos que tengan pagos próximos o vencidos.
+     */
+    protected function processContractReminders(Carbon $today): void
+    {
+        $contracts = ClientContract::with(['client', 'contractType'])
+            ->where('status', 'active')
+            ->where(function ($query) use ($today) {
+                $query->whereDate('next_payment_date', $today->copy()->addDays(3))
+                    ->orWhereDate('next_payment_date', $today)
+                    ->orWhereDate('next_payment_date', $today->copy()->subDays(1));
+            })
+            ->get()
+            ->filter(fn ($contract) => ! empty($contract->client->whatsapp_number));
+
+        $this->info("Encontrados {$contracts->count()} contratos para recordatorio de pago.");
+
+        $delaySeconds = 45;
+
+        foreach ($contracts as $contract) {
+            $client = $contract->client;
+            $template = \App\Models\CrmTemplate::getRotative('contract_renewal');
+
+            if ($template) {
+                $paymentDate = $contract->next_payment_date->copy()->startOfDay();
+
+                if ($paymentDate->isSameDay($today)) {
+                    $contextPrefix = "⚠️ *RECORDATORIO DE PAGO HOY*\n";
+                } elseif ($paymentDate->isPast()) {
+                    $contextPrefix = "🚨 *AVISO DE PAGO VENCIDO*\n";
+                } else {
+                    $contextPrefix = "📅 *PRÓXIMO VENCIMIENTO DE CONTRATO*\n";
+                }
+
+                $baseMessage = $template->parse([
+                    'nombre' => $client->name,
+                    'monto' => format_currency($contract->amount),
+                    'fecha' => $contract->next_payment_date->format('d/m/Y'),
+                    'vehiculo' => $contract->vehicle_plates ?? 'tu unidad',
+                ]);
+
+                $message = $contextPrefix.$baseMessage;
+
+                SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message)
+                    ->delay(now()->addSeconds($delaySeconds));
+
+                $delaySeconds += rand(60, 180);
+            }
         }
     }
 }

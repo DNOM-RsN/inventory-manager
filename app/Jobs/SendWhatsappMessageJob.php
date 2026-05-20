@@ -25,19 +25,19 @@ class SendWhatsappMessageJob implements ShouldQueue
      */
     protected string $phone;
 
-    /**
-     * El cuerpo del mensaje a enviar.
-     */
     protected string $message;
 
-    /**
-     * Create a new job instance.
-     */
-    public function __construct(string $phone, string $message)
+    protected string $type;
+
+    public function __construct(string $phone, string $message, string $type = 'reminder')
     {
-        // Limpiamos el número para asegurar formato numérico puro
-        $this->phone = preg_replace('/[^0-9]/', '', $phone);
+        $phone = preg_replace('/[^0-9]/', '', $phone);
+        if (str_starts_with($phone, '52') && strlen($phone) === 12) {
+            $phone = '521'.substr($phone, 2);
+        }
+        $this->phone = $phone;
         $this->message = $message;
+        $this->type = $type;
     }
 
     /**
@@ -45,12 +45,22 @@ class SendWhatsappMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
+        echo "[*] Iniciando envío de WhatsApp a: {$this->phone}...\n";
         $setting = WhatsappSetting::instance();
 
         // Validar si el bot QR (Canal A) está conectado
         if ($setting->qr_connection_status !== 'connected') {
             Log::channel('daily')->warning('No se pudo enviar mensaje: El bot QR no está conectado.', [
                 'phone' => $this->phone,
+            ]);
+
+            // Registrar en el historial de actividad para que el usuario sepa que falló
+            \App\Models\WhatsappLog::create([
+                'phone' => $this->phone,
+                'message' => $this->message,
+                'status' => 'failed',
+                'type' => $this->type,
+                'error_message' => 'El bot QR no está conectado',
             ]);
 
             // Fallamos silenciosamente y liberamos el job (no es culpa de red, sino de estado)
@@ -60,7 +70,7 @@ class SendWhatsappMessageJob implements ShouldQueue
         // Obtener el token de seguridad y URL del microservicio Node.js
         // Por ahora asumimos que el microservicio Node está en el puerto 3000 localmente.
         // En producción esto debería venir de config()
-        $botToken = config('services.bot_api_token');
+        $botToken = config('services.bot.api_token');
         $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/send';
 
         try {
@@ -72,27 +82,50 @@ class SendWhatsappMessageJob implements ShouldQueue
                 ]);
 
             if ($response->failed()) {
-                Log::channel('daily')->error('Error HTTP enviando mensaje al microservicio Node', [
-                    'status' => $response->status(),
-                    'body' => $response->body(),
+                // Si el microservicio devuelve 404, significa que validó que el número NO tiene WhatsApp
+                if ($response->status() === 404) {
+                    echo "[-] El número {$this->phone} no tiene WhatsApp. Abortando.\n";
+                    \App\Models\WhatsappLog::create([
+                        'phone' => $this->phone,
+                        'message' => $this->message,
+                        'status' => 'failed',
+                        'type' => $this->type,
+                        'error_message' => 'El número no está registrado en WhatsApp',
+                    ]);
+
+                    return;
+                }
+
+                echo '[!] Error del Microservicio: Status '.$response->status()."\n";
+                \App\Models\WhatsappLog::create([
+                    'phone' => $this->phone,
+                    'message' => $this->message,
+                    'status' => 'failed',
+                    'type' => $this->type,
+                    'error_message' => "Error HTTP {$response->status()}: ".$response->body(),
                 ]);
 
-                // Si es un error 500, lanzamos excepción para que el Job reintente
                 if ($response->serverError()) {
                     throw new \Exception('Microservicio retornó error 500');
                 }
             } else {
-                Log::channel('daily')->info('Mensaje masivo enviado correctamente.', [
+                echo "[+] Mensaje enviado exitosamente a {$this->phone}\n";
+                \App\Models\WhatsappLog::create([
                     'phone' => $this->phone,
+                    'message' => $this->message,
+                    'status' => 'sent',
+                    'type' => $this->type,
                 ]);
             }
         } catch (\Exception $e) {
-            Log::channel('daily')->error('Excepción al enviar mensaje de WhatsApp.', [
-                'error' => $e->getMessage(),
+            echo '[FATAL] Excepción: '.$e->getMessage()."\n";
+            \App\Models\WhatsappLog::create([
                 'phone' => $this->phone,
+                'message' => $this->message,
+                'status' => 'failed',
+                'type' => $this->type,
+                'error_message' => $e->getMessage(),
             ]);
-
-            // Relanzar para que se ejecute el $tries de Laravel Queue
             throw $e;
         }
     }

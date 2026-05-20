@@ -38,47 +38,82 @@
 
         {{-- Info Card --}}
         <div
-            class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6 flex flex-wrap gap-4 items-center justify-between">
-            <div>
-                <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
-                <div class="flex flex-wrap items-center gap-2 mt-2 mb-3">
-                    @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
-                    <span
-                        class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-600">
-                        <span class="material-symbols-outlined !text-[12px]">engineering</span>
-                        {{ $ticket->assignedTo?->name ?? 'Técnico Sin Asignar' }}
-                    </span>
-                    @if($ticket->asset_type)
-                    <span
-                        class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-1 rounded-lg border border-brand-200 dark:border-brand-500/30">
-                        <span class="material-symbols-outlined !text-[12px]">category</span>
-                        {{ $ticket->asset_type }}
-                    </span>
-                    @endif
-                    <span
-                        class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider {{ $ticket->priority === 'urgent' ? 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30' : 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30' }} px-2 py-1 rounded-lg border">
-                        <span class="material-symbols-outlined !text-[12px]">priority_high</span>
-                        {{ $ticket->priority === 'urgent' ? 'Urgente' : 'Media' }}
-                    </span>
-                </div>
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="text-xs font-bold text-gray-500 flex items-center gap-2">
-                        Placa: {{ $ticket->vehicle_plate ?? ($ticket->license_plate ?? 'N/A') }}
-                        @if (!empty($ticket->vehicle_plate) || !empty($ticket->license_plate))
-                            <a href="{{ route('tecnico-portal.index', ['vehicle_plate' => $ticket->vehicle_plate ?? $ticket->license_plate]) }}"
-                                target="_blank"
-                                class="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors"
-                                title="Ver Historial de esta Placa">
-                                <span class="material-symbols-outlined text-[12px]">history</span> Historial de Placa
-                            </a>
+            class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 overflow-hidden flex flex-col">
+            <div class="p-6 flex flex-wrap gap-4 items-center justify-between border-b border-gray-100 dark:border-gray-700">
+                <div>
+                    <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $ticket->subject }}</h2>
+                    <div class="flex flex-wrap items-center gap-2 mt-2 mb-3">
+                        @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
+                        <span
+                            class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                            <span class="material-symbols-outlined !text-[12px]">engineering</span>
+                            {{ $ticket->assignedTo?->name ?? 'Técnico Sin Asignar' }}
+                        </span>
+                        @if ($ticket->asset_type)
+                            <span
+                                class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-1 rounded-lg border border-brand-200 dark:border-brand-500/30">
+                                <span class="material-symbols-outlined !text-[12px]">category</span>
+                                {{ $ticket->asset_type }}
+                            </span>
                         @endif
-                    </span>
-                    <span class="text-xs font-bold text-gray-500">IMEI: {{ $ticket->imei ?? 'N/A' }}</span>
+                        <span
+                            class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider {{ $ticket->priority === 'urgent' ? 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30' : 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30' }} px-2 py-1 rounded-lg border">
+                            <span class="material-symbols-outlined !text-[12px]">priority_high</span>
+                            {{ $ticket->priority === 'urgent' ? 'Urgente' : 'Media' }}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xs font-bold text-gray-500 flex items-center gap-2">
+                            Placa: {{ $ticket->vehicle_plate ?? ($ticket->license_plate ?? 'N/A') }}
+                            @if (!empty($ticket->vehicle_plate) || !empty($ticket->license_plate))
+                                <a href="{{ route('tecnico-portal.index', ['vehicle_plate' => $ticket->vehicle_plate ?? $ticket->license_plate]) }}"
+                                    target="_blank"
+                                    class="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors"
+                                    title="Ver Historial de esta Placa">
+                                    <span class="material-symbols-outlined text-[12px]">history</span> Historial de Placa
+                                </a>
+                            @endif
+                        </span>
+                        <span class="text-xs font-bold text-gray-500">IMEI: {{ $ticket->imei ?? 'N/A' }}</span>
+                    </div>
                 </div>
             </div>
-            <p
-                class="text-sm text-gray-600 dark:text-gray-400 max-w-md bg-gray-50 dark:bg-gray-700/50 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
-                {{ $ticket->description }}</p>
+
+            <div class="bg-gray-50/50 dark:bg-gray-800/50 p-6">
+                <div class="flex items-center gap-1.5 mb-3">
+                    <span class="material-symbols-outlined text-[16px] text-brand-500">campaign</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Reporte del
+                        Cliente</span>
+                </div>
+                <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-sm ring-1 ring-inset ring-gray-200 dark:ring-gray-700">
+                    <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{{ $ticket->description }}</p>
+
+                    @php
+                        $evidenceMessage = $ticket
+                            ->messages()
+                            ->where('is_internal', false)
+                            ->whereJsonContains('attachment_descriptions', 'Evidencia Inicial')
+                            ->first();
+                        $evidencePath = $evidenceMessage->attachment_paths[0] ?? null;
+                    @endphp
+                    @if ($evidencePath)
+                        <div class="mt-4 pt-4 border-t border-dashed border-gray-200 dark:border-gray-700">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2 flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[14px]">photo_library</span> Evidencia Fotográfica
+                            </span>
+                            <a href="{{ asset($evidencePath) }}" target="_blank"
+                                class="group relative inline-block overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                                <img src="{{ asset($evidencePath) }}"
+                                    class="h-32 w-auto object-cover transition-transform duration-300 group-hover:scale-105"
+                                    alt="Evidencia Inicial">
+                                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-md">zoom_in</span>
+                                </div>
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            </div>
         </div>
 
         @if ($ticket->assigned_to != auth()->id() && !is_null($ticket->assigned_to))
@@ -167,7 +202,8 @@
 
                                         $isActive = $current === $key;
                                         // Un paso está completado si su índice es menor al índice del paso global actual
-                                        $isCompleted = $thisIndex < $globalIndex || $protocol->step_current === 'completed';
+                                        $isCompleted =
+                                            $thisIndex < $globalIndex || $protocol->step_current === 'completed';
 
                                         $wrapperTag = $isClickable ? 'a' : 'div';
                                         $hrefAttr = $isClickable ? 'href="?step=' . $key . '"' : '';
@@ -183,7 +219,7 @@
                                             @endif
                                         </span>
                                         <span class="text-sm font-bold">{{ $label }}</span>
-                                    </{{ $wrapperTag }}>
+                                        </{{ $wrapperTag }}>
                                 @endforeach
                             </nav>
                         </div>
@@ -236,7 +272,8 @@
                                     // Solo mostrar si el mensaje es MÁS RECIENTE que la última actualización del protocolo
                                     $showCorrection =
                                         $latestCorrection &&
-                                        (!$protocol->updated_at || $latestCorrection->created_at > $protocol->updated_at);
+                                        (!$protocol->updated_at ||
+                                            $latestCorrection->created_at > $protocol->updated_at);
                                 @endphp
 
                                 @if ($showCorrection)
@@ -329,57 +366,112 @@
                                         {{-- ========================================== --}}
                                         @if ($current === 'functionality')
                                             <div class="space-y-6">
-                                                <div class="flex items-center gap-3 border-b border-gray-100 dark:border-gray-700 pb-4 mb-6">
-                                                    <div class="h-10 w-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400 flex items-center justify-center">
-                                                        <span class="material-symbols-outlined">settings_input_component</span>
+                                                <div
+                                                    class="flex items-center gap-3 border-b border-gray-100 dark:border-gray-700 pb-4 mb-6">
+                                                    <div
+                                                        class="h-10 w-10 rounded-xl bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400 flex items-center justify-center">
+                                                        <span
+                                                            class="material-symbols-outlined">settings_input_component</span>
                                                     </div>
                                                     <div>
-                                                        <h3 class="text-lg font-black text-gray-900 dark:text-white">Estado Funcional del Vehículo</h3>
-                                                        <p class="text-xs text-gray-500 dark:text-gray-400">Verifica el funcionamiento antes de la intervención</p>
+                                                        <h3 class="text-lg font-black text-gray-900 dark:text-white">Estado
+                                                            Funcional del Vehículo</h3>
+                                                        <p class="text-xs text-gray-500 dark:text-gray-400">Verifica el
+                                                            funcionamiento antes de la intervención</p>
                                                     </div>
                                                 </div>
 
-                                                <div class="space-y-6"
-                                                    x-data="{
-                                                        f: {
-                                                            ac_works: '{{ $protocol->functionality_check['ac_works'] ?? '' }}',
-                                                            lights_works: '{{ $protocol->functionality_check['lights_works'] ?? '' }}',
-                                                            windows_works: '{{ $protocol->functionality_check['windows_works'] ?? '' }}',
-                                                            camera_works: '{{ $protocol->functionality_check['camera_works'] ?? '' }}',
-                                                            screen_works: '{{ $protocol->functionality_check['screen_works'] ?? '' }}',
-                                                            radio_works: '{{ $protocol->functionality_check['radio_works'] ?? '' }}'
-                                                        }
-                                                    }">
+                                                <div class="space-y-6" x-data="{
+                                                    f: {
+                                                        ac_works: '{{ $protocol->functionality_check['ac_works'] ?? '' }}',
+                                                        lights_works: '{{ $protocol->functionality_check['lights_works'] ?? '' }}',
+                                                        windows_works: '{{ $protocol->functionality_check['windows_works'] ?? '' }}',
+                                                        camera_works: '{{ $protocol->functionality_check['camera_works'] ?? '' }}',
+                                                        screen_works: '{{ $protocol->functionality_check['screen_works'] ?? '' }}',
+                                                        radio_works: '{{ $protocol->functionality_check['radio_works'] ?? '' }}'
+                                                    }
+                                                }">
                                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                         @php
                                                             $checks = [
-                                                                'ac_works' => ['label' => 'Aire Acondicionado', 'icon' => 'ac_unit', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
-                                                                'lights_works' => ['label' => 'Luces Generales', 'icon' => 'light_mode', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
-                                                                'windows_works' => ['label' => 'Vidrios Eléctricos', 'icon' => 'window', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
-                                                                'camera_works' => ['label' => 'Cámara de Reversa', 'icon' => 'videocam', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
-                                                                'radio_works' => ['label' => 'Radio / Sonido', 'icon' => 'radio', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona']],
-                                                                'screen_works' => ['label' => 'Pantalla de Infoentretenimiento', 'icon' => 'monitor', 'options' => ['si' => 'Funciona', 'no' => 'No Funciona', 'no_tiene' => 'N/A']],
+                                                                'ac_works' => [
+                                                                    'label' => 'Aire Acondicionado',
+                                                                    'icon' => 'ac_unit',
+                                                                    'options' => [
+                                                                        'si' => 'Funciona',
+                                                                        'no' => 'No Funciona',
+                                                                    ],
+                                                                ],
+                                                                'lights_works' => [
+                                                                    'label' => 'Luces Generales',
+                                                                    'icon' => 'light_mode',
+                                                                    'options' => [
+                                                                        'si' => 'Funciona',
+                                                                        'no' => 'No Funciona',
+                                                                    ],
+                                                                ],
+                                                                'windows_works' => [
+                                                                    'label' => 'Vidrios Eléctricos',
+                                                                    'icon' => 'window',
+                                                                    'options' => [
+                                                                        'si' => 'Funciona',
+                                                                        'no' => 'No Funciona',
+                                                                    ],
+                                                                ],
+                                                                'camera_works' => [
+                                                                    'label' => 'Cámara de Reversa',
+                                                                    'icon' => 'videocam',
+                                                                    'options' => [
+                                                                        'si' => 'Funciona',
+                                                                        'no' => 'No Funciona',
+                                                                    ],
+                                                                ],
+                                                                'radio_works' => [
+                                                                    'label' => 'Radio / Sonido',
+                                                                    'icon' => 'radio',
+                                                                    'options' => [
+                                                                        'si' => 'Funciona',
+                                                                        'no' => 'No Funciona',
+                                                                    ],
+                                                                ],
+                                                                'screen_works' => [
+                                                                    'label' => 'Pantalla de Infoentretenimiento',
+                                                                    'icon' => 'monitor',
+                                                                    'options' => [
+                                                                        'si' => 'Funciona',
+                                                                        'no' => 'No Funciona',
+                                                                        'no_tiene' => 'N/A',
+                                                                    ],
+                                                                ],
                                                             ];
                                                         @endphp
 
                                                         @foreach ($checks as $field => $info)
-                                                            <div class="p-4 rounded-3xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/20">
+                                                            <div
+                                                                class="p-4 rounded-3xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/20">
                                                                 <div class="flex items-center gap-3 mb-4">
-                                                                    <span class="material-symbols-outlined text-gray-400 !text-lg">{{ $info['icon'] }}</span>
-                                                                    <span class="text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $info['label'] }}</span>
+                                                                    <span
+                                                                        class="material-symbols-outlined text-gray-400 !text-lg">{{ $info['icon'] }}</span>
+                                                                    <span
+                                                                        class="text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $info['label'] }}</span>
                                                                 </div>
                                                                 <div class="flex flex-col gap-2">
                                                                     @foreach ($info['options'] as $val => $text)
-                                                                        <label 
-                                                                            :class="f.{{ $field }} === '{{ $val }}' 
-                                                                                ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10 ring-1 ring-brand-500/50' 
-                                                                                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700'"
+                                                                        <label
+                                                                            :class="f.{{ $field }} === '{{ $val }}' ?
+                                                                                'border-brand-500 bg-brand-50 dark:bg-brand-500/10 ring-1 ring-brand-500/50' :
+                                                                                'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700'"
                                                                             class="flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all cursor-pointer shadow-sm group">
-                                                                            <input type="radio" name="{{ $field }}" value="{{ $val }}" required
+                                                                            <input type="radio"
+                                                                                name="{{ $field }}"
+                                                                                value="{{ $val }}" required
                                                                                 x-model="f.{{ $field }}"
                                                                                 class="h-5 w-5 text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-700 dark:border-gray-600">
-                                                                            <span class="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"
-                                                                                :class="f.{{ $field }} === '{{ $val }}' ? 'text-brand-700 dark:text-brand-400' : ''">
+                                                                            <span
+                                                                                class="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors"
+                                                                                :class="f.{{ $field }} === '{{ $val }}' ?
+                                                                                    'text-brand-700 dark:text-brand-400' :
+                                                                                    ''">
                                                                                 {{ $text }}
                                                                             </span>
                                                                         </label>
@@ -390,7 +482,9 @@
                                                     </div>
 
                                                     <div class="space-y-1">
-                                                        <label class="block text-xs font-bold uppercase text-gray-500">Observaciones Extras / Comentarios</label>
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Observaciones
+                                                            Extras / Comentarios</label>
                                                         <textarea name="observations" rows="3"
                                                             class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-brand-500"
                                                             placeholder="Ej: El aire enfría poco, una luz trasera está quemada...">{{ $protocol->functionality_check['observations'] ?? '' }}</textarea>
@@ -471,14 +565,16 @@
                                                     </div>
                                                 @endif
                                                 <div class="space-y-4">
-                                                    <label class="block text-xs font-bold uppercase text-gray-500">Fotos de la Instalación Actual (Sube al menos 1) *</label>
+                                                    <label class="block text-xs font-bold uppercase text-gray-500">Fotos de
+                                                        la Instalación Actual (Sube al menos 1) *</label>
                                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                                        <x-forms.file-upload name="photo_inst_1" label="Evidencia Instalación 1"
+                                                        <x-forms.file-upload name="photo_inst_1"
+                                                            label="Evidencia Instalación 1"
                                                             required="{{ $hasInst ? 'false' : 'true' }}" />
-                                                        <x-forms.file-upload name="photo_inst_2" label="Evidencia Instalación 2 (Opcional)"
-                                                            required="false" />
-                                                        <x-forms.file-upload name="photo_inst_3" label="Evidencia Instalación 3 (Opcional)"
-                                                            required="false" />
+                                                        <x-forms.file-upload name="photo_inst_2"
+                                                            label="Evidencia Instalación 2 (Opcional)" required="false" />
+                                                        <x-forms.file-upload name="photo_inst_3"
+                                                            label="Evidencia Instalación 3 (Opcional)" required="false" />
                                                     </div>
                                                 </div>
                                                 <div class="space-y-1 mt-6">
@@ -580,13 +676,11 @@
                                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                             <template x-if="needsGps && isRequestingReplacement">
                                                                 <x-forms.file-upload name="imei_photo_path"
-                                                                    label="Foto IMEI del Original *"
-                                                                    required="true" />
+                                                                    label="Foto IMEI del Original *" required="true" />
                                                             </template>
                                                             <template x-if="needsSim && isRequestingReplacement">
                                                                 <x-forms.file-upload name="iccid_photo_path"
-                                                                    label="Foto ICCID/SIM Módulo *"
-                                                                    required="true" />
+                                                                    label="Foto ICCID/SIM Módulo *" required="true" />
                                                             </template>
                                                         </div>
                                                     </div>
@@ -734,7 +828,8 @@
                                                 </div>
 
                                                 <template x-if="hasNew === '1'">
-                                                    <div class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                                                    <div
+                                                        class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                                                         <div
                                                             class="rounded-xl bg-blue-50 dark:bg-blue-500/10 p-4 mb-4 text-sm text-blue-800 dark:text-blue-300">
                                                             ⚠️ Al realizar modificaciones, debes subir las fotos de cómo
@@ -755,12 +850,14 @@
                                                                 @endforeach
                                                             </div>
                                                         @endif
-                                                        <label class="block text-xs font-bold uppercase text-gray-500">Fotos de las Nuevas Conexiones *</label>
+                                                        <label
+                                                            class="block text-xs font-bold uppercase text-gray-500">Fotos
+                                                            de las Nuevas Conexiones *</label>
                                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                                             <x-forms.file-upload name="photo_conn_1" label="Conexión 1"
                                                                 required="{{ $hasConn ? 'false' : 'true' }}" />
-                                                            <x-forms.file-upload name="photo_conn_2" label="Conexión 2 (Opcional)"
-                                                                required="false" />
+                                                            <x-forms.file-upload name="photo_conn_2"
+                                                                label="Conexión 2 (Opcional)" required="false" />
                                                         </div>
                                                     </div>
                                                 </template>
@@ -891,112 +988,128 @@ if ($current === 'replacement') {
         @endif
     </div>
 
-    {{-- Chat de Actividad del Ticket --}}
-    <div class="max-w-5xl mx-auto mt-6">
-        <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col"
-            style="height: 480px;">
+    @if ($ticket->protocol)
+        {{-- Chat de Actividad del Ticket --}}
+        <div class="max-w-5xl mx-auto mt-6">
+            <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col"
+                style="height: 480px;">
 
-            {{-- Header --}}
-            <div
-                class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
-                <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                    <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
-                    Historial de Actividad
-                </h3>
-                <span class="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
-                    @php $messageCount = $ticket->messages->count(); @endphp
-                    {{ $messageCount }} {{ Str::plural('mensaje', $messageCount) }}
-                </span>
-            </div>
-
-            {{-- Área de mensajes (scroll interno) --}}
-            <div id="tecnico-messages-scroll-area"
-                class="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50/40 dark:bg-gray-900/20 scroll-smooth"
-                style="scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
-                <style>
-                    #tecnico-messages-scroll-area::-webkit-scrollbar {
-                        width: 4px;
-                    }
-
-                    #tecnico-messages-scroll-area::-webkit-scrollbar-track {
-                        background: transparent;
-                    }
-
-                    #tecnico-messages-scroll-area::-webkit-scrollbar-thumb {
-                        background-color: #e2e8f0;
-                        border-radius: 20px;
-                    }
-
-                    #tecnico-messages-scroll-area:hover::-webkit-scrollbar-thumb {
-                        background-color: #94a3b8;
-                    }
-
-                    .dark #tecnico-messages-scroll-area::-webkit-scrollbar-thumb {
-                        background-color: #374151;
-                    }
-                </style>
-
-                <div id="tecnico-messages-container" class="px-4 py-3 space-y-1 w-full">
-                    @if ($ticket->messages->isEmpty())
-                        <div class="flex flex-col items-center justify-center h-full py-16 text-center gap-2">
-                            <span
-                                class="material-symbols-outlined text-5xl text-gray-200 dark:text-gray-700">chat_bubble_outline</span>
-                            <p class="text-xs font-black uppercase text-gray-300 dark:text-gray-600">Sin mensajes aún</p>
-                        </div>
-                    @else
-                        @include('pages.tickets.partials.messages', [
-                            'messages' => $ticket->messages,
-                        ])
-                    @endif
+                {{-- Header --}}
+                <div
+                    class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
+                    <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
+                        Historial de Actividad
+                    </h3>
+                    <span
+                        class="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
+                        @php $messageCount = $ticket->messages->count(); @endphp
+                        {{ $messageCount }} {{ Str::plural('mensaje', $messageCount) }}
+                    </span>
                 </div>
-            </div>
 
-            {{-- Formulario de envío --}}
-            <div class="flex-none border-t border-gray-100 dark:border-gray-700 p-3 bg-white dark:bg-gray-800">
-                <form action="{{ route('tickets.message', $ticket) }}" method="POST" enctype="multipart/form-data"
-                    class="space-y-2 ajax-message-form tecnico-msg-form" id="tecnico-message-form">
-                    @csrf
+                {{-- Área de mensajes (scroll interno) --}}
+                <div id="tecnico-messages-scroll-area"
+                    class="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50/40 dark:bg-gray-900/20 scroll-smooth"
+                    style="scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
+                    <style>
+                        #tecnico-messages-scroll-area::-webkit-scrollbar {
+                            width: 4px;
+                        }
 
-                    {{-- Preview de imagen adjunta --}}
-                    <div id="tecnico-img-preview-container" class="hidden flex-wrap gap-2">
-                        <div class="relative inline-block">
-                            <img id="tecnico-img-preview-thumb" src="" alt="Preview"
-                                class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
-                            <button type="button" id="tecnico-img-preview-remove"
-                                class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
-                                <span class="material-symbols-outlined !text-[12px]">close</span>
-                            </button>
-                        </div>
+                        #tecnico-messages-scroll-area::-webkit-scrollbar-track {
+                            background: transparent;
+                        }
+
+                        #tecnico-messages-scroll-area::-webkit-scrollbar-thumb {
+                            background-color: #e2e8f0;
+                            border-radius: 20px;
+                        }
+
+                        #tecnico-messages-scroll-area:hover::-webkit-scrollbar-thumb {
+                            background-color: #94a3b8;
+                        }
+
+                        .dark #tecnico-messages-scroll-area::-webkit-scrollbar-thumb {
+                            background-color: #374151;
+                        }
+                    </style>
+
+                    <div id="tecnico-messages-container" class="px-4 py-3 space-y-1 w-full">
+                        @if ($ticket->messages->isEmpty())
+                            <div class="flex flex-col items-center justify-center h-full py-16 text-center gap-2">
+                                <span
+                                    class="material-symbols-outlined text-5xl text-gray-200 dark:text-gray-700">chat_bubble_outline</span>
+                                <p class="text-xs font-black uppercase text-gray-300 dark:text-gray-600">Sin mensajes aún
+                                </p>
+                            </div>
+                        @else
+                            @include('pages.tickets.partials.messages', [
+                                'messages' => $ticket->messages,
+                            ])
+                        @endif
                     </div>
+                </div>
 
-                    <textarea id="tecnico-msg-textarea" name="message" rows="2"
-                        placeholder="Escribe una respuesta... o pega una imagen (Ctrl+V)"
-                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 resize-none transition-all"></textarea>
-
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-3 min-w-0 flex-1">
-                            <input type="file" name="attachments[]" accept="image/*" class="hidden"
-                                id="tecnico-file-input">
-                            <label for="tecnico-file-input"
-                                class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
-                                title="Adjuntar imagen">
-                                <span class="material-symbols-outlined !text-[16px]">image</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 cursor-pointer">
-                                <input type="checkbox" name="is_internal"
-                                    class="rounded border-gray-300 text-amber-500 w-3.5 h-3.5">
-                                <span class="text-xs font-bold text-gray-400">Interna</span>
-                            </label>
-                        </div>
-                        <button type="submit"
-                            class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
-                            <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
-                        </button>
+                {{-- Formulario de envío --}}
+                @if ($ticket->status === 'closed')
+                    <div
+                        class="flex-none border-t border-gray-100 dark:border-gray-700 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-center print:hidden">
+                        <p
+                            class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2">
+                            <span class="material-symbols-outlined !text-[18px]">lock</span>
+                            TICKET VALIDADO Y CERRADO.
+                        </p>
                     </div>
-                </form>
+                @else
+                    <div class="flex-none border-t border-gray-100 dark:border-gray-700 p-3 bg-white dark:bg-gray-800">
+                        <form action="{{ route('tickets.message', $ticket) }}" method="POST"
+                            enctype="multipart/form-data" class="space-y-2 ajax-message-form tecnico-msg-form"
+                            id="tecnico-message-form">
+                            @csrf
+
+                            {{-- Preview de imagen adjunta --}}
+                            <div id="tecnico-img-preview-container" class="hidden flex-wrap gap-2">
+                                <div class="relative inline-block">
+                                    <img id="tecnico-img-preview-thumb" src="" alt="Preview"
+                                        class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
+                                    <button type="button" id="tecnico-img-preview-remove"
+                                        class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
+                                        <span class="material-symbols-outlined !text-[12px]">close</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <textarea id="tecnico-msg-textarea" name="message" rows="2"
+                                placeholder="Escribe una respuesta... o pega una imagen (Ctrl+V)"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 resize-none transition-all"></textarea>
+
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-3 min-w-0 flex-1">
+                                    <input type="file" name="attachments[]" accept="image/*" class="hidden"
+                                        id="tecnico-file-input">
+                                    <label for="tecnico-file-input"
+                                        class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
+                                        title="Adjuntar imagen">
+                                        <span class="material-symbols-outlined !text-[16px]">image</span>
+                                    </label>
+                                    <label class="flex items-center gap-1.5 cursor-pointer">
+                                        <input type="checkbox" name="is_internal"
+                                            class="rounded border-gray-300 text-amber-500 w-3.5 h-3.5">
+                                        <span class="text-xs font-bold text-gray-400">Interna</span>
+                                    </label>
+                                </div>
+                                <button type="submit"
+                                    class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
+                                    <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                @endif
             </div>
         </div>
-    </div>
+    @endif
 @endsection
 
 @push('scripts')
@@ -1019,130 +1132,149 @@ if ($current === 'replacement') {
                 if (!file || !file.type.startsWith('image/')) return;
                 const reader = new FileReader();
                 reader.onload = e => {
-                    tecnicoPreviewThumb.src = e.target.result;
-                    tecnicoPreviewCont.classList.remove('hidden');
-                    tecnicoPreviewCont.classList.add('flex');
+                    if (tecnicoPreviewThumb) tecnicoPreviewThumb.src = e.target.result;
+                    if (tecnicoPreviewCont) {
+                        tecnicoPreviewCont.classList.remove('hidden');
+                        tecnicoPreviewCont.classList.add('flex');
+                    }
                 };
                 reader.readAsDataURL(file);
             }
 
             function tecnicoClearPreview() {
-                tecnicoPreviewThumb.src = '';
-                tecnicoPreviewCont.classList.add('hidden');
-                tecnicoPreviewCont.classList.remove('flex');
-                tecnicoFileInput.value = '';
+                if (tecnicoPreviewThumb) tecnicoPreviewThumb.src = '';
+                if (tecnicoPreviewCont) {
+                    tecnicoPreviewCont.classList.add('hidden');
+                    tecnicoPreviewCont.classList.remove('flex');
+                }
+                if (tecnicoFileInput) tecnicoFileInput.value = '';
             }
 
-            tecnicoFileInput.addEventListener('change', function() {
-                if (tecnicoFileInput.files.length > 0) {
-                    const file = tecnicoFileInput.files[0];
-                    if (!file.type.startsWith('image/')) {
-                        if (window.Swal) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Tipo no permitido',
-                                text: 'Solo se permiten imágenes.',
-                                toast: true,
-                                position: 'top-end',
-                                showConfirmButton: false,
-                                timer: 3500
-                            });
-                        }
-                        tecnicoFileInput.value = '';
-                        return;
-                    }
-                    tecnicoShowPreview(file);
-                }
-            });
-
-            tecnicoTextarea.addEventListener('paste', function(e) {
-                const items = (e.clipboardData || window.clipboardData).items;
-                for (const item of items) {
-                    if (item.type.startsWith('image/')) {
-                        e.preventDefault();
-                        const file = item.getAsFile();
-                        const dt = new DataTransfer();
-                        dt.items.add(file);
-                        tecnicoFileInput.files = dt.files;
-                        tecnicoShowPreview(file);
-                        break;
-                    }
-                }
-            });
-
-            tecnicoRemoveBtn.addEventListener('click', tecnicoClearPreview);
-
-            // ─── AJAX Form Submit ──────────────────────────────────────────
-            const tecnicoForm = document.getElementById('tecnico-message-form');
-            tecnicoForm.addEventListener('submit', async function(e) {
-                e.preventDefault();
-                const submitBtn = tecnicoForm.querySelector('[type="submit"]');
-                const originalBtnContent = submitBtn.innerHTML;
-                submitBtn.disabled = true;
-                submitBtn.innerHTML =
-                    '<span class="material-symbols-outlined animate-spin !text-[14px]">progress_activity</span> Enviando...';
-
-                try {
-                    const formData = new FormData(tecnicoForm);
-                    const response = await fetch(tecnicoForm.action, {
-                        method: 'POST',
-                        body: formData,
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')
-                                .content
-                        }
-                    });
-
-                    const contentType = response.headers.get('content-type');
-                    if (contentType && contentType.includes('application/json')) {
-                        const data = await response.json();
-                        if (data.success) {
-                            const wasInternal = tecnicoForm.querySelector('[name="is_internal"]')
-                                ?.checked;
-                            tecnicoForm.reset();
-                            tecnicoClearPreview();
-                            if (wasInternal && tecnicoForm.querySelector('[name="is_internal"]')) {
-                                tecnicoForm.querySelector('[name="is_internal"]').checked = true;
-                            }
+            if (tecnicoFileInput) {
+                tecnicoFileInput.addEventListener('change', function() {
+                    if (tecnicoFileInput.files.length > 0) {
+                        const file = tecnicoFileInput.files[0];
+                        if (!file.type.startsWith('image/')) {
                             if (window.Swal) {
                                 Swal.fire({
-                                    icon: 'success',
-                                    title: data.message || 'Enviado',
+                                    icon: 'error',
+                                    title: 'Tipo no permitido',
+                                    text: 'Solo se permiten imágenes.',
                                     toast: true,
                                     position: 'top-end',
                                     showConfirmButton: false,
-                                    timer: 3000,
-                                    timerProgressBar: true
+                                    timer: 3500
                                 });
                             }
-                            if (timeoutId) clearTimeout(timeoutId);
-                            poll();
-                        } else {
-                            throw new Error(data.message || 'Error al enviar');
+                            tecnicoFileInput.value = '';
+                            return;
                         }
-                    } else {
-                        window.location.reload();
+                        tecnicoShowPreview(file);
                     }
-                } catch (error) {
-                    if (window.Swal) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: error.message || 'No se pudo enviar el mensaje'
+                });
+            }
+
+            if (tecnicoTextarea && tecnicoFileInput) {
+                tecnicoTextarea.addEventListener('paste', function(e) {
+                    const items = (e.clipboardData || window.clipboardData).items;
+                    for (const item of items) {
+                        if (item.type.startsWith('image/')) {
+                            e.preventDefault();
+                            const file = item.getAsFile();
+                            const dt = new DataTransfer();
+                            dt.items.add(file);
+                            tecnicoFileInput.files = dt.files;
+                            tecnicoShowPreview(file);
+                            break;
+                        }
+                    }
+                });
+            }
+
+            if (tecnicoRemoveBtn) {
+                tecnicoRemoveBtn.addEventListener('click', tecnicoClearPreview);
+            }
+
+            // ─── AJAX Form Submit ──────────────────────────────────────────
+            const tecnicoForm = document.getElementById('tecnico-message-form');
+            if (tecnicoForm) {
+                tecnicoForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    const submitBtn = tecnicoForm.querySelector('[type="submit"]');
+                    const originalBtnContent = submitBtn ? submitBtn.innerHTML : '';
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML =
+                            '<span class="material-symbols-outlined animate-spin !text-[14px]">progress_activity</span> Enviando...';
+                    }
+
+                    try {
+                        const formData = new FormData(tecnicoForm);
+                        const response = await fetch(tecnicoForm.action, {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'X-CSRF-TOKEN': document.querySelector(
+                                        'meta[name="csrf-token"]')
+                                    .content
+                            }
                         });
+
+                        const contentType = response.headers.get('content-type');
+                        if (contentType && contentType.includes('application/json')) {
+                            const data = await response.json();
+                            if (data.success) {
+                                const wasInternal = tecnicoForm.querySelector('[name="is_internal"]')
+                                    ?.checked;
+                                tecnicoForm.reset();
+                                tecnicoClearPreview();
+                                if (wasInternal && tecnicoForm.querySelector('[name="is_internal"]')) {
+                                    tecnicoForm.querySelector('[name="is_internal"]').checked = true;
+                                }
+                                if (window.Swal) {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: data.message || 'Enviado',
+                                        toast: true,
+                                        position: 'top-end',
+                                        showConfirmButton: false,
+                                        timer: 3000,
+                                        timerProgressBar: true
+                                    });
+                                }
+                                if (timeoutId) clearTimeout(timeoutId);
+                                poll();
+                            } else {
+                                throw new Error(data.message || 'Error al enviar');
+                            }
+                        } else {
+                            window.location.reload();
+                        }
+                    } catch (error) {
+                        if (window.Swal) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: error.message || 'No se pudo enviar el mensaje'
+                            });
+                        }
+                    } finally {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = originalBtnContent;
+                        }
                     }
-                } finally {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = originalBtnContent;
-                }
-            });
+                });
+            }
 
             // ─── Scroll helper ─────────────────────────────────────────────
             const tecnicoScrollArea = document.getElementById('tecnico-messages-scroll-area');
 
             function tecnicoScrollToBottom() {
-                tecnicoScrollArea.scrollTop = tecnicoScrollArea.scrollHeight;
+                if (tecnicoScrollArea) {
+                    tecnicoScrollArea.scrollTop = tecnicoScrollArea.scrollHeight;
+                }
             }
             tecnicoScrollToBottom();
 
@@ -1189,11 +1321,13 @@ if ($current === 'replacement') {
 
                         if (data.has_new_messages && data.html) {
                             const container = document.getElementById('tecnico-messages-container');
-                            const placeholder = container.querySelector('#empty-messages-placeholder');
-                            if (placeholder) placeholder.remove();
-                            container.insertAdjacentHTML('beforeend', data.html);
-                            lastMessageId = data.latest_id;
-                            tecnicoScrollToBottom();
+                            if (container) {
+                                const placeholder = container.querySelector('#empty-messages-placeholder');
+                                if (placeholder) placeholder.remove();
+                                container.insertAdjacentHTML('beforeend', data.html);
+                                lastMessageId = data.latest_id;
+                                tecnicoScrollToBottom();
+                            }
                         }
 
                         if (data.status_changed) {

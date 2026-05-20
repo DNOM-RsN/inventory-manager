@@ -27,7 +27,7 @@
     "name": "vendor-charts"
   },
   "resources/css/app.css": {
-    "file": "assets/app-D16z_XSf.css",
+    "file": "assets/app-0kNF6Pk0.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -36,7 +36,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-FUKv_fB7.js",
+    "file": "assets/app-BsPkO4MH.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

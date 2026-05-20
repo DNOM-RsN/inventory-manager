@@ -13,6 +13,8 @@ class ContractType extends Model
         'name',
         'description',
         'price',
+        'payment_type',
+        'installments_count',
         'billing_period_months',
         'is_active',
     ];

@@ -4,7 +4,7 @@
 <div class="space-y-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <x-common.page-breadcrumb pageTitle="Nuevo Ticket" />
-        <a href="{{ route('tickets.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-700 px-4 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-all">
+        <a href="{{ route('tickets.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-gray-700 transition-all">
             <span class="material-symbols-outlined text-sm">arrow_back</span> Volver
         </a>
     </div>
@@ -137,7 +137,7 @@
             {{-- Evidence (Optional) --}}
             <div>
                 <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Evidencia / Captura de Plataforma (Opcional)</label>
-                <input type="file" name="evidence" accept="image/*,.pdf" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                <x-forms.file-upload name="evidence" accept="image/*,.pdf" />
                 <p class="text-[10px] text-gray-400 mt-1">Sube una captura de pantalla que demuestre el reporte o fallo en plataforma.</p>
                 @error('evidence') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>

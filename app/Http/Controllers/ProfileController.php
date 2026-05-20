@@ -31,7 +31,11 @@ class ProfileController extends Controller
                 Storage::disk('public')->delete($user->avatar);
             }
 
-            $path = $request->file('avatar')->store('avatars', 'public');
+            $path = app(\App\Services\MediaService::class)->savePublicly(
+                $request->file('avatar'),
+                'avatars',
+                'avatar_'.Auth::id().'.'.$request->file('avatar')->extension()
+            );
             $user->update(['avatar' => $path]);
         }
 

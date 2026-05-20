@@ -54,7 +54,7 @@
                             <input type="text" x-model="gpsImei" x-ref="gpsInput" placeholder="Ingrese el IMEI del GPS"
                                 @input.debounce.300ms="fetchGpsSuggestions"
                                 @focus="if(gpsImei.length >= 2) showGpsDropdown = true"
-                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-[130px] text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-brand-500 transition-all uppercase tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
+                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-[130px] text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-brand-500 transition-all uppercase tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
                                 required autocomplete="off">
                             <div
                                 class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white p-1 rounded-xl shadow-sm border border-gray-100 dark:bg-gray-800 dark:border-gray-700">
@@ -173,7 +173,7 @@
                             <input type="text" x-model="simIccid" x-ref="simInput" placeholder="Ingrese el ICCID"
                                 @input.debounce.300ms="fetchSimSuggestions"
                                 @focus="if(simIccid.length >= 2) showSimDropdown = true"
-                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-[130px] text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-emerald-500 transition-all tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
+                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-[130px] text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-emerald-500 transition-all tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
                                 required autocomplete="off" :disabled="!gpsLocked">
                             <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white p-1 rounded-xl shadow-sm border border-gray-100 dark:bg-gray-800 dark:border-gray-700"
                                 :class="!gpsLocked ? 'opacity-50' : ''">

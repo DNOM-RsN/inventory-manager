@@ -3,16 +3,16 @@
         {
             id: 1,
             user: {
-                image: '/images/user/user-default.png',
+                image: '{{ asset("images/user/user-default.png") }}',
                 name: 'Lindsey Curtis',
                 role: 'Web Designer',
             },
             projectName: 'Agency Website',
             team: {
                 images: [
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
                 ],
             },
             budget: '3.9K',
@@ -21,15 +21,15 @@
         {
             id: 2,
             user: {
-                image: '/images/user/user-default.png',
+                image: '{{ asset("images/user/user-default.png") }}',
                 name: 'Kaiya George',
                 role: 'Project Manager',
             },
             projectName: 'Technology',
             team: {
                 images: [
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
                 ],
             },
             budget: '24.9K',
@@ -38,14 +38,14 @@
         {
             id: 3,
             user: {
-                image: '/images/user/user-default.png',
+                image: '{{ asset("images/user/user-default.png") }}',
                 name: 'Zain Geidt',
                 role: 'Content Writer',
             },
             projectName: 'Blog Writing',
             team: {
                 images: [
-                    '/images/user/user-default.png',
+                    '{{ asset("images/user/user-default.png") }}',
                 ],
             },
             budget: '12.7K',
@@ -54,16 +54,16 @@
         {
             id: 4,
             user: {
-                image: '/images/user/user-default.png',
+                image: '{{ asset("images/user/user-default.png") }}',
                 name: 'Abram Schleifer',
                 role: 'Digital Marketer',
             },
             projectName: 'Social Media',
             team: {
                 images: [
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
                 ],
             },
             budget: '2.8K',
@@ -72,16 +72,16 @@
         {
             id: 5,
             user: {
-                image: '/images/user/user-default.png',
+                image: '{{ asset("images/user/user-default.png") }}',
                 name: 'Carla George',
                 role: 'Front-end Developer',
             },
             projectName: 'Website',
             team: {
                 images: [
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
-                    '/images/user/user-default.png',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
+                    '{{ asset("images/user/user-default.png") }}',
                 ],
             },
             budget: '4.5K',

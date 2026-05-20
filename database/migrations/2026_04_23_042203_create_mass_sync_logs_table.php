@@ -20,7 +20,7 @@ return new class extends Migration
             $table->longText('raw_data')->nullable(); // Almacenamiento "en texto" de las 20k+ líneas
             $table->json('summary')->nullable(); // Resumen (éxitos, errores, etc)
             $table->timestamps();
-            
+
             $table->index('type');
             $table->index('created_at');
         });

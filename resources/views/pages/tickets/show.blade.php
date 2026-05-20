@@ -33,7 +33,7 @@
                     </form>
                 @endif
                 <a href="{{ route('tickets.index') }}"
-                    class="inline-flex items-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-700 px-4 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-200">
+                    class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-gray-700 transition-all">
                     <span class="material-symbols-outlined text-sm">arrow_back</span> Volver
                 </a>
             </div>
@@ -85,9 +85,45 @@
                     </div>
 
                     {{-- Description --}}
-                    <div class="p-5">
-                        <p class="text-xs font-black uppercase text-gray-400 mb-2">Descripción</p>
-                        <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ $ticket->description }}</p>
+                    <div class="p-5 bg-gray-50/50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700">
+                        <p
+                            class="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[14px]">description</span> Detalles del Reporte
+                        </p>
+                        <div
+                            class="bg-white dark:bg-gray-900 rounded-2xl p-4 shadow-sm ring-1 ring-inset ring-gray-200 dark:ring-gray-700">
+                            <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
+                                {{ $ticket->description }}</p>
+
+                            @php
+                                $evidenceMessage = $ticket
+                                    ->messages()
+                                    ->where('is_internal', false)
+                                    ->whereJsonContains('attachment_descriptions', 'Evidencia Inicial')
+                                    ->first();
+                                $evidencePath = $evidenceMessage->attachment_paths[0] ?? null;
+                            @endphp
+                            @if ($evidencePath)
+                                <div class="mt-4 pt-4 border-t border-dashed border-gray-200 dark:border-gray-700">
+                                    <p
+                                        class="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-2 flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined text-[14px]">photo_library</span> Evidencia
+                                        Fotográfica
+                                    </p>
+                                    <a href="{{ asset($evidencePath) }}" target="_blank"
+                                        class="group relative inline-block overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                                        <img src="{{ asset($evidencePath) }}"
+                                            class="h-40 w-auto object-cover transition-transform duration-300 group-hover:scale-105"
+                                            alt="Evidencia Inicial">
+                                        <div
+                                            class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                                            <span
+                                                class="material-symbols-outlined text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-md">zoom_in</span>
+                                        </div>
+                                    </a>
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 </div>
 
@@ -148,7 +184,8 @@
 
                             <!-- Placa del Vehículo -->
                             <div>
-                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Placa del Vehículo</label>
+                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Placa del
+                                    Vehículo</label>
                                 <input type="text" name="vehicle_plate" value="{{ $ticket->vehicle_plate }}"
                                     class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
@@ -187,7 +224,8 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Técnico Asignado</label>
+                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Técnico
+                                    Asignado</label>
                                 <select name="assigned_to"
                                     class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                                     <option value="">— Sin Asignar —</option>
@@ -258,92 +296,130 @@
                     @include('pages.tickets.partials.replacement_details', ['ticket' => $ticket])
                 </div>
 
-                {{-- Chat de Actividad --}}
-                <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col"
-                     style="height: 480px;">
+                @if ($ticket->protocol)
+                    {{-- Chat de Actividad --}}
+                    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col"
+                        style="height: 480px;">
 
-                    {{-- Header --}}
-                    <div class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
-                        <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                            <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
-                            Historial de Actividad
-                        </h3>
-                        <span class="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
-                            {{ $ticket->messages->count() }} {{ Str::plural('mensaje', $ticket->messages->count()) }}
-                        </span>
-                    </div>
-
-                    {{-- Área de mensajes (scroll interno) --}}
-                    <div id="messages-scroll-area"
-                         class="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50/40 dark:bg-gray-900/20 scroll-smooth"
-                         style="scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
-                        <style>
-                            #messages-scroll-area::-webkit-scrollbar { width: 4px; }
-                            #messages-scroll-area::-webkit-scrollbar-track { background: transparent; }
-                            #messages-scroll-area::-webkit-scrollbar-thumb { background-color: #e2e8f0; border-radius: 20px; }
-                            #messages-scroll-area:hover::-webkit-scrollbar-thumb { background-color: #94a3b8; }
-                            .dark #messages-scroll-area::-webkit-scrollbar-thumb { background-color: #374151; }
-                        </style>
-
-                        <div id="ticket-messages-container" class="px-4 py-3 space-y-1 w-full">
-                            @if ($ticket->messages->isEmpty())
-                                <div id="empty-messages-placeholder"
-                                     class="flex flex-col items-center justify-center h-full py-16 text-center gap-2">
-                                    <span class="material-symbols-outlined text-5xl text-gray-200 dark:text-gray-700">chat_bubble_outline</span>
-                                    <p class="text-xs font-black uppercase text-gray-300 dark:text-gray-600">Sin mensajes aún</p>
-                                </div>
-                            @else
-                                @include('pages.tickets.partials.messages', [
-                                    'messages' => $ticket->messages,
-                                ])
-                            @endif
+                        {{-- Header --}}
+                        <div
+                            class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
+                            <h3
+                                class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
+                                <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
+                                Historial de Actividad
+                            </h3>
+                            <span
+                                class="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
+                                {{ $ticket->messages->count() }} {{ Str::plural('mensaje', $ticket->messages->count()) }}
+                            </span>
                         </div>
-                    </div>
 
-                    {{-- Formulario de envío (siempre anclado al fondo) --}}
-                    <div class="flex-none border-t border-gray-100 dark:border-gray-700 p-3 bg-white dark:bg-gray-800">
-                        <form action="{{ route('tickets.message', $ticket) }}" method="POST"
-                            enctype="multipart/form-data" class="space-y-2 ajax-message-form" id="ticket-message-form">
-                            @csrf
+                        {{-- Área de mensajes (scroll interno) --}}
+                        <div id="messages-scroll-area"
+                            class="flex-1 overflow-y-auto overflow-x-hidden bg-gray-50/40 dark:bg-gray-900/20 scroll-smooth"
+                            style="scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;">
+                            <style>
+                                #messages-scroll-area::-webkit-scrollbar {
+                                    width: 4px;
+                                }
 
-                            {{-- Preview de imagen adjunta --}}
-                            <div id="img-preview-container" class="hidden flex-wrap gap-2">
-                                <div class="relative inline-block group/preview">
-                                    <img id="img-preview-thumb" src="" alt="Preview"
-                                         class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
-                                    <button type="button" id="img-preview-remove"
-                                            class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
-                                        <span class="material-symbols-outlined !text-[12px]">close</span>
-                                    </button>
-                                </div>
+                                #messages-scroll-area::-webkit-scrollbar-track {
+                                    background: transparent;
+                                }
+
+                                #messages-scroll-area::-webkit-scrollbar-thumb {
+                                    background-color: #e2e8f0;
+                                    border-radius: 20px;
+                                }
+
+                                #messages-scroll-area:hover::-webkit-scrollbar-thumb {
+                                    background-color: #94a3b8;
+                                }
+
+                                .dark #messages-scroll-area::-webkit-scrollbar-thumb {
+                                    background-color: #374151;
+                                }
+                            </style>
+
+                            <div id="ticket-messages-container" class="px-4 py-3 space-y-1 w-full">
+                                @if ($ticket->messages->isEmpty())
+                                    <div id="empty-messages-placeholder"
+                                        class="flex flex-col items-center justify-center h-full py-16 text-center gap-2">
+                                        <span
+                                            class="material-symbols-outlined text-5xl text-gray-200 dark:text-gray-700">chat_bubble_outline</span>
+                                        <p class="text-xs font-black uppercase text-gray-300 dark:text-gray-600">Sin
+                                            mensajes
+                                            aún</p>
+                                    </div>
+                                @else
+                                    @include('pages.tickets.partials.messages', [
+                                        'messages' => $ticket->messages,
+                                        'canDeleteMessages' => auth()->user()->hasPermission('tickets.delete_message'),
+                                    ])
+                                @endif
                             </div>
+                        </div>
 
-                            <textarea id="msg-textarea" name="message" rows="2"
-                                placeholder="Escribe una respuesta... o pega una imagen (Ctrl+V)"
-                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 resize-none transition-all"></textarea>
-
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-3 min-w-0 flex-1">
-                                    <input type="file" name="attachments[]" accept="image/*"
-                                        class="hidden" id="msg-file-input">
-                                    <label for="msg-file-input"
-                                        class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
-                                        title="Adjuntar imagen">
-                                        <span class="material-symbols-outlined !text-[16px]">image</span>
-                                    </label>
-                                    <label class="flex items-center gap-1.5 cursor-pointer">
-                                        <input type="checkbox" name="is_internal" class="rounded border-gray-300 text-amber-500 w-3.5 h-3.5">
-                                        <span class="text-xs font-bold text-gray-400">Interna</span>
-                                    </label>
-                                </div>
-                                <button type="submit"
-                                    class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
-                                    <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
-                                </button>
+                        {{-- Formulario de envío (siempre anclado al fondo) --}}
+                        @if ($ticket->status === 'closed')
+                            <div
+                                class="flex-none border-t border-gray-100 dark:border-gray-700 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-center print:hidden">
+                                <p
+                                    class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2">
+                                    <span class="material-symbols-outlined !text-[18px]">lock</span>
+                                    El chat está deshabilitado porque el ticket ha sido validado y cerrado.
+                                </p>
                             </div>
-                        </form>
+                        @else
+                            <div
+                                class="flex-none border-t border-gray-100 dark:border-gray-700 p-3 bg-white dark:bg-gray-800">
+                                <form action="{{ route('tickets.message', $ticket) }}" method="POST"
+                                    enctype="multipart/form-data" class="space-y-2 ajax-message-form"
+                                    id="ticket-message-form">
+                                    @csrf
+
+                                    {{-- Preview de imagen adjunta --}}
+                                    <div id="img-preview-container" class="hidden flex-wrap gap-2">
+                                        <div class="relative inline-block group/preview">
+                                            <img id="img-preview-thumb" src="" alt="Preview"
+                                                class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
+                                            <button type="button" id="img-preview-remove"
+                                                class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
+                                                <span class="material-symbols-outlined !text-[12px]">close</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <textarea id="msg-textarea" name="message" rows="2"
+                                        placeholder="Escribe una respuesta... o pega una imagen (Ctrl+V)"
+                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 resize-none transition-all"></textarea>
+
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                                            <input type="file" name="attachments[]" accept="image/*" class="hidden"
+                                                id="msg-file-input">
+                                            <label for="msg-file-input"
+                                                class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
+                                                title="Adjuntar imagen">
+                                                <span class="material-symbols-outlined !text-[16px]">image</span>
+                                            </label>
+                                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                                <input type="checkbox" name="is_internal"
+                                                    class="rounded border-gray-300 text-amber-500 w-3.5 h-3.5">
+                                                <span class="text-xs font-bold text-gray-400">Interna</span>
+                                            </label>
+                                        </div>
+                                        <button type="submit"
+                                            class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
+                                            <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
                     </div>
-                </div>
+                @endif
             </div>
         </div>
     </div>
@@ -360,11 +436,11 @@
             let timeoutId = null;
 
             // ─── Image Preview & Clipboard Paste Logic ───────────────
-            const fileInput    = document.getElementById('msg-file-input');
-            const previewCont  = document.getElementById('img-preview-container');
+            const fileInput = document.getElementById('msg-file-input');
+            const previewCont = document.getElementById('img-preview-container');
             const previewThumb = document.getElementById('img-preview-thumb');
-            const removeBtn    = document.getElementById('img-preview-remove');
-            const textarea     = document.getElementById('msg-textarea');
+            const removeBtn = document.getElementById('img-preview-remove');
+            const textarea = document.getElementById('msg-textarea');
 
             let pastedFile = null; // guardar archivo pegado del portapapeles
 
@@ -372,68 +448,78 @@
                 if (!file || !file.type.startsWith('image/')) return;
                 const reader = new FileReader();
                 reader.onload = e => {
-                    previewThumb.src = e.target.result;
-                    previewCont.classList.remove('hidden');
-                    previewCont.classList.add('flex');
+                    if (previewThumb) previewThumb.src = e.target.result;
+                    if (previewCont) {
+                        previewCont.classList.remove('hidden');
+                        previewCont.classList.add('flex');
+                    }
                 };
                 reader.readAsDataURL(file);
             }
 
             function clearPreview() {
-                previewThumb.src = '';
-                previewCont.classList.add('hidden');
-                previewCont.classList.remove('flex');
+                if (previewThumb) previewThumb.src = '';
+                if (previewCont) {
+                    previewCont.classList.add('hidden');
+                    previewCont.classList.remove('flex');
+                }
                 pastedFile = null;
-                fileInput.value = '';
+                if (fileInput) fileInput.value = '';
             }
 
             // Preview al seleccionar archivo
-            fileInput.addEventListener('change', function() {
-                if (fileInput.files.length > 0) {
-                    const file = fileInput.files[0];
-                    if (!file.type.startsWith('image/')) {
-                        if (window.Swal) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Tipo de archivo no permitido',
-                                text: 'Solo se permiten imágenes (JPG, PNG, GIF, WEBP).',
-                                toast: true,
-                                position: 'top-end',
-                                showConfirmButton: false,
-                                timer: 4000,
-                                timerProgressBar: true,
-                            });
+            if (fileInput) {
+                fileInput.addEventListener('change', function() {
+                    if (fileInput.files.length > 0) {
+                        const file = fileInput.files[0];
+                        if (!file.type.startsWith('image/')) {
+                            if (window.Swal) {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Tipo de archivo no permitido',
+                                    text: 'Solo se permiten imágenes (JPG, PNG, GIF, WEBP).',
+                                    toast: true,
+                                    position: 'top-end',
+                                    showConfirmButton: false,
+                                    timer: 4000,
+                                    timerProgressBar: true,
+                                });
+                            }
+                            fileInput.value = '';
+                            return;
                         }
-                        fileInput.value = '';
-                        return;
+                        pastedFile = null;
+                        showPreview(file);
                     }
-                    pastedFile = null;
-                    showPreview(file);
-                }
-            });
+                });
+            }
 
             // Pegar imagen desde portapapeles (Ctrl+V)
-            textarea.addEventListener('paste', function(e) {
-                const items = (e.clipboardData || window.clipboardData).items;
-                for (const item of items) {
-                    if (item.type.startsWith('image/')) {
-                        e.preventDefault();
-                        const file = item.getAsFile();
-                        pastedFile = file;
+            if (textarea && fileInput) {
+                textarea.addEventListener('paste', function(e) {
+                    const items = (e.clipboardData || window.clipboardData).items;
+                    for (const item of items) {
+                        if (item.type.startsWith('image/')) {
+                            e.preventDefault();
+                            const file = item.getAsFile();
+                            pastedFile = file;
 
-                        // Transferir al input de archivo para que se suba al servidor
-                        const dt = new DataTransfer();
-                        dt.items.add(file);
-                        fileInput.files = dt.files;
+                            // Transferir al input de archivo para que se suba al servidor
+                            const dt = new DataTransfer();
+                            dt.items.add(file);
+                            fileInput.files = dt.files;
 
-                        showPreview(file);
-                        break;
+                            showPreview(file);
+                            break;
+                        }
                     }
-                }
-            });
+                });
+            }
 
             // Botón eliminar preview
-            removeBtn.addEventListener('click', clearPreview);
+            if (removeBtn) {
+                removeBtn.addEventListener('click', clearPreview);
+            }
 
             let isPolling = false;
             const poll = async () => {
@@ -620,4 +706,72 @@
             });
         });
     </script>
+
+    @if (auth()->user()->hasPermission('tickets.delete_message'))
+        <script>
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('[data-delete-msg]');
+                if (!btn) {
+                    return;
+                }
+
+                Swal.fire({
+                    title: '¿Eliminar mensaje?',
+                    text: 'Esta acción no se puede deshacer.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonText: 'Sí, eliminar',
+                    confirmButtonColor: '#e11d48',
+                    cancelButtonColor: '#6b7280',
+                    reverseButtons: true,
+                    focusCancel: true,
+                }).then((result) => {
+                    if (!result.isConfirmed) {
+                        return;
+                    }
+
+                    const url = btn.dataset.deleteUrl;
+                    const row = btn.closest('.group');
+
+                    fetch(url, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                row.style.transition = 'opacity 0.3s ease';
+                                row.style.opacity = '0';
+                                setTimeout(() => row.remove(), 300);
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Eliminado',
+                                    text: 'El mensaje fue eliminado correctamente.',
+                                    timer: 2000,
+                                    showConfirmButton: false,
+                                    toast: true,
+                                    position: 'top-end',
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Error',
+                                    text: 'No se pudo eliminar el mensaje.'
+                                });
+                            }
+                        })
+                        .catch(() => Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Ocurrió un problema al conectar con el servidor.'
+                        }));
+                });
+            });
+        </script>
+    @endif
 @endpush
