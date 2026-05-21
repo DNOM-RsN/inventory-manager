@@ -13,7 +13,7 @@
     @if ($faviconImage)
         <link rel="icon" href="{{ asset($faviconImage) }}" />
     @else
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" href="{{ asset('favicon.ico') }}" />
     @endif
     <title>{{ $globalAppName }} | Inventory Management System</title>
     <!-- SEO & Meta Tags -->
@@ -95,6 +95,29 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(107, 114, 128, 0.2); border-radius: 20px; }
         .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.2); }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(107, 114, 128, 0.4); }
+
+        /* Global Fix for Select / Multi-select Options turning white on white in Windows Chrome/Edge */
+        select option {
+            background-color: #f9fafb;
+            color: #111827;
+            padding: 0.5rem 0.75rem;
+        }
+        select option:checked,
+        select option:hover,
+        select:focus option:checked {
+            background-color: #3b82f6 !important;
+            color: #ffffff !important;
+        }
+        .dark select option {
+            background-color: #1f2937;
+            color: #f3f4f6;
+        }
+        .dark select option:checked,
+        .dark select option:hover,
+        .dark select:focus option:checked {
+            background-color: #2563eb !important;
+            color: #ffffff !important;
+        }
     </style>
 
     @stack('styles')

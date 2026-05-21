@@ -40,9 +40,38 @@ task.md
 !package.json
 !tsconfig.json
 !jsconfig.json
+!package-lock.json
 temp_*
 pest_*
 check_*
 clean.txt
 diff.txt
+
+# Build & Cache
+/public/build
+/public/vendor
+/public/hot
+/public/css
+/public/js
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/bootstrap/cache/*
+
+# Directories
+/tests/tmp
+/tests/coverage
+/.vite
+/.nuxt
+/.next
+/.turbo
+/dist
+/out
+/.pnp
+.pnp.js
+
+# Documentation Screenshots (optional - uncomment if not needed)
+# /public/images/docs/*.png
+# /public/images/docs/*.jpg
+# /public/images/docs/*.jpeg
 

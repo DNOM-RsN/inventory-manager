@@ -23,7 +23,8 @@
                         // Check if any submenu item matches current path
                         @foreach ($item['subItems'] as $subItem)
                             if (currentPath === '{{ ltrim($subItem['path'], '/') }}' ||
-                                window.location.pathname === '{{ $subItem['path'] }}') {
+                                window.location.pathname === '{{ url($subItem['path'], [], false) }}' ||
+                                window.location.pathname === '{{ url($subItem['path']) }}') {
                                 this.openSubmenus['{{ $groupIndex }}-{{ $itemIndex }}'] = true;
                             } @endforeach
             @endif
@@ -46,7 +47,10 @@
             return this.openSubmenus[key] || false;
         },
         isActive(path) {
-            return window.location.pathname === path || '{{ $currentPath }}' === path.replace(/^\//, '');
+            const fullPath = '{{ url('') }}' + (path.startsWith('/') ? path : '/' + path);
+            return window.location.pathname === fullPath || 
+                   window.location.pathname === '{{ url('') }}' + path ||
+                   '{{ $currentPath }}' === path.replace(/^\//, '');
         }
     }"
     :class="{
@@ -227,7 +231,7 @@
                                                         @foreach ($item['subItems'] as $subItem)
                                                             @if (!isset($subItem['permission']) || auth()->user()->hasPermission($subItem['permission']))
                                                                 <li>
-                                                                    <a href="{{ $subItem['path'] }}"
+                                                                    <a href="{{ url($subItem['path']) }}"
                                                                         class="menu-dropdown-item"
                                                                         :class="isActive('{{ $subItem['path'] }}') ?
                                                                             'menu-dropdown-item-active' :
@@ -261,7 +265,7 @@
                                                 </div>
                                             @else
                                                 <!-- Simple Menu Item -->
-                                                <a href="{{ $item['path'] }}" class="menu-item group"
+                                                <a href="{{ url($item['path']) }}" class="menu-item group"
                                                     :class="[
                                                         isActive('{{ $item['path'] }}') ? 'menu-item-active' :
                                                         'menu-item-inactive',

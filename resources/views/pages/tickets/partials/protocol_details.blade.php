@@ -282,11 +282,26 @@
                             @if($closureMsg && !empty($closureMsg->attachment_paths))
                             <div class="flex flex-wrap gap-4 shrink-0">
                                 @foreach($closureMsg->attachment_paths as $path)
-                                @php $imgUrl = \Illuminate\Support\Facades\Storage::url($path); @endphp
+                                @php
+                                    $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
+                                    $imgUrl = '';
+                                    if (is_string($safePath) && $safePath !== '') {
+                                        $safePath = ltrim($safePath, '/');
+                                        if (str_starts_with($safePath, 'storage/')) {
+                                            $imgUrl = asset($safePath);
+                                        } elseif (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
+                                            $imgUrl = asset($safePath);
+                                        } else {
+                                            $imgUrl = \Illuminate\Support\Facades\Storage::url($safePath);
+                                        }
+                                    }
+                                @endphp
+                                @if($imgUrl !== '')
                                 <a href="{{ $imgUrl }}" target="_blank" class="block shrink-0">
                                     <p class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase mb-1">Evidencia</p>
                                     <img src="{{ $imgUrl }}" class="h-24 w-36 object-cover rounded-xl border border-emerald-200 dark:border-emerald-700 shadow-sm hover:ring-2 hover:ring-emerald-500 transition-all">
                                 </a>
+                                @endif
                                 @endforeach
                             </div>
                             @endif
@@ -338,7 +353,7 @@
                             @csrf
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <x-forms.file-upload name="validation_photo" label="Foto/Captura de Plataforma GPS *" required="true" />
+                                    <x-forms.file-upload name="validation_photo" label="Foto/Captura de Plataforma GPS (Opcional)" />
                                 </div>
 
 

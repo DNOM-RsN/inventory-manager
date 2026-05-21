@@ -2,9 +2,9 @@
     @php
         $isMe = $msg->user_id === auth()->id();
     @endphp
-    <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }} mb-4">
+    <div class="flex {{ $isMe ? 'justify-end' : 'justify-start' }} mb-4 group">
         <div style="max-width: 85%; min-width: 0; word-break: break-word; overflow-wrap: anywhere;"
-             class="flex flex-col {{ $isMe ? 'items-end' : 'items-start' }}">
+             class="flex flex-col {{ $isMe ? 'items-end' : 'items-start' }} w-full">
 
             {{-- User Name & Date --}}
             <div class="flex items-center gap-2 mb-1 px-1">
@@ -14,6 +14,21 @@
                 <span class="text-[9px] font-bold text-gray-400">{{ format_date($msg->created_at) }}</span>
                 @if($isMe)
                     <span class="text-[10px] font-black text-brand-500 uppercase tracking-tight">Tú</span>
+                @endif
+                @if(isset($canDeleteMessages) && $canDeleteMessages)
+                    <button type="button"
+                        data-delete-msg="{{ $msg->id }}"
+                        data-delete-url="{{ route('tickets.message.delete', [$ticket, $msg]) }}"
+                        title="Eliminar mensaje"
+                        class="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200
+                               px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide
+                               bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400
+                               border border-rose-200 dark:border-rose-500/30
+                               hover:bg-rose-100 dark:hover:bg-rose-500/20 hover:border-rose-300 dark:hover:border-rose-400/50
+                               hover:scale-105 active:scale-95">
+                        <span class="material-symbols-outlined !text-[12px]">delete</span>
+                        Eliminar
+                    </button>
                 @endif
             </div>
 
@@ -44,10 +59,16 @@
                                 $safePath = is_array($path) ? (array_values($path)[0] ?? '') : $path;
                                 $url = '';
                                 if (is_string($safePath) && $safePath !== '') {
-                                    if (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
+                                    // Remove any potential double storage/ prefix or leading slashes
+                                    $safePath = ltrim($safePath, '/');
+                                    
+                                    if (str_starts_with($safePath, 'storage/')) {
+                                        $url = asset($safePath);
+                                    } elseif (\Illuminate\Support\Facades\File::exists(public_path($safePath)) && !is_dir(public_path($safePath))) {
                                         $url = asset($safePath);
                                     } else {
-                                        $url = Storage::url($safePath);
+                                        // Fallback: check if it's in storage/app/public but symlink is working
+                                        $url = Storage::disk('public')->url($safePath);
                                     }
                                 }
                             @endphp

@@ -1,42 +1,42 @@
 @php
     $campaigns = [
         [
-            'creator' => ['name' => 'Wilson Gouse', 'imageUrl' => '/images/user/user-default.png'],
+            'creator' => ['name' => 'Wilson Gouse', 'imageUrl' => asset('images/user/user-default.png')],
             'brand' => ['name' => 'Brand 1', 'logo' => '/images/brand/brand-01.svg'],
             'title' => 'Grow your brand by...',
             'type' => 'Ads campaign',
             'status' => 'Success',
         ],
         [
-            'creator' => ['name' => 'Terry Franci', 'imageUrl' => '/images/user/user-default.png'],
+            'creator' => ['name' => 'Terry Franci', 'imageUrl' => asset('images/user/user-default.png')],
             'brand' => ['name' => 'Brand 2', 'logo' => '/images/brand/brand-02.svg'],
             'title' => 'Make Better Ideas...',
             'type' => 'Ads campaign',
             'status' => 'Pending',
         ],
         [
-            'creator' => ['name' => 'Alena Franci', 'imageUrl' => '/images/user/user-default.png'],
+            'creator' => ['name' => 'Alena Franci', 'imageUrl' => asset('images/user/user-default.png')],
             'brand' => ['name' => 'Brand 3', 'logo' => '/images/brand/brand-03.svg'],
             'title' => 'Increase your website tra...',
             'type' => 'Ads campaign',
             'status' => 'Success',
         ],
         [
-            'creator' => ['name' => 'Jocelyn Kenter', 'imageUrl' => '/images/user/user-default.png'],
+            'creator' => ['name' => 'Jocelyn Kenter', 'imageUrl' => asset('images/user/user-default.png')],
             'brand' => ['name' => 'Brand 4', 'logo' => '/images/brand/brand-04.svg'],
             'title' => 'Digital Marketing that...',
             'type' => 'Ads campaign',
             'status' => 'Failed',
         ],
         [
-            'creator' => ['name' => 'Brandon Philips', 'imageUrl' => '/images/user/user-default.png'],
+            'creator' => ['name' => 'Brandon Philips', 'imageUrl' => asset('images/user/user-default.png')],
             'brand' => ['name' => 'Brand 2', 'logo' => '/images/brand/brand-02.svg'],
             'title' => 'Self branding',
             'type' => 'Ads campaign',
             'status' => 'Success',
         ],
         [
-            'creator' => ['name' => 'James Lipshutz', 'imageUrl' => '/images/user/user-default.png'],
+            'creator' => ['name' => 'James Lipshutz', 'imageUrl' => asset('images/user/user-default.png')],
             'brand' => ['name' => 'Brand 3', 'logo' => '/images/brand/brand-03.svg'],
             'title' => 'Increase your website tra...',
             'type' => 'Ads campaign',
@@ -114,7 +114,7 @@
                             <div class="flex items-center">
                                 <div class="flex items-center w-full gap-5">
                                     <div class="w-full max-w-8">
-                                        <img src="{{ $campaign['brand']['logo'] }}" class="size-8" alt="{{ $campaign['brand']['name'] }}" />
+                                        <img src="{{ asset($campaign['brand']['logo']) }}" class="size-8" alt="{{ $campaign['brand']['name'] }}" />
                                     </div>
                                     <div class="truncate">
                                         <p class="mb-0.5 truncate text-theme-sm font-medium text-gray-700 dark:text-gray-400">

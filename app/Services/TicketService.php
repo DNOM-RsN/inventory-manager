@@ -22,16 +22,24 @@ class TicketService
         $ticket = Ticket::create($data);
 
         if ($imagePathFile) {
-            $imagePath = $imagePathFile->store($ticket->getStoragePath('apertura'), 'public');
+            $imagePath = app(\App\Services\MediaService::class)->savePublicly(
+                $imagePathFile,
+                $ticket->getStoragePath('apertura'),
+                'apertura_'.date('His').'.'.$imagePathFile->extension()
+            );
             $ticket->update(['image_path' => $imagePath]);
         }
 
         if ($evidence) {
-            $evidencePath = $evidence->store($ticket->getStoragePath('evidencia'), 'public');
+            $evidencePath = app(\App\Services\MediaService::class)->savePublicly(
+                $evidence,
+                $ticket->getStoragePath('evidencia'),
+                'evidencia_inicial_'.date('His').'.'.$evidence->extension()
+            );
             TicketMessage::create([
                 'ticket_id' => $ticket->id,
                 'user_id' => Auth::id(),
-                'message' => 'Adjunto evidencia del reporte original en plataforma.',
+                'message' => 'adjunto evidencia sobre el reporte',
                 'is_internal' => false,
                 'attachment_paths' => [$evidencePath],
                 'attachment_descriptions' => ['Evidencia Inicial'],
@@ -54,7 +62,11 @@ class TicketService
             $data['closed_at'] = now();
 
             if ($evidence && $closureReason) {
-                $evidencePath = $evidence->store($ticket->getStoragePath('cierre'), 'public');
+                $evidencePath = app(\App\Services\MediaService::class)->savePublicly(
+                    $evidence,
+                    $ticket->getStoragePath('cierre'),
+                    'evidencia_cierre_'.date('His').'.'.$evidence->extension()
+                );
 
                 TicketMessage::create([
                     'ticket_id' => $ticket->id,

@@ -4,10 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Distribution;
 use App\Models\DistributionReturn;
-use Spatie\SimpleExcel\SimpleExcelWriter;
-
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 
 class DistributionReportController extends Controller implements HasMiddleware
 {

@@ -28,9 +28,13 @@
             }
         });
     }
-}" x-modelable="open" x-show="open" x-cloak @keydown.escape.window="open = false"
+}" x-modelable="open" x-show="open" x-cloak 
+    @keydown.escape.window="open = false"
+    @open-modal.window="if ($event.detail === '{{ $attributes->get('id') }}') open = true"
+    @close-modal.window="if ($event.detail === '{{ $attributes->get('id') }}') open = false"
     class="modal fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5"
     {{ $attributes->except('class') }}>
+
 
     <!-- Backdrop -->
     <div @click="open = false" class="fixed inset-0 h-full w-full bg-gray-400/50 backdrop-blur-[32px]"

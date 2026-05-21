@@ -11,12 +11,12 @@ class ContractTypeController extends Controller
     {
         $contractTypes = ContractType::latest()->paginate(10);
 
-        return view('pages.contract-types.index', compact('contractTypes') + ['title' => 'Tipos de Contrato']);
+        return view('pages.crm.planes.index', compact('contractTypes') + ['title' => 'Planes de Servicio']);
     }
 
     public function create()
     {
-        return view('pages.contract-types.create', ['title' => 'Nuevo Tipo de Contrato']);
+        return view('pages.crm.planes.create', ['title' => 'Nuevo Plan de Servicio']);
     }
 
     public function store(Request $request)
@@ -29,14 +29,14 @@ class ContractTypeController extends Controller
 
         ContractType::create($request->all());
 
-        return redirect()->route('contract-types.index')->with('success', 'Tipo de contrato creado.');
+        return redirect()->route('crm.planes.index')->with('success', 'Plan de servicio creado.');
     }
 
     public function edit(string $id)
     {
         $contractType = ContractType::findOrFail($id);
 
-        return view('pages.contract-types.edit', compact('contractType') + ['title' => 'Editar Tipo de Contrato']);
+        return view('pages.crm.planes.edit', compact('contractType') + ['title' => 'Editar Plan de Servicio']);
     }
 
     public function update(Request $request, string $id)
@@ -50,7 +50,7 @@ class ContractTypeController extends Controller
 
         $contractType->update($request->all());
 
-        return redirect()->route('contract-types.index')->with('success', 'Actualizado correctamente.');
+        return redirect()->route('crm.planes.index')->with('success', 'Plan actualizado correctamente.');
     }
 
     public function destroy(string $id)
@@ -58,6 +58,6 @@ class ContractTypeController extends Controller
         $contractType = ContractType::findOrFail($id);
         $contractType->delete();
 
-        return redirect()->route('contract-types.index')->with('success', 'Eliminado correctamente.');
+        return redirect()->route('crm.planes.index')->with('success', 'Plan eliminado correctamente.');
     }
 }

@@ -65,13 +65,13 @@ class RoleController extends Controller implements HasMiddleware
                                     <span class="material-symbols-outlined !text-sm">delete</span>
                                     Eliminar
                                   </button>';
-                    } else if ($role->name === 'Admin') {
+                    } elseif ($role->name === 'Admin') {
                         $html .= '<div class="inline-flex items-center gap-1 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-400 dark:bg-white/5 dark:border-white/5 cursor-not-allowed" title="Sistema Protegido">
                                     <span class="material-symbols-outlined !text-sm">lock</span>
                                     Fijo
                                   </div>';
                     } else {
-                         $html .= '<div class="inline-flex items-center gap-1 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-400 dark:bg-white/5 dark:border-white/5 cursor-not-allowed" title="Rol en uso ('.$role->users_count.' usuarios)">
+                        $html .= '<div class="inline-flex items-center gap-1 rounded-lg border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-400 dark:bg-white/5 dark:border-white/5 cursor-not-allowed" title="Rol en uso ('.$role->users_count.' usuarios)">
                                     <span class="material-symbols-outlined !text-sm">group</span>
                                     En Uso
                                   </div>';

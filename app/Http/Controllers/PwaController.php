@@ -15,7 +15,7 @@ class PwaController extends Controller
     {
         try {
             $appName = (string) (app_setting('app_name') ?? config('app.name', 'Inventory App'));
-            
+
             // Fallback to url() in case the route isn't registered yet in production cache
             $iconUrl = url('/app-logo');
 
@@ -55,14 +55,15 @@ class PwaController extends Controller
 
             return response($manifest)
                 ->header('Content-Type', 'application/manifest+json');
-                
+
         } catch (\Exception $e) {
-            \Log::error('Manifest Error: ' . $e->getMessage());
+            \Log::error('Manifest Error: '.$e->getMessage());
+
             return response()->json([
                 'name' => 'Inventory',
                 'short_name' => 'Inventory',
                 'start_url' => '/',
-                'display' => 'standalone'
+                'display' => 'standalone',
             ])->header('Content-Type', 'application/manifest+json');
         }
     }

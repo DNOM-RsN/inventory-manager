@@ -80,6 +80,11 @@ class Ticket extends Model
         return $this->morphTo();
     }
 
+    public function gpsDevice()
+    {
+        return $this->belongsTo(GpsDevice::class, 'imei', 'imei');
+    }
+
     public function messages()
     {
         return $this->hasMany(TicketMessage::class)->orderBy('created_at');

@@ -49,6 +49,7 @@
                             'tickets' => 'Gestión de Tickets',
                             'tecnicos' => 'Gestión de Técnicos',
                             'settings' => 'Configuración',
+                            'whatsapp' => 'WhatsApp Bot',
                             'audit' => 'Logs de Auditoría',
                             'docs' => 'Documentación',
                         ];

@@ -11,10 +11,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: [
+            'api/bot/*',
+        ]);
         $middleware->append(\App\Http\Middleware\ApplySettings::class);
         $middleware->alias([
             'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,
+            'bot-api-token' => \App\Http\Middleware\BotApiToken::class,
         ]);
         $middleware->appendToGroup('web', \App\Http\Middleware\PreventBackHistory::class);
     })

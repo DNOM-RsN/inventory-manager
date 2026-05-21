@@ -54,16 +54,17 @@ class MenuHelper
                     ['name' => 'Mis Asignaciones', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
                 ],
             ],
-            // GRUPO DE VENTAS
+            // GRUPO DE CRM Y VENTAS
             [
                 'icon' => 'ecommerce',
-                'name' => 'En desarrollo',
+                'name' => 'CRM de Ventas',
                 'permission' => 'sales.view',
                 'subItems' => [
-                    ['name' => 'Nueva Venta', 'path' => '/sales/create', 'permission' => 'sales.create'],
-                    ['name' => 'Historial Ventas', 'path' => '/sales', 'permission' => 'sales.view'],
-                    ['name' => 'Clientes', 'path' => '/clients', 'permission' => 'clients.view'],
-                    ['name' => 'Planes / Contratos', 'path' => '/contract-types', 'permission' => 'contract_types.view'],
+                    ['name' => 'Tablero Kanban', 'path' => '/crm', 'permission' => 'sales.view'],
+                    ['name' => 'Nueva Venta / Prospecto', 'path' => '/crm/ventas/crear', 'permission' => 'sales.create'],
+                    ['name' => 'Catálogo de Equipos', 'path' => '/crm/catalogo', 'permission' => 'sales.view'],
+                    ['name' => 'Planes de Servicio', 'path' => '/crm/planes', 'permission' => 'sales.view'],
+                    ['name' => 'Contratos', 'path' => '/crm/contratos', 'permission' => 'sales.view'],
                 ],
             ],
             [
@@ -108,6 +109,12 @@ class MenuHelper
             ],
 
             // GRUPO DE CONFIGURACIONES
+            [
+                'icon' => 'fa-brands fa-whatsapp',
+                'name' => 'WhatsApp Bot',
+                'path' => '/whatsapp',
+                'permission' => 'whatsapp.view',
+            ],
             [
                 'icon' => 'forms',
                 'name' => 'Ajustes',
@@ -181,7 +188,9 @@ class MenuHelper
     {
         // Handle FontAwesome icons
         if (str_starts_with($iconName, 'fa-')) {
-            return '<i class="fa-solid '.$iconName.' text-xl"></i>';
+            $class = str_contains($iconName, 'fa-brands') ? $iconName : 'fa-solid '.$iconName;
+
+            return '<i class="'.$class.' text-xl"></i>';
         }
 
         $icons = [

@@ -120,6 +120,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update')->middleware('permission:gps_devices.validate');
         Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view')->middleware('permission:gps_devices.validate');
         Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown')->middleware('permission:gps_devices.validate');
+        Route::post('/gps-devices/review/register-manual', [GpsReviewController::class, 'registerManual'])->name('gps-devices.review.register-manual')->middleware('permission:gps_devices.validate');
 
         Route::middleware('permission:gps_batches.view')->group(function () {
             Route::get('/gps-batches', [GpsBatchController::class, 'index'])->name('gps-batches.index');
@@ -199,7 +200,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Marcas y Modelos de Equipos
     Route::resource('inventory/brands', BrandController::class);
-    Route::resource('inventory/equipment-models', EquipmentModelController::class);
+    Route::resource('inventory/equipment-models', EquipmentModelController::class)->except(['show']);
+    Route::get('/crm/catalogo', [EquipmentModelController::class, 'catalog'])->name('crm.catalog.index');
 
     // Actualización masiva de GPS
     Route::get('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'index'])->name('gps-devices.mass-install.index');
@@ -268,6 +270,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{ticket}', [TicketController::class, 'update'])->name('update');
         Route::delete('/{ticket}', [TicketController::class, 'destroy'])->name('destroy');
         Route::post('/{ticket}/message', [TicketController::class, 'addMessage'])->name('message');
+        Route::delete('/{ticket}/message/{message}', [TicketController::class, 'deleteMessage'])->name('message.delete')->middleware('permission:tickets.delete_message');
         Route::post('/{ticket}/attachments', [TicketController::class, 'storeAttachment'])->name('attachments.store');
         Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
         Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');
@@ -305,6 +308,57 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
     });
 
+    // ─── Módulo Nueva Venta CRM ───────────────────────────────────────────────
+    Route::prefix('crm/ventas')->name('crm.ventas.')->group(function () {
+        Route::get('/crear', [\App\Http\Controllers\SalesCrmController::class, 'create'])->name('create');
+        Route::post('/', [\App\Http\Controllers\SalesCrmController::class, 'store'])->name('store');
+        Route::get('/buscar-placa', [\App\Http\Controllers\SalesCrmController::class, 'searchPlate'])->name('search-plate');
+        Route::get('/buscar-gps', [\App\Http\Controllers\SalesCrmController::class, 'searchGps'])->name('search-gps');
+        Route::get('/buscar-sim', [\App\Http\Controllers\SalesCrmController::class, 'searchSim'])->name('search-sim');
+        Route::get('/autocomplete-gps', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteGps'])->name('autocomplete-gps');
+        Route::get('/autocomplete-sim', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteSim'])->name('autocomplete-sim');
+        Route::get('/autocomplete-clients', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteClients'])->name('autocomplete-clients');
+    });
+
+    // ─── Módulo CRM ──────────────────────────────────────────────────────────
+    Route::prefix('crm')->name('crm.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Crm\ClientController::class, 'index'])->name('index');
+        Route::get('/counts', [\App\Http\Controllers\Crm\ClientController::class, 'counts'])->name('counts');
+
+        // Planes de Servicio (Usando ContractType)
+        Route::resource('planes', \App\Http\Controllers\Crm\PlanController::class);
+        // Contratos (Usando ClientContract)
+        Route::resource('contratos', \App\Http\Controllers\Crm\ContractController::class);
+
+        Route::get('/{client}', [\App\Http\Controllers\Crm\ClientController::class, 'show'])->name('show');
+        Route::post('/{client}/status', [\App\Http\Controllers\Crm\ClientController::class, 'changeStatus'])->name('update-status');
+        Route::post('/{client}/log', [\App\Http\Controllers\Crm\ClientController::class, 'addLog'])->name('add-log');
+        Route::post('/{client}/credentials', [\App\Http\Controllers\Crm\ClientController::class, 'updateCredentials'])->name('update-credentials');
+        Route::post('/{client}/send-payment-notification', [\App\Http\Controllers\Crm\ClientController::class, 'sendPaymentNotification'])->name('send-payment-notification');
+Route::post('/{client}/send-credentials', [\App\Http\Controllers\Crm\ClientController::class, 'sendCredentials'])->name('send-credentials');
+    });
+
+    // ─── Módulo WhatsApp (Admin) ──────────────────────────────────────
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WhatsappController::class, 'index'])->name('index');
+        Route::put('/credentials', [\App\Http\Controllers\WhatsappController::class, 'updateCredentials'])->name('credentials.update');
+        Route::post('/toggle', [\App\Http\Controllers\WhatsappController::class, 'toggleAutomation'])->name('toggle');
+        Route::get('/qr-status', [\App\Http\Controllers\WhatsappController::class, 'getQrStatus'])->name('qr-status');
+        Route::post('/test-message', [\App\Http\Controllers\WhatsappController::class, 'sendTestMessage'])->name('test-message');
+        Route::get('/logs', [\App\Http\Controllers\WhatsappController::class, 'getLogs'])->name('logs');
+        Route::post('/logout', [\App\Http\Controllers\WhatsappController::class, 'logout'])->name('logout');
+        Route::post('/pairing-code', [\App\Http\Controllers\WhatsappController::class, 'requestPairingCode'])->name('pairing-code');
+        Route::post('/cancel-pairing', [\App\Http\Controllers\WhatsappController::class, 'cancelPairingCode'])->name('cancel-pairing');
+        Route::post('/upload-manual', [\App\Http\Controllers\WhatsappController::class, 'uploadManual'])->name('upload-manual');
+    });
+
+});
+
+// ─── Webhooks del Bot WhatsApp (Sin autenticación web, protegidos por Token) ─
+Route::prefix('api/bot')->name('api.bot.')->middleware(['throttle:60,1', 'bot-api-token'])->group(function () {
+    Route::post('/webhook/message', [\App\Http\Controllers\Api\BotWebhookController::class, 'receiveMessage'])->name('webhook.message');
+    Route::post('/webhook/media', [\App\Http\Controllers\Api\BotWebhookController::class, 'receiveMedia'])->name('webhook.media');
+    Route::post('/webhook/status', [\App\Http\Controllers\Api\BotWebhookController::class, 'updateStatus'])->name('webhook.status');
 });
 
 // Páginas de error (Públicas)

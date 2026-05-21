@@ -199,4 +199,65 @@ class GpsReviewController extends Controller
             'title' => 'Historial de Revisiones',
         ]);
     }
+
+    public function registerManual(Request $request)
+    {
+        $request->validate([
+            'imei' => 'required|digits:15|unique:gps_devices,imei',
+            'brand' => 'required|string|max:50',
+            'model' => 'required|string|max:50',
+            'warehouse_id' => 'required|exists:warehouses,id',
+        ], [
+            'imei.digits' => 'El IMEI debe tener exactamente 15 dígitos numéricos.',
+            'imei.required' => 'El IMEI es obligatorio.',
+            'imei.unique' => 'El IMEI ya existe en la base de datos.',
+            'brand.required' => 'La marca es obligatoria.',
+            'model.required' => 'El modelo es obligatorio.',
+            'warehouse_id.required' => 'El almacén es obligatorio.',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // Crear o Buscar el Lote Diario
+            $batchName = 'R-[MANUAL]-'.date('dmyY');
+            $batch = \App\Models\GpsBatch::firstOrCreate(
+                ['name' => $batchName],
+                [
+                    'brand' => $request->brand,
+                    'model' => $request->model,
+                    'quantity' => 0,
+                    'type' => 'manual',
+                ]
+            );
+
+            // Crear el dispositivo GPS
+            $gps = GpsDevice::create([
+                'imei' => $request->imei,
+                'model' => $request->model,
+                'brand' => $request->brand,
+                'status' => 'pending_check',
+                'gps_batch_id' => $batch->id,
+                'warehouse_id' => $request->warehouse_id,
+            ]);
+
+            // Actualizar la cantidad del lote
+            $batch->increment('quantity');
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'GPS registrado con éxito en el lote '.$batchName.' y enviado a pendientes de revisión.',
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al registrar el GPS: '.$e->getMessage(),
+            ], 500);
+        }
+    }
 }
