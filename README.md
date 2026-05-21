@@ -1,6 +1,6 @@
 # Inventory Manager - Sistema de Gestión de Inventarios y GPS
 
-**Inventory Manager** es una plataforma moderna y robusta diseñada para la gestión integral de dispositivos GPS, tarjetas SIM, ventas y distribución de equipos. Construida sobre **Laravel 12** y **Tailwind CSS v4**, ofrece una experiencia de usuario fluida, interfaces responsivas y herramientas avanzadas para la administración de flotas y contratos.
+**Inventory Manager** es una plataforma moderna y robusta diseñada para la gestión integral de dispositivos GPS, tarjetas SIM, ventas y distribución de equipos. Construida sobre **Laravel 12**, **PHP 8.3+** y **Tailwind CSS v4**, ofrece una experiencia de usuario fluida, interfaces responsivas y herramientas avanzadas para la administración de flotas y contratos.
 
 ![Dashboard Preview](./public/tailadmin-laravel.png)
 
@@ -42,6 +42,7 @@
 - **Mesa de Ayuda:** Sistema de tickets para gestionar incidencias técnicas.
 - **Flujo de Estados:** Seguimiento desde `abierto` hasta `resuelto` con prioridades.
 - **Evidencias:** Adjunto de imágenes y detalles del vehículo/corte.
+- **Notificaciones Asíncronas:** Sondeo en segundo plano que detecta cuando un técnico resuelve un ticket. Actualiza de manera asíncrona el badge de estado y los formularios, y notifica al usuario/supervisor con **SweetAlert** sin recargar la página.
 
 ### 🔐 Seguridad y Auditoría
 
@@ -57,6 +58,8 @@
 - **Node.js 18+** & **npm**
 - **MySQL 8.0+** / **MariaDB 10+**
 - **Extensión PHP Zip** (Requerido para reportes Excel)
+- **Laravel Boost** (Herramienta de desarrollo acelerado)
+- **Pest PHP** (Framework de testing)
 
 ---
 
@@ -114,14 +117,26 @@ php artisan migrate:fresh --seed
 
 ### 5️⃣ Servidor de Desarrollo
 
-Inicia el servidor de desarrollo y el compilador de assets:
+Inicia el servidor de desarrollo completo usando Laravel Boost:
 
 ```bash
-# Iniciar servidor Artisan y compilador Vite simultáneamente
-npm run dev
+# Inicia servidor Artisan, queue listener, logs y Vite simultáneamente
+composer dev
 ```
 
 La aplicación estará disponible en [http://localhost:8000](http://localhost:8000).
+
+### 6️⃣ Ejecutar Tests
+
+El proyecto utiliza **Pest PHP** como framework de testing:
+
+```bash
+# Ejecutar todos los tests
+composer test
+
+# O directamente con Pest
+./vendor/bin/pest
+```
 
 ---
 
@@ -134,17 +149,57 @@ El proyecto sigue una arquitectura modular sobre Laravel 12:
 ```
 inventory-manager/
 ├── app/
-│   ├── Http/Controllers/    # Lógica de negocio (Sales, GpsDevice, Ticket)
-│   ├── Models/              # Relaciones Eloquent y Scopes
-│   └── Observers/           # Auditoría automática (AuditObserver)
+│   ├── Actions/             # Acciones reutilizables
+│   ├── Http/Controllers/    # Lógica de negocio (Sales, GpsDevice, Ticket, CRM)
+│   ├── Models/              # 43 modelos Eloquent con relaciones y scopes
+│   ├── Observers/           # Auditoría automática
+│   ├── Jobs/                # Tareas asíncronas (WhatsApp, Importación)
+│   ├── Services/            # Lógica de servicio compartida
+│   └── Helpers/             # Funciones helper personalizadas
 ├── database/
 │   ├── migrations/          # Esquema de base de datos unificado
-│   └── seeders/             # Datos semila (RolesAndPermissions)
+│   └── seeders/             # Datos semilla (Roles, Permisos, Configuraciones)
 ├── resources/
 │   ├── js/                  # Alpine.js + Lógica PWA
 │   └── views/               # Blade Templates + Componentes Tailwind
+├── tests/                   # Tests con Pest PHP
+├── .agents/skills/          # Skills de desarrollo (Fortify, Laravel, Pest, Tailwind)
+├── whatsapp-microservice/   # Microservicio Node.js para WhatsApp
 └── vite.config.js           # Configuración de Build y PWA
 ```
+
+### 🧪 Tecnologías Principales
+
+**Backend:**
+- **Laravel 12** - Framework PHP
+- **Laravel Fortify** - Autenticación headless
+- **Laravel Boost** - Herramienta de desarrollo acelerado
+- **Pest PHP** - Framework de testing elegante
+- **MySQL 8.0+ / MariaDB 10+** - Base de datos relacional
+
+**Frontend:**
+- **Tailwind CSS v4** - Framework CSS utilitario
+- **Alpine.js** - Framework JavaScript ligero
+- **Vite** - Build tool rápido
+- **Vite Plugin PWA** - Soporte Progressive Web App
+
+**Librerías PHP:**
+- **Yajra Laravel DataTables** - Tablas dinámicas
+- **Laravel DOMPDF** - Generación de PDF
+- **PhpSpreadsheet** - Exportación Excel
+- **Spatie Simple Excel** - Importación/Exportación simplificada
+- **Laravel Notification Channels WebPush** - Notificaciones push
+
+**Librerías JavaScript:**
+- **FullCalendar** - Calendario interactivo
+- **ApexCharts** - Gráficos y visualizaciones
+- **Swiper** - Sliders y carousels
+- **HTML5-QRCode** - Escaneo de códigos QR
+- **Flatpickr** - Selector de fechas
+- **Tom Select** - Selects mejorados
+
+**Microservicios:**
+- **Baileys** - Biblioteca para WhatsApp Web API
 
 ### 📱 PWA (Progressive Web App)
 
@@ -161,6 +216,18 @@ La aplicación es instalable y soporta funcionamiento offline básico gracias a 
 - **Modelos:** Singular, PascalCase (`Sale`, `ClientContract`).
 - **Migraciones:** Unificadas por módulo para evitar dispersión.
 - **Estilos:** Usar utilidades de Tailwind. Modo oscuro habilitado vía clase `dark`.
+- **Testing:** Usar Pest PHP para todos los tests. Aplicar TDD cuando sea posible.
+- **DRY:** Evitar repetición de código. Crear helpers, services y actions reutilizables.
+- **Laravel Boost:** Utilizar para acelerar el desarrollo con comandos optimizados.
+
+#### Skills de Desarrollo
+
+El proyecto incluye skills especializados en `.agents/skills/` para guiar el desarrollo:
+
+- **developing-with-fortify:** Autenticación headless con Laravel Fortify
+- **laravel-best-practices:** Mejores prácticas de Laravel (controladores, modelos, queries, caching)
+- **pest-testing:** Testing con Pest PHP (unitarios, feature, browser, arquitectura)
+- **tailwindcss-development:** Desarrollo con Tailwind CSS (layouts, componentes, dark mode)
 
 #### Flujo de Estados GPS
 
@@ -190,14 +257,14 @@ El sistema incluye un microservicio independiente en Node.js (ubicado en `whatsa
     npm run bot
     ```
 
-### 🚀 Despliegue en cPanel (Spaceship)
+### 🚀 Despliegue en cPanel (Passenger)
 Este bot está optimizado para hostings compartidos que usan Phusion Passenger.
 
 1.  **Crear App Node.js:** En cPanel → Node.js App, usa `index.js` como archivo de inicio.
 2.  **Variables de Entorno:** Configura `NODE_ENV=production` y los mismos tokens que en Laravel.
 3.  **URL de Vinculación:** En el `.env` de **Laravel**, apunta a la URL pública del bot:
     ```env
-    BOT_MICROSERVICE_URL=https://gruporsn.site/bot
+    BOT_MICROSERVICE_URL=https://tu-dominio-bot.com/bot
     ```
 4.  **Persistencia:** El bot usa la carpeta `auth_info_baileys` para guardar la sesión. Asegúrate de que el hosting tenga permisos de escritura.
 
@@ -222,6 +289,16 @@ Para asegurar una comunicación técnica precisa, se definen los siguientes tér
 ---
 
 ## 🔄 Historial de Versiones
+
+### [2026-05-20] - v1.3.0
+
+- ✅ **Feature:** Integración de **Laravel Boost** para desarrollo acelerado.
+- ✅ **Feature:** Implementación de **Pest PHP** como framework de testing.
+- ✅ **Feature:** Sistema de **Skills de Desarrollo** (.agents/skills/) para guiar el desarrollo.
+- ✅ **Feature:** Script `composer dev` para iniciar servidor, queue, logs y vite simultáneamente.
+- ✅ **Feature:** Script `composer test` para ejecutar tests de Pest.
+- ✅ **Docs:** Actualización completa del README con nuevas tecnologías y convenciones.
+- ✅ **Feature:** Notificaciones asíncronas vía **SweetAlert** al resolver tickets sin recarga de página.
 
 ### [2026-02-20] - v1.2.0 (Stable Deploy)
 

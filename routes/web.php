@@ -120,6 +120,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/gps-devices/{device}/review', [GpsReviewController::class, 'updateStatus'])->name('gps-devices.review.update')->middleware('permission:gps_devices.validate');
         Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view')->middleware('permission:gps_devices.validate');
         Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown')->middleware('permission:gps_devices.validate');
+        Route::post('/gps-devices/review/register-manual', [GpsReviewController::class, 'registerManual'])->name('gps-devices.review.register-manual')->middleware('permission:gps_devices.validate');
 
         Route::middleware('permission:gps_batches.view')->group(function () {
             Route::get('/gps-batches', [GpsBatchController::class, 'index'])->name('gps-batches.index');
@@ -321,20 +322,20 @@ Route::middleware(['auth'])->group(function () {
 
     // ─── Módulo CRM ──────────────────────────────────────────────────────────
     Route::prefix('crm')->name('crm.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\CrmController::class, 'index'])->name('index');
-        Route::get('/counts', [\App\Http\Controllers\CrmController::class, 'counts'])->name('counts');
+        Route::get('/', [\App\Http\Controllers\Crm\ClientController::class, 'index'])->name('index');
+        Route::get('/counts', [\App\Http\Controllers\Crm\ClientController::class, 'counts'])->name('counts');
 
         // Planes de Servicio (Usando ContractType)
-        Route::resource('planes', \App\Http\Controllers\ContractTypeController::class);
+        Route::resource('planes', \App\Http\Controllers\Crm\PlanController::class);
         // Contratos (Usando ClientContract)
-        Route::resource('contratos', \App\Http\Controllers\ClientContractController::class);
+        Route::resource('contratos', \App\Http\Controllers\Crm\ContractController::class);
 
-        Route::get('/{client}', [\App\Http\Controllers\CrmController::class, 'show'])->name('show');
-        Route::post('/{client}/status', [\App\Http\Controllers\CrmController::class, 'changeStatus'])->name('update-status');
-        Route::post('/{client}/log', [\App\Http\Controllers\CrmController::class, 'addLog'])->name('add-log');
-        Route::post('/{client}/credentials', [\App\Http\Controllers\CrmController::class, 'updateCredentials'])->name('update-credentials');
-        Route::post('/{client}/send-credentials', [\App\Http\Controllers\SalesCrmController::class, 'sendCredentials'])->name('send-credentials');
-        Route::post('/{client}/send-payment-notification', [\App\Http\Controllers\CrmController::class, 'sendPaymentNotification'])->name('send-payment-notification');
+        Route::get('/{client}', [\App\Http\Controllers\Crm\ClientController::class, 'show'])->name('show');
+        Route::post('/{client}/status', [\App\Http\Controllers\Crm\ClientController::class, 'changeStatus'])->name('update-status');
+        Route::post('/{client}/log', [\App\Http\Controllers\Crm\ClientController::class, 'addLog'])->name('add-log');
+        Route::post('/{client}/credentials', [\App\Http\Controllers\Crm\ClientController::class, 'updateCredentials'])->name('update-credentials');
+        Route::post('/{client}/send-payment-notification', [\App\Http\Controllers\Crm\ClientController::class, 'sendPaymentNotification'])->name('send-payment-notification');
+Route::post('/{client}/send-credentials', [\App\Http\Controllers\Crm\ClientController::class, 'sendCredentials'])->name('send-credentials');
     });
 
     // ─── Módulo WhatsApp (Admin) ──────────────────────────────────────

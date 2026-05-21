@@ -36,18 +36,34 @@ class TechnicianPortalController extends Controller
 
         $tickets = $query->get();
 
+        // Separar tickets en activos y completados
+        $activeStatuses = ['open', 'reopened', 'in_progress', 'waiting_client', 'planned_review', 'revision_process'];
+        $completedStatuses = ['resolved', 'closed'];
+
+        $activeTickets = $tickets->whereIn('status', $activeStatuses);
+        $completedTickets = $tickets->whereIn('status', $completedStatuses);
+
         $stats = [
             'total' => $tickets->count(),
+            'active' => $activeTickets->count(),
+            'completed' => $completedTickets->count(),
             'open' => $tickets->whereIn('status', ['open', 'reopened'])->count(),
-            'active' => $tickets->whereIn('status', ['in_progress', 'waiting_client', 'planned_review'])->count(),
-            'resolved' => $tickets->whereIn('status', ['resolved', 'closed'])->count(),
+            'in_progress' => $tickets->where('status', 'in_progress')->count(),
         ];
 
         $ticketsByStatus = $tickets->groupBy('status');
         $statuses = Ticket::STATUSES;
         $priorities = Ticket::PRIORITIES;
 
-        return view('pages.portal-tecnico.index', compact('tickets', 'stats', 'ticketsByStatus', 'statuses', 'priorities') + ['title' => 'Mi Panel de Tickets']);
+        return view('pages.portal-tecnico.index', compact(
+            'tickets',
+            'activeTickets',
+            'completedTickets',
+            'stats',
+            'ticketsByStatus',
+            'statuses',
+            'priorities'
+        ) + ['title' => 'Mi Panel de Tickets']);
     }
 
     /**

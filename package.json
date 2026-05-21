@@ -1,6 +1,7 @@
 {
     "$schema": "https://json.schemastore.org/package.json",
     "private": true,
+    "version": "1.0.0",
     "type": "module",
     "scripts": {
         "build": "vite build",
@@ -14,7 +15,8 @@
         "laravel-vite-plugin": "^2.0.0",
         "tailwindcss": "^4.1.12",
         "vite": "^7.0.4",
-        "vite-plugin-pwa": "^1.2.0"
+                "vite-plugin-pwa": "^1.2.0",
+        "workbox-window": "^6.5.4"
     },
     "dependencies": {
         "@floating-ui/dom": "^1.7.4",

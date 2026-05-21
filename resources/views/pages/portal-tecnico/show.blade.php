@@ -67,7 +67,6 @@
                             Placa: {{ $ticket->vehicle_plate ?? ($ticket->license_plate ?? 'N/A') }}
                             @if (!empty($ticket->vehicle_plate) || !empty($ticket->license_plate))
                                 <a href="{{ route('tecnico-portal.index', ['vehicle_plate' => $ticket->vehicle_plate ?? $ticket->license_plate]) }}"
-                                    target="_blank"
                                     class="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-colors"
                                     title="Ver Historial de esta Placa">
                                     <span class="material-symbols-outlined text-[12px]">history</span> Historial de Placa

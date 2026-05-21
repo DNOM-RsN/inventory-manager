@@ -6,6 +6,10 @@
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Revisión de GPS" />
+            <button type="button" @click="$dispatch('open-modal', 'scan-gps-modal')"
+                class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all">
+                <span class="material-symbols-outlined text-sm">qr_code_scanner</span> Escanear GPS Manual
+            </button>
         </div>
 
         @if (session('success'))
@@ -389,6 +393,106 @@
     </div>
     </div>
 
+    <!-- Modal para Escanear GPS Manual -->
+    <x-ui.modal id="scan-gps-modal" size="lg">
+        <div x-data="scanGpsForm()" class="p-6 lg:p-10">
+            <x-ui.modal-header
+                title="Registrar GPS Manual"
+                description="Escanea el IMEI del GPS o ingrésalo manualmente"
+                icon="qr_code_scanner"
+            />
+
+            <form @submit.prevent="submitForm" class="space-y-6">
+                {{-- Sección de Escaneo --}}
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Escaneo de IMEI</label>
+                    <div class="space-y-4">
+                        {{-- Contenedor de la cámara --}}
+                        <div class="relative">
+                            <div x-show="cameraActive" class="mb-4 overflow-hidden rounded-2xl border-2 border-dashed border-brand-400 bg-gray-50 dark:bg-gray-900/50">
+                                <div id="gps-qr-reader" style="width: 100%"></div>
+                            </div>
+                            <button type="button" @click="toggleCamera"
+                                :class="cameraActive ? 'bg-red-500 hover:bg-red-600' : 'bg-brand-600 hover:bg-brand-700'"
+                                class="w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-all">
+                                <span class="material-symbols-outlined text-[20px]" x-text="cameraActive ? 'videocam_off' : 'qr_code_scanner'"></span>
+                                <span x-text="cameraActive ? 'Detener Cámara' : 'Escanear IMEI'"></span>
+                            </button>
+                        </div>
+
+                        {{-- Input manual como alternativa --}}
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">dialpad</span>
+                            <input type="text" x-model="imei" placeholder="O ingresa el IMEI manualmente (15 dígitos)" maxlength="15"
+                                @input="validateImei"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white pl-10 pr-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 font-mono uppercase transition-all">
+                        </div>
+
+                        {{-- Validación del IMEI --}}
+                        <div x-show="imeiValidation" x-transition class="p-4 rounded-xl" :class="imeiExists ? 'bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/20' : 'bg-emerald-50 dark:bg-emerald-500/5 border border-emerald-200 dark:border-emerald-500/20'">
+                            <div class="flex items-center gap-2" :class="imeiExists ? 'text-amber-800 dark:text-amber-400' : 'text-emerald-800 dark:text-emerald-400'">
+                                <span class="material-symbols-outlined text-[20px]" x-text="imeiExists ? 'warning' : 'check_circle'"></span>
+                                <p class="text-sm font-black" x-text="imeiExists ? 'El IMEI ya existe en la base de datos' : 'El IMEI está disponible para registro'"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Campos de Marca y Modelo --}}
+                <div x-show="!imeiExists && imei.length === 15" x-transition class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Marca del GPS</label>
+                        <select x-model="brand" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all">
+                            <option value="">Selecciona una marca...</option>
+                            <option value="Queclink">Queclink</option>
+                            <option value="Teltonika">Teltonika</option>
+                            <option value="Meitrack">Meitrack</option>
+                            <option value="Ruptela">Ruptela</option>
+                            <option value="Concox">Concox</option>
+                            <option value="Jimii">Jimii</option>
+                            <option value="Tracki">Tracki</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Modelo del GPS</label>
+                        <input type="text" x-model="model" required placeholder="Ej: GV300, FMB920, T360"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all uppercase">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Almacén</label>
+                        <select x-model="warehouse_id" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all">
+                            <option value="">Selecciona un almacén...</option>
+                            @foreach ($warehouses as $warehouse)
+                                <option value="{{ $warehouse->id }}">{{ $warehouse->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-6 border-t border-gray-100 dark:border-gray-800">
+                    <button type="button" @click="$dispatch('close-modal', 'scan-gps-modal'); stopCamera()"
+                        class="px-6 py-3 text-sm font-black uppercase tracking-wider text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" :disabled="submitting || !canSubmit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-black text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-widest">
+                        <span class="material-symbols-outlined text-[20px]" x-show="!submitting">save</span>
+                        <span class="material-symbols-outlined text-[20px] animate-spin" x-show="submitting">sync</span>
+                        <span x-text="submitting ? 'Procesando...' : 'Registrar GPS'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </x-ui.modal>
+
+    <!-- Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
 
 @endsection
 
@@ -531,5 +635,139 @@
 
 
         });
+
+        // Alpine.js component para escaneo de GPS
+        function scanGpsForm() {
+            return {
+                imei: '',
+                brand: '',
+                model: '',
+                warehouse_id: '',
+                cameraActive: false,
+                imeiValidation: false,
+                imeiExists: false,
+                submitting: false,
+                html5QrCode: null,
+
+                get canSubmit() {
+                    return this.imei.length === 15 && !this.imeiExists && this.brand && this.model && this.warehouse_id;
+                },
+
+                toggleCamera() {
+                    if (this.cameraActive) {
+                        this.stopCamera();
+                    } else {
+                        this.startCamera();
+                    }
+                },
+
+                startCamera() {
+                    this.cameraActive = true;
+                    this.$nextTick(() => {
+                        this.html5QrCode = new Html5Qrcode("gps-qr-reader");
+                        const config = {
+                            fps: 10,
+                            qrbox: {
+                                width: 250,
+                                height: 150
+                            }
+                        };
+
+                        this.html5QrCode.start({
+                                facingMode: "environment"
+                            },
+                            config,
+                            (decodedText) => {
+                                this.handleScan(decodedText);
+                            }
+                        );
+                    });
+                },
+
+                stopCamera() {
+                    if (this.html5QrCode) {
+                        this.html5QrCode.stop().then(() => {
+                            this.cameraActive = false;
+                        });
+                    } else {
+                        this.cameraActive = false;
+                    }
+                },
+
+                handleScan(decodedText) {
+                    this.imei = decodedText.replace(/[^0-9]/g, '').substring(0, 15);
+                    this.stopCamera();
+                    this.validateImei();
+                    // Vibration feedback if supported
+                    if ("vibrate" in navigator) navigator.vibrate(200);
+                },
+
+                async validateImei() {
+                    if (this.imei.length !== 15) {
+                        this.imeiValidation = false;
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(`{{ route('api.gps-devices.search-imei') }}?imei=${this.imei}`);
+                        const data = await response.json();
+                        this.imeiExists = data.exists;
+                        this.imeiValidation = true;
+                    } catch (error) {
+                        console.error("Error al validar IMEI:", error);
+                    }
+                },
+
+                async submitForm() {
+                    if (!this.canSubmit || this.submitting) return;
+
+                    this.submitting = true;
+
+                    try {
+                        const response = await fetch('{{ route('gps-devices.review.register-manual') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                imei: this.imei,
+                                brand: this.brand,
+                                model: this.model,
+                                warehouse_id: this.warehouse_id
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            if (window.Swal) {
+                                await Swal.fire({
+                                    icon: 'success',
+                                    title: 'GPS Registrado',
+                                    text: data.message,
+                                    timer: 2000,
+                                    showConfirmButton: false
+                                });
+                            }
+                            window.location.reload();
+                        } else {
+                            throw new Error(data.message || 'Error al registrar GPS');
+                        }
+                    } catch (error) {
+                        console.error("Error submitting form:", error);
+                        if (window.Swal) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: error.message || 'No se pudo registrar el GPS.'
+                            });
+                        }
+                    } finally {
+                        this.submitting = false;
+                    }
+                }
+            }
+        }
     </script>
 @endpush

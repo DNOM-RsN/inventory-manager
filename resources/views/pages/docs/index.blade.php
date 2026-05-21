@@ -35,6 +35,9 @@
                         <a href="#tickets" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
                             <span class="material-symbols-outlined mr-3 text-lg">confirmation_number</span> Tickets
                         </a>
+                        <a href="#portal-tecnico" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">engineering</span> Portal Técnico
+                        </a>
                     </div>
 
                     <div class="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800">
@@ -108,8 +111,16 @@
                         <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
                             <h3 class="text-xl font-bold mb-4">Revisión Técnica (QA)</h3>
                             <p class="text-gray-600 dark:text-gray-400 mb-6">Proceso de validación funcional de los equipos. Aquí se determina si el equipo está apto para instalación, requiere reparación o debe ser descartado.</p>
-                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg mb-6">
                                 <img src="{{ asset('images/docs/gps-review.png') }}" alt="Revisión GPS" class="w-full">
+                            </div>
+                            <div class="bg-brand-50 dark:bg-brand-500/5 p-6 rounded-xl border border-brand-100 dark:border-brand-500/20">
+                                <h4 class="font-bold text-brand-900 dark:text-brand-300 text-lg flex items-center gap-2 mb-3">
+                                    <span class="material-symbols-outlined">qr_code_scanner</span> Registro Manual de GPS
+                                </h4>
+                                <p class="text-sm text-brand-800 dark:text-brand-200 leading-relaxed">
+                                    Nuevo botón para registrar dispositivos GPS que no están en la base de datos. Permite escanear el IMEI con cámara o ingresarlo manualmente, seleccionar marca, modelo y almacén. Valida que el IMEI no sea duplicado antes de registrar.
+                                </p>
                             </div>
                         </div>
 
@@ -181,6 +192,21 @@
                         <img src="{{ asset('images/docs/tickets.png') }}" alt="Tickets" class="w-full">
                     </div>
 
+                    <div class="bg-brand-50 dark:bg-brand-500/5 p-8 rounded-2xl border border-brand-100 dark:border-brand-500/20 shadow-sm mt-8">
+                        <h4 class="font-bold text-brand-900 dark:text-brand-300 text-lg flex items-center gap-2 mb-3">
+                            <span class="material-symbols-outlined">pending_actions</span> Panel del Técnico - Tickets Activos vs Completados
+                        </h4>
+                        <p class="text-sm text-brand-800 dark:text-brand-200 leading-relaxed mb-4">
+                            El portal del técnico ahora muestra una interfaz mejorada con separación clara entre tickets activos y completados:
+                        </p>
+                        <ul class="list-disc pl-5 text-sm text-brand-800 dark:text-brand-200 space-y-2 font-medium">
+                            <li><strong>Tabs de Navegación:</strong> Dos pestañas para cambiar entre "Activos" y "Completados" con conteo en tiempo real.</li>
+                            <li><strong>Tickets Activos:</strong> Solo muestran los tickets asignados al técnico con estado pendiente (open, in_progress, waiting_client, planned_review, revision_process, reopened).</li>
+                            <li><strong>Tickets Completados:</strong> Sección separada para tickets resueltos/cerrados, permitiendo revisar el historial sin interferir con el trabajo actual.</li>
+                            <li><strong>Organización por Prioridad:</strong> Los tickets activos se agrupan por nivel de urgencia (Urgente, Alta, Media, Baja) para facilitar la priorización.</li>
+                        </ul>
+                    </div>
+
                     <div class="bg-blue-50 dark:bg-blue-900/20 p-8 rounded-2xl border border-blue-100 dark:border-blue-800/30 shadow-sm mt-8">
                         <h4 class="font-bold text-blue-900 dark:text-blue-300 text-lg flex items-center gap-2 mb-3">
                             <span class="material-symbols-outlined">bolt</span> Actualizaciones en Tiempo Real
@@ -193,6 +219,52 @@
                             <li><strong>Chat de Soporte (Admin):</strong> Los mensajes nuevos aparecen de forma continua y automática, desplazando la ventana para no perder hilo de la conversación (tipo WhatsApp).</li>
                             <li><strong>Sincronización de Protocolos:</strong> El portal del técnico (aplicación en terreno) es capaz de ver si una solicitud de cambio físico de hardware fue validada/rechazada por un supervisor y recargar el paso exacto en tiempo real.</li>
                         </ul>
+                    </div>
+                </section>
+
+                <!-- Portal Técnico -->
+                <section id="portal-tecnico" class="mb-20 scroll-mt-28">
+                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black">6</span>
+                        Portal del Técnico
+                    </h2>
+                    <p class="text-gray-600 dark:text-gray-400 mb-8">
+                        Espacio de trabajo exclusivo para técnicos donde gestionan sus tickets asignados, generan nuevos casos de revisión y acceden a herramientas de campo.
+                    </p>
+
+                    <div class="space-y-8">
+                        <!-- Panel de Tickets -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Mi Panel de Tickets</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Interfaz mejorada con separación de tickets activos y completados para mayor organización y productividad.</p>
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg mb-6">
+                                <img src="{{ asset('images/docs/tickets.png') }}" alt="Panel de Tickets" class="w-full">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="bg-emerald-50 dark:bg-emerald-500/5 p-6 rounded-xl border border-emerald-100 dark:border-emerald-500/20">
+                                    <h4 class="font-bold text-emerald-900 dark:text-emerald-300 mb-2">Tickets Activos</h4>
+                                    <p class="text-sm text-emerald-800 dark:text-emerald-200">Solo muestran casos pendientes asignados al técnico, organizados por prioridad.</p>
+                                </div>
+                                <div class="bg-gray-100 dark:bg-gray-700/30 p-6 rounded-xl border border-gray-200 dark:border-gray-600">
+                                    <h4 class="font-bold text-gray-900 dark:text-gray-200 mb-2">Tickets Completados</h4>
+                                    <p class="text-sm text-gray-700 dark:text-gray-300">Historial de casos resueltos para referencia sin interferir con el trabajo actual.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Generación de Tickets -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Generación de Tickets</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Formulario para crear nuevos tickets de revisión directamente desde el campo, con verificación automática de placas.</p>
+                            <div class="bg-brand-50 dark:bg-brand-500/5 p-6 rounded-xl border border-brand-100 dark:border-brand-500/20">
+                                <ul class="list-disc pl-5 text-sm text-brand-800 dark:text-brand-200 space-y-2 font-medium">
+                                    <li>Verificación de placa en base de datos de instalaciones</li>
+                                    <li>Autocompletado de modelo, financiera y fecha de instalación</li>
+                                    <li>Selección de tipo de revisión (Domicilio/Financiera) y prioridad</li>
+                                    <li>Registro automático de IMEI si está disponible</li>
+                                </ul>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -213,7 +285,7 @@
                 <!-- Administración -->
                 <section id="usuarios" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">7</span>
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">8</span>
                         Usuarios y Permisos
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
@@ -230,7 +302,7 @@
                 <!-- Ventas -->
                 <section id="ventas" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">8</span>
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">9</span>
                         Ventas y Clientes
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
@@ -244,7 +316,7 @@
                 <!-- Auditoría -->
                 <section id="audit" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">9</span>
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">10</span>
                         Auditoría de Sistema
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
@@ -258,7 +330,7 @@
                 <!-- Ajustes -->
                 <section id="settings" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">10</span>
+                        <span class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center mr-4 shadow-lg font-black">11</span>
                         Personalización
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
@@ -272,7 +344,7 @@
                 <!-- API Integración -->
                 <section id="api" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">11</span>
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">12</span>
                         API de Integración
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
@@ -332,7 +404,7 @@
                 <section id="pwa" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">12</span>
+                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">13</span>
                         PWA & Instalación
                     </h2>
                     <div class="space-y-6">
@@ -365,7 +437,7 @@
                 <section id="despliegue" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">13</span>
+                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">14</span>
                         Guía de Despliegue
                     </h2>
                     <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800 font-mono text-sm text-gray-300">

@@ -68,7 +68,9 @@
                                     class="inline-flex items-center rounded-full bg-{{ $pc }}-50 dark:bg-{{ $pc }}-500/10 px-3 py-1 text-[10px] font-black uppercase text-{{ $pc }}-600 dark:text-{{ $pc }}-400">
                                     {{ \App\Models\Ticket::PRIORITIES[$ticket->priority] ?? $ticket->priority }}
                                 </span>
-                                @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
+                                <div id="status-badge-container">
+                                    @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
+                                </div>
                             </div>
                         </div>
                         <span class="text-[10px] font-bold text-gray-400">{{ format_date($ticket->created_at) }}</span>
@@ -556,8 +558,42 @@
                         const data = await response.json();
 
                         if (data.status_changed) {
-                            window.location.reload();
-                            return; // status change needs full reload for header badges
+                            if (data.new_status === 'resolved') {
+                                currentStatus = data.new_status;
+                                
+                                // Actualizar el badge de estado
+                                const badgeContainer = document.getElementById('status-badge-container');
+                                if (badgeContainer && data.status_html) {
+                                    badgeContainer.innerHTML = data.status_html;
+                                }
+
+                                // Actualizar el select de estado en el formulario de edición
+                                const statusSelect = document.querySelector('select[name="status"]');
+                                if (statusSelect) {
+                                    statusSelect.value = 'resolved';
+                                    if (window.Alpine) {
+                                        const alpineData = window.Alpine.$data(statusSelect);
+                                        if (alpineData) {
+                                            alpineData.status = 'resolved';
+                                        }
+                                    }
+                                    statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                                    statusSelect.dispatchEvent(new Event('input', { bubbles: true }));
+                                }
+
+                                if (window.Swal) {
+                                    Swal.fire({
+                                        title: '¡Protocolo Completado!',
+                                        text: 'El técnico ha finalizado el protocolo de revisión y el ticket ahora está en estado RESUELTO.',
+                                        icon: 'success',
+                                        confirmButtonColor: '#10b981',
+                                        confirmButtonText: 'Entendido'
+                                    });
+                                }
+                            } else {
+                                window.location.reload();
+                                return; // status change needs full reload for header badges
+                            }
                         }
 
                         if (data.protocol_updated) {
