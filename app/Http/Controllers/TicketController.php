@@ -147,7 +147,7 @@ class TicketController extends Controller
 
             // Buscar si alguno de los mensajes nuevos es una solicitud de corrección
             $lastMsg = $newMessages->last();
-            if (Str::startsWith($lastMsg->message, 'CORRECCIÓN SOLICITADA')) {
+            if ($lastMsg->message !== null && Str::startsWith($lastMsg->message, 'CORRECCIÓN SOLICITADA')) {
                 $correctionMessage = $lastMsg->message;
             }
         }
@@ -159,15 +159,15 @@ class TicketController extends Controller
         }
 
         // --- Dynamic Protocol & Replacement Render ---
-        $protocolUpdatedClient = $request->get('protocol_updated_at', '');
-        $replacementUpdatedClient = $request->get('replacement_updated_at', '');
+        $protocolUpdatedClient = (string) $request->get('protocol_updated_at', '');
+        $replacementUpdatedClient = (string) $request->get('replacement_updated_at', '');
 
         $protocolUpdated = false;
         $protocolHtml = '';
         $newProtocolTime = '';
 
         if ($ticket->protocol) {
-            $serverProtocolTime = $ticket->protocol->updated_at->toIso8601String();
+            $serverProtocolTime = $ticket->protocol->updated_at?->toIso8601String() ?? '';
             if ($serverProtocolTime !== $protocolUpdatedClient) {
                 $protocolUpdated = true;
                 $newProtocolTime = $serverProtocolTime;
@@ -182,7 +182,7 @@ class TicketController extends Controller
         $newReplacementTime = '';
 
         if ($ticket->replacement) {
-            $serverReplacementTime = $ticket->replacement->updated_at->toIso8601String();
+            $serverReplacementTime = $ticket->replacement->updated_at?->toIso8601String() ?? '';
             if ($serverReplacementTime !== $replacementUpdatedClient) {
                 $replacementUpdated = true;
                 $newReplacementTime = $serverReplacementTime;
