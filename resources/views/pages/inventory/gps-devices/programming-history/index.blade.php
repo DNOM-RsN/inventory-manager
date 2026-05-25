@@ -18,10 +18,11 @@
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: 'Fecha', visible: true },
-                { id: 1, name: 'Técnico', visible: true },
-                { id: 2, name: 'Total', visible: true },
-                { id: 3, name: 'Acciones', visible: true }
+                { id: 0, name: '#', visible: true },
+                { id: 1, name: 'Fecha', visible: true },
+                { id: 2, name: 'Técnico', visible: true },
+                { id: 3, name: 'Total', visible: true },
+                { id: 4, name: 'Acciones', visible: true }
             ],
             toggleColumn(col) {
                 const dt = $('#history-summary-table').DataTable();
@@ -89,7 +90,8 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($history as $item)
-                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                <td class="index-column text-center font-black text-gray-400 text-xs"></td>
                                 <td class="px-5 py-4">
                                     <div class="flex items-center gap-2">
                                         <div
@@ -144,8 +146,13 @@
     <script>
         $(document).ready(function() {
             initTailwindDataTable('#history-summary-table', {
-                disableAutoIndex: true,
                 pdfOrientation: 'portrait',
+                columns: [
+                    { data: 'fecha' },
+                    { data: 'tecnico' },
+                    { data: 'total' },
+                    { data: 'acciones', orderable: false }
+                ],
                 buttons: [{
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
@@ -181,13 +188,9 @@
                     }
                 ],
                 pageLength: 15,
-                columnDefs: [{
-                    targets: 3, // Action Column
-                    orderable: false
-                }],
                 order: [
-                    [0, 'desc']
-                ] // Order by Date desc
+                    [1, 'desc']
+                ] // Order by Date desc (index 1 now because index 0 is '#')
             });
         });
     </script>
