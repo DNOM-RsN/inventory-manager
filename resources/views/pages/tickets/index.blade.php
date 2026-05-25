@@ -169,11 +169,12 @@
     </div>
 
     {{-- Stats --}}
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
         @php $cards = [
             ['label' => 'Total', 'value' => $stats['total'], 'icon' => 'confirmation_number', 'color' => 'brand'],
             ['label' => 'Abiertos', 'value' => $stats['open'], 'icon' => 'lock_open', 'color' => 'blue'],
             ['label' => 'En Proceso', 'value' => $stats['active'], 'icon' => 'pending', 'color' => 'amber'],
+            ['label' => 'Urgentes', 'value' => $stats['urgent'], 'icon' => 'warning', 'color' => 'red'],
             ['label' => 'Resueltos', 'value' => $stats['resolved'], 'icon' => 'task_alt', 'color' => 'emerald'],
         ]; @endphp
         @foreach($cards as $card)

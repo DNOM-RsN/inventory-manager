@@ -33,6 +33,7 @@ class TicketController extends Controller
             'open' => Ticket::whereIn('status', ['open', 'reopened'])->count(),
             'active' => Ticket::whereIn('status', ['in_progress', 'waiting_client', 'planned_review'])->count(),
             'resolved' => Ticket::whereIn('status', ['resolved', 'closed'])->count(),
+            'urgent' => Ticket::where('priority', 'urgent')->whereNotIn('status', ['resolved', 'closed', 'cancelled'])->count(),
         ];
 
         $users = User::where('is_active', true)->orderBy('name')->get();

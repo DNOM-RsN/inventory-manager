@@ -49,6 +49,7 @@ class TechnicianPortalController extends Controller
             'completed' => $completedTickets->count(),
             'open' => $tickets->whereIn('status', ['open', 'reopened'])->count(),
             'in_progress' => $tickets->where('status', 'in_progress')->count(),
+            'urgent' => $tickets->where('priority', 'urgent')->whereNotIn('status', ['resolved', 'closed', 'cancelled'])->count(),
         ];
 
         $ticketsByStatus = $tickets->groupBy('status');
