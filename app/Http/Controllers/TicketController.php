@@ -128,7 +128,7 @@ class TicketController extends Controller
 
         // Los técnicos solo ven mensajes externos; admins/supervisores ven todos
         $isTechnician = $ticket->assigned_to === $request->user()->id
-            && ! $request->user()->role?->permissions->contains('name', 'tickets.manage');
+            && ! $request->user()->role?->permissions->contains('slug', 'tickets.edit');
 
         $newMessagesQuery = $ticket->messages()
             ->with(['user'])

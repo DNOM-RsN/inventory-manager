@@ -22,7 +22,7 @@ class TicketPolicy
     {
         if (
             $user->isAdmin() ||
-            $user->hasPermission('tickets.manage') ||
+            $user->hasPermission('tickets.edit') ||
             $ticket->assigned_to === $user->id ||
             $ticket->user_id === $user->id
         ) {
