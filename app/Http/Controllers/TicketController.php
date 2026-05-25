@@ -142,6 +142,7 @@ class TicketController extends Controller
         if ($newMessages->isNotEmpty()) {
             $html = view('pages.tickets.partials.messages', [
                 'messages' => $newMessages,
+                'ticket' => $ticket,
                 'canDeleteMessages' => $request->user()->hasPermission('tickets.delete_message'),
             ])->render();
 
