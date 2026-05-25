@@ -106,7 +106,7 @@
                                         <div
                                             class="h-8 w-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center overflow-hidden border border-gray-200 dark:border-gray-600">
                                             @if ($item->programmer && $item->programmer->avatar)
-                                                <img src="{{ asset('storage/' . $item->programmer->avatar) }}"
+                                                <img src="{{ asset($item->programmer->avatar) }}"
                                                     class="h-full w-full object-cover">
                                             @else
                                                 <span

@@ -32,7 +32,7 @@
         <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
             {{-- Avatar --}}
             @if($user->avatar)
-                <img src="{{ asset('storage/'.$user->avatar) }}"
+                <img src="{{ asset($user->avatar) }}"
                     class="h-20 w-20 rounded-2xl object-cover ring-4 ring-brand-100 shadow-lg dark:ring-gray-700"
                     alt="{{ $user->name }}">
             @else

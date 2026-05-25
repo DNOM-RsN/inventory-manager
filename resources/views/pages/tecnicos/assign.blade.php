@@ -25,7 +25,7 @@
                 {{-- Technician Banner --}}
                 <div class="mb-8 flex items-center gap-4 rounded-2xl bg-brand-50 dark:bg-brand-500/10 border border-brand-100 dark:border-brand-500/20 p-4">
                     @if($user->avatar)
-                        <img src="{{ asset('storage/'.$user->avatar) }}" class="h-12 w-12 rounded-xl object-cover" alt="{{ $user->name }}">
+                        <img src="{{ asset($user->avatar) }}" class="h-12 w-12 rounded-xl object-cover" alt="{{ $user->name }}">
                     @else
                         <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white font-black text-xl">
                             {{ strtoupper(substr($user->name, 0, 1)) }}

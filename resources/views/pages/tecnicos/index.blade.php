@@ -61,7 +61,7 @@
                         {{-- Avatar --}}
                         <div class="shrink-0">
                             @if($tech->avatar)
-                                <img src="{{ asset('storage/'.$tech->avatar) }}"
+                                <img src="{{ asset($tech->avatar) }}"
                                     class="h-14 w-14 rounded-2xl object-cover ring-2 ring-white shadow-md dark:ring-gray-700"
                                     alt="{{ $tech->name }}">
                             @else

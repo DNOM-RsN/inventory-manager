@@ -336,7 +336,7 @@
                                                 <div
                                                     class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden border-2 {{ $index === 0 ? 'border-amber-400' : 'border-transparent' }}">
                                                     @if ($tech->avatar)
-                                                        <img src="{{ asset('storage/' . $tech->avatar) }}"
+                                                        <img src="{{ asset($tech->avatar) }}"
                                                             class="h-full w-full object-cover">
                                                     @else
                                                         <span
@@ -388,7 +388,7 @@
                                                 <div
                                                     class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden border-2 {{ $index === 0 ? 'border-blue-400' : 'border-transparent' }}">
                                                     @if ($prog->avatar)
-                                                        <img src="{{ asset('storage/' . $prog->avatar) }}"
+                                                        <img src="{{ asset($prog->avatar) }}"
                                                             class="h-full w-full object-cover">
                                                     @else
                                                         <span
