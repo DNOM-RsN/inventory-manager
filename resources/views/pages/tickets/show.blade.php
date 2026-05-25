@@ -26,7 +26,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="button"
-                            onclick="event.preventDefault(); Swal.fire({title: '¿Eliminar ticket?', text: 'Esta acción no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280', confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'}).then((result) => { if (result.isConfirmed) { this.closest('form').submit(); } })"
+                            onclick="event.preventDefault(); Swal.fire({title: '¿Eliminar ticket?', text: 'Esta acción no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280', confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'}).then((result) => { if (result.isConfirmed) { window.isDeletingTicket = true; this.closest('form').submit(); } })"
                             class="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-black text-white hover:bg-red-600 transition-all">
                             <span class="material-symbols-outlined text-sm">delete</span> Eliminar
                         </button>
@@ -524,12 +524,13 @@
             }
 
             let isPolling = false;
+            window.isDeletingTicket = false;
             const poll = async () => {
-                if (isPolling) return;
+                if (isPolling || window.isDeletingTicket) return;
 
                 // Pausar si la pestaña no está visible
                 if (document.hidden) {
-                    timeoutId = setTimeout(poll, 1000);
+                    timeoutId = setTimeout(poll, 5000);
                     return;
                 }
 
@@ -551,6 +552,20 @@
                     // Si la sesión expiró, recargar para enviar al login
                     if (response.status === 401 || response.status === 419) {
                         window.location.reload();
+                        return;
+                    }
+
+                    if (response.status === 404) {
+                        window.isDeletingTicket = true; // prevent further polling
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Ticket no encontrado',
+                            text: 'Este ticket ha sido eliminado del sistema.',
+                            confirmButtonColor: '#3b82f6',
+                            confirmButtonText: 'Ir al inicio'
+                        }).then(() => {
+                            window.location.href = '{{ route('tickets.index') }}';
+                        });
                         return;
                     }
 
@@ -642,7 +657,7 @@
                 } finally {
                     isPolling = false;
                     // Siguiente petición
-                    timeoutId = setTimeout(poll, 1000);
+                    timeoutId = setTimeout(poll, 5000);
                 }
             };
 
