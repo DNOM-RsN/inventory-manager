@@ -7,6 +7,7 @@ use App\Http\Requests\GpsProgramming\LinkGpsProgrammingRequest;
 use App\Http\Requests\GpsProgramming\SearchGpsProgrammingRequest;
 use App\Http\Requests\GpsProgramming\SearchSimProgrammingRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class GpsProgrammingController extends Controller
 {
