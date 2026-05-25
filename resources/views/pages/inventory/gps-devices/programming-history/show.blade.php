@@ -202,6 +202,7 @@
     <script>
         $(document).ready(function() {
             initTailwindDataTable('#history-detail-table', {
+                disableAutoIndex: true,
                 pdfOrientation: 'landscape',
                 buttons: [{
                         extend: 'csv',
