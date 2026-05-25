@@ -20,10 +20,26 @@ class TicketPolicy
      */
     public function view(User $user, Ticket $ticket): bool
     {
-        return $user->isAdmin() ||
-               $user->hasPermission('manage_tickets') ||
-               $ticket->assigned_to === $user->id ||
-               $ticket->user_id === $user->id;
+        if (
+            $user->isAdmin() ||
+            $user->hasPermission('manage_tickets') ||
+            $ticket->assigned_to === $user->id ||
+            $ticket->user_id === $user->id
+        ) {
+            return true;
+        }
+
+        // Permitir a técnicos ver tickets históricos de la misma placa
+        $plate = $ticket->vehicle_plate ?? $ticket->license_plate;
+        if (! empty($plate)) {
+            return Ticket::where('assigned_to', $user->id)
+                ->where(function ($q) use ($plate) {
+                    $q->where('vehicle_plate', $plate)
+                        ->orWhere('license_plate', $plate);
+                })->exists();
+        }
+
+        return false;
     }
 
     /**
