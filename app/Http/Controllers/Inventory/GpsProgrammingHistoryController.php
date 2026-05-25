@@ -13,7 +13,7 @@ class GpsProgrammingHistoryController extends Controller
         $query = GpsDevice::whereNotNull('programmed_at');
 
         // Visibility restriction
-        if (! auth()->user()->hasPermission('inventory.gps.view_others_history')) {
+        if (! auth()->user()->hasPermission('gps_devices.validate')) {
             $query->where('programmed_by', auth()->id());
         }
 
@@ -33,7 +33,7 @@ class GpsProgrammingHistoryController extends Controller
     public function show($date, $user_id)
     {
         // Visibility restriction check
-        if ($user_id != auth()->id() && ! auth()->user()->hasPermission('inventory.gps.view_others_history')) {
+        if ($user_id != auth()->id() && ! auth()->user()->hasPermission('gps_devices.validate')) {
             abort(403, 'No tiene permisos para visualizar registros de otros usuarios.');
         }
 
