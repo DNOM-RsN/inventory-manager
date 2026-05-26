@@ -49,6 +49,12 @@ class DistributionService
                 }
             }
 
+            // Trigger notification
+            app(\App\Services\NotificationService::class)->notifyDistributionCreated($distribution);
+
+            // Clear dashboard ranking cache so the newly assigned technician shows up immediately
+            \Illuminate\Support\Facades\Cache::forget('dashboard.top_technicians');
+
             return $distribution;
         });
     }
