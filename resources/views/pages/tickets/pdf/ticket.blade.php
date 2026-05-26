@@ -221,12 +221,12 @@
                     <span class="text-sm font-bold text-gray-800 font-mono">{{ $ticket->imei ?? '—' }}</span>
                 </div>
                 <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Financiera / Punto</span>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">{{ $ticket->asset_type === 'Financiera' ? 'Financiera' : 'Punto Destino' }}</span>
                     <span class="text-sm font-bold text-gray-800">{{ $distributionPointName }}</span>
                 </div>
                 <div>
-                    <span class="block text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Cliente</span>
-                    <span class="text-sm font-bold text-indigo-900">{{ $ticket->client_name ?? '—' }}</span>
+                    <span class="block text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Propietario del Vehículo</span>
+                    <span class="text-sm font-bold text-indigo-900">{{ $ticket->client_name ?? '\u2014' }}</span>
                     @if ($ticket->client_phone)
                         <span class="text-[10px] text-gray-500 block">{{ $ticket->client_phone }}</span>
                     @endif
@@ -376,6 +376,43 @@
                     @if (!empty($p->exterior_photos['tachometer_comment']))
                         <div class="text-xs text-gray-600 bg-gray-50 p-2 rounded relative -mt-3 mb-4"><strong>Nota
                                 Tacómetro:</strong> {{ $p->exterior_photos['tachometer_comment'] }}</div>
+                    @endif
+                </div>
+            @endif
+
+            <!-- 1.5 Estado Funcional -->
+            @if ($p->functionality_check)
+                <div class="mb-6" style="page-break-inside: avoid;">
+                    <h3
+                        class="text-sm font-bold text-purple-800 uppercase tracking-wide mb-2 bg-purple-50 py-1 px-3 rounded-md border border-purple-100">
+                        Estado Funcional del Vehículo</h3>
+                    <div class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                        @php
+                            $labels = [
+                                'ac_works' => 'Aire Acondicionado',
+                                'lights_works' => 'Luces',
+                                'windows_works' => 'Ventanas',
+                                'camera_works' => 'Cámara Reversa',
+                                'screen_works' => 'Pantalla/Tablero',
+                                'radio_works' => 'Radio'
+                            ];
+                        @endphp
+                        @foreach ($labels as $key => $label)
+                            @if (isset($p->functionality_check[$key]))
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-gray-500">{{ $label }}:</span>
+                                    <span class="{{ $p->functionality_check[$key] === 'si' ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold' }}">
+                                        {{ $p->functionality_check[$key] === 'si' ? '✓ Funciona' : '✗ No Funciona' }}
+                                    </span>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                    @if (!empty($p->functionality_check['observations']))
+                        <div class="mt-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                            <div class="font-bold text-xs text-gray-400 uppercase mb-1">Observaciones:</div>
+                            {{ $p->functionality_check['observations'] }}
+                        </div>
                     @endif
                 </div>
             @endif

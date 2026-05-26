@@ -78,7 +78,22 @@
 
                     {{-- Metadata grid --}}
                     <div class="grid grid-cols-2 gap-px bg-gray-100 dark:bg-gray-700 sm:grid-cols-4">
-                        @foreach ([['label' => 'Solicitante', 'value' => $ticket->user?->name ?? '—'], ['label' => 'Técnico', 'value' => $ticket->assignedTo?->name ?? 'Sin Asignar'], ['label' => 'Tipo Revisión', 'value' => $ticket->asset_type ?? '—'], ['label' => 'Placa', 'value' => $ticket->vehicle_plate ?? ($ticket->license_plate ?? '—')], ['label' => 'IMEI GPS', 'value' => $ticket->imei ?? '—'], ['label' => 'Punto Destino', 'value' => $ticket->distributionPoint?->name ?? '—'], ['label' => 'Cliente', 'value' => $ticket->client_name ?? '—'], ['label' => 'Teléfono', 'value' => $ticket->client_phone ?? '—'], ['label' => 'Modelo Veh.', 'value' => $ticket->vehicle_model ?? '—']] as $m)
+                        @php
+                            $pointLabel = $ticket->asset_type === 'Financiera' ? 'Financiera' : 'Punto Destino';
+                            $clientLabel = 'Propietario';
+                            $metaItems = [
+                                ['label' => 'Solicitante', 'value' => $ticket->user?->name ?? '—'],
+                                ['label' => 'Técnico', 'value' => $ticket->assignedTo?->name ?? 'Sin Asignar'],
+                                ['label' => 'Tipo Revisión', 'value' => $ticket->asset_type ?? '—'],
+                                ['label' => 'Placa', 'value' => $ticket->vehicle_plate ?? ($ticket->license_plate ?? '—')],
+                                ['label' => 'IMEI GPS', 'value' => $ticket->imei ?? '—'],
+                                ['label' => $pointLabel, 'value' => $ticket->distributionPoint?->name ?? '—'],
+                                ['label' => $clientLabel, 'value' => $ticket->client_name ?? '—'],
+                                ['label' => 'Teléfono', 'value' => $ticket->client_phone ?? '—'],
+                                ['label' => 'Modelo Veh.', 'value' => $ticket->vehicle_model ?? '—'],
+                            ];
+                        @endphp
+                        @foreach ($metaItems as $m)
                             <div class="bg-white dark:bg-gray-800 p-4">
                                 <p class="text-[10px] font-black uppercase text-gray-400">{{ $m['label'] }}</p>
                                 <p class="text-sm font-bold text-gray-900 dark:text-white mt-0.5">{{ $m['value'] }}</p>

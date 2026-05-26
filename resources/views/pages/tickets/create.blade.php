@@ -9,7 +9,7 @@
         </a>
     </div>
 
-    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6" x-data="ticketForm({ routes: { checkPlate: '{{ route('tickets.check-plate') }}' }, oldPlate: '{{ old('vehicle_plate') }}' })">
+    <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 p-6" x-data="ticketForm({ routes: { checkPlate: '{{ route('tickets.check-plate') }}' }, oldPlate: '{{ old('vehicle_plate') }}', oldAssetType: '{{ old('asset_type') }}' })">
         <form action="{{ route('tickets.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
@@ -45,7 +45,7 @@
                     <label class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5 flex items-center gap-1">
                         <span class="material-symbols-outlined !text-[14px]">account_balance</span> Tipo de Revisión
                     </label>
-                    <select name="asset_type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                    <select name="asset_type" x-model="assetType" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                         <option value="">— Tipo Revisión —</option>
                         @foreach($revisionTypes as $type)
                         <option value="{{ $type }}" {{ old('asset_type') == $type ? 'selected' : '' }}>{{ $type }}</option>
@@ -97,16 +97,22 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Punto de Ubicación</label>
-                    <select name="distribution_point_id" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
+                    {{-- Label changes based on asset_type: Financiera → "Financiera / Punto Destino", else "Punto de Ubicación" --}}
+                    <label class="block text-xs font-bold uppercase mb-1.5"
+                        :class="assetType === 'Financiera' ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-500 dark:text-gray-400'"
+                        x-text="assetType === 'Financiera' ? 'Financiera / Punto Destino *' : 'Punto de Ubicación'"></label>
+                    <select name="distribution_point_id"
+                        :class="assetType === 'Financiera' ? 'border-indigo-400 ring-2 ring-indigo-200 dark:ring-indigo-500/30' : ''"
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500 transition-all">
                         <option value="">— N/A —</option>
                         @foreach($distributionPoints as $dp)
                         <option value="{{ $dp->id }}" {{ old('distribution_point_id') == $dp->id ? 'selected' : '' }}>{{ $dp->name }}</option>
                         @endforeach
                     </select>
+                    <p x-show="assetType === 'Financiera'" class="text-[10px] text-indigo-500 mt-1 font-semibold">Selecciona la financiera correspondiente aquí.</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Cliente</label>
+                    <label class="block text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5">Nombre del Propietario</label>
                     <input type="text" name="client_name" value="{{ old('client_name') }}" placeholder="Ej: Juan Pérez"
                         x-model="client_name"
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">

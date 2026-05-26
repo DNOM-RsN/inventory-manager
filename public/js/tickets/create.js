@@ -5,6 +5,7 @@ function ticketForm(config) {
         imei: '',
         vehicle_model: '',
         client_name: '',
+        assetType: config.oldAssetType || '',
         history: { count: 0 },
 
         init() {
