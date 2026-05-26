@@ -255,6 +255,21 @@
 
     <!-- Lista de Encolados para Envio Masivo -->
     <div class="mt-12 animate-fadeIn" x-show="pendingLinks.length > 0" style="display: none;">
+
+        <!-- Banner de recuperación -->
+        <div x-show="pendingLinks.length > 0" x-transition
+            class="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+            <span class="material-symbols-outlined text-amber-500">restore</span>
+            <div class="flex-1">
+                <p class="text-sm font-bold text-amber-800 dark:text-amber-400">Cola guardada restaurada</p>
+                <p class="text-xs text-amber-600 dark:text-amber-500">Tu lista de programación se recuperó automáticamente. Puedes continuar escaneando o enviar el lote.</p>
+            </div>
+            <button @click="clearQueue()"
+                class="text-xs font-bold text-amber-700 hover:text-red-600 dark:text-amber-400 dark:hover:text-red-400 transition-colors underline underline-offset-2">
+                Limpiar todo
+            </button>
+        </div>
+
         <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/[0.05] dark:bg-gray-900 overflow-hidden">
             <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-800 dark:bg-white/[0.02] flex justify-between items-center">
                 <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 flex items-center gap-2">
