@@ -74,7 +74,7 @@ class DashboardController extends Controller
         $topTechnicians = collect();
         if ($user->hasPermission('inventory.view')) {
             $topTechnicians = \Illuminate\Support\Facades\Cache::remember('dashboard.top_technicians', 900, function () {
-                return \App\Models\User::join('distributions', 'users.id', '=', 'distributions.user_id')
+                return \App\Models\User::join('distributions', 'users.id', '=', 'distributions.recipient_id')
                     ->select('users.id', 'users.name', 'users.avatar', \Illuminate\Support\Facades\DB::raw('count(distributions.id) as count'))
                     ->groupBy('users.id', 'users.name', 'users.avatar')
                     ->orderByDesc('count')
