@@ -59,7 +59,7 @@ class UserApiController extends Controller
 
         $data = $users->map(function (User $user) use ($currentUser) {
             $avatar = $user->avatar
-                ? '<img src="'.asset('storage/'.$user->avatar).'" class="h-10 w-10 rounded-full object-cover border-2 border-brand-100 dark:border-brand-900/30">'
+                ? '<img src="'.asset($user->avatar).'" class="h-10 w-10 rounded-full object-cover border-2 border-brand-100 dark:border-brand-900/30">'
                 : '<div class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400 font-bold text-lg">'.e(mb_substr($user->name, 0, 1)).'</div>';
 
             $userHtml = '<div class="flex items-center gap-3">
