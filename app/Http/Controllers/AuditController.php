@@ -34,7 +34,7 @@ class AuditController extends Controller
                 })
                 ->addColumn('user_name', function ($log) {
                     $avatar = $log->user && $log->user->avatar
-                        ? '<img src="'.asset('storage/'.$log->user->avatar).'" class="w-6 h-6 rounded-full object-cover">'
+                        ? '<img src="'.asset($log->user->avatar).'" class="w-6 h-6 rounded-full object-cover">'
                         : '<div class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] text-gray-500">'.($log->user ? substr($log->user->name, 0, 1) : '?').'</div>';
 
                     return '<div class="flex items-center gap-2">'.$avatar.($log->user->name ?? 'Sistema / Desconocido').'</div>';
