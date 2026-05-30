@@ -114,17 +114,15 @@ class RolesAndPermissionsSeeder extends Seeder
 
             // 5. Asignar permisos al Supervisor (Sincronización, Instalaciones y Exportación)
             $supervisorPermissions = $allPermissions->filter(function ($perm) {
-                return (in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export']) ||
-                       $perm->module === 'tickets') &&
-                       $perm->slug !== 'tickets.delete_message';
+                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export']) ||
+                       $perm->module === 'tickets';
             });
             $supervisorRole->permissions()->sync($supervisorPermissions->pluck('id'));
 
             // 6. Asignar permisos al Empleado (Solo visualización)
             $empleadoPermissions = $allPermissions->filter(function ($perm) {
-                return (Str::afterLast($perm->slug, '.') === 'view' ||
-                       $perm->module === 'tickets') &&
-                       $perm->slug !== 'tickets.delete_message';
+                return Str::afterLast($perm->slug, '.') === 'view' ||
+                       $perm->module === 'tickets';
             });
             $empleadoRole->permissions()->sync($empleadoPermissions->pluck('id'));
 
