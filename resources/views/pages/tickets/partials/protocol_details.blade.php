@@ -34,6 +34,41 @@
                     </div>
                     @endif
 
+                    {{-- 1.5 Estado Funcional --}}
+                    @if($p->functionality_check)
+                    <div>
+                        <h4 class="text-sm font-black text-gray-800 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 pb-2 mb-3">Estado Funcional del Vehículo</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-gray-700 dark:text-gray-300">
+                            @php
+                                $labels = [
+                                    'ac_works' => 'Aire Acondicionado',
+                                    'lights_works' => 'Luces',
+                                    'windows_works' => 'Ventanas',
+                                    'camera_works' => 'Cámara Reversa',
+                                    'screen_works' => 'Pantalla/Tablero',
+                                    'radio_works' => 'Radio'
+                                ];
+                            @endphp
+                            @foreach($labels as $key => $label)
+                                @if(isset($p->functionality_check[$key]))
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-gray-500">{{ $label }}:</span>
+                                    <span class="{{ $p->functionality_check[$key] === 'si' ? 'text-emerald-600' : 'text-red-600' }} font-medium">
+                                        {{ $p->functionality_check[$key] === 'si' ? 'Funciona' : 'No Funciona' }}
+                                    </span>
+                                </div>
+                                @endif
+                            @endforeach
+                        </div>
+                        @if(!empty($p->functionality_check['observations']))
+                            <div class="mt-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-xl">
+                                <p class="text-xs font-bold text-gray-500 uppercase mb-1">Observaciones:</p>
+                                <p class="text-sm text-gray-700 dark:text-gray-300">{{ $p->functionality_check['observations'] }}</p>
+                            </div>
+                        @endif
+                    </div>
+                    @endif
+
                     {{-- 2. Recepción --}}
                     @if($p->reception_observations)
                     <div>
@@ -253,8 +288,17 @@
                     @if($p->final_photos)
                     <div>
                         <h4 class="text-sm font-black text-gray-800 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700 pb-2 mb-3">7. Cierre de Instalación</h4>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            @foreach(['gps_location'=>'Ubicación Oculta', 'dashboard_assembly'=>'Armado Plásticos', 'final_tachometer'=>'Tacómetro Final'] as $key => $label)
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                            @foreach([
+                                'gps_location' => 'Ubicación Oculta', 
+                                'dashboard_assembly' => 'Armado Plásticos', 
+                                'final_tachometer' => 'Tacómetro Final',
+                                'cabin' => 'Cabina',
+                                'final_front' => 'Frente',
+                                'final_rear' => 'Atrás',
+                                'final_left' => 'Izquierdo',
+                                'final_right' => 'Derecho'
+                            ] as $key => $label)
                                 @if(!empty($p->final_photos[$key]))
                                 <div>
                                     <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">{{ $label }}</p>

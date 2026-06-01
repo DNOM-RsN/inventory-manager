@@ -871,7 +871,16 @@
                                             <div class="space-y-6">
                                                 @if ($hasFin)
                                                     <div class="flex flex-wrap gap-4 mb-4">
-                                                        @foreach (['gps_location' => 'Ubicación GPS', 'dashboard_assembly' => 'Armado de Plástico', 'final_tachometer' => 'Tacómetro'] as $k => $l)
+                                                        @foreach ([
+                                                            'gps_location' => 'Ubicación GPS', 
+                                                            'dashboard_assembly' => 'Armado de Plástico', 
+                                                            'final_tachometer' => 'Tacómetro',
+                                                            'cabin' => 'Cabina',
+                                                            'final_front' => 'Frente',
+                                                            'final_rear' => 'Atrás',
+                                                            'final_left' => 'Izquierdo',
+                                                            'final_right' => 'Derecho'
+                                                        ] as $k => $l)
                                                             @if (!empty($protocol->final_photos[$k]))
                                                                 <div class="relative group">
                                                                     <a href="{{ $protocol->getPhotoUrl($protocol->final_photos[$k]) }}"
