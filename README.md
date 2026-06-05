@@ -405,9 +405,9 @@ flowchart TD
     Eval -->|Sí| Solicitud[Solicitar Reemplazo en App]
     Solicitud --> Super[Supervisor Aprueba/Rechaza]
     Eval -->|No| Falla[Solucionar Falla Menor]
-    Super -->|Aprobado| Reemplazo[Vincular Nuevo GPS (Stock Técnico)]
-    Super -->|Rechazado| Justificar[Ver Notas de Rechazo]
-    Reemplazo --> Cierre[Resolver Ticket con Evidencias]
+    Super -->|Aprobado| Reemplazo["Vincular Nuevo GPS (Stock Técnico)"]
+    Super -->|Rechazado| Justificar["Ver Notas de Rechazo"]
+    Reemplazo --> Cierre["Resolver Ticket con Evidencias"]
     Falla --> Cierre
     Cierre --> Historial
 ```
