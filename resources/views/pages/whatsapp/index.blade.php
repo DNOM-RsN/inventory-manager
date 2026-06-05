@@ -439,6 +439,9 @@
                                     <tr class="group hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-colors">
                                         <td class="py-3 px-2">
                                             <p class="text-xs font-bold text-gray-700 dark:text-gray-200" x-text="log.phone"></p>
+                                            <template x-if="log.status === 'failed' && log.error_message">
+                                                <p class="text-[9px] text-red-500 font-medium wrap-break-word mt-1 leading-tight"><span class="font-bold">Error:</span> <span x-text="log.error_message"></span></p>
+                                            </template>
                                         </td>
                                         <td class="py-3 px-2">
                                             <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400" x-text="log.type"></span>
@@ -451,11 +454,6 @@
                                         </td>
                                         <td class="py-3 px-2 text-right">
                                             <p class="text-[10px] text-gray-400 font-medium" x-text="new Date(log.created_at).toLocaleString()"></p>
-                                        </td>
-                                    </tr>
-                                    <tr x-show="log.status === 'failed' && log.error_message" class="bg-red-50/30 dark:bg-red-900/10">
-                                        <td colspan="4" class="px-2 pb-2">
-                                            <p class="text-[9px] text-red-500 font-medium break-words"><span class="font-bold">Error:</span> <span x-text="log.error_message"></span></p>
                                         </td>
                                     </tr>
                                 </template>

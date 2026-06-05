@@ -70,55 +70,178 @@ class SimCardBatchController extends Controller
     public function store(StoreSimCardBatchRequest $request)
     {
         $this->authorize('create', SimCardBatch::class);
+
         $tempPath = null;
         try {
+            set_time_limit(600);
+            ini_set('memory_limit', '512M');
+            DB::disableQueryLog();
+
             if ($request->has('data') && ! empty($request->input('data'))) {
-                $rawData = $request->input('data');
+                // Crear archivo temporal manualmente para asegurar su captura
+                $tempPath = tempnam(sys_get_temp_dir(), 'sim_csv_');
+                file_put_contents($tempPath, $request->input('data'));
+                $path = $tempPath;
+                $originalExtension = 'csv';
             } else {
                 $file = $request->file('file');
-                $rawData = file_get_contents($file->getRealPath());
+                $path = $file->getRealPath();
+                $originalExtension = $file->getClientOriginalExtension();
             }
 
-            // --- 1. Detectar Nombre del Lote (Fila 1) ---
+            // --- 1. Leer Nombre del Lote (Fila 1) ---
             $batchName = 'Lote '.now()->format('d/m/Y H:i');
-            $lines = explode("\n", trim($rawData));
 
-            if (! empty($lines)) {
-                $firstLine = trim($lines[0]);
-                // Si la primera línea no tiene ICC o BOX, probablemente es el nombre del lote
-                $lowerFirst = strtolower($firstLine);
-                if (! str_contains($lowerFirst, 'icc') && ! str_contains($lowerFirst, 'box') && ! str_contains($lowerFirst, ',')) {
-                    if (strlen($firstLine) > 2 && strlen($firstLine) < 100) {
-                        $batchName = $firstLine;
+            // Crear lector para la Fila 1
+            $reader1 = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $originalExtension)
+                ->noHeaderRow();
+
+            // Permitir separador de tabulaciones si la data fue copiada y pegada
+            if ($originalExtension === 'csv' || $originalExtension === 'txt') {
+                $reader1->useDelimiter("\t");
+            }
+
+            $firstRows = $reader1->take(1)->getRows();
+
+            if ($firstRows->isNotEmpty()) {
+                $firstRow = $firstRows->first();
+                if (isset($firstRow[0]) && ! empty($firstRow[0])) {
+                    $cleanedName = trim($firstRow[0]);
+                    // Validación básica para garantizar nombres legibles
+                    if (strlen($cleanedName) > 2 && strlen($cleanedName) < 100) {
+                        $batchName = $cleanedName;
                     }
                 }
             }
 
-            // Crear el lote primero en estado 'processing'
+            // --- 2. Leer Datos (Encabezados en la Fila 2, Datos inician en la Fila 3) ---
+            $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $originalExtension)
+                ->headerOnRow(1); // Row 2 is header
+
+            if ($originalExtension === 'csv' || $originalExtension === 'txt') {
+                $reader->useDelimiter("\t");
+            }
+
+            $rows = $reader->getRows();
+
+            $simData = [];
+            $seenIccids = [];
+            $now = now();
+
+            $rows->each(function (array $row) use (&$simData, &$seenIccids, $request) {
+                // Determinar las claves a partir de los encabezados de la fila (Spatie los extrae)
+                // "Box No.", "IccId". Buscaremos normalizarlos para evitar errores comunes de digitación.
+
+                // Función auxiliar para buscar ignorando mayúsculas/minúsculas
+                $findKey = function ($target) use ($row) {
+                    foreach (array_keys($row) as $key) {
+                        if (strcasecmp(trim($key), $target) === 0) {
+                            return $key;
+                        }
+                        // Manejar "Box No." versus "Box No"
+                        if (strcasecmp(str_replace('.', '', trim($key)), str_replace('.', '', $target)) === 0) {
+                            return $key;
+                        }
+                    }
+
+                    return null;
+                };
+
+                $boxKey = $findKey('Box No') ?? $findKey('BoxNo');
+                $iccidKey = $findKey('IccId') ?? $findKey('ICCID');
+
+                if (! $boxKey || ! $iccidKey) {
+                    return;
+                } // Omitir si faltan columnas indispensables
+
+                $iccid = trim($row[$iccidKey] ?? '');
+                $boxNo = trim($row[$boxKey] ?? '');
+
+                if (empty($iccid)) {
+                    return;
+                }
+
+                if (isset($seenIccids[$iccid])) {
+                    return;
+                }
+                $seenIccids[$iccid] = true;
+
+                $isAutoValidating = $request->boolean('apply_validation') && $request->user()->can('sim_cards.auto_validate');
+                $status = $isAutoValidating ? 'stock' : 'pending_reception';
+                $warehouseId = $isAutoValidating ? $request->warehouse_id : null;
+
+                $simData[] = [
+                    'box_no' => substr($boxNo, 0, 50),
+                    'iccid' => substr($iccid, 0, 50),
+                    'sim_status' => $status,
+                    'warehouse_id' => $warehouseId,
+                ];
+            });
+
+            if (empty($simData)) {
+                return back()->withErrors(['error' => 'No se encontraron registros válidos (IccId, Box No).']);
+            }
+
+            // Filtramos duplicados en la Base de Datos
+            $allIccids = array_column($simData, 'iccid');
+            $existing_iccids = SimCard::whereIn('iccid', $allIccids)->pluck('iccid')->flip()->toArray();
+
+            $finalInsert = [];
+            $duplicates = 0;
+
+            foreach ($simData as $data) {
+                if (isset($existing_iccids[$data['iccid']])) {
+                    $duplicates++;
+
+                    continue;
+                }
+                $finalInsert[] = $data;
+            }
+
+            if (empty($finalInsert)) {
+                return back()->with('error', "Todos los registros ya existen ($duplicates duplicados).");
+            }
+
+            DB::beginTransaction();
+
             $batch = SimCardBatch::create([
                 'name' => substr($batchName, 0, 255),
                 'brand' => $request->brand,
-                'quantity' => 0, // Se actualizará en el Job
+                'quantity' => count($finalInsert),
                 'received_at' => $request->received_at,
-                'status' => 'processing',
-                'summary' => ['progress' => 0],
-                'raw_data' => $rawData,
+                'status' => 'completed',
+                'summary' => [
+                    'progress' => 100,
+                    'inserted' => count($finalInsert),
+                    'duplicates' => $duplicates,
+                    'completed_at' => now()->toDateTimeString(),
+                ],
             ]);
 
-            $isAutoValidating = $request->boolean('apply_validation') && $request->user()->hasPermission('sim_cards.auto_validate');
+            $insertData = [];
+            foreach ($finalInsert as $row) {
+                $insertData[] = array_merge($row, [
+                    'batch_id' => $batch->id,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
 
-            // Despachar Job
-            \App\Jobs\ImportSimCardsJob::dispatch(
-                $batch,
-                $isAutoValidating,
-                $request->warehouse_id,
-                $request->user()->id
-            );
+            foreach (array_chunk($insertData, 500) as $chunk) {
+                SimCard::insert($chunk);
+            }
 
-            return redirect()->route('sim-cards.index')->with('success', "Se ha iniciado la importación del lote '$batchName' en segundo plano. El progreso se actualizará en breve.");
+            DB::commit();
 
+            return redirect()->route('sim-cards.index')->with('success', "Lote '$batchName' importado: ".count($finalInsert)." SIMs ($duplicates duplicados omitidos).");
         } catch (\Throwable $e) {
-            return back()->withErrors(['error' => 'Error al iniciar importación: '.$e->getMessage()]);
+            DB::rollBack();
+
+            return back()->withErrors(['error' => 'Error: '.$e->getMessage()]);
+        } finally {
+            if ($tempPath && file_exists($tempPath)) {
+                unlink($tempPath);
+            }
         }
     }
 

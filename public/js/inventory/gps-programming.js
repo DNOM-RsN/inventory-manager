@@ -3,6 +3,9 @@ function gpsProgramming(config) {
      * Componente de Programación de GPS (Masiva)
      * Administra el escaneo, vinculación y envío por lotes de dispositivos GPS con sus respectivas SIM Cards.
      */
+
+    const STORAGE_KEY = 'gps_programming_queue';
+
     return {
         // --- TRADUCCIONES Y ESTADO ---
         statusTranslations: {
@@ -45,8 +48,80 @@ function gpsProgramming(config) {
         isScannerStarting: false,
         scannerTarget: null,
 
+        // --- PERSISTENCIA Y SINCRONIZACIÓN ---
+        saveQueueToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(this.pendingLinks));
+            } catch (e) {
+                console.warn('No se pudo guardar la cola en localStorage:', e);
+            }
+        },
+
+        loadQueueFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        this.pendingLinks = parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('No se pudo cargar la cola desde localStorage:', e);
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        },
+
+        async loadQueueFromServer() {
+            try {
+                const response = await fetch(config.routes.draftIndex, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (Array.isArray(data)) {
+                        this.pendingLinks = data;
+                        this.saveQueueToLocalStorage();
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Fallo al cargar cola desde el servidor, usando localStorage:', e);
+            }
+
+            // Fallback a localStorage si falla el servidor
+            this.loadQueueFromLocalStorage();
+        },
+
+        async clearQueue() {
+            try {
+                const response = await fetch(config.routes.draftClear, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    }
+                });
+
+                if (!response.ok) {
+                    console.warn('No se pudo vaciar la cola en el servidor.');
+                }
+            } catch (e) {
+                console.error('Error de conexión al vaciar la cola en el servidor:', e);
+            }
+
+            this.pendingLinks = [];
+            localStorage.removeItem(STORAGE_KEY);
+        },
+
         // --- CICLO DE VIDA ---
         init() {
+            this.loadQueueFromServer();
             this.$nextTick(() => this.$refs.gpsInput.focus());
         },
 
@@ -203,7 +278,7 @@ function gpsProgramming(config) {
         },
 
         // --- GESTIÓN DE LISTA TEMPORAL (LOTE) ---
-        addToList() {
+        async addToList() {
             if (!this.gpsData || !this.simData) return;
 
             // Verificar si el GPS o la SIM ya se metieron a la lista
@@ -219,28 +294,100 @@ function gpsProgramming(config) {
                 return;
             }
 
-            // Empujar a la lista visual
-            this.pendingLinks.push({
-                gps: this.gpsData,
-                sim: this.simData
-            });
+            try {
+                const response = await fetch(config.routes.draftAdd, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        gps_id: this.gpsData.id,
+                        sim_id: this.simData.id,
+                        gps_data: this.gpsData,
+                        sim_data: this.simData
+                    })
+                });
 
-            // Limpiar campos visualmente para el escáner del siguiente dispositivo
-            this.resetEverything();
-            Swal.fire({
-                icon: 'success',
-                title: '¡Añadido!',
-                text: 'Se sumó a la lista. Continúa escaneando el siguiente.',
-                toast: true,
-                position: 'bottom-end',
-                showConfirmButton: false,
-                timer: 2000,
-                timerProgressBar: true
-            });
+                const resData = await response.json();
+
+                if (response.ok && resData.status === 'success') {
+                    // Empujar a la lista visual con el id del borrador
+                    this.pendingLinks.push({
+                        id: resData.id,
+                        gps: this.gpsData,
+                        sim: this.simData
+                    });
+
+                    // Persistir la cola en localStorage para sobrevivir recargas
+                    this.saveQueueToLocalStorage();
+
+                    // Limpiar campos visualmente para el escáner del siguiente dispositivo
+                    this.resetEverything();
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Añadido!',
+                        text: 'Se sumó a la lista y se guardó en la base de datos.',
+                        toast: true,
+                        position: 'bottom-end',
+                        showConfirmButton: false,
+                        timer: 2000,
+                        timerProgressBar: true
+                    });
+                } else {
+                    throw new Error(resData.message || 'Error al persistir borrador en el servidor');
+                }
+            } catch (error) {
+                console.error(error);
+                // Fallback local con ID temporal si falla la conexión
+                const tempId = 'temp_' + Date.now();
+                this.pendingLinks.push({
+                    id: tempId,
+                    gps: this.gpsData,
+                    sim: this.simData
+                });
+                this.saveQueueToLocalStorage();
+
+                this.resetEverything();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Añadido localmente',
+                    text: 'Se guardó localmente por problemas de conexión: ' + error.message,
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+            }
         },
 
-        removeFromList(index) {
+        async removeFromList(index) {
+            const item = this.pendingLinks[index];
+
+            if (item.id && !item.id.toString().startsWith('temp_')) {
+                try {
+                    const deleteUrl = config.routes.draftRemove.replace(':id', item.id);
+                    const response = await fetch(deleteUrl, {
+                        method: 'DELETE',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        }
+                    });
+
+                    const resData = await response.json();
+                    if (!response.ok || resData.status !== 'success') {
+                        console.warn('No se pudo eliminar de la BD, pero procediendo con la eliminación local:', resData.message);
+                    }
+                } catch (e) {
+                    console.error('Error de conexión al eliminar borrador de la BD:', e);
+                }
+            }
+
             this.pendingLinks.splice(index, 1);
+            this.saveQueueToLocalStorage();
         },
 
         // --- PERSISTENCIA Y ENVÍO ---
@@ -283,6 +430,7 @@ function gpsProgramming(config) {
 
                     // Vaciamos y reiniciamos todo el entorno
                     this.pendingLinks = [];
+                    localStorage.removeItem(STORAGE_KEY);
                     this.resetEverything();
                 } else {
                     throw new Error(data.message || 'Error grave al enlazar los dispositivos en el servidor');

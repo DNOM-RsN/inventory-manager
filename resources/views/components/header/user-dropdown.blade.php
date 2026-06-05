@@ -11,7 +11,7 @@
     <button class="flex items-center text-gray-700 dark:text-gray-400" @click.prevent="toggleDropdown()" type="button">
         <span class="mr-3 overflow-hidden rounded-full h-11 w-11 border border-gray-200 dark:border-gray-700">
             @if (auth()->user()->avatar)
-                <img src="{{ asset('storage/' . auth()->user()->avatar) }}" alt="User"
+                <img src="{{ asset(auth()->user()->avatar) }}" alt="User"
                     class="h-full w-full object-cover" />
             @else
                 <div

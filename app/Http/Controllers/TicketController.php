@@ -33,6 +33,7 @@ class TicketController extends Controller
             'open' => Ticket::whereIn('status', ['open', 'reopened'])->count(),
             'active' => Ticket::whereIn('status', ['in_progress', 'waiting_client', 'planned_review'])->count(),
             'resolved' => Ticket::whereIn('status', ['resolved', 'closed'])->count(),
+            'urgent' => Ticket::where('priority', 'urgent')->whereNotIn('status', ['resolved', 'closed', 'cancelled'])->count(),
         ];
 
         $users = User::where('is_active', true)->orderBy('name')->get();
@@ -128,7 +129,7 @@ class TicketController extends Controller
 
         // Los técnicos solo ven mensajes externos; admins/supervisores ven todos
         $isTechnician = $ticket->assigned_to === $request->user()->id
-            && ! $request->user()->role?->permissions->contains('name', 'tickets.manage');
+            && ! $request->user()->role?->permissions->contains('slug', 'tickets.edit');
 
         $newMessagesQuery = $ticket->messages()
             ->with(['user'])
@@ -142,12 +143,13 @@ class TicketController extends Controller
         if ($newMessages->isNotEmpty()) {
             $html = view('pages.tickets.partials.messages', [
                 'messages' => $newMessages,
+                'ticket' => $ticket,
                 'canDeleteMessages' => $request->user()->hasPermission('tickets.delete_message'),
             ])->render();
 
             // Buscar si alguno de los mensajes nuevos es una solicitud de corrección
             $lastMsg = $newMessages->last();
-            if (Str::startsWith($lastMsg->message, 'CORRECCIÓN SOLICITADA')) {
+            if ($lastMsg->message !== null && Str::startsWith($lastMsg->message, 'CORRECCIÓN SOLICITADA')) {
                 $correctionMessage = $lastMsg->message;
             }
         }
@@ -159,15 +161,15 @@ class TicketController extends Controller
         }
 
         // --- Dynamic Protocol & Replacement Render ---
-        $protocolUpdatedClient = $request->get('protocol_updated_at', '');
-        $replacementUpdatedClient = $request->get('replacement_updated_at', '');
+        $protocolUpdatedClient = (string) $request->get('protocol_updated_at', '');
+        $replacementUpdatedClient = (string) $request->get('replacement_updated_at', '');
 
         $protocolUpdated = false;
         $protocolHtml = '';
         $newProtocolTime = '';
 
         if ($ticket->protocol) {
-            $serverProtocolTime = $ticket->protocol->updated_at->toIso8601String();
+            $serverProtocolTime = $ticket->protocol->updated_at?->toIso8601String() ?? '';
             if ($serverProtocolTime !== $protocolUpdatedClient) {
                 $protocolUpdated = true;
                 $newProtocolTime = $serverProtocolTime;
@@ -182,7 +184,7 @@ class TicketController extends Controller
         $newReplacementTime = '';
 
         if ($ticket->replacement) {
-            $serverReplacementTime = $ticket->replacement->updated_at->toIso8601String();
+            $serverReplacementTime = $ticket->replacement->updated_at?->toIso8601String() ?? '';
             if ($serverReplacementTime !== $replacementUpdatedClient) {
                 $replacementUpdated = true;
                 $newReplacementTime = $serverReplacementTime;

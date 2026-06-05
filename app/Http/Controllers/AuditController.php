@@ -34,7 +34,7 @@ class AuditController extends Controller
                 })
                 ->addColumn('user_name', function ($log) {
                     $avatar = $log->user && $log->user->avatar
-                        ? '<img src="'.asset('storage/'.$log->user->avatar).'" class="w-6 h-6 rounded-full object-cover">'
+                        ? '<img src="'.asset($log->user->avatar).'" class="w-6 h-6 rounded-full object-cover">'
                         : '<div class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] text-gray-500">'.($log->user ? substr($log->user->name, 0, 1) : '?').'</div>';
 
                     return '<div class="flex items-center gap-2">'.$avatar.($log->user->name ?? 'Sistema / Desconocido').'</div>';
@@ -53,7 +53,7 @@ class AuditController extends Controller
                 })
                 ->addColumn('actions', function ($log) {
                     if ($log->properties) {
-                        return '<button type="button" onclick="window.openAuditModal('.htmlspecialchars(json_encode($log)).')" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-50 text-gray-500 hover:bg-brand-50 hover:text-brand-600 dark:bg-white/[0.03] dark:hover:bg-brand-500/20 dark:hover:text-brand-400 transition-colors"><span class="material-symbols-outlined text-lg">visibility</span></button>';
+                        return '<button type="button" onclick="window.openAuditModal('.htmlspecialchars(json_encode($log)).')" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gray-50 text-gray-500 hover:bg-brand-50 hover:text-brand-600 dark:bg-white/3 dark:hover:bg-brand-500/20 dark:hover:text-brand-400 transition-colors"><span class="material-symbols-outlined text-lg">visibility</span></button>';
                     }
 
                     return '<span class="text-gray-300 dark:text-gray-700">-</span>';

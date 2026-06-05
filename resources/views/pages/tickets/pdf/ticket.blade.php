@@ -143,7 +143,7 @@
     </div>
 
     <!-- Sheet 1: General Ticket Info -->
-    <div class="page flex flex-col">
+    <div class="page">
         <!-- Letterhead (Membrete) -->
         <div class="absolute top-0 left-0 w-full h-4 bg-yellow-400"></div>
 
@@ -171,7 +171,7 @@
                     </h1>
                     <h2 class="text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">Soporte Técnico</h2>
                     <div class="text-[10px] text-gray-400 mt-2 font-medium">
-                        Sistema de Gestión de Inventario
+                        Gestión de Tickets - Protocolo de Revisión Técnica
                     </div>
                 </div>
             </div>
@@ -191,19 +191,19 @@
         </div>
 
         <!-- Meta Grid -->
+        <!-- datos del cliente -->
+
         <div class="mb-8">
             <h3 class="text-lg font-black text-gray-900 mb-2">{{ $ticket->subject }}</h3>
             <div
                 class="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Estado</span>
-                    <span
-                        class="text-sm font-bold text-gray-800">{{ $statusLabel }}</span>
+                    <span class="text-sm font-bold text-gray-800">{{ $statusLabel }}</span>
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Prioridad</span>
-                    <span
-                        class="text-sm font-bold text-gray-800">{{ $priorityLabel }}</span>
+                    <span class="text-sm font-bold text-gray-800">{{ $priorityLabel }}</span>
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tipo
@@ -221,35 +221,21 @@
                     <span class="text-sm font-bold text-gray-800 font-mono">{{ $ticket->imei ?? '—' }}</span>
                 </div>
                 <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Financiera / Punto</span>
+                    <span
+                        class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">{{ $ticket->asset_type === 'Financiera' ? 'Financiera' : 'Financiera' }}</span>
                     <span class="text-sm font-bold text-gray-800">{{ $distributionPointName }}</span>
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Cliente</span>
-                    <span class="text-sm font-bold text-indigo-900">{{ $ticket->client_name ?? '—' }}</span>
+                    <span class="text-sm font-bold text-indigo-900">{{ $ticket->client_name ?? 'n/a' }}</span>
                     @if ($ticket->client_phone)
                         <span class="text-[10px] text-gray-500 block">{{ $ticket->client_phone }}</span>
                     @endif
                 </div>
-                <!-- vehiculo -->
-                <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Vehículo</span>
-                    <span class="text-sm font-bold text-gray-800">{{ $ticket->asset_type ?? '—' }}</span>
-                </div>
-                <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Placa
-                        Vehículo</span>
-                    <span
-                        class="text-sm font-bold text-gray-800">{{ $ticket->vehicle_plate ?? ($ticket->license_plate ?? '—') }}</span>
-                </div>
-                <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">IMEI GPS</span>
-                    <span class="text-sm font-bold text-gray-800 font-mono">{{ $ticket->imei ?? '—' }}</span>
-                </div>
-
                 <!-- modelo -->
                 <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Modelo Vehículo</span>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Modelo
+                        Vehículo</span>
                     <span class="text-sm font-bold text-gray-800">{{ $vehicleModel }}</span>
                 </div>
             </div>
@@ -282,6 +268,7 @@
                 Descripción Inicial</h3>
             <div class="text-sm text-gray-700 bg-gray-50 p-4 rounded-lg border border-gray-200">
                 {{ $ticket->description }}
+
             </div>
         </div>
 
@@ -316,8 +303,7 @@
                                     @foreach ($msg->attachment_paths as $i => $path)
                                         <div
                                             class="w-full h-64 rounded-lg border {{ $isValidation ? 'border-emerald-200' : 'border-gray-200' }} overflow-hidden {{ $isValidation ? 'bg-emerald-50/50' : 'bg-gray-50' }}">
-                                            <img src="{{ $getPhotoUrl($path) }}"
-                                                class="w-full h-full object-contain">
+                                            <img src="{{ $getPhotoUrl($path) }}" class="w-full h-full object-contain">
                                         </div>
                                     @endforeach
                                 </div>
@@ -340,7 +326,7 @@
     @if ($ticket->protocol)
         @php $p = $ticket->protocol; @endphp
 
-        <div class="page flex flex-col pt-8" style="page-break-before: always; border-top-width: 0;">
+        <div class="page pt-8" style="page-break-before: always; border-top-width: 0;">
             <div class="absolute top-0 left-0 w-full h-2 bg-blue-500"></div>
 
             <div class="flex justify-between items-end mb-6 border-b border-gray-200 pb-4">
@@ -376,6 +362,45 @@
                     @if (!empty($p->exterior_photos['tachometer_comment']))
                         <div class="text-xs text-gray-600 bg-gray-50 p-2 rounded relative -mt-3 mb-4"><strong>Nota
                                 Tacómetro:</strong> {{ $p->exterior_photos['tachometer_comment'] }}</div>
+                    @endif
+                </div>
+            @endif
+
+            <!-- 1.5 Estado Funcional -->
+            @if ($p->functionality_check)
+                <div class="mb-6" style="page-break-inside: avoid;">
+                    <h3
+                        class="text-sm font-bold text-purple-800 uppercase tracking-wide mb-2 bg-purple-50 py-1 px-3 rounded-md border border-purple-100">
+                        Estado Funcional del Vehículo</h3>
+                    <div
+                        class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                        @php
+                            $labels = [
+                                'ac_works' => 'Aire Acondicionado',
+                                'lights_works' => 'Luces',
+                                'windows_works' => 'Ventanas',
+                                'camera_works' => 'Cámara Reversa',
+                                'screen_works' => 'Pantalla/Tablero',
+                                'radio_works' => 'Radio',
+                            ];
+                        @endphp
+                        @foreach ($labels as $key => $label)
+                            @if (isset($p->functionality_check[$key]))
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-gray-500">{{ $label }}:</span>
+                                    <span
+                                        class="{{ $p->functionality_check[$key] === 'si' ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold' }}">
+                                        {{ $p->functionality_check[$key] === 'si' ? '✓ Funciona' : '✗ No Funciona' }}
+                                    </span>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                    @if (!empty($p->functionality_check['observations']))
+                        <div class="mt-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                            <div class="font-bold text-xs text-gray-400 uppercase mb-1">Observaciones:</div>
+                            {{ $p->functionality_check['observations'] }}
+                        </div>
                     @endif
                 </div>
             @endif
@@ -580,24 +605,36 @@
         <div class="mb-6" style="page-break-inside: avoid;">
             <h3
                 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-emerald-50 py-1 px-3 rounded-md border border-emerald-100">
-                <!-- condicion si hay reemplazo aprobado mostrar 8. Cierre de Instalación Oficial, si no mostrar 7. Cierre de Instalación Oficial -->
                 @if ($ticket->replacement && $ticket->replacement->status === 'approved')
                     8. Cierre de Instalación Oficial
+                @else
+                    7. Cierre de Instalación Oficial
+                @endif
             </h3>
-        @else
-            7. Cierre de Instalación Oficial</h3>
-    @endif
-    <div class="photo-grid">
-        @foreach (['gps_location' => 'Ubicación / Acabado Final', 'dashboard_assembly' => 'Armado de Plásticos', 'final_tachometer' => 'Tacómetro Final'] as $key => $label)
-            @if (!empty($p->final_photos[$key]))
-                <div class="photo-card">
-                    <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
-                    <img src="{{ $getPhotoUrl($p->final_photos[$key]) }}" alt="{{ $label }}">
-                </div>
-            @endif
-        @endforeach
-    </div>
-    </div>
+            <div class="photo-grid">
+                @php
+                    $finalKeys = [
+                        'gps_location' => 'Ubicación / Acabado Final',
+                        'dashboard_assembly' => 'Armado de Plásticos',
+                        'final_tachometer' => 'Tacómetro Final',
+                        'cabin' => 'Cabina',
+                        'final_front' => 'Exterior Frente',
+                        'final_rear' => 'Exterior Atrás',
+                        'final_left' => 'Exterior Izquierdo',
+                        'final_right' => 'Exterior Derecho',
+                    ];
+                @endphp
+                @foreach ($finalKeys as $key => $label)
+                    @if (!empty($p->final_photos[$key]))
+                        <div class="photo-card">
+                            <span
+                                class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
+                            <img src="{{ $getPhotoUrl($p->final_photos[$key]) }}" alt="{{ $label }}">
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        </div>
     @endif
 
     <!-- 9. Validación Administrativa / Cierre -->

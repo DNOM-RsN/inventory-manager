@@ -15,6 +15,7 @@ use App\Http\Controllers\InventoryTransferController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SimCardBatchController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TechnicianController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UserController;
@@ -37,6 +38,16 @@ Route::get('/refresh-csrf', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Notifications
+    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/unread-count', [App\Http\Controllers\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::post('/notifications/{id}/read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
+    Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+
+    // Web Push Subscriptions
+    Route::post('/subscriptions', [SubscriptionController::class, 'store'])->name('subscriptions.store');
+    Route::delete('/subscriptions', [SubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
 
     // Página de Calendario
     Route::get('/calendar', function () {
@@ -103,6 +114,10 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/gps-devices/programming/search-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
         Route::post('/gps-devices/programming/autocomplete-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
         Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
+        Route::get('/gps-devices/programming/draft', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftIndex'])->name('inventory.gps-devices.draft.index');
+        Route::post('/gps-devices/programming/draft', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftAdd'])->name('inventory.gps-devices.draft.add');
+        Route::delete('/gps-devices/programming/draft', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftClear'])->name('inventory.gps-devices.draft.clear');
+        Route::delete('/gps-devices/programming/draft/{id}', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftRemove'])->name('inventory.gps-devices.draft.remove');
         Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
         Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
         Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
@@ -335,7 +350,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{client}/log', [\App\Http\Controllers\Crm\ClientController::class, 'addLog'])->name('add-log');
         Route::post('/{client}/credentials', [\App\Http\Controllers\Crm\ClientController::class, 'updateCredentials'])->name('update-credentials');
         Route::post('/{client}/send-payment-notification', [\App\Http\Controllers\Crm\ClientController::class, 'sendPaymentNotification'])->name('send-payment-notification');
-Route::post('/{client}/send-credentials', [\App\Http\Controllers\Crm\ClientController::class, 'sendCredentials'])->name('send-credentials');
+        Route::post('/{client}/send-credentials', [\App\Http\Controllers\Crm\ClientController::class, 'sendCredentials'])->name('send-credentials');
     });
 
     // ─── Módulo WhatsApp (Admin) ──────────────────────────────────────

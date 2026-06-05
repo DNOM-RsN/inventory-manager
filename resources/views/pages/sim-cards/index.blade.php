@@ -127,7 +127,9 @@
                 color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
             }).then((result) => {
                 if (result.isConfirmed) {
-                    document.getElementById('delete-form-' + id).submit();
+                    const form = document.getElementById('delete-batch-form');
+                    form.action = '/sim-cards/' + id;
+                    form.submit();
                 }
             });
         }

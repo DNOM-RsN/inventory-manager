@@ -46,6 +46,9 @@ class TicketService
             ]);
         }
 
+        // Trigger notification
+        app(\App\Services\NotificationService::class)->notifyTicketCreated($ticket);
+
         return $ticket;
     }
 
@@ -54,6 +57,9 @@ class TicketService
      */
     public function updateTicket(Ticket $ticket, array $data, ?UploadedFile $evidence = null, ?string $closureReason = null): bool
     {
+        $oldStatus = $ticket->status;
+        $oldAssignee = $ticket->assigned_to;
+
         if ($data['status'] === 'resolved' && $ticket->status !== 'resolved') {
             $data['resolved_at'] = now();
         }
@@ -82,6 +88,20 @@ class TicketService
             $ticket->messages()->where('is_internal', true)->delete();
         }
 
-        return $ticket->update($data);
+        $updated = $ticket->update($data);
+
+        if ($updated) {
+            $notificationService = app(\App\Services\NotificationService::class);
+
+            if (isset($data['assigned_to']) && $data['assigned_to'] !== $oldAssignee) {
+                $notificationService->notifyTicketAssigned($ticket, $oldAssignee);
+            }
+
+            if (isset($data['status']) && $data['status'] !== $oldStatus) {
+                $notificationService->notifyTicketStatusChanged($ticket, $oldStatus);
+            }
+        }
+
+        return $updated;
     }
 }

@@ -24,8 +24,14 @@ class MediaService
             File::makeDirectory($dest, 0777, true, true);
         }
 
-        $fullPath = $dest.'/'.$filename;
         $extension = strtolower($file->getClientOriginalExtension());
+
+        // Si es una imagen, forzamos la extensión a .jpg en el filename
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp']) && extension_loaded('gd')) {
+            $filename = pathinfo($filename, PATHINFO_FILENAME).'.jpg';
+        }
+
+        $fullPath = $dest.'/'.$filename;
 
         // Si es una imagen, intentamos optimizarla y redimensionarla
         if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp']) && extension_loaded('gd')) {
@@ -94,12 +100,8 @@ class MediaService
             $image = $canvas;
         }
 
-        // Guardar la imagen optimizada
-        match ($extension) {
-            'jpg', 'jpeg' => imagejpeg($image, $destinationPath, $quality),
-            'png' => imagepng($image, $destinationPath, (int) ($quality / 10)), // PNG usa 0-9
-            'webp' => imagewebp($image, $destinationPath, $quality),
-        };
+        // Guardar la imagen optimizada siempre como JPG
+        imagejpeg($image, $destinationPath, $quality);
 
         imagedestroy($image);
     }

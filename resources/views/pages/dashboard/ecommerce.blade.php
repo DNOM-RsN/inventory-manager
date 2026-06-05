@@ -99,11 +99,16 @@
                         </svg>
                     </div>
                 </div>
-                <div class="relative mt-4 flex items-center gap-3 text-xs font-medium">
+                <div class="relative mt-4 flex flex-wrap items-center gap-3 text-xs font-medium">
                     <span
                         class="flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-green-700 dark:bg-green-500/10 dark:text-green-400">
                         <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>
                         {{ $gpsStock }} Stock
+                    </span>
+                    <span
+                        class="flex items-center gap-1 rounded-full bg-purple-50 px-2 py-1 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400">
+                        <span class="h-1.5 w-1.5 rounded-full bg-purple-500"></span>
+                        {{ $gpsProgrammed }} Programados
                     </span>
                     <span
                         class="flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">
@@ -336,7 +341,7 @@
                                                 <div
                                                     class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden border-2 {{ $index === 0 ? 'border-amber-400' : 'border-transparent' }}">
                                                     @if ($tech->avatar)
-                                                        <img src="{{ asset('storage/' . $tech->avatar) }}"
+                                                        <img src="{{ asset($tech->avatar) }}"
                                                             class="h-full w-full object-cover">
                                                     @else
                                                         <span
@@ -388,7 +393,7 @@
                                                 <div
                                                     class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden border-2 {{ $index === 0 ? 'border-blue-400' : 'border-transparent' }}">
                                                     @if ($prog->avatar)
-                                                        <img src="{{ asset('storage/' . $prog->avatar) }}"
+                                                        <img src="{{ asset($prog->avatar) }}"
                                                             class="h-full w-full object-cover">
                                                     @else
                                                         <span

@@ -199,7 +199,7 @@
                 <template x-if="filters.vehicle_plate">
                     <span class="inline-flex items-center gap-1 bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-yellow-200 dark:border-yellow-700/50">
                         Historial Placa: <span class="font-black" x-text="filters.vehicle_plate"></span>
-                        <button type="button" @click="filters.vehicle_plate = ''; reload(); window.history.replaceState({}, '', window.location.pathname);" class="hover:text-red-500 flex items-center ml-1"><span class="material-symbols-outlined !text-[14px]">close</span></button>
+                        <button type="button" @click="filters.vehicle_plate = ''; reload(); window.history.replaceState({}, '', window.location.pathname);" class="hover:text-red-500 flex items-center ml-1"><span class="material-symbols-outlined text-[14px]!">close</span></button>
                     </span>
                 </template>
             </div>

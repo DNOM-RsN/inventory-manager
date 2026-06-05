@@ -49,6 +49,7 @@ class TechnicianPortalController extends Controller
             'completed' => $completedTickets->count(),
             'open' => $tickets->whereIn('status', ['open', 'reopened'])->count(),
             'in_progress' => $tickets->where('status', 'in_progress')->count(),
+            'urgent' => $tickets->where('priority', 'urgent')->whereNotIn('status', ['resolved', 'closed', 'cancelled'])->count(),
         ];
 
         $ticketsByStatus = $tickets->groupBy('status');
@@ -123,6 +124,17 @@ class TechnicianPortalController extends Controller
             'assigned_to' => Auth::id(),
             'user_id' => Auth::id(),
         ];
+
+        // Buscar punto de distribución basado en la financiera
+        if ($request->financiera) {
+            $distributionPoint = \App\Models\DistributionPoint::where('name', $request->financiera)
+                ->orWhere('type', $request->financiera)
+                ->first();
+
+            if ($distributionPoint) {
+                $ticketData['distribution_point_id'] = $distributionPoint->id;
+            }
+        }
 
         // Usamos el servicio para asegurar consistencia (uuid, etc)
         $ticket = $service->createTicket($ticketData);
@@ -214,6 +226,10 @@ class TechnicianPortalController extends Controller
             'attachment_paths' => $paths ?: null,
             'attachment_descriptions' => $descriptions ?: null,
         ]);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Respuesta enviada.']);
+        }
 
         return back()->with('success', 'Respuesta enviada.');
     }

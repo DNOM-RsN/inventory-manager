@@ -26,7 +26,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="button"
-                            onclick="event.preventDefault(); Swal.fire({title: '¿Eliminar ticket?', text: 'Esta acción no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280', confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'}).then((result) => { if (result.isConfirmed) { this.closest('form').submit(); } })"
+                            onclick="event.preventDefault(); Swal.fire({title: '¿Eliminar ticket?', text: 'Esta acción no se puede deshacer.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#6b7280', confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'}).then((result) => { if (result.isConfirmed) { window.isDeletingTicket = true; this.closest('form').submit(); } })"
                             class="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-black text-white hover:bg-red-600 transition-all">
                             <span class="material-symbols-outlined text-sm">delete</span> Eliminar
                         </button>
@@ -78,7 +78,22 @@
 
                     {{-- Metadata grid --}}
                     <div class="grid grid-cols-2 gap-px bg-gray-100 dark:bg-gray-700 sm:grid-cols-4">
-                        @foreach ([['label' => 'Solicitante', 'value' => $ticket->user?->name ?? '—'], ['label' => 'Técnico', 'value' => $ticket->assignedTo?->name ?? 'Sin Asignar'], ['label' => 'Tipo Revisión', 'value' => $ticket->asset_type ?? '—'], ['label' => 'Placa', 'value' => $ticket->vehicle_plate ?? ($ticket->license_plate ?? '—')], ['label' => 'IMEI GPS', 'value' => $ticket->imei ?? '—'], ['label' => 'Punto Destino', 'value' => $ticket->distributionPoint?->name ?? '—'], ['label' => 'Cliente', 'value' => $ticket->client_name ?? '—'], ['label' => 'Teléfono', 'value' => $ticket->client_phone ?? '—'], ['label' => 'Modelo Veh.', 'value' => $ticket->vehicle_model ?? '—']] as $m)
+                        @php
+                            $pointLabel = $ticket->asset_type === 'Financiera' ? 'Financiera' : 'Punto Destino';
+                            $clientLabel = 'Propietario';
+                            $metaItems = [
+                                ['label' => 'Solicitante', 'value' => $ticket->user?->name ?? '—'],
+                                ['label' => 'Técnico', 'value' => $ticket->assignedTo?->name ?? 'Sin Asignar'],
+                                ['label' => 'Tipo Revisión', 'value' => $ticket->asset_type ?? '—'],
+                                ['label' => 'Placa', 'value' => $ticket->vehicle_plate ?? ($ticket->license_plate ?? '—')],
+                                ['label' => 'IMEI GPS', 'value' => $ticket->imei ?? '—'],
+                                ['label' => $pointLabel, 'value' => $ticket->distributionPoint?->name ?? '—'],
+                                ['label' => $clientLabel, 'value' => $ticket->client_name ?? '—'],
+                                ['label' => 'Teléfono', 'value' => $ticket->client_phone ?? '—'],
+                                ['label' => 'Modelo Veh.', 'value' => $ticket->vehicle_model ?? '—'],
+                            ];
+                        @endphp
+                        @foreach ($metaItems as $m)
                             <div class="bg-white dark:bg-gray-800 p-4">
                                 <p class="text-[10px] font-black uppercase text-gray-400">{{ $m['label'] }}</p>
                                 <p class="text-sm font-bold text-gray-900 dark:text-white mt-0.5">{{ $m['value'] }}</p>
@@ -308,7 +323,7 @@
                             class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
                             <h3
                                 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                                <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
+                                <span class="material-symbols-outlined text-brand-500 text-[18px]!">chat</span>
                                 Historial de Actividad
                             </h3>
                             <span
@@ -369,7 +384,7 @@
                                 class="flex-none border-t border-gray-100 dark:border-gray-700 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-center print:hidden">
                                 <p
                                     class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2">
-                                    <span class="material-symbols-outlined !text-[18px]">lock</span>
+                                    <span class="material-symbols-outlined text-[18px]!">lock</span>
                                     El chat está deshabilitado porque el ticket ha sido validado y cerrado.
                                 </p>
                             </div>
@@ -388,7 +403,7 @@
                                                 class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
                                             <button type="button" id="img-preview-remove"
                                                 class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
-                                                <span class="material-symbols-outlined !text-[12px]">close</span>
+                                                <span class="material-symbols-outlined text-[12px]!">close</span>
                                             </button>
                                         </div>
                                     </div>
@@ -404,7 +419,7 @@
                                             <label for="msg-file-input"
                                                 class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
                                                 title="Adjuntar imagen">
-                                                <span class="material-symbols-outlined !text-[16px]">image</span>
+                                                <span class="material-symbols-outlined text-[16px]!">image</span>
                                             </label>
                                             <label class="flex items-center gap-1.5 cursor-pointer">
                                                 <input type="checkbox" name="is_internal"
@@ -414,7 +429,7 @@
                                         </div>
                                         <button type="submit"
                                             class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
-                                            <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
+                                            <span class="material-symbols-outlined text-[14px]!">send</span> Enviar
                                         </button>
                                     </div>
                                 </form>
@@ -524,12 +539,13 @@
             }
 
             let isPolling = false;
+            window.isDeletingTicket = false;
             const poll = async () => {
-                if (isPolling) return;
+                if (isPolling || window.isDeletingTicket) return;
 
                 // Pausar si la pestaña no está visible
                 if (document.hidden) {
-                    timeoutId = setTimeout(poll, 1000);
+                    timeoutId = setTimeout(poll, 5000);
                     return;
                 }
 
@@ -551,6 +567,20 @@
                     // Si la sesión expiró, recargar para enviar al login
                     if (response.status === 401 || response.status === 419) {
                         window.location.reload();
+                        return;
+                    }
+
+                    if (response.status === 404) {
+                        window.isDeletingTicket = true; // prevent further polling
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Ticket no encontrado',
+                            text: 'Este ticket ha sido eliminado del sistema.',
+                            confirmButtonColor: '#3b82f6',
+                            confirmButtonText: 'Ir al inicio'
+                        }).then(() => {
+                            window.location.href = '{{ route('tickets.index') }}';
+                        });
                         return;
                     }
 
@@ -642,7 +672,7 @@
                 } finally {
                     isPolling = false;
                     // Siguiente petición
-                    timeoutId = setTimeout(poll, 1000);
+                    timeoutId = setTimeout(poll, 5000);
                 }
             };
 

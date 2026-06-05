@@ -19,13 +19,17 @@ export default defineConfig({
         VitePWA({
             registerType: "autoUpdate",
             injectRegister: 'auto',
+            // Cambiar a injectManifest para usar un SW personalizado (Push + Workbox)
+            strategies: 'injectManifest',
+            srcDir: 'resources/js',
+            filename: 'sw.js',
             scope: "/",
             base: "/",
             devOptions: {
                 enabled: true,
+                type: 'module',
             },
-            workbox: {
-                cleanupOutdatedCaches: true,
+            injectManifest: {
                 globDirectory: 'public',
                 globPatterns: [
                     'build/assets/*.css',
@@ -41,7 +45,6 @@ export default defineConfig({
                 modifyURLPrefix: {
                     'build/': '/build/'
                 },
-                navigateFallback: null,
             },
             // El manifiesto es ahora dinámico vía Laravel (/manifest.json)
             manifest: false,

@@ -63,12 +63,13 @@
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: 'IMEI', visible: true },
-                { id: 1, name: 'Marca/Modelo', visible: true },
-                { id: 2, name: 'Caja', visible: true },
-                { id: 3, name: 'ICCID', visible: true },
-                { id: 4, name: 'MSISDN', visible: true },
-                { id: 5, name: 'Hora', visible: true }
+                { id: 0, name: '#', visible: true },
+                { id: 1, name: 'IMEI', visible: true },
+                { id: 2, name: 'Marca/Modelo', visible: true },
+                { id: 3, name: 'Caja', visible: true },
+                { id: 4, name: 'ICCID', visible: true },
+                { id: 5, name: 'MSISDN', visible: true },
+                { id: 6, name: 'Hora', visible: true }
             ],
             toggleColumn(col) {
                 const dt = $('#history-detail-table').DataTable();
@@ -137,7 +138,8 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($devices as $device)
-                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
+                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                                <td class="index-column text-center font-black text-gray-400 text-xs"></td>
                                 <td class="px-5 py-4">
                                     <div
                                         class="flex items-center gap-2 font-mono text-xs font-black tracking-widest text-gray-800 dark:text-gray-100">
@@ -203,6 +205,14 @@
         $(document).ready(function() {
             initTailwindDataTable('#history-detail-table', {
                 pdfOrientation: 'landscape',
+                columns: [
+                    { data: 'imei' },
+                    { data: 'modelo' },
+                    { data: 'caja' },
+                    { data: 'iccid' },
+                    { data: 'msisdn' },
+                    { data: 'hora' }
+                ],
                 buttons: [{
                         extend: 'csv',
                         text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
@@ -239,8 +249,8 @@
                 ],
                 pageLength: 25,
                 order: [
-                    [5, 'desc']
-                ] // Order by Time column
+                    [6, 'desc']
+                ] // Order by Time column (index 6 now because index 0 is '#')
             });
         });
     </script>

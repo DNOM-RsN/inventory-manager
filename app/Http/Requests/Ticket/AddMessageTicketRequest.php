@@ -22,7 +22,7 @@ class AddMessageTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message' => 'required|string',
+            'message' => 'nullable|string|required_without:attachments',
             'attachments.*' => 'nullable|file|mimes:jpg,jpeg,png,gif,webp|max:5120',
             'attachment_descriptions.*' => 'nullable|string|max:255',
         ];

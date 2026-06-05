@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
 {
@@ -28,13 +27,15 @@ class ProfileController extends Controller
         if ($request->hasFile('avatar')) {
             // Delete old avatar if exists
             if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
+                if (\Illuminate\Support\Facades\File::exists(public_path($user->avatar))) {
+                    \Illuminate\Support\Facades\File::delete(public_path($user->avatar));
+                }
             }
 
             $path = app(\App\Services\MediaService::class)->savePublicly(
                 $request->file('avatar'),
                 'avatars',
-                'avatar_'.Auth::id().'.'.$request->file('avatar')->extension()
+                'avatar_'.Auth::id().'_'.time().'.'.$request->file('avatar')->extension()
             );
             $user->update(['avatar' => $path]);
         }

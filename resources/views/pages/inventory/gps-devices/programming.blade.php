@@ -7,7 +7,11 @@
             simAutocomplete: '{{ route('inventory.sim-cards.autocomplete') }}',
             gpsSearch: '{{ route('inventory.gps-devices.search') }}',
             simSearch: '{{ route('inventory.sim-cards.search') }}',
-            linkSubmit: '{{ route('inventory.gps-devices.link') }}'
+            linkSubmit: '{{ route('inventory.gps-devices.link') }}',
+            draftIndex: '{{ route('inventory.gps-devices.draft.index') }}',
+            draftAdd: '{{ route('inventory.gps-devices.draft.add') }}',
+            draftClear: '{{ route('inventory.gps-devices.draft.clear') }}',
+            draftRemove: '{{ route('inventory.gps-devices.draft.remove', ['id' => ':id']) }}'
         }
     })">
         <x-common.page-breadcrumb pageTitle="Programación de GPS y SIM Cards" />
@@ -33,9 +37,9 @@
             <!-- Step 1: GPS Section -->
             <div class="space-y-6 transition-all duration-500 relative"
                 :class="gpsLocked ? 'md:scale-[0.98] opacity-90' : 'scale-100 z-10'">
-                <div class="rounded-3xl border border-gray-200 bg-white p-6 md:p-8 dark:border-white/[0.05] dark:bg-gray-900 transition-all duration-500 relative overflow-visible"
+                <div class="rounded-3xl border border-gray-200 bg-white p-6 md:p-8 dark:border-white/5 dark:bg-gray-900 transition-all duration-500 relative overflow-visible"
                     :class="gpsLocked ?
-                        'border-brand-200 bg-gradient-to-br from-brand-50/50 to-white dark:border-brand-500/30 dark:from-brand-500/10 dark:to-gray-900 shadow-sm' :
+                        'border-brand-200 bg-linear-to-br from-brand-50/50 to-white dark:border-brand-500/30 dark:from-brand-500/10 dark:to-gray-900 shadow-sm' :
                         (!gpsLocked && !simLocked ?
                             'ring-4 ring-brand-500/20 shadow-2xl shadow-brand-500/10 border-transparent md:scale-[1.02]' :
                             'shadow-sm')">
@@ -88,7 +92,7 @@
                     <template x-if="gpsData">
                         <div class="animate-fadeIn mt-2">
                             <div
-                                class="rounded-xl border border-gray-100 bg-gray-50/50 p-4 dark:border-white/[0.05] dark:bg-white/[0.02]">
+                                class="rounded-xl border border-gray-100 bg-gray-50/50 p-4 dark:border-white/5 dark:bg-white/2">
                                 <div class="flex justify-between items-start mb-3">
                                     <div>
                                         <div class="text-[10px] font-black uppercase text-gray-400 tracking-wider">IMEI
@@ -150,11 +154,11 @@
 
             <!-- Step 2: SIM Section -->
             <div class="space-y-6 transition-all duration-500 relative"
-                :class="!gpsLocked ? 'opacity-40 pointer-events-none grayscale-[30%] scale-95' : (simLocked ?
+                :class="!gpsLocked ? 'opacity-40 pointer-events-none grayscale-30 scale-95' : (simLocked ?
                     'md:scale-[0.98] opacity-90' : 'scale-100 z-10')">
-                <div class="rounded-3xl border border-gray-200 bg-white p-6 md:p-8 dark:border-white/[0.05] dark:bg-gray-900 transition-all duration-500 relative overflow-visible"
+                <div class="rounded-3xl border border-gray-200 bg-white p-6 md:p-8 dark:border-white/5 dark:bg-gray-900 transition-all duration-500 relative overflow-visible"
                     :class="simLocked ?
-                        'border-emerald-200 bg-gradient-to-br from-emerald-50/50 to-white dark:border-emerald-500/30 dark:from-emerald-500/10 dark:to-gray-900 shadow-sm' :
+                        'border-emerald-200 bg-linear-to-br from-emerald-50/50 to-white dark:border-emerald-500/30 dark:from-emerald-500/10 dark:to-gray-900 shadow-sm' :
                         (gpsLocked && !simLocked ?
                             'ring-4 ring-emerald-500/20 shadow-2xl shadow-emerald-500/10 border-transparent md:scale-[1.02]' :
                             'shadow-sm')">
@@ -208,7 +212,7 @@
                     <template x-if="simData">
                         <div class="animate-fadeIn mt-2">
                             <div
-                                class="rounded-xl border border-gray-100 bg-gray-50/50 p-4 dark:border-white/[0.05] dark:bg-white/[0.02]">
+                                class="rounded-xl border border-gray-100 bg-gray-50/50 p-4 dark:border-white/5 dark:bg-white/2">
                                 <div class="flex justify-between items-start mb-3">
                                     <div>
                                         <div class="text-[10px] font-black uppercase text-gray-400 tracking-wider">ICCID
@@ -255,8 +259,23 @@
 
     <!-- Lista de Encolados para Envio Masivo -->
     <div class="mt-12 animate-fadeIn" x-show="pendingLinks.length > 0" style="display: none;">
-        <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/[0.05] dark:bg-gray-900 overflow-hidden">
-            <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-800 dark:bg-white/[0.02] flex justify-between items-center">
+
+        <!-- Banner de recuperación -->
+        <div x-show="pendingLinks.length > 0" x-transition
+            class="mb-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+            <span class="material-symbols-outlined text-amber-500">restore</span>
+            <div class="flex-1">
+                <p class="text-sm font-bold text-amber-800 dark:text-amber-400">Cola guardada restaurada</p>
+                <p class="text-xs text-amber-600 dark:text-amber-500">Tu lista de programación se recuperó automáticamente. Puedes continuar escaneando o enviar el lote.</p>
+            </div>
+            <button @click="clearQueue()"
+                class="text-xs font-bold text-amber-700 hover:text-red-600 dark:text-amber-400 dark:hover:text-red-400 transition-colors underline underline-offset-2">
+                Limpiar todo
+            </button>
+        </div>
+
+        <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/5 dark:bg-gray-900 overflow-hidden">
+            <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-800 dark:bg-white/2 flex justify-between items-center">
                 <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 flex items-center gap-2">
                     <span class="material-symbols-outlined text-brand-600">checklist</span>
                     Lista de Programación (<span x-text="pendingLinks.length"></span> Equipos)
@@ -305,7 +324,7 @@
 
     <!-- Camera Scanner Modal -->
     <div x-show="showScanner" style="display: none;"
-        class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"
+        class="fixed inset-0 z-9999 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"
         x-transition>
         <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col"
             @click.outside="stopScanner()">

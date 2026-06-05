@@ -23,7 +23,7 @@ class UpdateTicketRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'status' => ['required', 'in:open,in_progress,waiting_client,planned_review,resolved,closed,reopened'],
+            'status' => ['required', 'in:open,in_progress,waiting_client,planned_review,revision_process,resolved,closed,reopened'],
             'priority' => ['required', 'in:low,medium,high,urgent'],
             'assigned_to' => ['nullable', 'exists:users,id'],
             'subject' => ['required', 'string', 'max:255'],

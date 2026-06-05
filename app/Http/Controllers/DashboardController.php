@@ -18,6 +18,7 @@ class DashboardController extends Controller
 
         $gpsTotal = 0;
         $gpsStock = 0;
+        $gpsProgrammed = 0;
         $gpsDistributed = 0;
         $gpsInstalled = 0;
         $simTotal = 0;
@@ -33,9 +34,10 @@ class DashboardController extends Controller
                 return [
                     'gpsTotal' => GpsDevice::count(),
                     'gpsStock' => GpsDevice::whereIn('status', ['stock', 'desinstalado'])->count(),
+                    'gpsProgrammed' => GpsDevice::whereIn('status', ['programmed'])->count(),
                     'gpsDistributed' => GpsDevice::where('status', 'distributed')->count(),
                     'gpsInstalled' => GpsDevice::where('status', 'installed')->count(),
-                    'simTotal' => SimCard::count(),
+                    'simTotal' => SimCard::whereNotIn('sim_status', ['programmed'])->count(),
                     'simStock' => SimCard::where('sim_status', 'stock')->count(),
                     'simPending' => SimCard::where('sim_status', 'pending_reception')->count(),
                     'ticketOpen' => Ticket::whereIn('status', ['open', 'in_process'])->count(),
@@ -45,6 +47,7 @@ class DashboardController extends Controller
 
             $gpsTotal = $metrics['gpsTotal'];
             $gpsStock = $metrics['gpsStock'];
+            $gpsProgrammed = $metrics['gpsProgrammed'] ?? 0;
             $gpsDistributed = $metrics['gpsDistributed'];
             $gpsInstalled = $metrics['gpsInstalled'] ?? 0;
             $simTotal = $metrics['simTotal'];
@@ -74,7 +77,7 @@ class DashboardController extends Controller
         $topTechnicians = collect();
         if ($user->hasPermission('inventory.view')) {
             $topTechnicians = \Illuminate\Support\Facades\Cache::remember('dashboard.top_technicians', 900, function () {
-                return \App\Models\User::join('distributions', 'users.id', '=', 'distributions.user_id')
+                return \App\Models\User::join('distributions', 'users.id', '=', 'distributions.recipient_id')
                     ->select('users.id', 'users.name', 'users.avatar', \Illuminate\Support\Facades\DB::raw('count(distributions.id) as count'))
                     ->groupBy('users.id', 'users.name', 'users.avatar')
                     ->orderByDesc('count')
@@ -194,14 +197,15 @@ class DashboardController extends Controller
 
         // Datos para Gráfica de Torta: Estado de los Equipos GPS
         $gpsChartData = [
-            'labels' => ['En Stock', 'Asignados', 'Instalados', 'Otros'],
+            'labels' => ['En Stock', 'Programados', 'Asignados', 'Instalados', 'Otros'],
             'data' => [
                 $gpsStock,
+                $gpsProgrammed,
                 $gpsDistributed,
                 $gpsInstalled,
-                max(0, $gpsTotal - ($gpsStock + $gpsDistributed + $gpsInstalled)),
+                max(0, $gpsTotal - ($gpsStock + $gpsProgrammed + $gpsDistributed + $gpsInstalled)),
             ],
-            'colors' => ['#10B981', '#3B82F6', '#6366F1', '#94A3B8'],
+            'colors' => ['#10B981', '#8B5CF6', '#3B82F6', '#6366F1', '#94A3B8'],
         ];
 
         // Datos para Gráfica de Barras: Distribuciones de los últimos 7 días
@@ -234,6 +238,7 @@ class DashboardController extends Controller
             'title' => 'Dashboard Inteligente',
             'gpsTotal' => $gpsTotal,
             'gpsStock' => $gpsStock,
+            'gpsProgrammed' => $gpsProgrammed,
             'gpsDistributed' => $gpsDistributed,
             'gpsInstalled' => $gpsInstalled,
             'simTotal' => $simTotal,

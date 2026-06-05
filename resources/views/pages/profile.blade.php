@@ -60,7 +60,7 @@
 
                 <!-- Avatar Section (Editable) -->
                 <div class="flex flex-col items-center gap-4 lg:w-1/3" x-data="{
-                    preview: '{{ $user->avatar ? asset('storage/' . $user->avatar) : '' }}',
+                    preview: '{{ $user->avatar ? asset($user->avatar) : '' }}',
                     handleFileChange(event) {
                         const file = event.target.files[0];
                         if (file) {
