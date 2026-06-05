@@ -440,4 +440,4 @@ Para asegurar una comunicación técnica precisa, se definen los siguientes tér
 ## 📄 Licencia
 
 Este proyecto es software privado. Todos los derechos reservados.
-Basado en [TailAdmin Laravel](https://tailadmin.com).
+Basado en DNOM-RsN.
