@@ -59,6 +59,7 @@ class SettingsController extends Controller
             'login_logo' => 'nullable|image|max:2048',
             'login_background' => 'nullable|image|max:3072',
             'preloader_enabled' => 'nullable|boolean',
+            'api_enabled' => 'nullable|boolean',
         ]);
 
         // General settings (Strings)
@@ -82,6 +83,12 @@ class SettingsController extends Controller
         AppSetting::updateOrCreate(
             ['key' => 'preloader_enabled'],
             ['value' => $request->boolean('preloader_enabled') ? '1' : '0']
+        );
+
+        // Handle API switch
+        AppSetting::updateOrCreate(
+            ['key' => 'api_enabled'],
+            ['value' => $request->boolean('api_enabled', true) ? '1' : '0']
         );
 
         // Handle Image uploads

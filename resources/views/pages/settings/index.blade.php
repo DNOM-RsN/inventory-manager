@@ -194,6 +194,34 @@
                     </div>
                 </div>
 
+                <!-- Seguridad de la API -->
+                <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:p-8">
+                    <div class="flex items-center gap-3 mb-8 pb-4 border-b border-gray-100 dark:border-gray-700">
+                        <span class="material-symbols-outlined text-brand-500">security</span>
+                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Seguridad de la API Pública</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="flex items-center justify-between p-4 rounded-2xl bg-gray-50/50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800">
+                            <div class="space-y-0.5">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Estado de la API</span>
+                                <p class="text-[10px] text-gray-500 italic leading-tight">Activa o apaga peticiones externas</p>
+                            </div>
+                            <div x-data="{ apiEnabled: {{ ($settings['api_enabled'] ?? '1') == '1' ? 'true' : 'false' }} }">
+                                <label class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center">
+                                    <input type="checkbox" name="api_enabled" value="1" class="sr-only" x-model="apiEnabled" />
+                                    <div class="block h-6 w-11 rounded-full transition-colors duration-100 ease-linear"
+                                        :class="apiEnabled ? 'bg-brand-500' : 'bg-gray-200 dark:bg-white/10'">
+                                    </div>
+                                    <div :class="apiEnabled ? 'translate-x-full' : 'translate-x-0'"
+                                        class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-100 ease-linear">
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Footer Acciones -->
                 <div class="flex justify-end pt-4">
                     <button type="submit"
