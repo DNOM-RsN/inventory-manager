@@ -2,7 +2,7 @@
 
 **Inventory Manager** es una plataforma moderna y robusta diseñada para la gestión integral de dispositivos GPS, tarjetas SIM, ventas y distribución de equipos. Construida sobre **Laravel 12**, **PHP 8.3+** y **Tailwind CSS v4**, ofrece una experiencia de usuario fluida, interfaces responsivas y herramientas avanzadas para la administración de flotas y contratos.
 
-![Dashboard Preview](./public/tailadmin-laravel.png)
+![Dashboard Preview](./public/images/docs/dashboard.png)
 
 ## 📍 Tabla de Contenidos
 
