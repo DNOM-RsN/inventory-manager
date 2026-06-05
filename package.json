@@ -41,7 +41,9 @@
         "swiper": "^12.2.0",
         "tom-select": "^2.6.1"
     },
-    "overrides": {
-        "serialize-javascript": "^7.0.5"
+    "pnpm": {
+        "overrides": {
+            "serialize-javascript": "^7.0.5"
+        }
     }
 }
