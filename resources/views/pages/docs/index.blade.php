@@ -3,7 +3,7 @@
 @section('content')
     <div class="flex flex-col lg:flex-row gap-8">
         <!-- Navigation Sidebar (Internal) -->
-        <aside class="w-full lg:w-72 flex-shrink-0">
+        <aside class="w-full lg:w-72 shrink-0">
             <div
                 class="sticky top-24 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
                 <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-6 px-3">Navegación</h3>
