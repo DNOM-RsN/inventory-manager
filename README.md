@@ -56,7 +56,7 @@
 
 - **PHP 8.3+** (Requerido para dependencias y despliegue)
 - **Composer**
-- **Node.js 18+** & **npm** / **pnpm recommended**
+- **Node.js 18+** & **pnpm** (recomendado para instalación rápida)
 - **MySQL 8.0+** / **MariaDB 10+**
 - **Extensión PHP Zip** (Requerido para reportes Excel)
 - **Laravel Boost** (Herramienta de desarrollo acelerado)
@@ -75,7 +75,7 @@ Para el despliegue del sistema Inventory Manager (incluyendo web y microservicio
 | **Memoria RAM**          | Mínimo **4 GB RAM**                                                                                                                                                                                                                                                                                                                                    |
 | **Disco Duro**           | **100 GB** SSD (gp3). Espacio suficiente para código, base de datos, logs, backups y almacenamiento de evidencias.                                                                                                                                                                                                                                     |
 | **Base de Datos**        | **MySQL 8.0+** o **MariaDB 10+** (Es el motor actualmente configurado en el sistema).                                                                                                                                                                                                                                                                  |
-| **Servicios y Entorno**  | • Servidor Web: **Apache** (Recomendado) o Nginx.<br>• **PHP 8.3+** (con extensiones PDO, Zip, GD, etc).<br>• **Node.js 18+** y npm (para el microservicio del Bot y Vite).<br>• **Composer**.<br>• **Supervisor / PM2** (Para procesos en segundo plano de Laravel y Node.js).<br>• _Opcional:_ **Redis** (para manejo de caché y colas optimizadas). |
+| **Servicios y Entorno**  | • Servidor Web: **Apache** (Recomendado) o Nginx.<br>• **PHP 8.3+** (con extensiones PDO, Zip, GD, etc).<br>• **Node.js 18+** y pnpm (para el microservicio del Bot y Vite).<br>• **Composer**.<br>• **Supervisor / PM2** (Para procesos en segundo plano de Laravel y Node.js).<br>• _Opcional:_ **Redis** (para manejo de caché y colas optimizadas). |
 | **Puertos y Accesos**    | • **80** (HTTP) y **443** (HTTPS) abiertos para web.<br>• **22** (SSH) restringido al equipo de desarrollo y soporte técnico.<br>• **3000** (Interno para el bot).                                                                                                                                                                                     |
 | **Dominio / Subdominio** | Se requiere un **subdominio público** (ej. `test.midominio.com`) con certificado **SSL (HTTPS)** activo. (Obligatorio para notificaciones WebPush y funciones PWA).                                                                                                                                                                                    |
 | **Repositorio**          | Acceso al repositorio de código principal (ej. Fuel Check) para realizar despliegues ordenados mediante control de versiones en lugar de cargas manuales.                                                                                                                                                                                              |
@@ -102,7 +102,7 @@ Asegúrate de tener instalados **Composer** y **Node.js**:
 composer install
 
 # Instalar dependencias del Frontend (Vite + Tailwind)
-npm install
+pnpm install
 ```
 
 ### 3️⃣ Configuración de Entorno
@@ -216,8 +216,8 @@ En cada nueva versión que lleves a producción, ejecuta los siguientes comandos
 composer install --optimize-autoloader --no-dev
 
 # 2. Compilar el Frontend para Producción (Tailwind + PWA Assets)
-npm install
-npm run build
+pnpm install
+pnpm run build
 
 # 3. Limpiar y reconstruir la Caché de Laravel
 php artisan optimize:clear
@@ -423,7 +423,7 @@ El sistema incluye un microservicio independiente en Node.js (ubicado en `whatsa
 
 1.  **Instalar dependencias:**
     ```bash
-    cd whatsapp-microservice && npm install
+    cd whatsapp-microservice && pnpm install
     ```
 2.  **Configurar `.env`:** Crea un archivo `.env` dentro de la carpeta del microservicio:
     ```env
@@ -432,7 +432,7 @@ El sistema incluye un microservicio independiente en Node.js (ubicado en `whatsa
     ```
 3.  **Iniciar el Bot:**
     ```bash
-    npm run bot
+    pnpm run bot
     ```
 
 ### 🚀 Despliegue en cPanel (Passenger)
