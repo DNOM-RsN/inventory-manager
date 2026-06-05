@@ -61,16 +61,6 @@ Route::middleware(['auth'])->group(function () {
     // Audit
     Route::get('/audit', [\App\Http\Controllers\AuditController::class, 'index'])->name('audit.index');
 
-    // Páginas de Formularios
-    Route::get('/form-elements', function () {
-        return view('pages.form.form-elements', ['title' => 'Form Elements']);
-    })->name('form-elements');
-
-    // Páginas de Tablas DataTables
-    Route::get('/basic-tables', function () {
-        return view('pages.tables.basic-tables', ['title' => 'Basic Tables']);
-    })->name('basic-tables');
-
     // Usuarios
     Route::resource('users', UserController::class);
     Route::patch('/users/{user}/toggle', [UserController::class, 'toggleStatus'])->name('users.toggle');
@@ -226,45 +216,6 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('clients', \App\Http\Controllers\ClientController::class);
     Route::resource('contract-types', \App\Http\Controllers\ContractTypeController::class);
     Route::resource('sales', \App\Http\Controllers\SaleController::class);
-
-    // Páginas estáticas / plantillas
-    Route::get('/blank', function () {
-        return view('pages.blank', ['title' => 'Blank']);
-    })->name('blank');
-
-    // Páginas de gráficos
-    Route::get('/line-chart', function () {
-        return view('pages.chart.line-chart', ['title' => 'Line Chart']);
-    })->name('line-chart');
-
-    Route::get('/bar-chart', function () {
-        return view('pages.chart.bar-chart', ['title' => 'Bar Chart']);
-    })->name('bar-chart');
-
-    // Páginas de elementos de Interfaz (UI)
-    Route::get('/alerts', function () {
-        return view('pages.ui-elements.alerts', ['title' => 'Alerts']);
-    })->name('alerts');
-
-    Route::get('/avatars', function () {
-        return view('pages.ui-elements.avatars', ['title' => 'Avatars']);
-    })->name('avatars');
-
-    Route::get('/badge', function () {
-        return view('pages.ui-elements.badges', ['title' => 'Badges']);
-    })->name('badges');
-
-    Route::get('/buttons', function () {
-        return view('pages.ui-elements.buttons', ['title' => 'Buttons']);
-    })->name('buttons');
-
-    Route::get('/image', function () {
-        return view('pages.ui-elements.images', ['title' => 'Images']);
-    })->name('images');
-
-    Route::get('/videos', function () {
-        return view('pages.ui-elements.videos', ['title' => 'Videos']);
-    })->name('videos');
 
     // Documentation
     Route::prefix('docs')->name('docs.')->group(function () {

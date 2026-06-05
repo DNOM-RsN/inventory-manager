@@ -38,6 +38,9 @@
                         <a href="#portal-tecnico" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
                             <span class="material-symbols-outlined mr-3 text-lg">engineering</span> Portal Técnico
                         </a>
+                        <a href="#comunicaciones" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
+                            <span class="material-symbols-outlined mr-3 text-lg">forum</span> Comunicaciones & Bot
+                        </a>
                     </div>
 
                     <div class="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800">
@@ -53,9 +56,6 @@
                         </a>
                         <a href="#settings" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
                             <span class="material-symbols-outlined mr-3 text-lg">settings</span> Ajustes
-                        </a>
-                        <a href="#api" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span class="material-symbols-outlined mr-3 text-lg">api</span> API Integración
                         </a>
                     </div>
                 </nav>
@@ -128,8 +128,16 @@
                         <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
                             <h3 class="text-xl font-bold mb-4">Programación y Vinculación</h3>
                             <p class="text-gray-600 dark:text-gray-400 mb-6">Módulo crítico donde se vincula el IMEI del GPS con la SIM Card y se configura la IP/Puerto de comunicación con el servidor central.</p>
-                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">
+                            <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg mb-6">
                                 <img src="{{ asset('images/docs/gps-programming.png') }}" alt="Programación GPS" class="w-full">
+                            </div>
+                            <div class="bg-orange-50 dark:bg-orange-500/5 p-6 rounded-xl border border-orange-100 dark:border-orange-500/20">
+                                <h4 class="font-bold text-orange-900 dark:text-orange-300 text-lg flex items-center gap-2 mb-3">
+                                    <span class="material-symbols-outlined">save_as</span> Borradores de Programación
+                                </h4>
+                                <p class="text-sm text-orange-800 dark:text-orange-200 leading-relaxed">
+                                    Si el proceso de programación es interrumpido o falta un dato, el sistema guarda un <strong>Borrador (Draft)</strong> de forma automática, permitiendo reanudar la vinculación en cualquier momento sin perder progreso.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -166,6 +174,12 @@
                                 <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Centros logísticos secundarios o técnicos asignados para despacho.</p>
                                 <img src="{{ asset('images/docs/distribution-points.png') }}" alt="Puntos de Distribución" class="rounded-lg shadow">
                             </div>
+                        </div>
+                        
+                        <!-- SIM Batches -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4">Lotes de SIM Cards (Batches)</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">Módulo para la carga masiva y administración de conectividad. Incluye métricas visuales para comparar las unidades vinculadas contra el stock libre del lote, y utiliza validación de permisos estricta.</p>
                         </div>
 
                         <!-- Distribución -->
@@ -341,61 +355,34 @@
                     </div>
                 </section>
 
-                <!-- API Integración -->
-                <section id="api" class="mb-20 scroll-mt-28">
+
+                <!-- Comunicaciones -->
+                <section id="comunicaciones" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">12</span>
-                        API de Integración
+                        Comunicaciones y Notificaciones
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
-                        Fuelcheck HN ofrece endpoints de datos optimizados para integraciones de terceros o aplicaciones móviles. Todas las peticiones deben incluir el header <code>Accept: application/json</code>.
+                        El sistema incluye herramientas avanzadas para mantener informados a los usuarios y técnicos de forma asíncrona.
                     </p>
 
                     <div class="space-y-8">
-                        <!-- Global Search -->
-                        <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800">
-                            <div class="flex items-center justify-between mb-4">
-                                <h4 class="text-brand-400 font-bold font-mono text-lg">GET /api/global-search</h4>
-                                <span class="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold rounded border border-emerald-500/20">PUBLIC*</span>
-                            </div>
-                            <p class="text-gray-400 text-sm mb-6">Busca en tiempo real tickets, dispositivos GPS, SIMs y clientes.</p>
-                            <div class="space-y-4">
-                                <div class="bg-black/30 p-4 rounded-xl border border-white/5">
-                                    <p class="text-gray-500 text-xs font-bold uppercase mb-2">Parámetros Query</p>
-                                    <ul class="text-xs text-gray-300 space-y-1">
-                                        <li><code>q</code> (string): Término de búsqueda (mín. 3 caracteres).</li>
-                                    </ul>
-                                </div>
-                                <div class="bg-black/30 p-4 rounded-xl border border-white/5">
-                                    <p class="text-gray-500 text-xs font-bold uppercase mb-2">Respuesta (JSON)</p>
-                                    <pre class="text-[10px] text-blue-300 overflow-x-auto">
-{
-  "Tickets": [
-    { "type": "Tickets", "title": "...", "url": "..." }
-  ],
-  "Tarjetas SIM": [ ... ]
-}</pre>
-                                </div>
-                            </div>
+                        <div class="bg-emerald-50 dark:bg-emerald-900/20 p-8 rounded-2xl border border-emerald-100 dark:border-emerald-800/30 shadow-sm">
+                            <h4 class="font-bold text-emerald-900 dark:text-emerald-300 text-lg flex items-center gap-2 mb-3">
+                                <span class="material-symbols-outlined">mark_chat_unread</span> Microservicio Bot de WhatsApp
+                            </h4>
+                            <p class="text-sm text-emerald-800 dark:text-emerald-200 leading-relaxed mb-4">
+                                Un servicio independiente en Node.js se encarga de procesar trabajos en segundo plano (Jobs) para notificar vía WhatsApp sobre eventos importantes como:
+                            </p>
+                            <ul class="list-disc pl-5 text-sm text-emerald-800 dark:text-emerald-200 space-y-2 font-medium">
+                                <li>Asignación de nuevos tickets al teléfono del técnico responsable.</li>
+                                <li>Alertas automatizadas sobre planes de servicio.</li>
+                            </ul>
                         </div>
 
-                        <!-- SIM Batches -->
-                        <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800">
-                            <div class="flex items-center justify-between mb-4">
-                                <h4 class="text-brand-400 font-bold font-mono text-lg">GET /api/sim-cards/batches</h4>
-                                <span class="px-2 py-1 bg-blue-500/10 text-blue-400 text-[10px] font-bold rounded border border-blue-500/20">AUTH</span>
-                            </div>
-                            <p class="text-gray-400 text-sm mb-6">Lista de lotes de SIM Cards con metadatos de progreso y conteos.</p>
-                            <div class="space-y-4">
-                                <div class="bg-black/30 p-4 rounded-xl border border-white/5">
-                                    <p class="text-gray-500 text-xs font-bold uppercase mb-2">Campos de Datos</p>
-                                    <ul class="text-xs text-gray-300 space-y-1">
-                                        <li><code>name_html</code>: Nombre del lote con enlace interno.</li>
-                                        <li><code>devices_html</code>: Total de unidades vinculadas.</li>
-                                        <li><code>received_html</code>: Unidades ya activas en stock.</li>
-                                    </ul>
-                                </div>
-                            </div>
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><span class="material-symbols-outlined text-brand-500">notifications_active</span> WebPush y SweetAlert2</h3>
+                            <p class="text-gray-600 dark:text-gray-400 mb-6">La plataforma emite notificaciones asíncronas para resolver tickets sin necesidad de recargar la página. Además, utiliza <strong>SweetAlert2</strong> para proporcionar retroalimentación visual no intrusiva al interactuar con acciones críticas de inventario.</p>
                         </div>
                     </div>
                 </section>
