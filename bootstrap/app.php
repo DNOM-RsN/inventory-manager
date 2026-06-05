@@ -15,7 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/bot/*',
         ]);
         $middleware->append(\App\Http\Middleware\ApplySettings::class);
-        $middleware->appendToGroup('api', \App\Http\Middleware\CheckApiEnabled::class);
         $middleware->alias([
             'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,

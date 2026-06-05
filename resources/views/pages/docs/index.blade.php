@@ -57,9 +57,6 @@
                         <a href="#settings" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
                             <span class="material-symbols-outlined mr-3 text-lg">settings</span> Ajustes
                         </a>
-                        <a href="#api" class="group flex items-center px-3 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 hover:text-brand-600 dark:hover:text-brand-400 transition-all">
-                            <span class="material-symbols-outlined mr-3 text-lg">api</span> API Integración
-                        </a>
                     </div>
                 </nav>
             </div>
@@ -358,69 +355,11 @@
                     </div>
                 </section>
 
-                <!-- API Integración -->
-                <section id="api" class="mb-20 scroll-mt-28">
-                    <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">12</span>
-                        API de Integración
-                    </h2>
-                    <p class="text-gray-600 dark:text-gray-400 mb-8">
-                        Fuelcheck HN ofrece endpoints de datos optimizados para integraciones de terceros o aplicaciones móviles. Todas las peticiones deben incluir el header <code>Accept: application/json</code>.
-                    </p>
-
-                    <div class="space-y-8">
-                        <!-- Global Search -->
-                        <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800">
-                            <div class="flex items-center justify-between mb-4">
-                                <h4 class="text-brand-400 font-bold font-mono text-lg">GET /api/global-search</h4>
-                                <span class="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold rounded border border-emerald-500/20">PUBLIC*</span>
-                            </div>
-                            <p class="text-gray-400 text-sm mb-6">Busca en tiempo real tickets, dispositivos GPS, SIMs y clientes.</p>
-                            <div class="space-y-4">
-                                <div class="bg-black/30 p-4 rounded-xl border border-white/5">
-                                    <p class="text-gray-500 text-xs font-bold uppercase mb-2">Parámetros Query</p>
-                                    <ul class="text-xs text-gray-300 space-y-1">
-                                        <li><code>q</code> (string): Término de búsqueda (mín. 3 caracteres).</li>
-                                    </ul>
-                                </div>
-                                <div class="bg-black/30 p-4 rounded-xl border border-white/5">
-                                    <p class="text-gray-500 text-xs font-bold uppercase mb-2">Respuesta (JSON)</p>
-                                    <pre class="text-[10px] text-blue-300 overflow-x-auto">
-{
-  "Tickets": [
-    { "type": "Tickets", "title": "...", "url": "..." }
-  ],
-  "Tarjetas SIM": [ ... ]
-}</pre>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- SIM Batches -->
-                        <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800">
-                            <div class="flex items-center justify-between mb-4">
-                                <h4 class="text-brand-400 font-bold font-mono text-lg">GET /api/sim-cards/batches</h4>
-                                <span class="px-2 py-1 bg-blue-500/10 text-blue-400 text-[10px] font-bold rounded border border-blue-500/20">AUTH</span>
-                            </div>
-                            <p class="text-gray-400 text-sm mb-6">Lista de lotes de SIM Cards con metadatos de progreso y conteos.</p>
-                            <div class="space-y-4">
-                                <div class="bg-black/30 p-4 rounded-xl border border-white/5">
-                                    <p class="text-gray-500 text-xs font-bold uppercase mb-2">Campos de Datos</p>
-                                    <ul class="text-xs text-gray-300 space-y-1">
-                                        <li><code>name_html</code>: Nombre del lote con enlace interno.</li>
-                                        <li><code>devices_html</code>: Total de unidades vinculadas.</li>
-                                        <li><code>received_html</code>: Unidades ya activas en stock.</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
 
                 <!-- Comunicaciones -->
                 <section id="comunicaciones" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
-                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">13</span>
+                        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">12</span>
                         Comunicaciones y Notificaciones
                     </h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-8">
@@ -452,7 +391,7 @@
                 <section id="pwa" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">14</span>
+                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">13</span>
                         PWA & Instalación
                     </h2>
                     <div class="space-y-6">
@@ -485,7 +424,7 @@
                 <section id="despliegue" class="mb-20 scroll-mt-28">
                     <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 flex items-center">
                         <span
-                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">15</span>
+                            class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center mr-4 shadow-lg font-black text-xl">14</span>
                         Guía de Despliegue
                     </h2>
                     <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800 font-mono text-sm text-gray-300">
