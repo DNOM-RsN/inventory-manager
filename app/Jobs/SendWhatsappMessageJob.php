@@ -70,7 +70,7 @@ class SendWhatsappMessageJob implements ShouldQueue
         // Obtener el token de seguridad y URL del microservicio Node.js
         // Por ahora asumimos que el microservicio Node está en el puerto 3000 localmente.
         // En producción esto debería venir de config()
-        $botToken = config('services.bot.api_token');
+        $botToken = trim((string) config('services.bot.api_token'));
         $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/send';
 
         try {

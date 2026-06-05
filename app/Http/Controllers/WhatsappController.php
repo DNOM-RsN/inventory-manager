@@ -116,7 +116,7 @@ class WhatsappController extends Controller
     public function logout(): JsonResponse
     {
         $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/logout';
-        $botToken = config('services.bot.api_token');
+        $botToken = trim((string) config('services.bot.api_token'));
 
         try {
             $response = Http::withToken($botToken)
@@ -153,7 +153,7 @@ class WhatsappController extends Controller
         $request->validate(['phone' => 'required|string']);
 
         $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/pairing-code';
-        $botToken = config('services.bot.api_token');
+        $botToken = trim((string) config('services.bot.api_token'));
 
         try {
             $response = Http::withToken($botToken)
@@ -172,7 +172,7 @@ class WhatsappController extends Controller
     public function cancelPairingCode(): JsonResponse
     {
         $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/cancel-pairing';
-        $botToken = config('services.bot.api_token');
+        $botToken = trim((string) config('services.bot.api_token'));
 
         try {
             $response = Http::withToken($botToken)

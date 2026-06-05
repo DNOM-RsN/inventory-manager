@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Crm;
 
+use App\Events\PlanCreated;
+use App\Events\PlanDeleted;
+use App\Events\PlanUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\ContractType;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Redirect;
 
 class PlanController extends Controller
 {
@@ -15,6 +17,7 @@ class PlanController extends Controller
     public function index()
     {
         $contractTypes = ContractType::paginate(10);
+
         return view('pages.crm.planes.index', ['title' => 'Planes de Servicio', 'contractTypes' => $contractTypes]);
     }
 
@@ -34,7 +37,11 @@ class PlanController extends Controller
         $validated = $request->validate([
             // Add validation rules as needed
         ]);
-        ContractType::create($validated);
+        $plan = ContractType::create($validated);
+
+        // Fire plan created event
+        event(new PlanCreated($plan));
+
         return redirect()->route('crm.planes.index')->with('success', 'Plan creado correctamente.');
     }
 
@@ -59,10 +66,20 @@ class PlanController extends Controller
      */
     public function update(Request $request, ContractType $plan)
     {
+        // Get original values for comparison
+        $original = $plan->getOriginal();
+
         $validated = $request->validate([
             // Add validation rules as needed
         ]);
         $plan->update($validated);
+
+        // Determine what changed
+        $changes = array_diff_assoc($validated, $original);
+
+        // Fire plan updated event
+        event(new PlanUpdated($plan, $changes));
+
         return redirect()->route('crm.planes.show', $plan)->with('success', 'Plan actualizado correctamente.');
     }
 
@@ -71,8 +88,14 @@ class PlanController extends Controller
      */
     public function destroy(ContractType $plan)
     {
+        $planName = $plan->name;
+        $planId = $plan->id;
+
         $plan->delete();
+
+        // Fire plan deleted event
+        event(new PlanDeleted($planName, $planId));
+
         return redirect()->route('crm.planes.index')->with('success', 'Plan eliminado.');
     }
 }
-?>

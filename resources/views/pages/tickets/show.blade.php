@@ -323,7 +323,7 @@
                             class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
                             <h3
                                 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                                <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
+                                <span class="material-symbols-outlined text-brand-500 text-[18px]!">chat</span>
                                 Historial de Actividad
                             </h3>
                             <span
@@ -384,7 +384,7 @@
                                 class="flex-none border-t border-gray-100 dark:border-gray-700 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-center print:hidden">
                                 <p
                                     class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2">
-                                    <span class="material-symbols-outlined !text-[18px]">lock</span>
+                                    <span class="material-symbols-outlined text-[18px]!">lock</span>
                                     El chat está deshabilitado porque el ticket ha sido validado y cerrado.
                                 </p>
                             </div>
@@ -403,7 +403,7 @@
                                                 class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
                                             <button type="button" id="img-preview-remove"
                                                 class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
-                                                <span class="material-symbols-outlined !text-[12px]">close</span>
+                                                <span class="material-symbols-outlined text-[12px]!">close</span>
                                             </button>
                                         </div>
                                     </div>
@@ -419,7 +419,7 @@
                                             <label for="msg-file-input"
                                                 class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
                                                 title="Adjuntar imagen">
-                                                <span class="material-symbols-outlined !text-[16px]">image</span>
+                                                <span class="material-symbols-outlined text-[16px]!">image</span>
                                             </label>
                                             <label class="flex items-center gap-1.5 cursor-pointer">
                                                 <input type="checkbox" name="is_internal"
@@ -429,7 +429,7 @@
                                         </div>
                                         <button type="submit"
                                             class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
-                                            <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
+                                            <span class="material-symbols-outlined text-[14px]!">send</span> Enviar
                                         </button>
                                     </div>
                                 </form>

@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @auth
+        <meta name="vapid-public-key" content="{{ env('VAPID_PUBLIC_KEY', '') }}">
+    @endauth
 
     @php
         $faviconImage = $globalAppLogo ?? null;
@@ -646,6 +649,86 @@ window.addEventListener('resize', checkMobile);">
         });
     </script>
 </body>
+
+{{-- ─── Web Push Subscription (Solo para usuarios autenticados) ─────────────── --}}
+@auth
+<script>
+(function () {
+    'use strict';
+
+    const vapidPublicKey = document.querySelector('meta[name="vapid-public-key"]')?.getAttribute('content');
+    if (!vapidPublicKey) return; // No configurado todavía
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        console.info('[Push] Web Push no soportado en este navegador.');
+        return;
+    }
+
+    /** Convierte la VAPID Key de Base64 URL a Uint8Array */
+    function urlBase64ToUint8Array(base64String) {
+        const padding    = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64     = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData    = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+    }
+
+    async function registerPush() {
+        try {
+            const registration = await navigator.serviceWorker.ready;
+
+            // Si ya tiene suscripción activa, salir
+            const existing = await registration.pushManager.getSubscription();
+            if (existing) return;
+
+            // Solicitar permiso al usuario (solo pregunta una vez)
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+                console.info('[Push] Permiso denegado por el usuario.');
+                return;
+            }
+
+            // Suscribir
+            const subscription = await registration.pushManager.subscribe({
+                userVisibleOnly      : true,
+                applicationServerKey : urlBase64ToUint8Array(vapidPublicKey),
+            });
+
+            // Enviar suscripción al backend
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const response  = await fetch('/subscriptions', {
+                method : 'POST',
+                headers: {
+                    'Content-Type' : 'application/json',
+                    'Accept'       : 'application/json',
+                    'X-CSRF-TOKEN' : csrfToken,
+                },
+                body: JSON.stringify(subscription),
+            });
+
+            if (response.ok) {
+                console.info('[Push] Suscripción registrada correctamente.');
+            } else {
+                console.warn('[Push] Error al guardar la suscripción:', response.status);
+            }
+        } catch (err) {
+            console.error('[Push] Error al registrar suscripción:', err);
+        }
+    }
+
+    // Ejecutar tras la carga del SW
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', registerPush);
+    } else {
+        registerPush();
+    }
+})();
+</script>
+@endauth
+
 @stack('scripts')
 
 </html>

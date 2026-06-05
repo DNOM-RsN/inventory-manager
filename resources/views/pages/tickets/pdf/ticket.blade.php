@@ -191,21 +191,19 @@
         </div>
 
         <!-- Meta Grid -->
-         <!-- datos del cliente -->
-         
+        <!-- datos del cliente -->
+
         <div class="mb-8">
             <h3 class="text-lg font-black text-gray-900 mb-2">{{ $ticket->subject }}</h3>
             <div
                 class="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-4 bg-gray-50 border border-gray-200 rounded-xl p-4">
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Estado</span>
-                    <span
-                        class="text-sm font-bold text-gray-800">{{ $statusLabel }}</span>
+                    <span class="text-sm font-bold text-gray-800">{{ $statusLabel }}</span>
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Prioridad</span>
-                    <span
-                        class="text-sm font-bold text-gray-800">{{ $priorityLabel }}</span>
+                    <span class="text-sm font-bold text-gray-800">{{ $priorityLabel }}</span>
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tipo
@@ -223,7 +221,8 @@
                     <span class="text-sm font-bold text-gray-800 font-mono">{{ $ticket->imei ?? '—' }}</span>
                 </div>
                 <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">{{ $ticket->asset_type === 'Financiera' ? 'Financiera' : 'Financiera' }}</span>
+                    <span
+                        class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">{{ $ticket->asset_type === 'Financiera' ? 'Financiera' : 'Financiera' }}</span>
                     <span class="text-sm font-bold text-gray-800">{{ $distributionPointName }}</span>
                 </div>
                 <div>
@@ -235,7 +234,8 @@
                 </div>
                 <!-- modelo -->
                 <div>
-                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Modelo Vehículo</span>
+                    <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Modelo
+                        Vehículo</span>
                     <span class="text-sm font-bold text-gray-800">{{ $vehicleModel }}</span>
                 </div>
             </div>
@@ -268,7 +268,7 @@
                 Descripción Inicial</h3>
             <div class="text-sm text-gray-700 bg-gray-50 p-4 rounded-lg border border-gray-200">
                 {{ $ticket->description }}
-             
+
             </div>
         </div>
 
@@ -303,8 +303,7 @@
                                     @foreach ($msg->attachment_paths as $i => $path)
                                         <div
                                             class="w-full h-64 rounded-lg border {{ $isValidation ? 'border-emerald-200' : 'border-gray-200' }} overflow-hidden {{ $isValidation ? 'bg-emerald-50/50' : 'bg-gray-50' }}">
-                                            <img src="{{ $getPhotoUrl($path) }}"
-                                                class="w-full h-full object-contain">
+                                            <img src="{{ $getPhotoUrl($path) }}" class="w-full h-full object-contain">
                                         </div>
                                     @endforeach
                                 </div>
@@ -373,7 +372,8 @@
                     <h3
                         class="text-sm font-bold text-purple-800 uppercase tracking-wide mb-2 bg-purple-50 py-1 px-3 rounded-md border border-purple-100">
                         Estado Funcional del Vehículo</h3>
-                    <div class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
+                    <div
+                        class="grid grid-cols-2 gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-sm text-gray-700">
                         @php
                             $labels = [
                                 'ac_works' => 'Aire Acondicionado',
@@ -381,14 +381,15 @@
                                 'windows_works' => 'Ventanas',
                                 'camera_works' => 'Cámara Reversa',
                                 'screen_works' => 'Pantalla/Tablero',
-                                'radio_works' => 'Radio'
+                                'radio_works' => 'Radio',
                             ];
                         @endphp
                         @foreach ($labels as $key => $label)
                             @if (isset($p->functionality_check[$key]))
                                 <div class="flex items-center gap-2">
                                     <span class="text-xs font-bold text-gray-500">{{ $label }}:</span>
-                                    <span class="{{ $p->functionality_check[$key] === 'si' ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold' }}">
+                                    <span
+                                        class="{{ $p->functionality_check[$key] === 'si' ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold' }}">
                                         {{ $p->functionality_check[$key] === 'si' ? '✓ Funciona' : '✗ No Funciona' }}
                                     </span>
                                 </div>
@@ -602,7 +603,8 @@
     <!-- 8. Finalización -->
     @if ($p->final_photos)
         <div class="mb-6" style="page-break-inside: avoid;">
-            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-emerald-50 py-1 px-3 rounded-md border border-emerald-100">
+            <h3
+                class="text-sm font-bold text-blue-800 uppercase tracking-wide mb-2 bg-emerald-50 py-1 px-3 rounded-md border border-emerald-100">
                 @if ($ticket->replacement && $ticket->replacement->status === 'approved')
                     8. Cierre de Instalación Oficial
                 @else
@@ -619,13 +621,14 @@
                         'final_front' => 'Exterior Frente',
                         'final_rear' => 'Exterior Atrás',
                         'final_left' => 'Exterior Izquierdo',
-                        'final_right' => 'Exterior Derecho'
+                        'final_right' => 'Exterior Derecho',
                     ];
                 @endphp
                 @foreach ($finalKeys as $key => $label)
                     @if (!empty($p->final_photos[$key]))
                         <div class="photo-card">
-                            <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
+                            <span
+                                class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
                             <img src="{{ $getPhotoUrl($p->final_photos[$key]) }}" alt="{{ $label }}">
                         </div>
                     @endif

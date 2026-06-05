@@ -43,7 +43,7 @@
                 </div>
                 <div>
                     <label class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5 flex items-center gap-1">
-                        <span class="material-symbols-outlined !text-[14px]">account_balance</span> Tipo de Revisión
+                        <span class="material-symbols-outlined text-[14px]!">account_balance</span> Tipo de Revisión
                     </label>
                     <select name="asset_type" x-model="assetType" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                         <option value="">— Tipo Revisión —</option>

@@ -28,13 +28,18 @@ app.use(express.json({ limit: '10mb' }));
 
 // Tomamos las variables directamente del .env de Laravel
 const PORT = process.env.BOT_PORT || 3000;
-const API_KEY = process.env.BOT_API_TOKEN;
-const LARAVEL_URL = process.env.APP_URL;
+const API_KEY = (process.env.BOT_API_TOKEN || '').trim();
+const LARAVEL_URL = (process.env.APP_URL || '').trim();
 
 if (!API_KEY || !LARAVEL_URL) {
     console.error('❌ ERROR FATAL: No se encontró BOT_API_TOKEN o APP_URL en el archivo .env de Laravel.');
     process.exit(1);
 }
+
+const maskedToken = API_KEY.length > 8 
+    ? `${API_KEY.substring(0, 4)}...${API_KEY.substring(API_KEY.length - 4)}` 
+    : '***';
+console.log(`🔑 Bot iniciado. PORT: ${PORT}, LARAVEL_URL: ${LARAVEL_URL}, Token: [${maskedToken}]`);
 
 let sock;
 let currentQrUrl = null;

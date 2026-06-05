@@ -224,7 +224,7 @@
                         </div>
                     </x-common.component-card>
 
-                    <div x-show="saleType === 'venta' || saleType === 'servicio'" x-collapse>
+                    <div x-show="saleType === 'venta' || saleType === 'servicio'">
                         <x-common.component-card title="2. Plan de Servicio" desc="Defina el contrato y la periodicidad de pago.">
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div class="md:col-span-2">
@@ -299,7 +299,7 @@
                     </x-common.component-card>
 
                     {{-- 4. Materiales Utilizados --}}
-                    <div x-show="saleType === 'venta' || saleType === 'servicio'" x-collapse>
+                    <div x-show="saleType === 'venta' || saleType === 'servicio'">
                         <x-common.component-card title="4. Materiales de Instalación" desc="Seleccione los materiales utilizados para descontar del stock.">
                             <div class="space-y-6">
                                 <div>

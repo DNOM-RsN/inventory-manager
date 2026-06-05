@@ -55,11 +55,29 @@
 
 - **PHP 8.3+** (Requerido para dependencias y despliegue)
 - **Composer**
-- **Node.js 18+** & **npm**
+- **Node.js 18+** & **npm** / **pnpm recommended**
 - **MySQL 8.0+** / **MariaDB 10+**
 - **Extensión PHP Zip** (Requerido para reportes Excel)
 - **Laravel Boost** (Herramienta de desarrollo acelerado)
 - **Pest PHP** (Framework de testing)
+
+---
+
+## ☁️ Requerimientos para Servidor de Producción / Pruebas
+
+Para el despliegue del sistema Inventory Manager (incluyendo web y microservicio de WhatsApp), se recomiendan las siguientes especificaciones técnicas para el servidor (basadas en AWS):
+
+| Especificación           | Detalle Recomendado                                                                                                                                                                                                                                                                                                                                    |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sistema Operativo**    | **Linux Ubuntu** (22.04 LTS o 24.04 LTS). Se recomienda Linux por sobre Windows Server para evitar costos de licenciamiento y por su excelente rendimiento nativo con el ecosistema (PHP/Node).                                                                                                                                                        |
+| **CPU Requerida**        | Mínimo **2 vCPU** (sugerido para pruebas). Para soportar procesos web, base de datos local, bot de WhatsApp y colas en segundo plano.                                                                                                                                                                                                                  |
+| **Memoria RAM**          | Mínimo **4 GB RAM**                                                                                                                                                                                                                                                                                                                                    |
+| **Disco Duro**           | **100 GB** SSD (gp3). Espacio suficiente para código, base de datos, logs, backups y almacenamiento de evidencias.                                                                                                                                                                                                                                     |
+| **Base de Datos**        | **MySQL 8.0+** o **MariaDB 10+** (Es el motor actualmente configurado en el sistema).                                                                                                                                                                                                                                                                  |
+| **Servicios y Entorno**  | • Servidor Web: **Apache** (Recomendado) o Nginx.<br>• **PHP 8.3+** (con extensiones PDO, Zip, GD, etc).<br>• **Node.js 18+** y npm (para el microservicio del Bot y Vite).<br>• **Composer**.<br>• **Supervisor / PM2** (Para procesos en segundo plano de Laravel y Node.js).<br>• _Opcional:_ **Redis** (para manejo de caché y colas optimizadas). |
+| **Puertos y Accesos**    | • **80** (HTTP) y **443** (HTTPS) abiertos para web.<br>• **22** (SSH) restringido al equipo de desarrollo y soporte técnico.<br>• **3000** (Interno para el bot).                                                                                                                                                                                     |
+| **Dominio / Subdominio** | Se requiere un **subdominio público** (ej. `test.midominio.com`) con certificado **SSL (HTTPS)** activo. (Obligatorio para notificaciones WebPush y funciones PWA).                                                                                                                                                                                    |
+| **Repositorio**          | Acceso al repositorio de código principal (ej. Fuel Check) para realizar despliegues ordenados mediante control de versiones en lugar de cargas manuales.                                                                                                                                                                                              |
 
 ---
 
@@ -138,13 +156,97 @@ composer test
 ./vendor/bin/pest
 ```
 
+### ⚙️ Configuración de Servidor (Producción)
+
+Para asegurar la estabilidad y el correcto funcionamiento en un entorno de producción (Linux Ubuntu), se deben configurar los siguientes componentes a nivel de sistema operativo:
+
+#### 1. Permisos de Directorios
+
+Laravel y el servidor web (usualmente `www-data` en Ubuntu) necesitan permisos de escritura en los directorios de almacenamiento temporal y caché:
+
+```bash
+sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R 775 storage bootstrap/cache
+```
+
+#### 2. Tareas Programadas (Cron)
+
+El sistema depende del programador de tareas para ejecutar acciones recurrentes (cálculos de ciclo de vida de GPS, revisión de facturación, limpiezas y mantenimientos). Agrega el siguiente registro al `crontab` del usuario que gestiona la aplicación web (`crontab -e`):
+
+```cron
+* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
+```
+
+#### 3. Procesamiento Asíncrono de Colas (Supervisor)
+
+Para manejar tareas demandantes o lentas en segundo plano (como notificaciones WebPush, envíos de correo, y comunicación con el microservicio del Bot de WhatsApp) debes utilizar **Supervisor** para mantener a los "workers" de Laravel en ejecución continua.
+
+Crea un archivo de configuración en `/etc/supervisor/conf.d/inventory-worker.conf`:
+
+```ini
+[program:inventory-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /ruta/al/proyecto/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user=www-data
+numprocs=4
+redirect_stderr=true
+stdout_logfile=/ruta/al/proyecto/storage/logs/worker.log
+stopwaitsecs=3600
+```
+
+Posteriormente, recarga Supervisor:
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl start inventory-worker:*
+```
+
+#### 4. Script de Pase a Producción (Build & Cache)
+
+En cada nueva versión que lleves a producción, ejecuta los siguientes comandos obligatorios para asegurar máximo rendimiento:
+
+```bash
+# 1. Instalar dependencias backend (Optimizado)
+composer install --optimize-autoloader --no-dev
+
+# 2. Compilar el Frontend para Producción (Tailwind + PWA Assets)
+npm install
+npm run build
+
+# 3. Limpiar y reconstruir la Caché de Laravel
+php artisan optimize:clear
+php artisan optimize
+
+# 4. Aplicar Migraciones de BD de forma segura
+php artisan migrate --force
+```
+
 ---
 
 ## 🛠️ Documentación Técnica
 
 ### 🏗️ Estructura del Proyecto
 
-El proyecto sigue una arquitectura modular sobre Laravel 12:
+El proyecto sigue una arquitectura modular y separada en servicios:
+
+```mermaid
+graph TD
+    Client[📱 Web Client PWA] -->|HTTPS| WebServer[🌐 Nginx / Apache]
+    WebServer -->|PHP-FPM| Laravel[⚡ Laravel 12 App]
+    Laravel -->|Lectura / Escritura| DB[(🐬 MySQL / MariaDB)]
+    Laravel -->|Cola de Tareas| Redis[(🔴 Redis / DB Queue)]
+    Redis -->|Procesa Jobs| Worker[⚙️ Laravel Worker]
+    Worker -.->|API REST| WhatsApp[🤖 Node.js WhatsApp Bot]
+    WhatsApp -.->|Webhooks| Laravel
+    Worker -.->|Notificaciones| WebPush[📨 WebPush Service]
+```
+
+La estructura de carpetas principal es la siguiente:
 
 ```
 inventory-manager/
@@ -171,6 +273,7 @@ inventory-manager/
 ### 🧪 Tecnologías Principales
 
 **Backend:**
+
 - **Laravel 12** - Framework PHP
 - **Laravel Fortify** - Autenticación headless
 - **Laravel Boost** - Herramienta de desarrollo acelerado
@@ -178,12 +281,14 @@ inventory-manager/
 - **MySQL 8.0+ / MariaDB 10+** - Base de datos relacional
 
 **Frontend:**
+
 - **Tailwind CSS v4** - Framework CSS utilitario
 - **Alpine.js** - Framework JavaScript ligero
 - **Vite** - Build tool rápido
 - **Vite Plugin PWA** - Soporte Progressive Web App
 
 **Librerías PHP:**
+
 - **Yajra Laravel DataTables** - Tablas dinámicas
 - **Laravel DOMPDF** - Generación de PDF
 - **PhpSpreadsheet** - Exportación Excel
@@ -191,6 +296,7 @@ inventory-manager/
 - **Laravel Notification Channels WebPush** - Notificaciones push
 
 **Librerías JavaScript:**
+
 - **FullCalendar** - Calendario interactivo
 - **ApexCharts** - Gráficos y visualizaciones
 - **Swiper** - Sliders y carousels
@@ -199,6 +305,7 @@ inventory-manager/
 - **Tom Select** - Selects mejorados
 
 **Microservicios:**
+
 - **Baileys** - Biblioteca para WhatsApp Web API
 
 ### 📱 PWA (Progressive Web App)
@@ -231,10 +338,23 @@ El proyecto incluye skills especializados en `.agents/skills/` para guiar el des
 
 #### Flujo de Estados GPS
 
-1.  **Stock:** Creado en lote o individual.
-2.  **In Transit:** En proceso de envío en una distribución.
-3.  **Distributed:** En manos de un técnico.
-4.  **Installed:** Asociado a una Venta Activa.
+El ciclo de vida de un dispositivo GPS (y de las SIM Cards) sigue este flujo estricto:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Stock: Registro / Compra
+    Stock --> In_Transit: Despacho a Técnico/Sucursal
+    In_Transit --> Distributed: Recepción Confirmada
+    Distributed --> Installed: Vinculación a Vehículo/Contrato
+    Installed --> Stock: Desinstalación / Baja
+    In_Transit --> Stock: Rechazo / Retorno
+    Distributed --> Stock: Retorno a Almacén Central
+```
+
+1.  **Stock:** Creado en lote o individual (Almacén central).
+2.  **In Transit:** En proceso de envío en una distribución hacia un técnico.
+3.  **Distributed:** En manos de un técnico (Inventario móvil).
+4.  **Installed:** Asociado a un vehículo y a una Venta/Contrato activo.
 
 ---
 
@@ -243,6 +363,7 @@ El proyecto incluye skills especializados en `.agents/skills/` para guiar el des
 El sistema incluye un microservicio independiente en Node.js (ubicado en `whatsapp-microservice/`) para la conexión con WhatsApp Web mediante Baileys.
 
 ### 🏠 Configuración Local
+
 1.  **Instalar dependencias:**
     ```bash
     cd whatsapp-microservice && npm install
@@ -258,6 +379,7 @@ El sistema incluye un microservicio independiente en Node.js (ubicado en `whatsa
     ```
 
 ### 🚀 Despliegue en cPanel (Passenger)
+
 Este bot está optimizado para hostings compartidos que usan Phusion Passenger.
 
 1.  **Crear App Node.js:** En cPanel → Node.js App, usa `index.js` como archivo de inicio.
@@ -274,17 +396,17 @@ Este bot está optimizado para hostings compartidos que usan Phusion Passenger.
 
 Para asegurar una comunicación técnica precisa, se definen los siguientes términos clave utilizados en la plataforma:
 
-| Término | Definición |
-| :--- | :--- |
-| **IMEI** | *International Mobile Equipment Identity*. Código de 15 dígitos pregrabado por el fabricante para identificar cada unidad GPS a nivel mundial. |
-| **ICCID** | *Integrated Circuit Card ID*. Número de serie único de 19 o 20 dígitos que identifica a la tarjeta SIM físicamente. |
-| **MSISDN** | El número de teléfono asociado a la tarjeta SIM del dispositivo GPS. |
-| **Stock** | Estado inicial de un dispositivo en el almacén, disponible para ser asignado o programado. |
-| **In Transit** | Dispositivo que ha sido despachado desde el almacén central pero aún no ha sido confirmado por el receptor (técnico o punto de venta). |
-| **Distributed** | Equipo que se encuentra bajo la custodia y responsabilidad de un técnico o punto de distribución externo. |
-| **Installed** | Estado final del ciclo de vida donde el equipo está operando en un vehículo y vinculado a un contrato de cliente activo. |
-| **RBAC** | *Role-Based Access Control*. Método de regulación de acceso a recursos basado en los roles de usuarios individuales dentro de la organización. |
-| **PWA** | *Progressive Web App*. Aplicación web que utiliza capacidades modernas del navegador para ofrecer una experiencia similar a una app nativa, incluyendo soporte offline. |
+| Término         | Definición                                                                                                                                                              |
+| :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IMEI**        | _International Mobile Equipment Identity_. Código de 15 dígitos pregrabado por el fabricante para identificar cada unidad GPS a nivel mundial.                          |
+| **ICCID**       | _Integrated Circuit Card ID_. Número de serie único de 19 o 20 dígitos que identifica a la tarjeta SIM físicamente.                                                     |
+| **MSISDN**      | El número de teléfono asociado a la tarjeta SIM del dispositivo GPS.                                                                                                    |
+| **Stock**       | Estado inicial de un dispositivo en el almacén, disponible para ser asignado o programado.                                                                              |
+| **In Transit**  | Dispositivo que ha sido despachado desde el almacén central pero aún no ha sido confirmado por el receptor (técnico o punto de venta).                                  |
+| **Distributed** | Equipo que se encuentra bajo la custodia y responsabilidad de un técnico o punto de distribución externo.                                                               |
+| **Installed**   | Estado final del ciclo de vida donde el equipo está operando en un vehículo y vinculado a un contrato de cliente activo.                                                |
+| **RBAC**        | _Role-Based Access Control_. Método de regulación de acceso a recursos basado en los roles de usuarios individuales dentro de la organización.                          |
+| **PWA**         | _Progressive Web App_. Aplicación web que utiliza capacidades modernas del navegador para ofrecer una experiencia similar a una app nativa, incluyendo soporte offline. |
 
 ---
 

@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Events\PlanCreated;
+use App\Events\PlanDeleted;
+use App\Events\PlanUpdated;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\LogSuccessfulLogin;
+use App\Listeners\PlanNotificationListener;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -21,6 +25,15 @@ class EventServiceProvider extends ServiceProvider
         ],
         Failed::class => [
             LogFailedLogin::class,
+        ],
+        PlanCreated::class => [
+            PlanNotificationListener::class,
+        ],
+        PlanUpdated::class => [
+            PlanNotificationListener::class,
+        ],
+        PlanDeleted::class => [
+            PlanNotificationListener::class,
         ],
     ];
 

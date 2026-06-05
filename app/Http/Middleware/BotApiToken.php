@@ -14,7 +14,7 @@ class BotApiToken
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $secret = config('services.bot.api_token');
+        $secret = trim((string) config('services.bot.api_token'));
 
         // Si no hay token configurado, la ruta queda bloqueada por defecto
         if (empty($secret)) {
