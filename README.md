@@ -68,17 +68,17 @@
 
 Para el despliegue del sistema Inventory Manager (incluyendo web y microservicio de WhatsApp), se recomiendan las siguientes especificaciones técnicas para el servidor (basadas en AWS):
 
-| Especificación           | Detalle Recomendado                                                                                                                                                                                                                                                                                                                                    |
-| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sistema Operativo**    | **Linux Ubuntu** (22.04 LTS o 24.04 LTS). Se recomienda Linux por sobre Windows Server para evitar costos de licenciamiento y por su excelente rendimiento nativo con el ecosistema (PHP/Node).                                                                                                                                                        |
-| **CPU Requerida**        | Mínimo **2 vCPU** (sugerido para pruebas). Para soportar procesos web, base de datos local, bot de WhatsApp y colas en segundo plano.                                                                                                                                                                                                                  |
-| **Memoria RAM**          | Mínimo **4 GB RAM**                                                                                                                                                                                                                                                                                                                                    |
-| **Disco Duro**           | **100 GB** SSD (gp3). Espacio suficiente para código, base de datos, logs, backups y almacenamiento de evidencias.                                                                                                                                                                                                                                     |
-| **Base de Datos**        | **MySQL 8.0+** o **MariaDB 10+** (Es el motor actualmente configurado en el sistema).                                                                                                                                                                                                                                                                  |
+| Especificación           | Detalle Recomendado                                                                                                                                                                                                                                                                                                                                     |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Sistema Operativo**    | **Linux Ubuntu** (22.04 LTS o 24.04 LTS). Se recomienda Linux por sobre Windows Server para evitar costos de licenciamiento y por su excelente rendimiento nativo con el ecosistema (PHP/Node).                                                                                                                                                         |
+| **CPU Requerida**        | Mínimo **2 vCPU** (sugerido para pruebas). Para soportar procesos web, base de datos local, bot de WhatsApp y colas en segundo plano.                                                                                                                                                                                                                   |
+| **Memoria RAM**          | Mínimo **4 GB RAM**                                                                                                                                                                                                                                                                                                                                     |
+| **Disco Duro**           | **100 GB** SSD (gp3). Espacio suficiente para código, base de datos, logs, backups y almacenamiento de evidencias.                                                                                                                                                                                                                                      |
+| **Base de Datos**        | **MySQL 8.0+** o **MariaDB 10+** (Es el motor actualmente configurado en el sistema).                                                                                                                                                                                                                                                                   |
 | **Servicios y Entorno**  | • Servidor Web: **Apache** (Recomendado) o Nginx.<br>• **PHP 8.3+** (con extensiones PDO, Zip, GD, etc).<br>• **Node.js 18+** y pnpm (para el microservicio del Bot y Vite).<br>• **Composer**.<br>• **Supervisor / PM2** (Para procesos en segundo plano de Laravel y Node.js).<br>• _Opcional:_ **Redis** (para manejo de caché y colas optimizadas). |
-| **Puertos y Accesos**    | • **80** (HTTP) y **443** (HTTPS) abiertos para web.<br>• **22** (SSH) restringido al equipo de desarrollo y soporte técnico.<br>• **3000** (Interno para el bot).                                                                                                                                                                                     |
-| **Dominio / Subdominio** | Se requiere un **subdominio público** (ej. `test.midominio.com`) con certificado **SSL (HTTPS)** activo. (Obligatorio para notificaciones WebPush y funciones PWA).                                                                                                                                                                                    |
-| **Repositorio**          | Acceso al repositorio de código principal (ej. Fuel Check) para realizar despliegues ordenados mediante control de versiones en lugar de cargas manuales.                                                                                                                                                                                              |
+| **Puertos y Accesos**    | • **80** (HTTP) y **443** (HTTPS) abiertos para web.<br>• **22** (SSH) restringido al equipo de desarrollo y soporte técnico.<br>• **3000** (Interno para el bot).                                                                                                                                                                                      |
+| **Dominio / Subdominio** | Se requiere un **subdominio público** (ej. `test.midominio.com`) con certificado **SSL (HTTPS)** activo. (Obligatorio para notificaciones WebPush y funciones PWA).                                                                                                                                                                                     |
+| **Repositorio**          | Acceso al repositorio de código principal (ej. Fuel Check) para realizar despliegues ordenados mediante control de versiones en lugar de cargas manuales.                                                                                                                                                                                               |
 
 ---
 
@@ -412,7 +412,6 @@ flowchart TD
     Cierre --> Historial
 ```
 
-
 ---
 
 ## 🤖 WhatsApp Bot Microservice
@@ -471,9 +470,6 @@ Para asegurar una comunicación técnica precisa, se definen los siguientes tér
 
 ### [2026-05-20] - v1.3.0
 
-- ✅ **Feature:** Integración de **Laravel Boost** para desarrollo acelerado.
-- ✅ **Feature:** Implementación de **Pest PHP** como framework de testing.
-- ✅ **Feature:** Sistema de **Skills de Desarrollo** (.agents/skills/) para guiar el desarrollo.
 - ✅ **Feature:** Script `composer dev` para iniciar servidor, queue, logs y vite simultáneamente.
 - ✅ **Feature:** Script `composer test` para ejecutar tests de Pest.
 - ✅ **Docs:** Actualización completa del README con nuevas tecnologías y convenciones.
