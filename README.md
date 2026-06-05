@@ -357,6 +357,62 @@ stateDiagram-v2
 3.  **Distributed:** En manos de un técnico (Inventario móvil).
 4.  **Installed:** Asociado a un vehículo y a una Venta/Contrato activo.
 
+#### Flujo del Sistema de Tickets
+
+El ciclo de vida de una incidencia o solicitud de soporte técnico:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Abierto: Creación de Ticket
+    Abierto --> En_Progreso: Asignación a Técnico
+    En_Progreso --> Esperando_Cliente: Falta información
+    Esperando_Cliente --> En_Progreso: Cliente Responde
+    En_Progreso --> Revision_Planeada: Visita agendada
+    Revision_Planeada --> En_Revision: Técnico en sitio
+    En_Revision --> Resuelto: Falla solucionada
+    Resuelto --> Cerrado: Supervisor aprueba
+    Cerrado --> Reabierto: Incidencia persiste
+    Reabierto --> En_Progreso: Reasignado
+```
+
+#### Flujo de Distribución y Logística
+
+El proceso de asignación de equipos desde almacén central hacia el personal en campo:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Borrador: Creación de Manifiesto
+    Borrador --> En_Transito: Despacho a Técnico
+    En_Transito --> Recibido: Firma y Confirmación (Técnico)
+    Recibido --> Devolucion: Material Sobrante (Drop)
+    Devolucion --> Validado: Almacén reintegra stock
+    Validado --> [*]
+```
+
+#### Flujo de Portal Técnico (Protocolo)
+
+El flujo de trabajo estándar de un técnico en campo al resolver un caso de revisión:
+
+```mermaid
+flowchart TD
+    Inicio[Inicio de Jornada] --> Panel{Revisar Mi Portal}
+    Panel --> Activos[Tickets Activos Priorizados]
+    Panel --> Historial[Tickets Completados]
+    Activos --> Protocolo[Iniciar Protocolo de Revisión]
+    Protocolo --> Check1[1. Revisión de Corriente/Voltaje]
+    Check1 --> Check2[2. Estado de Antenas y Led]
+    Check2 --> Eval{¿Requiere Cambio de GPS?}
+    Eval -->|Sí| Solicitud[Solicitar Reemplazo en App]
+    Solicitud --> Super[Supervisor Aprueba/Rechaza]
+    Eval -->|No| Falla[Solucionar Falla Menor]
+    Super -->|Aprobado| Reemplazo[Vincular Nuevo GPS (Stock Técnico)]
+    Super -->|Rechazado| Justificar[Ver Notas de Rechazo]
+    Reemplazo --> Cierre[Resolver Ticket con Evidencias]
+    Falla --> Cierre
+    Cierre --> Historial
+```
+
+
 ---
 
 ## 🤖 WhatsApp Bot Microservice
