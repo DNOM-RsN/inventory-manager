@@ -50,7 +50,8 @@ class DistributionController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $distributions = Distribution::authorized()->with(['issuer', 'recipient', 'items.itemable', 'items.dropItems.drop'])
+            $distributions = Distribution::authorized()
+                ->with(['issuer', 'recipient', 'drops.distributionPoint'])
                 ->withCount('items');
 
             return \Yajra\DataTables\Facades\DataTables::of($distributions)
