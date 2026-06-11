@@ -510,6 +510,52 @@ class TicketController extends Controller
         return back()->with('success', 'Protocolo devuelto al técnico para corrección.');
     }
 
+    // ─── Actualizar Comentario del Protocolo ─────────────────────────
+    public function updateProtocolComment(Request $request, Ticket $ticket, $field)
+    {
+        $request->validate(['message' => 'nullable|string']);
+
+        if (!$request->user()->isAdmin() && !$request->user()->hasPermission('tickets.edit')) {
+            abort(403, 'No tienes permiso para editar este protocolo.');
+        }
+
+        $protocol = $ticket->protocol;
+        if (!$protocol) {
+            abort(404, 'Protocolo no encontrado.');
+        }
+
+        $fieldsMap = [
+            'tachometer' => ['column' => 'exterior_photos', 'key' => 'tachometer_comment'],
+            'functionality' => ['column' => 'functionality_check', 'key' => 'observations'],
+            'reception' => ['column' => 'reception_observations', 'key' => 'comment'],
+            'installation' => ['column' => 'installation_photos', 'key' => 'comment'],
+            'diagnostic' => ['column' => 'diagnostic', 'key' => 'comment'],
+            'solution' => ['column' => 'solution', 'key' => 'comment'],
+        ];
+
+        if (!array_key_exists($field, $fieldsMap)) {
+            abort(400, 'Campo inválido.');
+        }
+
+        $column = $fieldsMap[$field]['column'];
+        $key = $fieldsMap[$field]['key'];
+
+        $data = $protocol->{$column} ?? [];
+        $data[$key] = $request->message;
+
+        $protocol->{$column} = $data;
+        $protocol->save();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Comentario actualizado correctamente.',
+            ]);
+        }
+
+        return back()->with('success', 'Comentario actualizado correctamente.');
+    }
+
     // ─── Añadir Adjunto a Mensaje Interno ─────────────────────────────
     public function storeAttachment(StoreAttachmentTicketRequest $request, Ticket $ticket)
     {

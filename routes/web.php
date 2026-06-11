@@ -246,6 +246,7 @@ Route::middleware(['auth'])->group(function () {
         // Validación y Rechazo de Protocolos (Admin)
         Route::post('/{ticket}/validate-close', [TicketController::class, 'validateAndClose'])->name('validate_close');
         Route::post('/{ticket}/protocol/reject', [TicketController::class, 'rejectProtocol'])->name('protocol.reject');
+        Route::put('/{ticket}/protocol/comment/{field}', [TicketController::class, 'updateProtocolComment'])->name('protocol.comment.update');
 
         // Aprobación de Reemplazos de GPS (Admin)
         Route::post('/{ticket}/replacement/approve', [\App\Http\Controllers\TicketReplacementController::class, 'approve'])->name('replacement.approve');

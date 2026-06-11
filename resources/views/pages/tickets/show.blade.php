@@ -864,7 +864,8 @@
                 reverseButtons: true,
                 focusConfirm: false,
                 inputValidator: (value) => {
-                    if (!value || value.trim() === '') {
+                    const isProto = btn.dataset.editMsg && btn.dataset.editMsg.startsWith('proto-');
+                    if (!isProto && (!value || value.trim() === '')) {
                         return 'El mensaje no puede estar vacío';
                     }
                 }

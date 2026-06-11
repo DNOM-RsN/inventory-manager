@@ -35,8 +35,22 @@
                     @endforeach
                 </div>
                 @if (!empty($p->exterior_photos['tachometer_comment']))
-                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-2"><span class="font-bold">Nota
-                            Tacómetro:</span> {{ $p->exterior_photos['tachometer_comment'] }}</p>
+                    <div class="mt-2 flex items-start gap-2 group">
+                        <p class="text-xs text-gray-600 dark:text-gray-400 flex-1">
+                            <span class="font-bold">Nota Tacómetro:</span> 
+                            <span>{{ $p->exterior_photos['tachometer_comment'] }}</span>
+                        </p>
+                        @if (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit'))
+                            <button type="button"
+                                data-edit-msg="proto-tachometer"
+                                data-edit-url="{{ route('tickets.protocol.comment.update', [$ticket, 'tachometer']) }}"
+                                data-raw-message="{{ $p->exterior_photos['tachometer_comment'] }}"
+                                title="Editar comentario"
+                                class="opacity-0 group-hover:opacity-100 transition-opacity text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                <span class="material-symbols-outlined !text-[16px]">edit</span>
+                            </button>
+                        @endif
+                    </div>
                 @endif
             </div>
         @endif
@@ -71,9 +85,19 @@
                     @endforeach
                 </div>
                 @if (!empty($p->functionality_check['observations']))
-                    <div class="mt-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-xl">
+                    <div class="mt-3 bg-gray-50 dark:bg-gray-700/50 p-3 rounded-xl group relative">
+                        @if (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit'))
+                            <button type="button"
+                                data-edit-msg="proto-functionality"
+                                data-edit-url="{{ route('tickets.protocol.comment.update', [$ticket, 'functionality']) }}"
+                                data-raw-message="{{ $p->functionality_check['observations'] }}"
+                                title="Editar comentario"
+                                class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                <span class="material-symbols-outlined !text-[16px]">edit</span>
+                            </button>
+                        @endif
                         <p class="text-xs font-bold text-gray-500 uppercase mb-1">Observaciones:</p>
-                        <p class="text-sm text-gray-700 dark:text-gray-300">
+                        <p class="text-sm text-gray-700 dark:text-gray-300 pr-6">
                             {{ $p->functionality_check['observations'] }}</p>
                     </div>
                 @endif
@@ -94,10 +118,19 @@
                                 class="h-28 w-40 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                         </a>
                     @endif
-                    <div
-                        class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl flex-1">
+                    <div class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl flex-1 group relative">
+                        @if (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit'))
+                            <button type="button"
+                                data-edit-msg="proto-reception"
+                                data-edit-url="{{ route('tickets.protocol.comment.update', [$ticket, 'reception']) }}"
+                                data-raw-message="{{ $p->reception_observations['comment'] ?? '' }}"
+                                title="Editar comentario"
+                                class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                <span class="material-symbols-outlined !text-[16px]">edit</span>
+                            </button>
+                        @endif
                         <p class="font-bold mb-1 text-xs text-gray-500 uppercase">Observación Inicial:</p>
-                        {{ $p->reception_observations['comment'] ?? 'Sin comentario' }}
+                        <p class="pr-6">{{ $p->reception_observations['comment'] ?? 'Sin comentario' }}</p>
                     </div>
                 </div>
             </div>
@@ -118,10 +151,19 @@
                             </a>
                         @endforeach
                     </div>
-                    <div
-                        class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl flex-1">
+                    <div class="text-sm text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl flex-1 group relative">
+                        @if (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit'))
+                            <button type="button"
+                                data-edit-msg="proto-installation"
+                                data-edit-url="{{ route('tickets.protocol.comment.update', [$ticket, 'installation']) }}"
+                                data-raw-message="{{ $p->installation_photos['comment'] ?? '' }}"
+                                title="Editar comentario"
+                                class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                <span class="material-symbols-outlined !text-[16px]">edit</span>
+                            </button>
+                        @endif
                         <p class="font-bold mb-1 text-xs text-gray-500 uppercase">Comentario Instalación:</p>
-                        {{ $p->installation_photos['comment'] ?? 'Sin comentario' }}
+                        <p class="pr-6">{{ $p->installation_photos['comment'] ?? 'Sin comentario' }}</p>
                     </div>
                 </div>
             </div>
@@ -145,9 +187,19 @@
                             @endforeach
                         </div>
                     </div>
-                    <div class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl group relative">
+                        @if (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit'))
+                            <button type="button"
+                                data-edit-msg="proto-diagnostic"
+                                data-edit-url="{{ route('tickets.protocol.comment.update', [$ticket, 'diagnostic']) }}"
+                                data-raw-message="{{ $p->diagnostic['comment'] ?? '' }}"
+                                title="Editar comentario"
+                                class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                <span class="material-symbols-outlined !text-[16px]">edit</span>
+                            </button>
+                        @endif
                         <p class="font-bold text-xs text-gray-500 uppercase mb-1">Detalle del Diagnóstico:</p>
-                        {{ $p->diagnostic['comment'] ?? 'N/A' }}
+                        <p class="pr-6">{{ $p->diagnostic['comment'] ?? 'N/A' }}</p>
                     </div>
                     @if (!empty($p->diagnostic['request_gps']))
                         <div
@@ -319,9 +371,19 @@
                             @endforeach
                         </div>
                     </div>
-                    <div class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-2xl group relative">
+                        @if (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit'))
+                            <button type="button"
+                                data-edit-msg="proto-solution"
+                                data-edit-url="{{ route('tickets.protocol.comment.update', [$ticket, 'solution']) }}"
+                                data-raw-message="{{ $p->solution['comment'] ?? '' }}"
+                                title="Editar comentario"
+                                class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                <span class="material-symbols-outlined !text-[16px]">edit</span>
+                            </button>
+                        @endif
                         <p class="font-bold text-xs text-gray-500 uppercase mb-1">Comentario Técnico:</p>
-                        {{ $p->solution['comment'] ?? 'N/A' }}
+                        <p class="pr-6">{{ $p->solution['comment'] ?? 'N/A' }}</p>
                     </div>
                 </div>
             </div>
