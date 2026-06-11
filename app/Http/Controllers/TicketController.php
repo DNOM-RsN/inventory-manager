@@ -278,6 +278,30 @@ class TicketController extends Controller
         return back()->with('success', 'Respuesta agregada.');
     }
 
+    // ─── Actualizar Mensaje del Chat ───────────────────────────────────
+    public function updateMessage(Request $request, Ticket $ticket, TicketMessage $message)
+    {
+        abort_if($message->ticket_id !== $ticket->id, 404);
+
+        if ($message->user_id !== Auth::id() && !Auth::user()->hasPermission('tickets.delete_message')) {
+            abort(403, 'No tienes permiso para editar este mensaje.');
+        }
+
+        $request->validate([
+            'message' => 'required|string',
+        ]);
+
+        $message->update([
+            'message' => $request->message,
+        ]);
+
+        if (request()->ajax() || request()->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back()->with('success', 'Mensaje actualizado correctamente.');
+    }
+
     // ─── Eliminar Mensaje del Chat (Solo Admin) ───────────────────────
     public function deleteMessage(Ticket $ticket, TicketMessage $message)
     {

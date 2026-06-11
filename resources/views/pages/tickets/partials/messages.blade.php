@@ -15,13 +15,28 @@
                 @if($isMe)
                     <span class="text-[10px] font-black text-brand-500 uppercase tracking-tight">Tú</span>
                 @endif
-                @if(isset($canDeleteMessages) && $canDeleteMessages)
+                <div class="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200">
+                    @if($isMe || (isset($canDeleteMessages) && $canDeleteMessages))
+                        <button type="button"
+                            data-edit-msg="{{ $msg->id }}"
+                            data-edit-url="{{ route('tickets.message.update', [$ticket, $msg]) }}"
+                            data-raw-message="{{ $msg->message }}"
+                            title="Editar mensaje"
+                            class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide
+                                   bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400
+                                   border border-blue-200 dark:border-blue-500/30
+                                   hover:bg-blue-100 dark:hover:bg-blue-500/20 hover:border-blue-300 dark:hover:border-blue-400/50
+                                   hover:scale-105 active:scale-95">
+                            <span class="material-symbols-outlined !text-[12px]">edit</span>
+                            Editar
+                        </button>
+                    @endif
+                    @if(isset($canDeleteMessages) && $canDeleteMessages)
                     <button type="button"
                         data-delete-msg="{{ $msg->id }}"
                         data-delete-url="{{ route('tickets.message.delete', [$ticket, $msg]) }}"
                         title="Eliminar mensaje"
-                        class="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200
-                               px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide
+                        class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide
                                bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400
                                border border-rose-200 dark:border-rose-500/30
                                hover:bg-rose-100 dark:hover:bg-rose-500/20 hover:border-rose-300 dark:hover:border-rose-400/50
@@ -30,6 +45,7 @@
                         Eliminar
                     </button>
                 @endif
+                </div>
             </div>
 
             {{-- Bubble --}}

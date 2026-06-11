@@ -237,6 +237,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{ticket}', [TicketController::class, 'destroy'])->name('destroy');
         Route::post('/{ticket}/message', [TicketController::class, 'addMessage'])->name('message');
         Route::delete('/{ticket}/message/{message}', [TicketController::class, 'deleteMessage'])->name('message.delete')->middleware('permission:tickets.delete_message');
+        Route::put('/{ticket}/message/{message}', [TicketController::class, 'updateMessage'])->name('message.update');
         Route::post('/{ticket}/attachments', [TicketController::class, 'storeAttachment'])->name('attachments.store');
         Route::post('/{ticket}/reopen', [TicketController::class, 'reopen'])->name('reopen');
         Route::get('/{ticket}/pdf', [TicketController::class, 'generatePdf'])->name('pdf');

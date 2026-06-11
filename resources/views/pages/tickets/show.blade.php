@@ -840,4 +840,80 @@
             });
         </script>
     @endif
+
+    <script>
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('[data-edit-msg]');
+            if (!btn) return;
+
+            const url = btn.dataset.editUrl;
+            const currentMessage = btn.dataset.rawMessage;
+
+            Swal.fire({
+                title: 'Editar mensaje',
+                input: 'textarea',
+                inputValue: currentMessage,
+                inputAttributes: {
+                    'aria-label': 'Escribe el mensaje editado'
+                },
+                showCancelButton: true,
+                cancelButtonText: 'Cancelar',
+                confirmButtonText: 'Guardar',
+                confirmButtonColor: '#3b82f6',
+                cancelButtonColor: '#6b7280',
+                reverseButtons: true,
+                focusConfirm: false,
+                inputValidator: (value) => {
+                    if (!value || value.trim() === '') {
+                        return 'El mensaje no puede estar vacío';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const newMessage = result.value.trim();
+                    if (newMessage === currentMessage) return;
+
+                    fetch(url, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({ message: newMessage })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Actualizado',
+                                text: 'El mensaje fue actualizado correctamente.',
+                                timer: 2000,
+                                showConfirmButton: false,
+                                toast: true,
+                                position: 'top-end',
+                            });
+                            // The polling will automatically refresh the chat or we can just reload
+                            setTimeout(() => {
+                                // Reload to show the updated message quickly, or let polling handle it
+                                // Polling doesn't detect updates on existing messages easily if we only check by id
+                                window.location.reload();
+                            }, 500);
+                        } else {
+                            throw new Error(data.message || 'Error al actualizar');
+                        }
+                    })
+                    .catch((err) => {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: err.message || 'Ocurrió un problema al conectar con el servidor.'
+                        });
+                    });
+                }
+            });
+        });
+    </script>
 @endpush
