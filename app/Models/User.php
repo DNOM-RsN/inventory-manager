@@ -107,4 +107,9 @@ class User extends Authenticatable
             'is_all_locations' => 'boolean',
         ];
     }
+
+    public function commissions()
+    {
+        return $this->hasMany(Commission::class);
+    }
 }

@@ -63,13 +63,16 @@
             search: '',
             filtersOpen: false,
             columns: [
-                { id: 0, name: '#', visible: true },
-                { id: 1, name: 'IMEI', visible: true },
-                { id: 2, name: 'Marca/Modelo', visible: true },
-                { id: 3, name: 'Caja', visible: true },
-                { id: 4, name: 'ICCID', visible: true },
-                { id: 5, name: 'MSISDN', visible: true },
-                { id: 6, name: 'Hora', visible: true }
+                { id: 1, name: 'Lote / Ref', visible: true },
+                { id: 2, name: 'Marca', visible: true },
+                { id: 3, name: 'Modelo', visible: true },
+                { id: 4, name: 'IMEI', visible: true },
+                { id: 5, name: 'Punto Dist.', visible: true },
+                { id: 6, name: 'ICCID', visible: true },
+                { id: 7, name: 'Almacén', visible: true },
+                { id: 8, name: 'Caja', visible: true },
+                { id: 9, name: 'Hora Prog.', visible: true },
+                { id: 10, name: 'Estado', visible: true }
             ],
             toggleColumn(col) {
                 const dt = $('#history-detail-table').DataTable();
@@ -103,7 +106,7 @@
 
                         <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                            class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
                             <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
                                 Visibles</p>
                             <div class="space-y-1">
@@ -128,32 +131,62 @@
                 <table id="history-detail-table" class="w-full text-left display">
                     <thead>
                         <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                            <th>Lote / Referencia</th>
+                            <th>Marca</th>
+                            <th>Modelo</th>
                             <th>IMEI / Serie</th>
-                            <th>Marca / Modelo</th>
-                            <th>Box Code</th>
+                            <th>Punto de Dist.</th>
                             <th>ICCID (SIM)</th>
-                            <th>MSISDN</th>
-                            <th class="text-center">Hora</th>
+                            <th>Almacén</th>
+                            <th>Caja</th>
+                            <th class="text-center">Hora Prog.</th>
+                            <th class="text-center">Estado</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($devices as $device)
-                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
                                 <td class="index-column text-center font-black text-gray-400 text-xs"></td>
                                 <td class="px-5 py-4">
-                                    <div
-                                        class="flex items-center gap-2 font-mono text-xs font-black tracking-widest text-gray-800 dark:text-gray-100">
+                                    @if($device->gpsBatch)
+                                        <div class="flex items-center gap-2">
+                                            <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                                                <span class="material-symbols-outlined text-[16px]">inventory_2</span>
+                                            </div>
+                                            <span class="text-[11px] font-black text-gray-900 dark:text-gray-100 uppercase tracking-tight">
+                                                {{ $device->gpsBatch->name }}
+                                            </span>
+                                        </div>
+                                    @else
+                                        <span class="text-[10px] font-bold text-gray-300 uppercase italic">N/A</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">{{ $device->brand }}</span>
+                                </td>
+                                <td>
+                                    <span class="text-sm font-black text-gray-900 dark:text-gray-100">{{ $device->model }}</span>
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-2 font-mono text-xs font-black tracking-widest text-gray-800 dark:text-gray-300">
                                         <span class="material-symbols-outlined text-gray-400 text-sm">barcode_scanner</span>
                                         {{ $device->imei }}
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="flex flex-col">
-                                        <span
-                                            class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">{{ $device->brand }}</span>
-                                        <span
-                                            class="text-sm font-black text-gray-900 dark:text-gray-100">{{ $device->model }}</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-tighter">{{ $device->distributionPoint->name ?? 'N/A' }}</span>
                                     </div>
+                                </td>
+                                <td>
+                                    @if ($device->simCard)
+                                        <span class="text-[9px] font-bold text-gray-400 uppercase">{{ $device->simCard->iccid }}</span>
+                                    @else
+                                        <span class="text-[10px] font-bold text-gray-300 uppercase italic">N/A</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="text-xs font-black {{ $device->warehouse ? 'text-gray-800 dark:text-gray-200' : 'text-gray-300' }}">{{ $device->warehouse->name ?? 'N/A' }}</span>
                                 </td>
                                 <td>
                                     @if ($device->box_code)
@@ -162,34 +195,16 @@
                                             {{ $device->box_code }}
                                         </div>
                                     @else
-                                        <span class="text-[10px] font-bold text-gray-300 uppercase italic">N/A</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($device->simCard)
-                                        <div
-                                            class="flex items-center gap-2 text-[10px] font-bold text-gray-500 dark:text-gray-400">
-                                            <span class="material-symbols-outlined text-sm">sim_card</span>
-                                            {{ $device->simCard->iccid }}
-                                        </div>
-                                    @else
-                                        <span class="text-xs text-red-400 font-bold uppercase italic tracking-tighter">Sin
-                                            SIM</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($device->simCard && $device->simCard->msisdn)
-                                        <span
-                                            class="text-xs font-black text-brand-600 tracking-tight">{{ $device->simCard->msisdn }}</span>
-                                    @else
-                                        <span class="text-[10px] font-bold text-gray-300 uppercase italic">N/A</span>
+                                        <span class="text-[10px] font-bold text-gray-300 uppercase underline decoration-gray-200">SIN CAJA</span>
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    <span
-                                        class="inline-flex items-center rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-black uppercase text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                    <span class="inline-flex items-center rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-black uppercase text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                                         {{ \Carbon\Carbon::parse($device->programmed_at)->format('H:i:s') }}
                                     </span>
+                                </td>
+                                <td class="text-center">
+                                    {!! \App\Helpers\StatusBadge::render($device->status) !!}
                                 </td>
                             </tr>
                         @endforeach
@@ -206,12 +221,16 @@
             initTailwindDataTable('#history-detail-table', {
                 pdfOrientation: 'landscape',
                 columns: [
-                    { data: 'imei' },
+                    { data: 'lote' },
+                    { data: 'marca' },
                     { data: 'modelo' },
-                    { data: 'caja' },
+                    { data: 'imei' },
+                    { data: 'punto' },
                     { data: 'iccid' },
-                    { data: 'msisdn' },
-                    { data: 'hora' }
+                    { data: 'almacen' },
+                    { data: 'caja' },
+                    { data: 'hora' },
+                    { data: 'estado' }
                 ],
                 buttons: [{
                         extend: 'csv',
@@ -249,8 +268,8 @@
                 ],
                 pageLength: 25,
                 order: [
-                    [6, 'desc']
-                ] // Order by Time column (index 6 now because index 0 is '#')
+                    [9, 'desc'] // Order by Time column (index 9 now because index 0 is '#')
+                ]
             });
         });
     </script>

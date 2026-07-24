@@ -31,12 +31,23 @@ class WhatsappController extends Controller
             'official_access_token' => ['nullable', 'string'],
             'official_phone_number_id' => ['nullable', 'string', 'max:100'],
             'official_verify_token' => ['nullable', 'string', 'max:255'],
+            'whatsapp_cobros_destination' => ['nullable', 'string', 'max:255'],
         ]);
 
-        WhatsappSetting::instance()->update($validated);
+        WhatsappSetting::instance()->update(array_filter($validated, fn($k) => in_array($k, [
+            'official_access_token', 'official_phone_number_id', 'official_verify_token'
+        ]), ARRAY_FILTER_USE_KEY));
+
+        if (array_key_exists('whatsapp_cobros_destination', $validated)) {
+            \App\Models\AppSetting::updateOrCreate(
+                ['key' => 'whatsapp_cobros_destination'],
+                ['value' => $validated['whatsapp_cobros_destination']]
+            );
+            \Illuminate\Support\Facades\Cache::forget('app_settings');
+        }
 
         return redirect()->route('whatsapp.index')
-            ->with('success', 'Credenciales de API guardadas correctamente.');
+            ->with('success', 'Credenciales de API y configuración de cobros guardadas correctamente.');
     }
 
     /**

@@ -10,7 +10,7 @@
         <span x-show="notifying" class="absolute right-0 top-0.5 z-1 h-2 w-2 rounded-full bg-orange-400">
             <span class="absolute inline-flex w-full h-full bg-orange-400 rounded-full opacity-75 -z-1 animate-ping"></span>
         </span>
-        <span x-show="unreadCount > 0" x-text="unreadCount" class="unread-count absolute -top-0 -right-0 z-20 flex h-3 w-3 items-center justify-center text-xs font-bold text-white bg-red-500 rounded-full" style="display: none;"></span>
+        <span x-show="unreadCount > 0" x-text="unreadCount" class="unread-count absolute top-0 right-0 z-20 flex h-3 w-3 items-center justify-center text-xs font-bold text-white bg-red-500 rounded-full" style="display: none;"></span>
 
         <!-- Bell Icon -->
         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -52,8 +52,8 @@
             </li>
 
             <template x-for="notification in notifications" :key="notification.id">
-                <li @click="handleItemClick(notification)">
-                    <a :href="notification.data.url || '#'" class="flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5">
+                <li>
+                    <a href="#" @click.prevent="handleItemClickAndNavigate(notification)" class="flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5">
                         <span class="relative block w-full h-10 rounded-full z-1 max-w-10">
                             <template x-if="notification.data.userImage">
                                 <img :src="notification.data.userImage" alt="User" class="overflow-hidden rounded-full" />
@@ -91,12 +91,19 @@
             </li>
         </ul>
 
-        <!-- View All Button -->
-        <a href="#"
-           class="mt-3 flex justify-center rounded-lg border border-gray-300 bg-white p-3 text-theme-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200"
-           @click.prevent="handleViewAllClick()">
-            Marcar todas como leídas
-        </a>
+        <!-- Dropdown Footer -->
+        <div class="mt-3 flex gap-2">
+            <a href="{{ route('notifications.page') }}"
+               class="flex-1 flex justify-center rounded-lg border border-gray-300 bg-white p-3 text-theme-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200">
+                Ver todas
+            </a>
+            
+            <a href="#"
+               class="flex-1 flex justify-center rounded-lg border border-brand-500 bg-brand-50 p-3 text-theme-sm font-medium text-brand-600 shadow-theme-xs hover:bg-brand-100 hover:text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20 dark:hover:text-brand-300"
+               @click.prevent="handleViewAllClick()">
+                Marcar leídas
+            </a>
+        </div>
     </div>
     <!-- Dropdown End -->
 </div>
@@ -115,38 +122,114 @@ document.addEventListener('alpine:init', () => {
         init() {
             this.csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             
-            // Poll for unread count every 1 second (almost real-time)
+            // Mostrar SweetAlert si hay notificaciones al iniciar sesión (una vez por pestaña)
+            if (this.unreadCount > 0 && !sessionStorage.getItem('notifications_alert_shown')) {
+                setTimeout(() => {
+                    fetch('/notifications?limit=' + Math.min(this.unreadCount, 5), {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                        .then(res => res.json())
+                        .then(data => {
+                            const unreadList = data.filter(n => !n.is_read);
+                            if (unreadList.length === 0) return;
+                            
+                            let htmlText = '<div class="text-left text-sm space-y-3 mt-2">';
+                            unreadList.forEach(n => {
+                                const title = n.data.title || 'Notificación';
+                                const project = n.data.project || '';
+                                htmlText += `<div><span class="font-bold text-gray-800">${title}</span><br><span class="text-xs text-gray-500">${n.data.action || ''} ${project}</span></div>`;
+                            });
+                            if (this.unreadCount > unreadList.length) {
+                                htmlText += `<div class="text-xs text-brand-500 font-medium mt-2">...y ${this.unreadCount - unreadList.length} más sin leer.</div>`;
+                            }
+                            htmlText += '</div>';
+
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    title: '¡Tienes Notificaciones!',
+                                    html: htmlText,
+                                    icon: 'info',
+                                    confirmButtonText: 'Ver todas',
+                                    confirmButtonColor: '#4f46e5',
+                                    showCancelButton: true,
+                                    cancelButtonText: 'Cerrar'
+                                }).then((result) => {
+                                    if (result.isConfirmed) {
+                                        this.toggleDropdown();
+                                    }
+                                });
+                            }
+                        });
+                    sessionStorage.setItem('notifications_alert_shown', 'true');
+                }, 500);
+            }
+
+            // Poll for unread count every 3 seconds instead of 1s to save server resources
             this.pollInterval = setInterval(() => {
                 this.checkUnreadCount();
-            }, 1000);
+            }, 3000);
         },
 
         checkUnreadCount() {
-            fetch('/notifications/unread-count')
-                .then(res => res.json())
+            fetch('/notifications/unread-count', {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error('Not OK');
+                    return res.json();
+                })
                 .then(data => {
                     const newUnread = data.unread;
 
                     // Si el contador de no leídas aumentó, significa que llegó una nueva
                     if (newUnread > this.unreadCount) {
-                        // Mostrar Toast con SweetAlert2
-                        if (typeof Swal !== 'undefined') {
-                            const Toast = Swal.mixin({
-                                toast: true,
-                                position: 'top-end',
-                                showConfirmButton: false,
-                                timer: 4000,
-                                timerProgressBar: true,
-                                didOpen: (toast) => {
-                                    toast.addEventListener('mouseenter', Swal.stopTimer)
-                                    toast.addEventListener('mouseleave', Swal.resumeTimer)
+                        fetch('/notifications?limit=1', {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                            .then(res => res.json())
+                            .then(notifData => {
+                                if (notifData.length > 0) {
+                                    const latest = notifData[0];
+                                    const title = latest.data.title || '¡Nueva notificación!';
+                                    const action = latest.data.action || '';
+                                    const isPaymentConfirmed = latest.type === 'payment.confirmed';
+                                    const duration = isPaymentConfirmed ? 10000 : 5000;
+                                    
+                                    if (typeof Swal !== 'undefined') {
+                                        // Reproducir sonido de notificación generado con código
+                                        if (typeof window.playNotificationSound === 'function') {
+                                            window.playNotificationSound();
+                                        }
+
+                                        const Toast = Swal.mixin({
+                                            toast: true,
+                                            position: 'top-end',
+                                            showConfirmButton: false,
+                                            showCloseButton: true,
+                                            timer: duration,
+                                            timerProgressBar: true,
+                                            didOpen: (toast) => {
+                                                toast.addEventListener('mouseenter', Swal.stopTimer)
+                                                toast.addEventListener('mouseleave', Swal.resumeTimer)
+                                            }
+                                        });
+                                        Toast.fire({
+                                            icon: 'info',
+                                            title: title,
+                                            text: action
+                                        });
+                                    }
                                 }
                             });
-                            Toast.fire({
-                                icon: 'info',
-                                title: '¡Tienes una nueva notificación!'
-                            });
-                        }
 
                         // Si el menú desplegable está abierto, actualizamos la lista
                         if (this.dropdownOpen) {
@@ -162,7 +245,12 @@ document.addEventListener('alpine:init', () => {
 
         fetchNotifications() {
             this.loading = true;
-            fetch('/notifications?limit=15')
+            fetch('/notifications?limit=15', {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
                 .then(res => res.json())
                 .then(data => {
                     this.notifications = data;
@@ -184,9 +272,14 @@ document.addEventListener('alpine:init', () => {
             this.dropdownOpen = false;
         },
 
-        handleItemClick(notification) {
+        handleItemClickAndNavigate(notification) {
+            const targetUrl = notification.data.url || '#';
+            
             // Prevent marking read if already read
-            if (notification.is_read) return;
+            if (notification.is_read) {
+                if (targetUrl !== '#') window.location.href = targetUrl;
+                return;
+            }
 
             // Optimistically update UI
             notification.is_read = true;
@@ -197,18 +290,22 @@ document.addEventListener('alpine:init', () => {
                 }
             }
 
+            // Do the fetch, then navigate
             fetch('/notifications/' + notification.id + '/read', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': this.csrfToken
                 }
+            }).then(() => {
+                if (targetUrl !== '#') window.location.href = targetUrl;
             }).catch(err => {
                 console.error('Failed to mark as read', err);
                 // Rollback on error
                 notification.is_read = false;
                 this.unreadCount++;
                 this.notifying = true;
+                if (targetUrl !== '#') window.location.href = targetUrl;
             });
         },
 

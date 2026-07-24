@@ -57,7 +57,7 @@
 
                         <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                            class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
                             <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
                                 Visibles</p>
                             <div class="space-y-1">
@@ -90,9 +90,9 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach ($history as $item)
-                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+                            <tr class="group hover:bg-gray-50/50 dark:hover:bg-white/2 transition-colors">
                                 <td class="index-column text-center font-black text-gray-400 text-xs"></td>
-                                <td class="px-5 py-4">
+                                <td class="px-5 py-4" data-sort="{{ \Carbon\Carbon::parse($item->date)->format('Y-m-d') }}">
                                     <div class="flex items-center gap-2">
                                         <div
                                             class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
@@ -128,8 +128,8 @@
                                 </td>
                                 <td class="text-right px-5">
                                     <a href="{{ route('inventory.gps-devices.programming-history.show', ['date' => $item->date, 'user_id' => $item->programmed_by]) }}"
-                                        class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-black uppercase tracking-tighter text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200">
-                                        <span class="material-symbols-outlined !text-sm text-brand-500">visibility</span>
+                                        class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-black uppercase tracking-tighter text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200">
+                                        <span class="material-symbols-outlined text-sm! text-brand-500">visibility</span>
                                         Ver Detalles
                                     </a>
                                 </td>
@@ -147,11 +147,19 @@
         $(document).ready(function() {
             initTailwindDataTable('#history-summary-table', {
                 pdfOrientation: 'portrait',
-                columns: [
-                    { data: 'fecha' },
-                    { data: 'tecnico' },
-                    { data: 'total' },
-                    { data: 'acciones', orderable: false }
+                columns: [{
+                        data: 'fecha'
+                    },
+                    {
+                        data: 'tecnico'
+                    },
+                    {
+                        data: 'total'
+                    },
+                    {
+                        data: 'acciones',
+                        orderable: false
+                    }
                 ],
                 buttons: [{
                         extend: 'csv',

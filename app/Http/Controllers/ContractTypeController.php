@@ -2,11 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use App\Models\ContractType;
 use Illuminate\Http\Request;
 
-class ContractTypeController extends Controller
+class ContractTypeController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:contract_types.view', only: ['index', 'show']),
+            new Middleware('can:contract_types.create', only: ['create', 'store']),
+            new Middleware('can:contract_types.edit', only: ['edit', 'update']),
+            new Middleware('can:contract_types.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
         $contractTypes = ContractType::latest()->paginate(10);

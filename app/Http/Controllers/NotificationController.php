@@ -17,6 +17,21 @@ class NotificationController extends Controller
     }
 
     /**
+     * Show the full notifications page.
+     */
+    public function page()
+    {
+        $notifications = $this->service->getUserNotifications(100, 0);
+
+        $notifications->each(function ($notification) {
+            $notification->created_at_human = $notification->created_at->diffForHumans();
+            $notification->is_read = $notification->isRead();
+        });
+
+        return view('pages.notifications.index', compact('notifications'));
+    }
+
+    /**
      * Return a paginated list of notifications for the authenticated user.
      */
     public function index(Request $request)

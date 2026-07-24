@@ -8,45 +8,99 @@
 
             <div
                 class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <table class="w-full text-left text-sm text-gray-500 dark:text-gray-400">
-                    <thead class="bg-gray-50 text-xs uppercase text-gray-900 dark:bg-gray-800 dark:text-gray-200">
+                <table id="table-sales" class="w-full text-left text-sm display">
+                    <thead class="bg-gray-50 text-xs uppercase text-gray-900 dark:bg-gray-800 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">
                         <tr>
-                            <th class="px-6 py-4">ID Venta</th>
+                            <th class="px-6 py-4">N°</th>
+                            <th class="px-6 py-4">Placa</th>
                             <th class="px-6 py-4">Cliente</th>
-                            <th class="px-6 py-4">Vendedor</th>
+                            <th class="px-6 py-4">Técnico</th>
+                            <th class="px-6 py-4">Servicio</th>
+                            <th class="px-6 py-4">Registrado Por</th>
                             <th class="px-6 py-4">Monto</th>
-                            <th class="px-6 py-4">Estado</th>
-                            <th class="px-6 py-4">Fecha</th>
-                            <th class="px-6 py-4 text-right">Acciones</th>
+                            <th class="px-6 py-4 text-left whitespace-nowrap">Estado</th>
+                            <th class="px-6 py-4 text-left whitespace-nowrap">Fecha</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                         @foreach ($sales as $sale)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                <td class="px-6 py-4">#{{ $sale->id }}</td>
-                                <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">{{ $sale->client->name }}
+                            @php
+                                $placas = [];
+                                $servicios = [];
+                                foreach($sale->items as $item) {
+                                    if ($item->itemable) {
+                                        $placas[] = $item->itemable->vehicle_plate ?: 'Sin Placa';
+                                        $contract = \App\Models\ClientContract::with('type')->where('gps_device_id', $item->itemable_id)->first();
+                                        if ($contract && $contract->type) {
+                                            $servicios[] = $contract->type->name;
+                                        }
+                                    }
+                                }
+                            @endphp
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                <td class="px-6 py-4 font-bold text-gray-500 dark:text-gray-400 row-number text-center"></td>
+                                <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">
+                                    {{ empty($placas) ? 'N/D' : implode(', ', array_unique($placas)) }}
                                 </td>
-                                <td class="px-6 py-4">{{ $sale->user->name }}</td>
-                                <td class="px-6 py-4">{{ format_currency($sale->total_amount) }}</td>
+                                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">{{ $sale->client->name ?? 'N/D' }}</td>
+                                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">{{ $sale->client->referrer->name ?? 'No asignado' }}</td>
+                                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">
+                                    {{ empty($servicios) ? 'N/D' : implode(', ', array_unique($servicios)) }}
+                                </td>
+                                <td class="px-6 py-4 text-gray-700 dark:text-gray-300">{{ $sale->user->name ?? 'N/D' }}</td>
+                                <td class="px-6 py-4 font-bold text-gray-900 dark:text-white">{{ format_currency($sale->total_amount) }}</td>
                                 <td class="px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400">
-                                        {{ ucfirst($sale->status) }}
-                                    </span>
+                                    @if($sale->status === 'completed' || $sale->status === 'active')
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                                            {{ ucfirst($sale->status) }}
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-bold text-gray-800 dark:bg-gray-500/20 dark:text-gray-400">
+                                            {{ ucfirst($sale->status) }}
+                                        </span>
+                                    @endif
                                 </td>
-                                <td class="px-6 py-4">{{ format_date($sale->created_at) }}</td>
-                                <td class="px-6 py-4 text-right">
-                                    <a href="{{ route('sales.show', $sale) }}"
-                                        class="text-brand-600 hover:text-brand-700">Ver Detalle</a>
-                                </td>
+                                <td class="px-6 py-4 text-gray-600 dark:text-gray-400">{{ format_date($sale->created_at) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-            <div class="mt-4">
-                {{ $sales->links() }}
-            </div>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof window.initTailwindDataTable === 'function') {
+                const table = window.initTailwindDataTable('#table-sales', {
+                    disableAutoIndex: true,
+                    pageLength: 25,
+                    columnDefs: [{
+                        searchable: false,
+                        orderable: false,
+                        targets: 0
+                    }],
+                    order: [[8, 'desc']], // Ordenar por fecha por defecto (columna 8)
+                    language: {
+                        emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
+                                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">info</span>
+                                        <p class="font-bold text-gray-400 dark:text-gray-500 uppercase tracking-tighter">No hay ventas registradas</p>
+                                     </div>`
+                    }
+                });
+
+                if (table) {
+                    table.on('order.dt search.dt', function () {
+                        let i = 1;
+                        table.cells(null, 0, { search: 'applied', order: 'applied' }).every(function (cell) {
+                            this.data(i++);
+                        });
+                    }).draw();
+                }
+            }
+        });
+    </script>
+@endpush

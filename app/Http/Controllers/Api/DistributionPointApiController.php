@@ -13,7 +13,7 @@ class DistributionPointApiController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = DistributionPoint::authorized();
+        $query = DistributionPoint::authorized()->withCount('activeGpsDevices');
 
         // ── Búsqueda global ──────────────────────────────────────────
         $search = $request->input('search.value');
@@ -82,6 +82,10 @@ class DistributionPointApiController extends Controller
             $points = $query->get();
         }
 
+        if ($canViewMaterials) {
+            $points->loadMissing(['drops.dropItems.distributionItem.itemable', 'drops.returns']);
+        }
+
         // ── Transformación ───────────────────────────────────────────
         $user = Auth::user();
 
@@ -93,9 +97,7 @@ class DistributionPointApiController extends Controller
             // Type
             $typeHtml = '<span class="inline-flex rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700 dark:bg-brand-900/30 dark:text-brand-400">'.e($point->type).'</span>';
 
-            // Get Inventory once
-            $inventory = $point->getInventory();
-            $gpsCount = $inventory['gps']->count();
+            $gpsCount = $point->active_gps_devices_count ?? 0;
 
             // GPS Stock
             if ($gpsCount > 0) {
@@ -116,6 +118,7 @@ class DistributionPointApiController extends Controller
 
             // Materials Stock
             if ($canViewMaterials) {
+                $inventory = $point->getInventory();
                 $activeMaterials = $inventory['materials'];
                 if ($activeMaterials->count() > 0) {
                     $matHtml = '<div class="flex flex-wrap gap-1">';
@@ -265,7 +268,7 @@ class DistributionPointApiController extends Controller
                 });
             }
 
-            $contentHtml = '<div class="flex flex-wrap gap-1 max-w-[250px]">';
+            $contentHtml = '<div class="flex flex-wrap gap-1 max-w-62.5">';
             foreach ($visibleItems->take(3) as $item) {
                 $itemName = $item->distributionItem->itemable?->imei
                     ?? $item->distributionItem->itemable?->name

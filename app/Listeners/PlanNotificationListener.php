@@ -24,12 +24,26 @@ class PlanNotificationListener
     }
 
     /**
+     * Route the event to the correct handler method.
+     */
+    public function handle(object $event)
+    {
+        if ($event instanceof PlanCreated) {
+            $this->handlePlanCreated($event);
+        } elseif ($event instanceof PlanUpdated) {
+            $this->handlePlanUpdated($event);
+        } elseif ($event instanceof PlanDeleted) {
+            $this->handlePlanDeleted($event);
+        }
+    }
+
+    /**
      * Handle plan created event.
      */
     public function handlePlanCreated(PlanCreated $event)
     {
         // Notify admins and managers about new plan
-        $adminsAndManagers = User::whereIn('role', ['admin', 'manager'])->get();
+        $adminsAndManagers = User::whereHas('role', fn ($q) => $q->whereIn('name', ['admin', 'manager']))->get();
 
         foreach ($adminsAndManagers as $user) {
             $this->notificationService->createNotification(
@@ -92,7 +106,7 @@ class PlanNotificationListener
     public function handlePlanDeleted(PlanDeleted $event)
     {
         // Notify admins and managers about deleted plan
-        $adminsAndManagers = User::whereIn('role', ['admin', 'manager'])->get();
+        $adminsAndManagers = User::whereHas('role', fn ($q) => $q->whereIn('name', ['admin', 'manager']))->get();
 
         foreach ($adminsAndManagers as $user) {
             $this->notificationService->createNotification(

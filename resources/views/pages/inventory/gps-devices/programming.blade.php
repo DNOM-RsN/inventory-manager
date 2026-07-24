@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="mx-auto max-w-4xl" x-data="gpsProgramming({
+    <div class="space-y-6" x-data="gpsProgramming({
         routes: {
             gpsAutocomplete: '{{ route('inventory.gps-devices.autocomplete') }}',
             simAutocomplete: '{{ route('inventory.sim-cards.autocomplete') }}',
@@ -266,7 +266,8 @@
             <span class="material-symbols-outlined text-amber-500">restore</span>
             <div class="flex-1">
                 <p class="text-sm font-bold text-amber-800 dark:text-amber-400">Cola guardada restaurada</p>
-                <p class="text-xs text-amber-600 dark:text-amber-500">Tu lista de programación se recuperó automáticamente. Puedes continuar escaneando o enviar el lote.</p>
+                <p class="text-xs text-amber-600 dark:text-amber-500">Tu lista de programación se recuperó automáticamente.
+                    Puedes continuar escaneando o enviar el lote.</p>
             </div>
             <button @click="clearQueue()"
                 class="text-xs font-bold text-amber-700 hover:text-red-600 dark:text-amber-400 dark:hover:text-red-400 transition-colors underline underline-offset-2">
@@ -274,8 +275,10 @@
             </button>
         </div>
 
-        <div class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/5 dark:bg-gray-900 overflow-hidden">
-            <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-800 dark:bg-white/2 flex justify-between items-center">
+        <div
+            class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-white/5 dark:bg-gray-900 overflow-hidden">
+            <div
+                class="border-b border-gray-100 bg-gray-50/50 px-6 py-4 dark:border-gray-800 dark:bg-white/2 flex justify-between items-center">
                 <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 flex items-center gap-2">
                     <span class="material-symbols-outlined text-brand-600">checklist</span>
                     Lista de Programación (<span x-text="pendingLinks.length"></span> Equipos)
@@ -294,14 +297,19 @@
                         <template x-for="(link, index) in pendingLinks" :key="index">
                             <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/20 transition-colors">
                                 <td class="px-6 py-4">
-                                    <div class="font-mono font-bold text-gray-900 dark:text-gray-100" x-text="link.gps.imei"></div>
-                                    <div class="text-[10px] uppercase tracking-wider text-gray-400" x-text="link.gps.brand + ' / ' + link.gps.model"></div>
+                                    <div class="font-mono font-bold text-gray-900 dark:text-gray-100"
+                                        x-text="link.gps.imei"></div>
+                                    <div class="text-[10px] uppercase tracking-wider text-gray-400"
+                                        x-text="link.gps.brand + ' / ' + link.gps.model"></div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400" x-text="link.sim.iccid"></div>
+                                    <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400"
+                                        x-text="link.sim.iccid"></div>
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <button @click="removeFromList(index)" class="text-red-500 hover:text-red-700 transition-colors" title="Remover de la lista">
+                                    <button @click="removeFromList(index)"
+                                        class="text-red-500 hover:text-red-700 transition-colors"
+                                        title="Remover de la lista">
                                         <span class="material-symbols-outlined">delete</span>
                                     </button>
                                 </td>
@@ -310,13 +318,14 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div class="p-6 bg-gray-50 dark:bg-gray-800/30 border-t border-gray-100 dark:border-gray-800 flex justify-end">
                 <button @click="submitLinks" :disabled="isLinking"
                     class="flex items-center gap-3 rounded-2xl bg-brand-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-brand-200 transition-all hover:bg-brand-700 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed dark:shadow-none min-w-[300px] justify-center">
                     <span class="material-symbols-outlined text-xl" :class="isLinking ? 'animate-spin' : ''"
                         x-text="isLinking ? 'progress_activity' : 'cloud_upload'"></span>
-                    <span x-text="isLinking ? 'Procesando Lote...' : 'Programar Lote (' + pendingLinks.length + ')'"></span>
+                    <span
+                        x-text="isLinking ? 'Procesando Lote...' : 'Programar Lote (' + pendingLinks.length + ')'"></span>
                 </button>
             </div>
         </div>
@@ -324,8 +333,7 @@
 
     <!-- Camera Scanner Modal -->
     <div x-show="showScanner" style="display: none;"
-        class="fixed inset-0 z-9999 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"
-        x-transition>
+        class="fixed inset-0 z-9999 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm" x-transition>
         <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col"
             @click.outside="stopScanner()">
             <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
@@ -356,7 +364,9 @@
 
     @push('scripts')
         <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-        <script src="{{ asset('js/inventory/gps-programming.js') }}?v={{ filemtime(public_path('js/inventory/gps-programming.js')) }}"></script>
+        <script
+            src="{{ asset('js/inventory/gps-programming.js') }}?v={{ filemtime(public_path('js/inventory/gps-programming.js')) }}">
+        </script>
         <style>
             .animate-fadeIn {
                 animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;

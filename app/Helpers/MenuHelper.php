@@ -46,25 +46,33 @@ class MenuHelper
             ],
             [
                 'icon' => 'fa-hard-hat',
-                'name' => 'Técnicos',
+                'name' => 'Gestión Técnicos',
                 'subItems' => [
                     ['name' => 'Lista de Técnicos', 'path' => '/tecnicos', 'permission' => 'tecnicos.lista'],
                     ['name' => 'Asignar Equipos', 'path' => '/tecnicos', 'permission' => 'tecnicos.asignar'],
-                    ['name' => 'Mi Perfil Técnico', 'path' => '/mi-perfil-tecnico', 'permission' => 'tecnicos.perfil'],
-                    ['name' => 'Mis Asignaciones', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
+                ],
+            ],
+            [
+                'icon' => 'fa-tools',
+                'name' => 'Mi Portal Técnico',
+                'subItems' => [
+                    ['name' => 'Dashboard Técnico', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
+                    ['name' => 'Mi Panel de Tickets', 'path' => '/portal-tecnico/tickets', 'permission' => 'tecnicos.asignaciones'],
+                    ['name' => 'Mis Comisiones', 'path' => '/portal-tecnico/commissions', 'permission' => 'tecnicos.asignaciones'],
+                    ['name' => 'Mi Perfil (Asignaciones)', 'path' => '/mi-perfil-tecnico', 'permission' => 'tecnicos.perfil'],
                 ],
             ],
             // GRUPO DE CRM Y VENTAS
             [
                 'icon' => 'ecommerce',
-                'name' => 'CRM de Ventas',
-                'permission' => 'sales.view',
+                'name' => 'Ventas y Cobros',
                 'subItems' => [
-                    ['name' => 'Tablero Kanban', 'path' => '/crm', 'permission' => 'sales.view'],
-                    ['name' => 'Nueva Venta / Prospecto', 'path' => '/crm/ventas/crear', 'permission' => 'sales.create'],
+                    ['name' => 'Directorio Clientes', 'path' => '/clients', 'permission' => 'clients.view'],
+                    ['name' => 'Tablero de Cobros', 'path' => '/crm', 'permission' => 'clients.view'],
+                    ['name' => 'Nueva Venta / Contrato', 'path' => '/crm/ventas/crear', 'permission' => 'sales.create'],
+                    ['name' => 'Historial de Ventas', 'path' => '/sales', 'permission' => 'sales.view'],
                     ['name' => 'Catálogo de Equipos', 'path' => '/crm/catalogo', 'permission' => 'sales.view'],
-                    ['name' => 'Planes de Servicio', 'path' => '/crm/planes', 'permission' => 'sales.view'],
-                    ['name' => 'Contratos', 'path' => '/crm/contratos', 'permission' => 'sales.view'],
+                    ['name' => 'Planes de Servicio', 'path' => '/crm/planes', 'permission' => 'contract_types.view'],
                 ],
             ],
             [
@@ -79,6 +87,7 @@ class MenuHelper
                 'name' => 'Reportes',
                 'subItems' => [
                     ['name' => 'Historial Instalación', 'path' => '/reports/installations', 'permission' => 'reports.view'],
+                    ['name' => 'Comisiones Técnicos', 'path' => '/reports/commissions', 'permission' => 'reports.view'],
                 ],
             ],
             // GRUPO DE USUARIOS

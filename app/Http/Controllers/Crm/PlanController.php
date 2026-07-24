@@ -8,9 +8,21 @@ use App\Events\PlanUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\ContractType;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class PlanController extends Controller
+class PlanController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:contract_types.view', only: ['index', 'show']),
+            new Middleware('can:contract_types.create', only: ['create', 'store']),
+            new Middleware('can:contract_types.edit', only: ['edit', 'update']),
+            new Middleware('can:contract_types.delete', only: ['destroy']),
+        ];
+    }
+
     /**
      * Display a listing of the service plans.
      */
@@ -35,8 +47,14 @@ class PlanController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            // Add validation rules as needed
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'price' => 'required|numeric|min:0',
+            'billing_period_months' => 'required|integer|min:1',
+            'is_active' => 'nullable|boolean',
         ]);
+        $validated['is_active'] = $request->has('is_active');
+
         $plan = ContractType::create($validated);
 
         // Fire plan created event
@@ -70,8 +88,14 @@ class PlanController extends Controller
         $original = $plan->getOriginal();
 
         $validated = $request->validate([
-            // Add validation rules as needed
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'price' => 'required|numeric|min:0',
+            'billing_period_months' => 'required|integer|min:1',
+            'is_active' => 'nullable|boolean',
         ]);
+        $validated['is_active'] = $request->has('is_active');
+
         $plan->update($validated);
 
         // Determine what changed
@@ -80,7 +104,7 @@ class PlanController extends Controller
         // Fire plan updated event
         event(new PlanUpdated($plan, $changes));
 
-        return redirect()->route('crm.planes.show', $plan)->with('success', 'Plan actualizado correctamente.');
+        return redirect()->route('crm.planes.index')->with('success', 'Plan actualizado correctamente.');
     }
 
     /**

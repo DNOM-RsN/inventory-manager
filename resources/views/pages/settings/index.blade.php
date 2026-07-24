@@ -194,6 +194,48 @@
                     </div>
                 </div>
 
+                <!-- Configuración de Plataforma GPS -->
+                <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:p-8">
+                    <div class="flex items-center gap-3 mb-8 pb-4 border-b border-gray-100 dark:border-gray-700">
+                        <span class="material-symbols-outlined text-brand-500">router</span>
+                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Configuración de Plataforma GPS (Por Defecto)</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-1.5">
+                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Compañía de Plataforma</label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">corporate_fare</span>
+                                <input type="text" name="platform_default_company" value="{{ $settings['platform_default_company'] ?? 'fleet.fchn' }}" placeholder="Ej: fleet.fchn" class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Nombre de la Plataforma</label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">language</span>
+                                <input type="text" name="platform_default_name" value="{{ $settings['platform_default_name'] ?? 'GPS Control' }}" placeholder="Ej: GPS Control" class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Enlace de Acceso PC (URL Web)</label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">computer</span>
+                                <input type="text" name="platform_default_pc_url" value="{{ $settings['platform_default_pc_url'] ?? 'https://gps.gpscontrol.com' }}" placeholder="https://..." class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Enlace de Acceso Móvil (URL App)</label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">phone_iphone</span>
+                                <input type="text" name="platform_default_mobile_url" value="{{ $settings['platform_default_mobile_url'] ?? 'https://m.gpscontrol.com' }}" placeholder="https://..." class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Footer Acciones -->
                 <div class="flex justify-end pt-4">
                     <button type="submit"

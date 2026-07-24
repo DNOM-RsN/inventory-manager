@@ -1006,3 +1006,112 @@ pre[class*="language-"] {
         width: 100% !important;
     }
 }
+
+/* Datatables Mobile Fixes */
+.dt-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* -----------------------------------------
+   DATATABLES PREMIUM DESIGN OVERRIDES
+----------------------------------------- */
+table.dataTable {
+    @apply !border-collapse !w-full !border-spacing-0;
+}
+
+table.dataTable thead th {
+    @apply !border-b !border-gray-200 !bg-gray-50 !py-3 !px-5 !text-[10px] !font-black !uppercase !tracking-widest !text-gray-400 dark:!border-gray-800 dark:!bg-gray-900;
+}
+
+table.dataTable tbody td {
+    @apply !border-b !border-gray-100 !py-2.5 !px-5 !text-sm !text-gray-600 !align-middle dark:!border-gray-800/60 dark:!text-gray-400;
+}
+
+table.dataTable tbody td:first-child,
+table.dataTable thead th:first-child {
+    @apply !px-2;
+    white-space: nowrap !important;
+    text-align: center !important;
+    min-width: 30px !important;
+}
+
+table.dataTable tbody tr {
+    @apply !bg-transparent transition-colors duration-200 hover:!bg-gray-50 dark:hover:!bg-white/[0.02];
+}
+
+/* Pagination Wrapper */
+.dataTables_paginate {
+    @apply !flex !items-center !gap-1;
+}
+
+.dataTables_paginate .paginate_button {
+    @apply !rounded-lg !border !border-transparent !px-3 !py-1.5 !text-xs !font-bold !text-gray-600 !transition-all hover:!bg-gray-100 hover:!text-gray-900 dark:!text-gray-400 dark:hover:!bg-gray-800 dark:hover:!text-white !cursor-pointer;
+}
+
+.dataTables_paginate .paginate_button.current,
+.dataTables_paginate .paginate_button.current:hover {
+    @apply !border-brand-500 !bg-brand-50 !text-brand-700 dark:!border-brand-500/30 dark:!bg-brand-500/10 dark:!text-brand-400;
+}
+
+.dataTables_paginate .paginate_button.disabled,
+.dataTables_paginate .paginate_button.disabled:hover {
+    @apply !cursor-not-allowed !bg-transparent !text-gray-300 dark:!text-gray-700 !border-transparent;
+}
+
+/* Info Text */
+.dataTables_info {
+    @apply !text-xs !font-medium !text-gray-500 dark:!text-gray-400 !pt-2;
+}
+
+/* Length Select */
+.dataTables_length select {
+    @apply !mx-2 !h-9 !rounded-xl !border !border-gray-200 !bg-white !px-3 !text-xs !font-bold !text-gray-700 !shadow-sm !outline-none focus:!border-brand-300 focus:!ring-4 focus:!ring-brand-500/10 dark:!border-gray-700 dark:!bg-gray-900 dark:!text-gray-300;
+}
+
+.dataTables_length label {
+    @apply !text-xs !font-medium !text-gray-500 dark:!text-gray-400;
+}
+
+/* Filter Input (If used) */
+.dataTables_filter input {
+    @apply !ml-2 !h-9 !rounded-xl !border !border-gray-200 !bg-white !px-3 !text-xs !font-medium !text-gray-700 !shadow-sm !outline-none focus:!border-brand-300 focus:!ring-4 focus:!ring-brand-500/10 dark:!border-gray-700 dark:!bg-gray-900 dark:!text-gray-300;
+}
+
+.dataTables_filter label {
+    @apply !text-xs !font-medium !text-gray-500 dark:!text-gray-400;
+}
+
+/* Wrapper */
+.dataTables_wrapper {
+    @apply !w-full;
+}
+
+/* Scroll Head overrides */
+.dataTables_scrollHead {
+    @apply !bg-white dark:!bg-gray-800 !border-0 !z-10;
+}
+.dataTables_scrollHeadInner {
+    @apply !w-full !pr-0;
+}
+.dataTables_scrollHeadInner table {
+    @apply !w-full;
+}
+.dataTables_scrollBody {
+    @apply !border-b-0;
+}
+/* Fix for empty gap below header when scrollX/Y is enabled */
+div.dataTables_scrollBody table.dataTable thead,
+div.dataTables_scrollBody table.dataTable thead tr {
+    @apply !h-0 !border-0 !bg-transparent;
+}
+div.dataTables_scrollBody table.dataTable thead th,
+div.dataTables_scrollBody table.dataTable thead td {
+    @apply !p-0 !m-0 !h-0 !border-0 !opacity-0 !leading-[0px] !text-[0px] !bg-transparent;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border: none !important;
+}
+div.dataTables_scrollBody table.dataTable thead th::before,
+div.dataTables_scrollBody table.dataTable thead th::after {
+    display: none !important;
+}
+div.dataTables_scrollBody table.dataTable thead th div.dataTables_sizing {
+    @apply !h-0 !p-0 !m-0;
+}

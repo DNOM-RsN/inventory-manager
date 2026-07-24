@@ -2,12 +2,58 @@
 
 namespace App\Services;
 
+use App\Models\Commission;
+use App\Models\Distribution;
 use App\Models\Notification;
+use App\Models\Ticket;
 use App\Models\User;
+use App\Notifications\WebPushNotification;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class NotificationService
 {
+    /**
+     * Apply module permissions to the notification query.
+     */
+    private function applyModulePermissions($query, $user)
+    {
+        // Administradores ven todo
+        if ($user->role && in_array($user->role->name, ['Admin'])) {
+            return $query;
+        }
+
+        $userModules = $user->role ? $user->role->permissions->pluck('module')->unique()->toArray() : [];
+
+        $query->where(function ($q) use ($userModules, $user) {
+            // Notificaciones generales del sistema
+            $q->where('type', 'like', 'system.%');
+
+            // Módulo Tickets
+            if (in_array('tickets', $userModules)) {
+                $q->orWhere('type', 'like', 'ticket.%');
+            }
+
+            // Módulo Distribuciones
+            if (in_array('distributions', $userModules) || in_array('distribution_points', $userModules)) {
+                $q->orWhere('type', 'like', 'distribution.%');
+            }
+
+            // Módulo Ventas / CRM o Técnicos (para sus propias comisiones)
+            if (in_array('sales', $userModules) || in_array('tecnicos', $userModules)) {
+                $q->orWhere('type', 'like', 'sale.%')
+                    ->orWhere('type', 'like', 'payment.%');
+            }
+
+            // Managers u otros roles pueden ver plan_created
+            if ($user->role && $user->role->name === 'Manager') {
+                $q->orWhere('type', 'like', 'plan_%');
+            }
+        });
+
+        return $query;
+    }
+
     /**
      * Get notifications for the authenticated user.
      *
@@ -21,9 +67,13 @@ class NotificationService
             return collect();
         }
 
-        return Notification::where('notifiable_type', get_class($user))
-            ->where('notifiable_id', $user->id)
-            ->orderByDesc('created_at')
+        $query = Notification::where('notifiable_type', get_class($user))
+            ->where('notifiable_id', $user->id);
+
+        $query = $this->applyModulePermissions($query, $user);
+
+        return $query->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->offset($offset)
             ->limit($limit)
             ->get();
@@ -40,10 +90,13 @@ class NotificationService
             return 0;
         }
 
-        return Notification::where('notifiable_type', get_class($user))
+        $query = Notification::where('notifiable_type', get_class($user))
             ->where('notifiable_id', $user->id)
-            ->whereNull('read_at')
-            ->count();
+            ->whereNull('read_at');
+
+        $query = $this->applyModulePermissions($query, $user);
+
+        return $query->count();
     }
 
     /**
@@ -102,7 +155,7 @@ class NotificationService
 
         // Dispatch native browser push (only if user has subscribed)
         if (method_exists($notifiable, 'pushSubscriptions') && $notifiable->pushSubscriptions()->exists()) {
-            $notifiable->notify(new \App\Notifications\WebPushNotification(
+            $notifiable->notify(new WebPushNotification(
                 title: $data['title'] ?? 'Nueva notificación',
                 body : $data['action'] ?? '',
                 url  : $data['url'] ?? '/',
@@ -115,7 +168,7 @@ class NotificationService
     /**
      * Send a notification to multiple users.
      *
-     * @param  \Illuminate\Support\Collection|array  $users
+     * @param  Collection|array  $users
      */
     public function notifyMany($users, string $type, array $data = []): void
     {
@@ -129,7 +182,7 @@ class NotificationService
     /**
      * Notify admins/supervisors when a new ticket is created.
      */
-    public function notifyTicketCreated(\App\Models\Ticket $ticket): void
+    public function notifyTicketCreated(Ticket $ticket): void
     {
         $recipients = User::where('is_active', true)
             ->whereHas('role', function ($q) {
@@ -142,13 +195,17 @@ class NotificationService
 
         $creatorName = $ticket->user?->name ?? 'Un usuario';
 
+        $isRevision = str_starts_with($ticket->subject, 'REVISIÓN');
+        $title = $isRevision ? 'Nueva revisión añadida' : 'Nuevo ticket creado';
+        $action = $isRevision ? 'se ha añadido una nueva revisión para:' : 'creó un nuevo ticket:';
+
         $this->notifyMany($recipients, 'ticket.created', [
-            'title' => 'Nuevo ticket creado',
-            'action' => 'creó un nuevo ticket:',
+            'title' => $title,
+            'action' => $action,
             'userName' => $creatorName,
             'project' => $ticket->subject,
             'ticket_id' => $ticket->id,
-            'icon' => 'confirmation_number',
+            'icon' => $isRevision ? 'build' : 'confirmation_number',
             'url' => '/gestion-tickets/'.$ticket->id,
         ]);
 
@@ -163,16 +220,58 @@ class NotificationService
                     'project' => $ticket->subject,
                     'ticket_id' => $ticket->id,
                     'icon' => 'assignment_ind',
-                    'url' => '/gestion-tickets/'.$ticket->id,
+                    'url' => '/portal-tecnico/'.$ticket->id,
                 ]);
             }
         }
     }
 
     /**
+     * Notify technician when a referral commission is added.
+     */
+    public function notifyReferralAdded(Commission $commission): void
+    {
+        $recipient = $commission->user;
+        if (! $recipient) {
+            return;
+        }
+
+        $clientName = $commission->sale->client->name ?? 'Un cliente';
+
+        $this->createNotification($recipient, 'sale.referral', [
+            'title' => '¡Se ha añadido un referido!',
+            'action' => 'Nueva venta referida por ti:',
+            'userName' => $clientName,
+            'project' => '- Monto: '.number_format($commission->amount, 2),
+            'icon' => 'group_add',
+            'url' => '/portal-tecnico/commissions',
+        ]);
+    }
+
+    /**
+     * Notify technician when a commission is paid to their bank account.
+     */
+    public function notifyCommissionPaid(Commission $commission): void
+    {
+        $recipient = $commission->user;
+        if (! $recipient) {
+            return;
+        }
+
+        $this->createNotification($recipient, 'payment.confirmed', [
+            'title' => '¡Pago confirmado!',
+            'action' => 'Se ha confirmado el pago a tu cuenta de banco.',
+            'userName' => '',
+            'project' => 'Monto: '.number_format($commission->amount, 2),
+            'icon' => 'account_balance',
+            'url' => '/portal-tecnico/commissions',
+        ]);
+    }
+
+    /**
      * Notify relevant users when a ticket is assigned to someone.
      */
-    public function notifyTicketAssigned(\App\Models\Ticket $ticket, ?int $previousAssignee = null): void
+    public function notifyTicketAssigned(Ticket $ticket, ?int $previousAssignee = null): void
     {
         $assignerName = Auth::user()?->name ?? 'Sistema';
 
@@ -196,9 +295,9 @@ class NotificationService
     /**
      * Notify when a ticket changes status (resolved, closed, reopened).
      */
-    public function notifyTicketStatusChanged(\App\Models\Ticket $ticket, string $oldStatus): void
+    public function notifyTicketStatusChanged(Ticket $ticket, string $oldStatus): void
     {
-        $statusLabels = \App\Models\Ticket::STATUSES;
+        $statusLabels = Ticket::STATUSES;
         $newLabel = $statusLabels[$ticket->status] ?? $ticket->status;
         $changerName = Auth::user()?->name ?? 'Sistema';
 
@@ -236,7 +335,7 @@ class NotificationService
     /**
      * Notify the recipient when a new distribution is created.
      */
-    public function notifyDistributionCreated(\App\Models\Distribution $distribution): void
+    public function notifyDistributionCreated(Distribution $distribution): void
     {
         $issuerName = $distribution->issuer?->name ?? Auth::user()?->name ?? 'Sistema';
 

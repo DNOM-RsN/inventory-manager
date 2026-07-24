@@ -31,10 +31,28 @@ class DistributionService
 
             $isDirect = $data['is_direct'] ?? false;
 
+            $destination = $data['destination'] ?? null;
+
+            if (empty($destination) && !empty($data['drops']) && is_array($data['drops'])) {
+                $pointIds = collect($data['drops'])->pluck('point_id')->filter()->unique();
+                if ($pointIds->isNotEmpty()) {
+                    $destination = DistributionPoint::whereIn('id', $pointIds)->pluck('name')->join(', ');
+                } else {
+                    $locationNames = collect($data['drops'])->pluck('location_name')->filter()->unique();
+                    if ($locationNames->isNotEmpty()) {
+                        $destination = $locationNames->join(', ');
+                    }
+                }
+            }
+
+            if (empty($destination)) {
+                $destination = 'Distribución General';
+            }
+
             $distribution = Distribution::create([
                 'user_id' => $issuerId,
                 'recipient_id' => $data['recipient_id'],
-                'destination' => $data['destination'] ?? 'Distribución General',
+                'destination' => $destination,
                 'type' => $data['type'],
                 'is_direct' => $isDirect,
                 'source_id' => $sourceId,
@@ -121,7 +139,10 @@ class DistributionService
             if ($drop->status === 'delivered' && $distItem->itemable_type === GpsDevice::class) {
                 $gps = $distItem->itemable;
                 if ($gps) {
-                    $gps->update(['distribution_point_id' => $drop->distribution_point_id]);
+                    $gps->update([
+                        'distribution_point_id' => $drop->distribution_point_id,
+                        'status' => 'distributed'
+                    ]);
                 }
             }
         }
@@ -189,9 +210,13 @@ class DistributionService
      */
     public function refreshDistributionStatus(Distribution $distribution): void
     {
-        $distribution->load('items.dropItems');
+        $distribution->load(['items', 'items.dropItems.drop']);
+        
         $totalItems = $distribution->items->sum('quantity');
-        $totalDelivered = $distribution->items->flatMap->dropItems->sum('quantity');
+        
+        $totalDelivered = $distribution->items->flatMap->dropItems->filter(function ($dropItem) {
+            return $dropItem->drop && ($dropItem->drop->status === 'delivered' || $dropItem->drop->confirmed_at !== null);
+        })->sum('quantity');
 
         if ($totalDelivered >= $totalItems && $totalItems > 0) {
             $distribution->update(['status' => 'distributed']);
@@ -294,7 +319,10 @@ class DistributionService
                     if ($di->distributionItem->itemable_type === GpsDevice::class) {
                         $gps = $di->distributionItem->itemable;
                         if ($gps) {
-                            $gps->update(['distribution_point_id' => $drop->distribution_point_id]);
+                            $gps->update([
+                                'distribution_point_id' => $drop->distribution_point_id,
+                                'status' => 'distributed'
+                            ]);
                         }
                     }
                 }

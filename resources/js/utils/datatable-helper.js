@@ -76,19 +76,19 @@ export const initTailwindDataTable = (selector, customConfig = {}) => {
         buttons: [
             {
                 extend: 'csv',
-                text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
+                text: '<span class="material-symbols-outlined text-sm! mr-1">csv</span> CSV',
                 className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
             },
             {
                 extend: 'excel',
-                text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
+                text: '<span class="material-symbols-outlined text-sm! mr-1">table_view</span> Excel',
                 className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
             },
             {
                 extend: 'pdf',
-                text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
+                text: '<span class="material-symbols-outlined text-sm! mr-1">picture_as_pdf</span> PDF',
                 className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 orientation: customConfig.pdfOrientation || 'portrait',
                 pageSize: 'A4',
@@ -96,7 +96,7 @@ export const initTailwindDataTable = (selector, customConfig = {}) => {
             },
             {
                 extend: 'print',
-                text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
+                text: '<span class="material-symbols-outlined text-sm! mr-1">print</span> Imprimir',
                 className: 'inline-flex items-center px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all shadow-sm',
                 exportOptions: { columns: ':visible:not(.no-export)', format: exportFormatter }
             }
@@ -108,8 +108,7 @@ export const initTailwindDataTable = (selector, customConfig = {}) => {
         scrollCollapse: true,
         scrollX: true,
         drawCallback: function() {
-            $('.dataTables_length select').addClass('mx-2 h-8 rounded-lg border-gray-200 bg-gray-50 px-2 text-xs font-bold text-gray-700 outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 transition-all cursor-pointer');
-            $('.dataTables_paginate .paginate_button').addClass('px-3 py-1.5 rounded-lg text-xs font-bold transition-all');
+            // Se manejan los estilos globalmente en app.css
         },
         ...customConfig
     };
@@ -122,15 +121,25 @@ export const initTailwindDataTable = (selector, customConfig = {}) => {
                 searchable: false, 
                 className: 'text-center font-black text-gray-400 text-xs',
                 width: '40px',
-                render: function (data, type, row, meta) {
-                    return meta.row + meta.settings._iDisplayStart + 1;
-                }
+                defaultContent: ''
             },
             ...customConfig.columns
         ];
     }
 
-    return $table.DataTable(defaultConfig);
+    const table = $table.DataTable(defaultConfig);
+
+    if (customConfig.columns && !customConfig.disableAutoIndex) {
+        table.on('draw.dt order.dt search.dt', function () {
+            let i = 1;
+            table.column(0, { search: 'applied', order: 'applied' }).nodes().each(function (cell, index) {
+                if (cell) cell.innerHTML = i++;
+            });
+        });
+        table.draw(false);
+    }
+
+    return table;
 };
 
 // Exportar a window para compatibilidad temporal con scripts inline si fuera necesario

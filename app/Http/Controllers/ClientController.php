@@ -2,14 +2,28 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use App\Models\Client;
 use Illuminate\Http\Request;
 
-class ClientController extends Controller
+class ClientController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:clients.view', only: ['index', 'show']),
+            new Middleware('can:clients.create', only: ['create', 'store']),
+            new Middleware('can:clients.edit', only: ['edit', 'update']),
+            new Middleware('can:clients.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
-        $clients = Client::latest()->paginate(10);
+        $clients = Client::with(['contracts' => function ($query) {
+            $query->where('status', 'active')->with(['contractType', 'gpsDevice', 'externalDevice']);
+        }])->latest()->get();
 
         return view('pages.clients.index', compact('clients') + ['title' => 'Gestión de Clientes']);
     }
@@ -25,7 +39,10 @@ class ClientController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:20',
-            'tax_id' => 'nullable|string|max:20',
+            'whatsapp_number' => 'nullable|string|max:20',
+            'tax_id' => 'nullable|string|max:50',
+            'address' => 'nullable|string|max:1000',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         Client::create($request->all());
@@ -54,6 +71,11 @@ class ClientController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:20',
+            'whatsapp_number' => 'nullable|string|max:20',
+            'tax_id' => 'nullable|string|max:50',
+            'address' => 'nullable|string|max:1000',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         $client->update($request->all());

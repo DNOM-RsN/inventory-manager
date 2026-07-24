@@ -59,6 +59,10 @@ class SettingsController extends Controller
             'login_logo' => 'nullable|image|max:2048',
             'login_background' => 'nullable|image|max:3072',
             'preloader_enabled' => 'nullable|boolean',
+            'platform_default_company' => 'nullable|string',
+            'platform_default_name' => 'nullable|string',
+            'platform_default_pc_url' => 'nullable|string',
+            'platform_default_mobile_url' => 'nullable|string',
         ]);
 
         // General settings (Strings)
@@ -67,6 +71,10 @@ class SettingsController extends Controller
             'app_address', 'company_id', 'currency_symbol',
             'currency_code', 'app_locale', 'date_format',
             'sidebar_display_style',
+            'platform_default_company',
+            'platform_default_name',
+            'platform_default_pc_url',
+            'platform_default_mobile_url',
         ];
 
         foreach ($textFields as $key) {

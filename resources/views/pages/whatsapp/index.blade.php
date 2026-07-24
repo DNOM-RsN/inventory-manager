@@ -321,6 +321,19 @@
                             </p>
                         </div>
 
+                        <div class="space-y-1.5">
+                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Destinatario / Grupo de Cobros (WhatsApp)</label>
+                            <div class="relative">
+                                <span
+                                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">group</span>
+                                <input type="text" name="whatsapp_cobros_destination"
+                                    value="{{ app_setting('whatsapp_cobros_destination') }}"
+                                    placeholder="Ej: 50499999999 o 120363024888123456@g.us"
+                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
+                            </div>
+                            <p class="px-1 text-[10px] text-gray-400">JID de grupo o número personal (con código de país) para recibir los reportes de cobro diarios. Se omite el envío directo individual al cliente.</p>
+                        </div>
+
                         <div class="flex justify-end pt-2">
                             <button type="submit"
                                 class="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-6 py-3 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-brand-500/20 hover:bg-brand-700 transition-all active:scale-95">

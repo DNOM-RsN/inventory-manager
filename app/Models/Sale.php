@@ -31,4 +31,34 @@ class Sale extends Model
     {
         return $this->hasMany(SaleItem::class);
     }
+
+    public function commissions()
+    {
+        return $this->hasMany(Commission::class);
+    }
+
+    public function getVehiclePlateAttribute()
+    {
+        $item = $this->items()->first();
+        if ($item && $item->itemable) {
+            return $item->itemable->vehicle_plate;
+        }
+
+        $contract = $this->client->contracts()->latest()->first();
+        if ($contract) {
+            if ($contract->gpsDevice) {
+                return $contract->gpsDevice->vehicle_plate;
+            }
+            if ($contract->externalDevice) {
+                return $contract->externalDevice->vehicle_plate;
+            }
+        }
+        
+        $payment = $this->client->payments()->latest()->first();
+        if ($payment) {
+            return $payment->vehicle_plate;
+        }
+
+        return 'N/A';
+    }
 }

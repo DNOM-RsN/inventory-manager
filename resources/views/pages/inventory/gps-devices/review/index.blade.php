@@ -6,10 +6,16 @@
     <div class="space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Revisión de GPS" />
-            <button type="button" @click="$dispatch('open-modal', 'scan-gps-modal')"
-                class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all">
-                <span class="material-symbols-outlined text-sm">qr_code_scanner</span> Escanear GPS Manual
-            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="$dispatch('open-modal', 'scan-gps-massive-modal')"
+                    class="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-4 py-2.5 text-sm font-black text-gray-700 hover:bg-gray-200 transition-all dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+                    <span class="material-symbols-outlined text-sm">library_add</span> Registro Masivo
+                </button>
+                <button type="button" @click="$dispatch('open-modal', 'scan-gps-modal')"
+                    class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all">
+                    <span class="material-symbols-outlined text-sm">qr_code_scanner</span> Escanear GPS Manual
+                </button>
+            </div>
         </div>
 
         @if (session('success'))
@@ -393,6 +399,74 @@
     </div>
     </div>
 
+    <!-- Modal para Registro Masivo de GPS -->
+    <x-ui.modal id="scan-gps-massive-modal" size="lg">
+        <div x-data="massGpsForm()" class="p-6 lg:p-10">
+            <x-ui.modal-header
+                title="Registro Masivo de GPS"
+                description="Pega una lista de IMEIs o escanea múltiples códigos para registrarlos en lote."
+                icon="library_add"
+            />
+
+            <form @submit.prevent="submitForm" class="space-y-6">
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Lista de IMEIs</label>
+                    <textarea x-model="imeisText" rows="6" placeholder="Pega aquí los IMEIs (uno por línea)..."
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-mono focus:ring-2 focus:ring-brand-500 transition-all"></textarea>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Total detectados: <span x-text="detectedCount" class="font-bold text-brand-600"></span></p>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Marca del GPS</label>
+                        <select x-model="brand" @change="model = ''" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all">
+                            <option value="">Selecciona una marca...</option>
+                            <template x-for="b in brandsList" :key="b.id">
+                                <option :value="b.name" x-text="b.name"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Modelo del GPS</label>
+                        <select x-model="model" required :disabled="!brand"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all uppercase disabled:opacity-50 disabled:cursor-not-allowed">
+                            <option value="">Selecciona un modelo...</option>
+                            <template x-for="m in availableModels" :key="m.id">
+                                <option :value="m.name" x-text="m.name"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Almacén</label>
+                        <select x-model="warehouse_id" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all">
+                            <option value="">Selecciona un almacén...</option>
+                            @foreach ($warehouses as $warehouse)
+                                <option value="{{ $warehouse->id }}">{{ $warehouse->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-6 border-t border-gray-100 dark:border-gray-800">
+                    <button type="button" @click="$dispatch('close-modal', 'scan-gps-massive-modal')"
+                        class="px-6 py-3 text-sm font-black uppercase tracking-wider text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" :disabled="submitting || !canSubmit"
+                        class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-8 py-3 text-sm font-black text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-widest">
+                        <span class="material-symbols-outlined text-[20px]" x-show="!submitting">save</span>
+                        <span class="material-symbols-outlined text-[20px] animate-spin" x-show="submitting">sync</span>
+                        <span x-text="submitting ? 'Procesando...' : 'Registrar Masivo'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </x-ui.modal>
+
     <!-- Modal para Escanear GPS Manual -->
     <x-ui.modal id="scan-gps-modal" size="lg">
         <div x-data="scanGpsForm()" class="p-6 lg:p-10">
@@ -442,24 +516,24 @@
                 <div x-show="!imeiExists && imei.length === 15" x-transition class="space-y-6">
                     <div>
                         <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Marca del GPS</label>
-                        <select x-model="brand" required
+                        <select x-model="brand" @change="model = ''" required
                             class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all">
                             <option value="">Selecciona una marca...</option>
-                            <option value="Queclink">Queclink</option>
-                            <option value="Teltonika">Teltonika</option>
-                            <option value="Meitrack">Meitrack</option>
-                            <option value="Ruptela">Ruptela</option>
-                            <option value="Concox">Concox</option>
-                            <option value="Jimii">Jimii</option>
-                            <option value="Tracki">Tracki</option>
-                            <option value="Otros">Otros</option>
+                            <template x-for="b in brandsList" :key="b.id">
+                                <option :value="b.name" x-text="b.name"></option>
+                            </template>
                         </select>
                     </div>
 
                     <div>
                         <label class="block text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Modelo del GPS</label>
-                        <input type="text" x-model="model" required placeholder="Ej: GV300, FMB920, T360"
-                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all uppercase">
+                        <select x-model="model" required :disabled="!brand"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm font-bold focus:ring-2 focus:ring-brand-500 transition-all uppercase disabled:opacity-50 disabled:cursor-not-allowed">
+                            <option value="">Selecciona un modelo...</option>
+                            <template x-for="m in availableModels" :key="m.id">
+                                <option :value="m.name" x-text="m.name"></option>
+                            </template>
+                        </select>
                     </div>
 
                     <div>
@@ -636,6 +710,93 @@
 
         });
 
+        // Alpine.js component para registro masivo
+        function massGpsForm() {
+            return {
+                imeisText: '',
+                brand: '',
+                model: '',
+                warehouse_id: '',
+                submitting: false,
+                brandsList: @json($brands),
+
+                get detectedCount() {
+                    const matches = this.imeisText.match(/\b\d{15}\b/g);
+                    return matches ? matches.length : 0;
+                },
+
+                get availableModels() {
+                    if (!this.brand) return [];
+                    const selectedBrand = this.brandsList.find(b => b.name === this.brand);
+                    return selectedBrand ? selectedBrand.models : [];
+                },
+
+                get canSubmit() {
+                    return this.detectedCount > 0 && this.brand && this.model && this.warehouse_id;
+                },
+
+                async submitForm() {
+                    if (!this.canSubmit || this.submitting) return;
+
+                    this.submitting = true;
+
+                    try {
+                        const response = await fetch('{{ route('gps-devices.review.register-massive') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                imeis: this.imeisText,
+                                brand: this.brand,
+                                model: this.model,
+                                warehouse_id: this.warehouse_id
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            if (window.Swal) {
+                                let htmlMsg = `<p>${data.message}</p>`;
+                                if (data.omitted > 0) {
+                                    htmlMsg += `<div class="mt-4 p-3 bg-amber-50 rounded-lg text-left text-sm text-amber-800"><strong>IMEIs omitidos:</strong><br><span class="font-mono text-xs">${data.omitted_imeis.join(', ')}</span></div>`;
+                                }
+                                
+                                await Swal.fire({
+                                    icon: 'success',
+                                    title: 'Registro Completado',
+                                    html: htmlMsg,
+                                    confirmButtonColor: '#0ea5e9'
+                                });
+                            }
+                            $('#table-pending').DataTable().ajax.reload();
+                            this.imeisText = '';
+                            this.brand = '';
+                            this.model = '';
+                            this.warehouse_id = '';
+                            this.$dispatch('close-modal', 'scan-gps-massive-modal');
+                        } else {
+                            throw new Error(data.message || 'Error desconocido');
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        if (window.Swal) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: error.message || 'Ocurrió un error al procesar la solicitud.',
+                                confirmButtonColor: '#0ea5e9'
+                            });
+                        }
+                    } finally {
+                        this.submitting = false;
+                    }
+                }
+            }
+        }
+
         // Alpine.js component para escaneo de GPS
         function scanGpsForm() {
             return {
@@ -648,6 +809,13 @@
                 imeiExists: false,
                 submitting: false,
                 html5QrCode: null,
+                brandsList: @json($brands),
+
+                get availableModels() {
+                    if (!this.brand) return [];
+                    const selectedBrand = this.brandsList.find(b => b.name === this.brand);
+                    return selectedBrand ? selectedBrand.models : [];
+                },
 
                 get canSubmit() {
                     return this.imei.length === 15 && !this.imeiExists && this.brand && this.model && this.warehouse_id;

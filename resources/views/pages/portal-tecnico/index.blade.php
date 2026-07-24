@@ -10,6 +10,9 @@
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Bienvenido, <strong>{{ auth()->user()->name }}</strong>. Gestiona tus tickets asignados.</p>
         </div>
         <div class="flex items-center gap-3">
+            <a href="{{ route('tecnico-portal.commissions') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-black text-brand-600 shadow-sm ring-1 ring-inset ring-brand-200 hover:bg-brand-50 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/30 transition-all">
+                <span class="material-symbols-outlined text-sm">payments</span> Mis Comisiones
+            </a>
             <button type="button" @click="$dispatch('open-modal', 'generate-ticket-modal')"
                 class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all">
                 <span class="material-symbols-outlined text-sm">add_circle</span> Generar Ticket
@@ -26,7 +29,7 @@
                 <p class="text-xs mt-0.5 opacity-90">Viendo todos los tickets de la placa: <strong>{{ request('vehicle_plate') }}</strong> (Incluye tickets atendidos por otros técnicos).</p>
             </div>
         </div>
-        <a href="{{ route('tecnico-portal.index') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">
+        <a href="{{ route('tecnico-portal.tickets') }}" class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700">
             <span class="material-symbols-outlined text-xs">close</span> Quitar Filtro
         </a>
     </div>

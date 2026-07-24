@@ -26,11 +26,7 @@ class Client extends Model
         'last_followup_at',
         'platform_username',
         'platform_password',
-        'platform_company',
         'platform_code',
-        'platform_url',
-        'platform_pc_url',
-        'platform_mobile_url',
     ];
 
     protected function casts(): array
@@ -98,13 +94,10 @@ class Client extends Model
         ]);
     }
 
-    /**
-     * Genera un usuario, contraseña, código único y enlaces para el cliente.
-     */
     public function generatePlatformCredentials(): void
     {
-        if ($this->platform_username && $this->platform_code) {
-            return; // Ya tiene todo
+        if ($this->platform_username && $this->platform_password) {
+            return; // Ya tiene credenciales
         }
 
         $username = $this->platform_username;
@@ -121,22 +114,33 @@ class Client extends Model
             }
         }
 
-        // Código de 6 dígitos único
-        $code = (string) rand(100000, 999999);
-        while (self::where('platform_code', $code)->exists()) {
-            $code = (string) rand(100000, 999999);
-        }
-
-        $password = \Illuminate\Support\Str::password(8, true, true, false, false); // 8 chars, letras y números
+        $password = $this->platform_password ?: \Illuminate\Support\Str::password(8, true, true, false, false); // 8 chars, letras y números
 
         $this->update([
             'platform_username' => $username,
             'platform_password' => $password,
-            'platform_company' => $this->platform_company ?: 'fleet.fchn',
-            'platform_code' => $this->platform_code ?: $code,
-            'platform_url' => $this->platform_url ?: 'GPS Control',
-            'platform_pc_url' => $this->platform_pc_url ?: 'https://gps.gpscontrol.com',
-            'platform_mobile_url' => $this->platform_mobile_url ?: 'https://m.gpscontrol.com',
         ]);
+    }
+
+    // --- Dynamic Accessors for Platform Configuration ---
+
+    public function getPlatformCompanyAttribute()
+    {
+        return app_setting('platform_default_company', 'fleet.fchn');
+    }
+
+    public function getPlatformUrlAttribute()
+    {
+        return app_setting('platform_default_name', 'GPS Control');
+    }
+
+    public function getPlatformPcUrlAttribute()
+    {
+        return app_setting('platform_default_pc_url', 'https://ms.sherutgps.com');
+    }
+
+    public function getPlatformMobileUrlAttribute()
+    {
+        return app_setting('platform_default_mobile_url', 'https://ms.sherutgps.com');
     }
 }

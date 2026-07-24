@@ -51,7 +51,8 @@ class GpsProgrammingController extends Controller
 
     public function searchSim(SearchSimProgrammingRequest $request)
     {
-        $sim = \App\Models\SimCard::where('iccid', $request->iccid)->first();
+        $iccid = rtrim($request->iccid, 'Ff');
+        $sim = \App\Models\SimCard::where('iccid', $iccid)->first();
 
         if (! $sim) {
             return response()->json([
@@ -112,7 +113,7 @@ class GpsProgrammingController extends Controller
 
     public function autocompleteSim(Request $request)
     {
-        $query = $request->get('q', '');
+        $query = rtrim($request->get('q', ''), 'Ff');
 
         if (strlen($query) < 2) {
             return response()->json([]);
@@ -171,7 +172,12 @@ class GpsProgrammingController extends Controller
 
                 // Aplicamos la vinculación en el equipo GPS
                 $gps->sim_card_id = $linkData['sim_id'];
-                $gps->status = 'Programado'; // Marcamos el equipo como Listo para usar
+                
+                // Solo actualizamos el estado a 'Programado' si el equipo está en Bodega o nuevo
+                if (in_array($gps->status, ['stock', 'new', 'pending_check', null], true)) {
+                    $gps->status = 'Programado'; // Marcamos el equipo como Listo para usar
+                }
+                
                 $gps->programmed_by = $userId; // Trazabilidad: ¿Quién hizo el enlace?
                 $gps->programmed_at = $now; // ¿Cuándo lo hizo?
                 $gps->save();

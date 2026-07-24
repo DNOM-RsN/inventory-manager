@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @auth
-        <meta name="vapid-public-key" content="{{ env('VAPID_PUBLIC_KEY', '') }}">
+        <meta name="vapid-public-key" content="{{ config('app.vapid_public_key', env('VAPID_PUBLIC_KEY', '')) }}">
     @endauth
 
     @php
@@ -69,9 +69,9 @@
         .dataTables_filter input { border-radius: 0.75rem !important; border: 1px solid #e5e7eb !important; padding: 0.5rem 1rem !important; background: #f9fafb !important; font-weight: 600 !important; font-size: 0.875rem !important; outline: none !important; margin-left: 0.5rem !important; }
         .dark .dataTables_filter input { background: #111827 !important; border-color: #374151 !important; color: #fff !important; }
         table.dataTable { border-bottom: none !important; border-collapse: collapse !important; width: 100% !important; }
-        table.dataTable thead th { border-bottom: 1px solid #f3f4f6 !important; padding: 1rem 1.5rem !important; background: #f9fafb !important; color: #4b5563 !important; text-align: left; font-size: 0.75rem; text-transform: uppercase; font-weight: 600; }
+        table.dataTable thead th { border-bottom: 1px solid #f3f4f6 !important; padding: 1rem 1.5rem !important; background: #f9fafb !important; color: #4b5563 !important; text-align: left; font-size: 0.75rem; text-transform: uppercase; font-weight: 600; white-space: nowrap !important; }
         .dark table.dataTable thead th { background: rgba(17, 24, 39, 0.4) !important; border-color: #1f2937 !important; color: #9ca3af !important; }
-        table.dataTable tbody td { padding: 1rem 1.5rem !important; border-bottom: 1px solid #f3f4f6 !important; }
+        table.dataTable tbody td { padding: 1rem 1.5rem !important; border-bottom: 1px solid #f3f4f6 !important; white-space: normal !important; word-break: break-all !important; overflow-wrap: break-word !important; }
         .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; padding: 1rem 1.5rem !important;}
         .dataTables_info { color: #6b7280 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-top: 1rem !important; }
         .dark .dataTables_info { color: #9ca3af !important; }
@@ -242,14 +242,14 @@ window.addEventListener('resize', checkMobile);">
 
         <div class="flex-1 transition-all duration-300 ease-in-out"
             :class="{
-                'xl:ml-[290px]': $store.sidebar.isExpanded || $store.sidebar.isHovered,
-                'xl:ml-[90px]': !$store.sidebar.isExpanded && !$store.sidebar.isHovered,
+                'xl:ml-72.5': $store.sidebar.isExpanded || $store.sidebar.isHovered,
+                'xl:ml-22.5': !$store.sidebar.isExpanded && !$store.sidebar.isHovered,
                 'ml-0': $store.sidebar.isMobileOpen
             }">
             <!-- app header start -->
             @include('layouts.app-header')
             <!-- app header end -->
-            <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
+            <div class="p-4 w-full md:p-6">
                 @yield('content')
             </div>
         </div>
@@ -317,8 +317,56 @@ window.addEventListener('resize', checkMobile);">
     </style>
 
     <script>
+        // Generador de sonido de notificación sintético
+        window.playNotificationSound = function() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioContext.currentTime;
+
+                // Primer tono
+                const osc1 = audioContext.createOscillator();
+                const gain1 = audioContext.createGain();
+
+                osc1.type = "sine";
+                osc1.frequency.setValueAtTime(880, now);
+
+                gain1.gain.setValueAtTime(0, now);
+                gain1.gain.linearRampToValueAtTime(0.25, now + 0.01);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc1.connect(gain1);
+                gain1.connect(audioContext.destination);
+
+                osc1.start(now);
+                osc1.stop(now + 0.18);
+
+                // Segundo tono
+                const osc2 = audioContext.createOscillator();
+                const gain2 = audioContext.createGain();
+
+                osc2.type = "sine";
+                osc2.frequency.setValueAtTime(1320, now + 0.18);
+
+                gain2.gain.setValueAtTime(0, now + 0.18);
+                gain2.gain.linearRampToValueAtTime(0.2, now + 0.19);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+                osc2.connect(gain2);
+                gain2.connect(audioContext.destination);
+
+                osc2.start(now + 0.18);
+                osc2.stop(now + 0.36);
+            } catch (e) {
+                console.log('Error al reproducir sonido de notificación:', e);
+            }
+        };
+
         // Global Toast Notification Function
         window.showToast = function(icon, title, text = null) {
+            if (typeof window.playNotificationSound === 'function') {
+                window.playNotificationSound();
+            }
+
             const Toast = Swal.mixin({
                 toast: true,
                 position: 'top-end',

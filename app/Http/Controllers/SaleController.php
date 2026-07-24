@@ -8,15 +8,27 @@ use App\Models\ContractType;
 use App\Models\GpsDevice;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
-class SaleController extends Controller
+class SaleController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:sales.view', only: ['index', 'show']),
+            new Middleware('can:sales.create', only: ['create', 'store']),
+            new Middleware('can:sales.edit', only: ['edit', 'update']),
+            new Middleware('can:sales.delete', only: ['destroy']),
+        ];
+    }
+
     public function index()
     {
-        $sales = Sale::with(['client', 'user'])->latest()->paginate(10);
+        $sales = Sale::with(['client.referrer', 'user', 'items.itemable'])->latest()->get();
 
         return view('pages.sales.index', compact('sales') + ['title' => 'Ventas GPS']);
     }

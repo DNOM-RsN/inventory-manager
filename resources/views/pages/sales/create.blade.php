@@ -1,9 +1,6 @@
 @extends('layouts.app')
 
 @section('content')
-    <div
-        class="main-content group-data-[sidebar-size=lg]:xl:ml-[300px] group-data-[sidebar-size=lg]:ltr:ml-[300px] group-data-[sidebar-size=lg]:rtl:mr-[300px] group-data-[sidebar-size=sm]:xl:ml-[80px] group-data-[sidebar-size=sm]:ltr:ml-[80px] group-data-[sidebar-size=sm]:rtl:mr-[80px] group-data-[sidebar-size=hidden]:xl:ml-0 transition-all duration-300">
-        <div class="p-6">
             <h1 class="mb-6 text-xl font-bold text-gray-800 dark:text-white">Nueva Venta y Contrato</h1>
 
             <form action="{{ route('sales.store') }}" method="POST">
@@ -14,7 +11,7 @@
 
                         <!-- Client Selection -->
                         <div
-                            class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                            class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                             <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">1. Cliente</h2>
                             <div class="space-y-4">
                                 <div>
@@ -38,7 +35,7 @@
 
                         <!-- GPS Devices -->
                         <div
-                            class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                            class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                             <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">2. Dispositivos GPS</h2>
                             <div>
                                 <label for="gps_device_ids"
@@ -62,7 +59,7 @@
                     <!-- Right Column: Contract & Payment -->
                     <div class="space-y-6 lg:col-span-1">
                         <div
-                            class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                            class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                             <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">3. Plan y Contrato</h2>
 
                             <div class="space-y-4">
@@ -177,9 +174,6 @@
                     </div>
                 </div>
             </form>
-        </div>
-    </div>
-
     @push('scripts')
         <script>
             document.addEventListener('DOMContentLoaded', function() {

@@ -24,6 +24,9 @@ class GpsReviewController extends Controller
         // Obtener almacenes (todos)
         $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
 
+        // Obtener marcas y modelos
+        $brands = \App\Models\Brand::with('models')->where('type', 'gps')->get();
+
         // Categorías de daño comunes
         $damageReasons = [
             'No enciende',
@@ -40,6 +43,7 @@ class GpsReviewController extends Controller
             'unknownCount' => $unknownCount,
             'historyCount' => $historyCount,
             'warehouses' => $warehouses,
+            'brands' => $brands,
             'damageReasons' => $damageReasons,
             'title' => 'Revisión de GPS',
         ]);
@@ -257,6 +261,105 @@ class GpsReviewController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Error al registrar el GPS: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function registerMassive(Request $request, \App\Services\GpsIngestionService $ingestionService)
+    {
+        $request->validate([
+            'brand' => 'required|string|max:50',
+            'model' => 'required|string|max:50',
+            'warehouse_id' => 'required|exists:warehouses,id',
+        ], [
+            'brand.required' => 'La marca es obligatoria.',
+            'model.required' => 'El modelo es obligatorio.',
+            'warehouse_id.required' => 'El almacén es obligatorio.',
+        ]);
+
+        try {
+            $deviceData = $ingestionService->parseInputFromRequest($request);
+
+            if (empty($deviceData)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No se encontraron IMEIs válidos en los datos proporcionados.',
+                ], 400);
+            }
+
+            DB::beginTransaction();
+
+            $batchName = 'R-[MASIVO]-'.date('dmyY');
+            $batch = \App\Models\GpsBatch::firstOrCreate(
+                ['name' => $batchName],
+                [
+                    'brand' => $request->brand,
+                    'model' => $request->model,
+                    'quantity' => 0,
+                    'type' => 'manual',
+                ]
+            );
+
+            $insertData = [];
+            $now = now();
+            $existingCount = 0;
+            $insertedCount = 0;
+            $existingImeis = [];
+
+            // Obtener los IMEIs extraídos
+            $extractedImeis = array_column($deviceData, 'imei');
+            
+            // Buscar cuáles ya existen
+            $existingDevices = \App\Models\GpsDevice::whereIn('imei', $extractedImeis)->pluck('imei')->toArray();
+
+            foreach ($deviceData as $data) {
+                if (in_array($data['imei'], $existingDevices)) {
+                    $existingCount++;
+                    $existingImeis[] = $data['imei'];
+                    continue;
+                }
+
+                // Evitar duplicados dentro del mismo lote de inserción
+                if (in_array($data['imei'], array_column($insertData, 'imei'))) {
+                    continue;
+                }
+
+                $insertData[] = [
+                    'imei' => $data['imei'],
+                    'model' => $request->model,
+                    'brand' => $request->brand,
+                    'status' => 'pending_check',
+                    'gps_batch_id' => $batch->id,
+                    'warehouse_id' => $request->warehouse_id,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+                $insertedCount++;
+            }
+
+            if ($insertedCount > 0) {
+                foreach (array_chunk($insertData, 500) as $chunk) {
+                    \App\Models\GpsDevice::insert($chunk);
+                }
+                $batch->increment('quantity', $insertedCount);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Se registraron {$insertedCount} equipos exitosamente." . ($existingCount > 0 ? " Se omitieron {$existingCount} IMEIs porque ya existen." : ""),
+                'inserted' => $insertedCount,
+                'omitted' => $existingCount,
+                'omitted_imeis' => $existingImeis,
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al registrar masivamente: '.$e->getMessage(),
             ], 500);
         }
     }

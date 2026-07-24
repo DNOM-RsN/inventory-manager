@@ -40,6 +40,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Notifications
+    Route::get('/notificaciones', [App\Http\Controllers\NotificationController::class, 'page'])->name('notifications.page');
     Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/unread-count', [App\Http\Controllers\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     Route::post('/notifications/{id}/read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
@@ -126,6 +127,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/gps-devices/review/unknown/{return_id}/register', [GpsReviewController::class, 'createUnknownRegistration'])->name('gps-devices.review.register-unknown-view')->middleware('permission:gps_devices.validate');
         Route::post('/gps-devices/review/unknown/{return_id}', [GpsReviewController::class, 'registerUnknown'])->name('gps-devices.review.register-unknown')->middleware('permission:gps_devices.validate');
         Route::post('/gps-devices/review/register-manual', [GpsReviewController::class, 'registerManual'])->name('gps-devices.review.register-manual')->middleware('permission:gps_devices.validate');
+        Route::post('/gps-devices/review/register-massive', [GpsReviewController::class, 'registerMassive'])->name('gps-devices.review.register-massive')->middleware('permission:gps_devices.validate');
 
         Route::middleware('permission:gps_batches.view')->group(function () {
             Route::get('/gps-batches', [GpsBatchController::class, 'index'])->name('gps-batches.index');
@@ -256,6 +258,9 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/commissions', [\App\Http\Controllers\CommissionReportController::class, 'index'])->name('commissions.index');
+        Route::post('/commissions/{commission}/pay', [\App\Http\Controllers\CommissionReportController::class, 'markAsPaid'])->name('commissions.pay');
+        
         Route::get('/installations', [\App\Http\Controllers\InstallationReportController::class, 'index'])->name('installations.index');
         Route::get('/installations/export', [\App\Http\Controllers\InstallationReportController::class, 'exportBilling'])->name('installations.export');
         Route::get('/installations/export-daily', [\App\Http\Controllers\InstallationReportController::class, 'exportDaily'])->name('installations.export_daily');
@@ -269,6 +274,8 @@ Route::middleware(['auth'])->group(function () {
     // ─── Portal del Técnico ───────────────────────────────────────────
     Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
         Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
+        Route::get('/tickets', [\App\Http\Controllers\TechnicianPortalController::class, 'tickets'])->name('tickets');
+        Route::get('/commissions', [\App\Http\Controllers\TechnicianPortalController::class, 'commissions'])->name('commissions');
         Route::get('/check-installation-plate', [\App\Http\Controllers\TechnicianPortalController::class, 'checkInstallationPlate'])->name('check-installation-plate');
         Route::post('/generate-ticket', [\App\Http\Controllers\TechnicianPortalController::class, 'storeTicket'])->name('generate-ticket');
         Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
@@ -296,7 +303,11 @@ Route::middleware(['auth'])->group(function () {
         // Planes de Servicio (Usando ContractType)
         Route::resource('planes', \App\Http\Controllers\Crm\PlanController::class);
         // Contratos (Usando ClientContract)
-        Route::resource('contratos', \App\Http\Controllers\Crm\ContractController::class);
+        Route::post('contratos/{contrato}/payment', [\App\Http\Controllers\Crm\PaymentController::class, 'store'])->name('contratos.payment.store');
+        Route::post('contratos/{contrato}/cancel', [\App\Http\Controllers\Crm\ContractController::class, 'cancel'])->name('contratos.cancel');
+        Route::get('contratos', function () {
+            return redirect()->route('crm.index');
+        })->name('contratos.index');
 
         Route::get('/{client}', [\App\Http\Controllers\Crm\ClientController::class, 'show'])->name('show');
         Route::post('/{client}/status', [\App\Http\Controllers\Crm\ClientController::class, 'changeStatus'])->name('update-status');

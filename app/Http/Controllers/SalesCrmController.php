@@ -4,25 +4,48 @@ namespace App\Http\Controllers;
 
 use App\CrmStatus;
 use App\Models\Client;
+use App\Models\ClientContract;
+use App\Models\Commission;
+use App\Models\ContractType;
+use App\Models\CrmExternalDevice;
 use App\Models\GpsDevice;
 use App\Models\InstallationLog;
+use App\Models\Material;
+use App\Models\MaterialBatch;
 use App\Models\Payment;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SimCard;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\View\View;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
-class SalesCrmController extends Controller
+class SalesCrmController extends Controller implements HasMiddleware
 {
-    public function create(): \Illuminate\View\View
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:sales.create'),
+        ];
+    }
+
+    public function create(): View
     {
         $technicians = User::where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $plans = \App\Models\ContractType::where('is_active', true)->get();
-        $materials = \App\Models\Material::withSum('batches', 'quantity')
+        $plans = ContractType::where('is_active', true)->get();
+        $materials = Material::withSum('batches', 'quantity')
             ->orderBy('name')
             ->get();
 
@@ -103,7 +126,7 @@ class SalesCrmController extends Controller
         $type = $request->get('type', 'venta');
 
         if ($type === 'prospecto') {
-            $log = \App\Models\InstallationLog::where('imei', strtoupper(trim($validated['imei'])))->latest('installed_at')->first();
+            $log = InstallationLog::where('imei', strtoupper(trim($validated['imei'])))->latest('installed_at')->first();
 
             if (! $log) {
                 return response()->json(['status' => 'error', 'message' => 'IMEI no encontrado en los reportes de instalación.'], 404);
@@ -170,7 +193,7 @@ class SalesCrmController extends Controller
         }
 
         if ($type === 'prospecto') {
-            $results = \App\Models\InstallationLog::where('imei', 'LIKE', '%'.$q.'%')
+            $results = InstallationLog::where('imei', 'LIKE', '%'.$q.'%')
                 ->limit(10)
                 ->get(['id', 'imei', 'vehicle_plate', 'vehicle_model'])
                 ->map(fn ($log) => [
@@ -230,7 +253,7 @@ class SalesCrmController extends Controller
             'iccid' => ['required', 'string'],
         ]);
 
-        $sim = \App\Models\SimCard::where('iccid', strtoupper(trim($validated['iccid'])))->first();
+        $sim = SimCard::where('iccid', strtoupper(trim($validated['iccid'])))->first();
 
         if (! $sim) {
             return response()->json(['status' => 'error', 'message' => 'SIM Card no encontrada.'], 404);
@@ -257,7 +280,7 @@ class SalesCrmController extends Controller
             return response()->json([]);
         }
 
-        $results = \App\Models\SimCard::where('iccid', 'LIKE', '%'.$q.'%')
+        $results = SimCard::where('iccid', 'LIKE', '%'.$q.'%')
             ->where('sim_status', 'stock')
             ->limit(10)
             ->get(['id', 'iccid'])
@@ -269,7 +292,7 @@ class SalesCrmController extends Controller
         return response()->json($results);
     }
 
-    public function store(Request $request): \Illuminate\Http\RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'sale_type' => ['required', 'in:prospecto,venta,servicio'],
@@ -282,6 +305,8 @@ class SalesCrmController extends Controller
             'tax_id' => ['nullable', 'string', 'max:30'],
             'vehicle_plate' => ['nullable', 'string', 'max:20'],
             'vehicle_model' => ['nullable', 'string', 'max:255'],
+            'gps_imei_manual' => ['nullable', 'string', 'max:255'],
+            'sim_iccid_manual' => ['nullable', 'string', 'max:255'],
             'referred_by' => ['nullable', 'integer', 'exists:users,id'],
             'gps_device_id' => ['nullable', 'integer', 'exists:gps_devices,id'],
             'sim_card_id' => ['nullable', 'integer', 'exists:sim_cards,id'],
@@ -291,11 +316,21 @@ class SalesCrmController extends Controller
             'materials' => ['nullable', 'array'],
             'materials.*.id' => ['required_with:materials', 'exists:materials,id'],
             'materials.*.quantity' => ['required_with:materials', 'integer', 'min:1'],
+            'includes_domicile' => ['nullable', 'string'],
+            'includes_transfer' => ['nullable', 'string'],
+
+            // Campos de pago inmediato (de un solo)
+            'immediate_payment' => ['nullable', 'string'],
+            'payment_method' => ['nullable', 'string', 'max:255'],
+            'payment_voucher' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'invoice_number' => ['nullable', 'string', 'max:255'],
+            'payment_invoice_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'payment_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         // Validar ICCID si se está asignando una nueva SIM
         if (! empty($validated['sim_card_id']) && ! empty($validated['gps_device_id'])) {
-            $sim = \App\Models\SimCard::findOrFail($validated['sim_card_id']);
+            $sim = SimCard::findOrFail($validated['sim_card_id']);
             if ($sim->sim_status !== 'stock') {
                 return back()->withErrors(['sim_card_id' => 'La SIM seleccionada ya no está disponible.'])->withInput();
             }
@@ -307,19 +342,20 @@ class SalesCrmController extends Controller
             $client = null;
             $isVentaOrServicio = in_array($validated['sale_type'], ['venta', 'servicio']);
 
-            if ($validated['existing_client_id'] && ($validated['account_type'] ?? 'misma_cuenta') === 'misma_cuenta') {
+            $finalNotes = $validated['notes'] ?? '';
+
+            if (($validated['existing_client_id'] ?? null) && ($validated['account_type'] ?? 'misma_cuenta') === 'misma_cuenta') {
                 $client = Client::findOrFail($validated['existing_client_id']);
                 // Actualizamos info básica si cambió
                 $client->update([
-                    'phone' => $validated['phone'] ?: $client->phone,
-                    'whatsapp_number' => $validated['whatsapp_number'] ?: $client->whatsapp_number,
-                    'email' => $validated['email'] ?: $client->email,
+                    'phone' => ($validated['phone'] ?? null) ?: $client->phone,
+                    'whatsapp_number' => ($validated['whatsapp_number'] ?? null) ?: $client->whatsapp_number,
+                    'email' => ($validated['email'] ?? null) ?: $client->email,
                 ]);
             } else {
                 // Crear nuevo perfil de cliente
                 $initialStatus = $isVentaOrServicio ? CrmStatus::ProcesoCreacion : CrmStatus::Prospecto;
 
-                $finalNotes = $validated['notes'] ?? '';
                 if ($validated['sale_type'] === 'prospecto') {
                     $pPlate = $validated['vehicle_plate'] ?? 'N/A';
                     $pModel = $validated['vehicle_model'] ?? 'N/A';
@@ -328,6 +364,7 @@ class SalesCrmController extends Controller
                         $finalNotes = trim($finalNotes."\n\n[Datos Recopilados]\nVehículo: {$pPlate} ({$pModel})\nIMEI: {$pImei}");
                     }
                 }
+                // Generar credenciales de plataforma
 
                 $client = Client::create([
                     'name' => $validated['name'],
@@ -339,6 +376,7 @@ class SalesCrmController extends Controller
                     'crm_status' => $initialStatus,
                     'notes' => $finalNotes ?: null,
                     'is_active' => true,
+
                 ]);
 
                 if ($isVentaOrServicio) {
@@ -354,25 +392,8 @@ class SalesCrmController extends Controller
             }
 
             // 2. Crear el Contrato (si es Venta o Servicio)
-            if ($isVentaOrServicio && ! empty($validated['contract_type_id'])) {
-                $plan = \App\Models\ContractType::findOrFail($validated['contract_type_id']);
-
-                $contract = \App\Models\ClientContract::create([
-                    'client_id' => $client->id,
-                    'contract_type_id' => $plan->id,
-                    'gps_device_id' => $validated['gps_device_id'] ?? null,
-                    'amount' => $validated['amount'],
-                    'start_date' => now(),
-                    'next_payment_date' => now()->addMonths($plan->billing_period_months),
-                    'status' => 'active',
-                    'notes' => 'Generado automáticamente desde Nueva Venta.',
-                ]);
-
-                // 3. Generar Calendario de Pagos (Installments / One-time / Recurring)
-                $this->generatePaymentSchedule($client, $contract, $plan);
-            }
-
-            // 4. Vincular Vehículo y SIM al GPS si aplica
+            // 2. Vincular Vehículo y SIM al GPS si aplica (Antes de crear el contrato para asegurar que el calendario de pagos lea la placa correcta)
+            $externalDeviceId = null;
             if (! empty($validated['gps_device_id'])) {
                 $gps = GpsDevice::findOrFail($validated['gps_device_id']);
 
@@ -380,23 +401,196 @@ class SalesCrmController extends Controller
                 if (! empty($validated['vehicle_plate'])) {
                     $gpsUpdate['vehicle_plate'] = strtoupper(trim($validated['vehicle_plate']));
                 }
+                if (! empty($validated['vehicle_model'])) {
+                    $gpsUpdate['vehicle_model'] = $validated['vehicle_model'];
+                }
 
                 // Vincular SIM si se proporcionó una nueva
                 if (! empty($validated['sim_card_id'])) {
                     $gpsUpdate['sim_card_id'] = $validated['sim_card_id'];
 
                     // Actualizar estado de la SIM
-                    $sim = \App\Models\SimCard::findOrFail($validated['sim_card_id']);
+                    $sim = SimCard::findOrFail($validated['sim_card_id']);
                     $sim->update(['sim_status' => 'installed']);
                 }
 
                 $gps->update($gpsUpdate);
+            } elseif ($isVentaOrServicio && ! empty($validated['vehicle_plate'])) {
+                // Registrar dispositivo/vehículo externo
+                $extDevice = CrmExternalDevice::create([
+                    'client_id' => $client->id,
+                    'vehicle_plate' => strtoupper(trim($validated['vehicle_plate'])),
+                    'vehicle_model' => $validated['vehicle_model'] ?? null,
+                    'gps_imei' => $validated['gps_imei_manual'] ?? null,
+                    'sim_iccid' => $validated['sim_iccid_manual'] ?? null,
+                    'status' => 'active',
+
+                ]);
+                $externalDeviceId = $extDevice->id;
+            }
+
+            // 3. Crear el Contrato (si es Venta o Servicio)
+            if ($isVentaOrServicio && ! empty($validated['contract_type_id'])) {
+                $plan = ContractType::findOrFail($validated['contract_type_id']);
+                $months = $plan->billing_period_months ?: 1;
+                $monthlyAmount = round($validated['amount'] / $months, 2);
+                $isPaidImmediately = ! empty($validated['immediate_payment']) && ($validated['immediate_payment'] === '1' || $validated['immediate_payment'] === 'on' || $validated['immediate_payment'] === 'true');
+
+                // Si pagó inmediatamente, el cliente pasa a Entregado directamente
+                if ($isPaidImmediately) {
+                    $client->update(['crm_status' => CrmStatus::Entregado]);
+                }
+
+                $contractNotes = 'Generado automáticamente desde Nueva Venta.';
+                if (empty($validated['gps_device_id']) && ! empty($validated['vehicle_plate'])) {
+                    $contractNotes .= "\n\nVehículo: ".strtoupper(trim($validated['vehicle_plate'])).' ('.($validated['vehicle_model'] ?? 'N/A').')';
+                }
+
+                // Crear contrato en la plataforma externa
+                $contract = ClientContract::create([
+                    'client_id' => $client->id,
+                    'contract_type_id' => $plan->id,
+                    'gps_device_id' => $validated['gps_device_id'] ?? null,
+                    'crm_external_device_id' => $externalDeviceId,
+                    'amount' => $monthlyAmount,
+                    'start_date' => now(),
+                    'next_payment_date' => $isPaidImmediately ? now()->addMonths(1) : now(),
+                    'status' => 'active',
+                    'notes' => $contractNotes,
+                    'platform_code' => ! empty($validated['vehicle_plate']) ? strtoupper(trim($validated['vehicle_plate'])) : null,
+                ]);
+
+                // 4. Generar Calendario de Pagos o Registrar Pago Validado de inmediato
+                if ($isPaidImmediately) {
+                    // Process uploads
+                    $voucherPath = $request->hasFile('payment_voucher') ? $request->file('payment_voucher')->store('vouchers', 'public') : null;
+                    $invoicePath = $request->hasFile('payment_invoice_file') ? $request->file('payment_invoice_file')->store('invoices', 'public') : null;
+
+                    Payment::create([
+                        'client_id' => $client->id,
+                        'client_contract_id' => $contract->id,
+                        'client_name' => $client->name,
+                        'vehicle_plate' => ($validated['vehicle_plate'] ?? null) ?: 'N/A',
+                        'plan_name' => $plan->name,
+                        'validated_by' => Auth::id(),
+                        'amount' => $monthlyAmount,
+                        'status' => 'validated',
+                        'voucher_path' => $voucherPath,
+                        'payment_method' => $request->payment_method ?: 'transferencia',
+                        'invoice_number' => $request->invoice_number,
+                        'invoice_path' => $invoicePath,
+                        'notes' => $request->payment_notes,
+                        'period' => $months > 1 ? 'Cuota 1 de '.$months : now()->format('m/Y'),
+                        'due_date' => now(),
+                        'validated_at' => now(),
+                    ]);
+
+                    // Generar las cuotas pendientes restantes (meses 2 a N)
+                    for ($i = 1; $i < $months; $i++) {
+                        Payment::create([
+                            'client_id' => $client->id,
+                            'client_contract_id' => $contract->id,
+                            'client_name' => $client->name,
+                            'vehicle_plate' => ($validated['vehicle_plate'] ?? null) ?: 'N/A',
+                            'plan_name' => $plan->name,
+                            'amount' => $monthlyAmount,
+                            'status' => 'pendiente',
+                            'period' => 'Cuota '.($i + 1).' de '.$months,
+                            'due_date' => now()->addMonths($i),
+                        ]);
+                    }
+
+                    // Bitacora log for payment
+                    $payNotes = 'Pago inicial registrado (Cuota 1) por '.app_setting('currency_symbol', 'L.').' '.number_format($monthlyAmount, 2).' para el plan '.$plan->name;
+                    if ($request->payment_method) {
+                        $payNotes .= ' (Método: '.ucfirst($request->payment_method).')';
+                    }
+                    if ($request->invoice_number) {
+                        $payNotes .= ' con Factura N° '.$request->invoice_number;
+                    }
+                    $payNotes .= '. Próximo cobro extendido al '.now()->addMonths(1)->format('d/m/Y').'.';
+
+                    $client->statusHistories()->create([
+                        'client_contract_id' => $contract->id,
+                        'changed_by' => Auth::id(),
+                        'old_status' => $client->crm_status?->value,
+                        'new_status' => CrmStatus::Entregado->value,
+                        'notes' => $payNotes,
+                    ]);
+                } else {
+                    $this->generatePaymentSchedule($client, $contract, $plan);
+                }
             }
 
             // 5. Reducir Materiales del Stock
             if (! empty($validated['materials'])) {
                 foreach ($validated['materials'] as $matInput) {
                     $this->deductMaterialFromBatches($matInput['id'], $matInput['quantity']);
+                }
+            }
+
+            // 6. Registrar en Historial de Ventas (Sale) para retrocompatibilidad
+            if ($isVentaOrServicio) {
+                $sale = Sale::create([
+                    'client_id' => $client->id,
+                    'user_id' => Auth::id(), // Registrado por
+                    'total_amount' => $validated['amount'] ?? 0,
+                    'status' => 'completed',
+                    'notes' => $finalNotes ?: null,
+                ]);
+
+                // Registrar el dispositivo (GPS o Externo)
+                if (! empty($validated['gps_device_id'])) {
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'itemable_type' => GpsDevice::class,
+                        'itemable_id' => $validated['gps_device_id'],
+                        'quantity' => 1,
+                        'price' => 0,
+                    ]);
+                } elseif ($externalDeviceId) {
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'itemable_type' => CrmExternalDevice::class,
+                        'itemable_id' => $externalDeviceId,
+                        'quantity' => 1,
+                        'price' => 0,
+                    ]);
+                }
+
+                // Generar Comisiones
+                if (! empty($validated['referred_by'])) {
+                    $isPaidImmediately = ! empty($validated['immediate_payment']) && ($validated['immediate_payment'] === '1' || $validated['immediate_payment'] === 'on' || $validated['immediate_payment'] === 'true');
+                    $commissions = [];
+
+                    if ($validated['sale_type'] === 'servicio') {
+                        $commissions[] = ['concept' => 'Servicio', 'amount' => 200];
+                    } elseif ($validated['sale_type'] === 'venta') {
+                        $commissions[] = ['concept' => 'Equipo', 'amount' => 500];
+                        $commissions[] = ['concept' => 'Servicio', 'amount' => 200];
+                    }
+
+                    if (! empty($validated['includes_domicile'])) {
+                        $commissions[] = ['concept' => 'Domicilio', 'amount' => 300];
+                    }
+
+                    if (! empty($validated['includes_transfer'])) {
+                        $commissions[] = ['concept' => 'Traslado', 'amount' => 400];
+                    }
+
+                    foreach ($commissions as $comm) {
+                        $commission = Commission::create([
+                            'user_id' => $validated['referred_by'],
+                            'sale_id' => $sale->id,
+                            'concept' => $comm['concept'],
+                            'amount' => $comm['amount'],
+                            'client_paid' => $isPaidImmediately,
+                            'status' => 'pending',
+                        ]);
+
+                        // Enviar notificación al referido
+                        app(NotificationService::class)->notifyReferralAdded($commission);
+                    }
                 }
             }
 
@@ -415,7 +609,7 @@ class SalesCrmController extends Controller
      */
     protected function deductMaterialFromBatches(int $materialId, int $quantityToDeduct)
     {
-        $batches = \App\Models\MaterialBatch::where('material_id', $materialId)
+        $batches = MaterialBatch::where('material_id', $materialId)
             ->where('quantity', '>', 0)
             ->orderBy('received_at', 'asc') // FIFO
             ->get();
@@ -437,46 +631,48 @@ class SalesCrmController extends Controller
 
     protected function generatePaymentSchedule($client, $contract, $plan)
     {
-        $totalAmount = $contract->amount;
         $today = now();
+        $gps = $contract->gpsDevice ?: ($contract->gps_device_id ? GpsDevice::find($contract->gps_device_id) : null);
+        $ext = $contract->externalDevice ?: ($contract->crm_external_device_id ? CrmExternalDevice::find($contract->crm_external_device_id) : null);
+        $plate = $gps?->vehicle_plate ?: ($ext?->vehicle_plate ?: 'N/A');
+
+        $months = $plan->billing_period_months ?: 1;
+        $monthlyAmount = $contract->amount;
 
         if ($plan->payment_type === 'one_time') {
             Payment::create([
                 'client_id' => $client->id,
-                'amount' => $totalAmount,
+                'client_contract_id' => $contract->id,
+                'client_name' => $client->name,
+                'vehicle_plate' => $plate,
+                'plan_name' => $plan->name,
+                'amount' => $monthlyAmount,
                 'status' => 'pendiente',
                 'period' => 'Pago Único',
                 'due_date' => $today,
             ]);
-        } elseif ($plan->payment_type === 'installments') {
-            $count = $plan->installments_count ?: 1;
-            $eachAmount = round($totalAmount / $count, 2);
-
-            for ($i = 0; $i < $count; $i++) {
+        } else {
+            // Recurrente y Cuotas: Se dividen los cobros en mensualidades
+            for ($i = 0; $i < $months; $i++) {
                 Payment::create([
                     'client_id' => $client->id,
-                    'amount' => $eachAmount,
+                    'client_contract_id' => $contract->id,
+                    'client_name' => $client->name,
+                    'vehicle_plate' => $plate,
+                    'plan_name' => $plan->name,
+                    'amount' => $monthlyAmount,
                     'status' => 'pendiente',
-                    'period' => 'Cuota '.($i + 1).' de '.$count,
-                    'due_date' => $today->copy()->addMonths($i * $plan->billing_period_months),
+                    'period' => $months > 1 ? 'Cuota '.($i + 1).' de '.$months : $today->copy()->addMonths($i)->format('m/Y'),
+                    'due_date' => $today->copy()->addMonths($i),
                 ]);
             }
-        } else {
-            // Recurrente: Creamos solo el primer pago pendiente
-            Payment::create([
-                'client_id' => $client->id,
-                'amount' => $totalAmount,
-                'status' => 'pendiente',
-                'period' => $today->format('m/Y'),
-                'due_date' => $today,
-            ]);
         }
     }
 
     /**
      * Envía las credenciales y el manual PDF al cliente vía WhatsApp.
      */
-    public function sendCredentials(Client $client): JsonResponse
+    public function sendCredentials(Request $request, Client $client): JsonResponse
     {
         if (empty($client->platform_username) || empty($client->whatsapp_number)) {
             return response()->json(['status' => 'error', 'message' => 'El cliente no tiene credenciales o número de WhatsApp.'], 422);
@@ -484,7 +680,12 @@ class SalesCrmController extends Controller
 
         $firstName = trim(explode(' ', $client->name)[0]);
         $company = $client->platform_company ?: 'fleet.fchn';
-        $code = $client->platform_code ?: '123456';
+
+        // Obtener el codigo de contrato para enviar el codigo del dispositivo
+        $contractId = $request->query('contract_id');
+        $contract = $client->contracts()->find($contractId);
+        $code = $contract ? $contract->platform_code : 'N/A';
+        // URLs
         $url = $client->platform_url ?: 'GPS Control';
         $pcUrl = $client->platform_pc_url ?: 'https://gps.gpscontrol.com';
         $mobileUrl = $client->platform_mobile_url ?: 'https://m.gpscontrol.com';
@@ -493,7 +694,7 @@ class SalesCrmController extends Controller
             ."🏢 *Compañía:* {$company}\n"
             ."👤 *Usuario:* {$client->platform_username}\n"
             ."🔑 *Contraseña:* {$client->platform_password}\n"
-            ."🔢 *Código de Seguridad:* {$code}\n"
+            ."🔢 *Código de Dispositivo:* {$code}\n"
             ."🌐 *Plataforma:* {$url}\n\n"
             ."💻 *Acceso PC:* {$pcUrl}\n"
             ."📱 *Acceso Móvil:* {$mobileUrl}\n\n"
@@ -505,7 +706,7 @@ class SalesCrmController extends Controller
         $fileContent .= "🏢 Compañía: {$company}\n";
         $fileContent .= "👤 Usuario: {$client->platform_username}\n";
         $fileContent .= "🔑 Contraseña: {$client->platform_password}\n";
-        $fileContent .= "🔢 Código: {$code}\n";
+        $fileContent .= "🔢 Código del Dispositivo: {$code}\n";
         $fileContent .= "🌐 Plataforma: {$url}\n\n";
         $fileContent .= "💻 Acceso PC: {$pcUrl}\n";
         $fileContent .= "📱 Acceso Móvil: {$mobileUrl}\n\n";
@@ -518,7 +719,7 @@ class SalesCrmController extends Controller
             $botToken = config('services.bot.api_token');
 
             // 1. Enviar el archivo TXT con las credenciales y el mensaje principal
-            $responseTxt = \Illuminate\Support\Facades\Http::withToken($botToken)
+            $responseTxt = Http::withToken($botToken)
                 ->post("{$botUrl}/api/bot/send-document", [
                     'phone' => $client->whatsapp_number,
                     'message' => $message,
@@ -533,22 +734,22 @@ class SalesCrmController extends Controller
 
             // 2. Verificar/Crear el PDF del manual y enviarlo
             $manualDir = public_path('manualbot');
-            if (! \Illuminate\Support\Facades\File::exists($manualDir)) {
-                \Illuminate\Support\Facades\File::makeDirectory($manualDir, 0755, true);
+            if (! File::exists($manualDir)) {
+                File::makeDirectory($manualDir, 0755, true);
             }
 
             $manualPath = $manualDir.'/Manual_Plataforma_GPS.pdf';
-            if (! \Illuminate\Support\Facades\File::exists($manualPath)) {
+            if (! File::exists($manualPath)) {
                 $pdfDummy = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 65 >>\nstream\nBT\n/F1 24 Tf\n100 700 Td\n(Manual de Plataforma GPS - Multiservice Solutions) Tj\nET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000254 00000 n \n0000000368 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n437\n%%EOF";
-                \Illuminate\Support\Facades\File::put($manualPath, $pdfDummy);
+                File::put($manualPath, $pdfDummy);
             }
 
-            $pdfBase64 = base64_encode(\Illuminate\Support\Facades\File::get($manualPath));
+            $pdfBase64 = base64_encode(File::get($manualPath));
 
             // Pausa humana de 5 segundos antes de enviar el segundo archivo adjunto (Estrategia Anti-Ban)
             sleep(5);
 
-            $responsePdf = \Illuminate\Support\Facades\Http::withToken($botToken)
+            $responsePdf = Http::withToken($botToken)
                 ->post("{$botUrl}/api/bot/send-document", [
                     'phone' => $client->whatsapp_number,
                     'message' => "📘 *Manual de Usuario Oficial*\nAdjunto le compartimos el manual paso a paso para el uso de la plataforma GPS.",

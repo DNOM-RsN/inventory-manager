@@ -24,6 +24,12 @@ class DistributionPoint extends Model
         return $this->belongsToMany(User::class);
     }
 
+    public function activeGpsDevices()
+    {
+        return $this->hasMany(GpsDevice::class, 'distribution_point_id')
+            ->whereIn('status', ['distributed', 'installed']);
+    }
+
     public function returns()
     {
         return $this->hasManyThrough(DistributionReturn::class, DistributionDrop::class);

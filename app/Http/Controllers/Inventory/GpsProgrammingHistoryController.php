@@ -40,7 +40,7 @@ class GpsProgrammingHistoryController extends Controller
         $devices = GpsDevice::whereNotNull('programmed_at')
             ->whereDate('programmed_at', $date)
             ->where('programmed_by', $user_id)
-            ->with(['simCard', 'programmer'])
+            ->with(['simCard', 'programmer', 'gpsBatch', 'warehouse', 'distributionPoint'])
             ->get();
 
         return view('pages.inventory.gps-devices.programming-history.show', [

@@ -1,10 +1,23 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-6" x-data="{ showPaymentModal: false, hasInvoice: false }">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <x-common.page-breadcrumb pageTitle="Detalles del Contrato" />
             <div class="flex items-center gap-3">
+                @if($contrato->status === 'active')
+                    <form action="{{ route('crm.contratos.cancel', $contrato) }}" method="POST"
+                          onsubmit="return confirm('¿Está seguro de dar de baja este contrato? Esto liberará el GPS y la SIM y cancelará los cobros pendientes.');"
+                          class="inline-block">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center gap-2 rounded-2xl bg-red-50 border border-red-200 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-red-600 hover:bg-red-100 transition-colors dark:border-red-800/30 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20">
+                            <span class="material-symbols-outlined text-sm">cancel</span>
+                            Dar de Baja
+                        </button>
+                    </form>
+                @endif
+
                 <a href="{{ route('crm.contratos.edit', $contrato) }}"
                     class="inline-flex items-center gap-2 rounded-2xl bg-white border border-gray-200 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-gray-700 hover:bg-gray-50 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
                     <span class="material-symbols-outlined text-sm">edit</span>
@@ -71,6 +84,71 @@
                     </div>
                 </div>
 
+                <!-- Tarjeta de GPS / Placa Vinculada -->
+                <!-- Tarjeta de GPS / Placa Vinculada -->
+                @if($contrato->gpsDevice)
+                    <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-gray-400">directions_car</span>
+                            Vehículo / GPS Vinculado (Stock)
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Placa del Vehículo</span>
+                                <span class="font-black text-gray-900 dark:text-white uppercase">{{ $contrato->gpsDevice->vehicle_plate ?? 'Sin Placa' }}</span>
+                            </div>
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Modelo / Referencia</span>
+                                <span class="font-medium text-gray-900 dark:text-white">{{ $contrato->gpsDevice->vehicle_model ?? 'No Especificado' }}</span>
+                            </div>
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">IMEI del Dispositivo GPS</span>
+                                <span class="font-mono text-sm text-gray-900 dark:text-white font-bold">{{ $contrato->gpsDevice->imei ?? 'Sin IMEI' }}</span>
+                            </div>
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Estado del Activo</span>
+                                <div>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400 mt-1">
+                                        {{ $contrato->gpsDevice->status === 'installed' ? 'Instalado / Activo' : ($contrato->gpsDevice->status ?? 'Stock') }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @elseif($contrato->externalDevice)
+                    <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-gray-400">directions_car</span>
+                            Vehículo / GPS Vinculado (Externo)
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Placa del Vehículo</span>
+                                <span class="font-black text-gray-900 dark:text-white uppercase">{{ $contrato->externalDevice->vehicle_plate ?? 'Sin Placa' }}</span>
+                            </div>
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Modelo / Referencia</span>
+                                <span class="font-medium text-gray-900 dark:text-white">{{ $contrato->externalDevice->vehicle_model ?? 'No Especificado' }}</span>
+                            </div>
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">IMEI del Dispositivo GPS</span>
+                                <span class="font-mono text-sm text-gray-900 dark:text-white font-bold">{{ $contrato->externalDevice->gps_imei ?? 'Sin IMEI' }}</span>
+                            </div>
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">SIM ICCID (Externo)</span>
+                                <span class="font-mono text-sm text-gray-900 dark:text-white font-bold">{{ $contrato->externalDevice->sim_iccid ?? 'No Especificado' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                        <div class="flex items-center gap-3 text-gray-400">
+                            <span class="material-symbols-outlined">warning</span>
+                            <span class="text-sm font-medium">Este contrato no tiene ningún dispositivo GPS o vehículo vinculado actualmente.</span>
+                        </div>
+                    </div>
+                @endif
+
                 @if($contrato->notes)
                 <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                     <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
@@ -80,6 +158,118 @@
                     <p class="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-line">{{ $contrato->notes }}</p>
                 </div>
                 @endif
+
+                <!-- Tarjeta de Historial de Pagos -->
+                <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <span class="material-symbols-outlined text-gray-400">payments</span>
+                            Historial de Pagos
+                        </h3>
+                        <button type="button" @click="showPaymentModal = true"
+                            class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-xs font-black uppercase tracking-widest text-white shadow-md hover:bg-brand-700 transition-colors">
+                            <span class="material-symbols-outlined text-sm">add_card</span>
+                            Registrar Pago
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-gray-100 dark:border-gray-700">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-50 dark:bg-gray-900/50 uppercase tracking-wider text-gray-400 font-bold">
+                                <tr>
+                                    <th class="px-4 py-3">Fecha Venc. / Pago</th>
+                                    <th class="px-4 py-3">Concepto / Periodo</th>
+                                    <th class="px-4 py-3">Monto</th>
+                                    <th class="px-4 py-3">Factura</th>
+                                    <th class="px-4 py-3">Estado</th>
+                                    <th class="px-4 py-3 text-right">Archivos</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse ($contrato->client->payments()->orderBy('due_date', 'desc')->get() as $pago)
+                                    <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors">
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <div class="font-bold text-gray-800 dark:text-gray-200">
+                                                {{ $pago->due_date ? $pago->due_date->format('d/m/Y') : 'N/A' }}
+                                            </div>
+                                            @if($pago->validated_at)
+                                                <div class="text-[10px] text-emerald-500 font-medium">
+                                                    Pagado: {{ $pago->validated_at->format('d/m/Y') }}
+                                                </div>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="font-semibold text-gray-700 dark:text-gray-300">
+                                                {{ $pago->period ?: 'Pago de servicio' }}
+                                            </div>
+                                            @if($pago->payment_method)
+                                                <div class="text-[10px] text-gray-400 capitalize">
+                                                    Método: {{ $pago->payment_method }}
+                                                </div>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 font-bold text-brand-600 dark:text-brand-400 whitespace-nowrap">
+                                            {{ app_setting('currency_symbol', 'L.') }} {{ number_format($pago->amount, 2) }}
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            @if($pago->invoice_number)
+                                                <span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-400 px-2 py-0.5 rounded text-[10px] font-bold">
+                                                    <span class="material-symbols-outlined text-[10px]">receipt</span>
+                                                    {{ $pago->invoice_number }}
+                                                </span>
+                                            @else
+                                                <span class="text-gray-400 italic text-[10px]">Sin Factura</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            @php
+                                                $statusColors = [
+                                                    'validated' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400',
+                                                    'pendiente' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400',
+                                                    'comprobante_recibido' => 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-400',
+                                                    'rechazado' => 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400',
+                                                ];
+                                                $statusLabels = [
+                                                    'validated' => 'Validado',
+                                                    'pendiente' => 'Pendiente',
+                                                    'comprobante_recibido' => 'Recibido',
+                                                    'rechazado' => 'Rechazado',
+                                                ];
+                                            @endphp
+                                            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold {{ $statusColors[$pago->status] ?? 'bg-gray-100 text-gray-800' }}">
+                                                {{ $statusLabels[$pago->status] ?? $pago->status }}
+                                            </span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            <div class="flex items-center justify-end gap-1.5">
+                                                @if($pago->voucher_path)
+                                                    <a href="{{ Storage::url($pago->voucher_path) }}" target="_blank"
+                                                       class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                                                       title="Ver Comprobante">
+                                                        <span class="material-symbols-outlined text-sm">receipt_long</span>
+                                                    </a>
+                                                @endif
+                                                @if($pago->invoice_path)
+                                                    <a href="{{ Storage::url($pago->invoice_path) }}" target="_blank"
+                                                       class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
+                                                       title="Ver Factura PDF">
+                                                        <span class="material-symbols-outlined text-sm">picture_as_pdf</span>
+                                                    </a>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="px-4 py-8 text-center text-gray-400 italic">
+                                            No hay registros de pago para este cliente.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
             <!-- Columna Secundaria -->
@@ -111,6 +301,90 @@
                     </div>
                 </div>
 
+            </div>
+        </div>
+
+        <!-- Modal Registrar Pago -->
+        <div x-show="showPaymentModal" style="display: none;"
+             class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-xs"
+             x-transition>
+            <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col"
+                 @click.outside="showPaymentModal = false">
+                
+                <div class="px-6 py-4 border-b border-gray-150 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <span class="material-symbols-outlined text-brand-600">add_card</span>
+                        Registrar Pago de Servicio
+                    </h3>
+                    <button @click="showPaymentModal = false" type="button"
+                            class="text-gray-400 hover:text-red-500 transition-colors w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                <form action="{{ route('crm.contratos.payment.store', $contrato) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+                    @csrf
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Monto -->
+                        <div>
+                            <label class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Monto del Pago ({{ app_setting('currency_symbol', 'L.') }})</label>
+                            <input type="number" name="amount" required step="0.01" min="0" value="{{ $contrato->amount }}"
+                                   class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                        </div>
+
+                        <!-- Periodo -->
+                        <div>
+                            <label class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Período / Concepto</label>
+                            <input type="text" name="period" required value="{{ now()->format('m/Y') }}"
+                                   class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                        </div>
+
+                        <!-- Método de Pago -->
+                        <div>
+                            <label class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Método de Pago</label>
+                            <select name="payment_method" required
+                                    class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                <option value="transferencia">Transferencia Bancaria</option>
+                                <option value="efectivo">Efectivo</option>
+                                <option value="tarjeta">Tarjeta Crédito/Débito</option>
+                                <option value="cheque">Cheque</option>
+                            </select>
+                        </div>
+
+                        <!-- Número de Factura -->
+                        <div>
+                            <label class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Número de Factura</label>
+                            <input type="text" name="invoice_number" required placeholder="Ej: FAC-00234"
+                                   class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                        </div>
+
+                        <!-- Comprobante / Voucher -->
+                        <div class="sm:col-span-2">
+                            <label class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Comprobante / Factura (PDF/Imagen) <span class="text-gray-400 font-normal">(Opcional)</span></label>
+                            <input type="file" name="voucher"
+                                   class="w-full text-xs text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                        </div>
+                    </div>
+
+                    <!-- Observaciones -->
+                    <div>
+                        <label class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Notas / Observaciones</label>
+                        <textarea name="notes" placeholder="Detalles o anotaciones sobre la validación del pago..." rows="2"
+                                  class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white resize-none"></textarea>
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100 dark:border-gray-700/50 flex justify-end gap-2">
+                        <button type="button" @click="showPaymentModal = false"
+                                class="rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-widest text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-brand-700 shadow-md transition-colors">
+                            Guardar Pago
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

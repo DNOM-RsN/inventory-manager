@@ -5,13 +5,15 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import https from 'https';
-import makeWASocket, {
+import baileys from '@whiskeysockets/baileys';
+const {
+    default: makeWASocket,
     DisconnectReason,
     useMultiFileAuthState,
     downloadMediaMessage,
     makeCacheableSignalKeyStore,
     Browsers
-} from '@whiskeysockets/baileys';
+} = baileys;
 import pino from 'pino';
 import axios from 'axios';
 import qrcode from 'qrcode';
@@ -375,20 +377,22 @@ app.post('/api/bot/send', authMiddleware, async (req, res) => {
         return res.status(503).json({ error: 'Servicio de WhatsApp no inicializado' });
     }
 
-    const jid = `${phone}@s.whatsapp.net`;
+    const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
     console.log(`[DEBUG] Intentando enviar a JID: ${jid}`);
 
     try {
-        // Validación obligatoria: ¿Existe el número en WhatsApp?
-        console.log(`[DEBUG] Validando existencia en WhatsApp...`);
-        const result = await sock.onWhatsApp(jid);
+        // Validación obligatoria: ¿Existe el número en WhatsApp? (Se omite si es un grupo)
+        if (!jid.endsWith('@g.us')) {
+            console.log(`[DEBUG] Validando existencia en WhatsApp...`);
+            const result = await sock.onWhatsApp(jid);
 
-        if (!result || result.length === 0 || !result[0].exists) {
-            console.log(`[BLOQUEADO] El número ${phone} NO existe en WhatsApp (onWhatsApp falló).`);
-            return res.status(404).json({ error: 'El número no está registrado en WhatsApp' });
+            if (!result || result.length === 0 || !result[0].exists) {
+                console.log(`[BLOQUEADO] El número ${phone} NO existe en WhatsApp (onWhatsApp falló).`);
+                return res.status(404).json({ error: 'El número no está registrado en WhatsApp' });
+            }
         }
 
-        console.log(`[DEBUG] Número validado. Simulando presencia humana (escribiendo)...`);
+        console.log(`[DEBUG] Destinatario validado. Simulando presencia humana (escribiendo)...`);
         
         // Simular que el bot está escribiendo (Anti-Ban)
         await sock.sendPresenceUpdate('composing', jid);
@@ -422,17 +426,19 @@ app.post('/api/bot/send-document', authMiddleware, async (req, res) => {
         return res.status(503).json({ error: 'Servicio de WhatsApp no inicializado' });
     }
 
-    const jid = `${phone}@s.whatsapp.net`;
+    const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
 
     try {
-        // Validación obligatoria: ¿Existe el número en WhatsApp?
-        const [result] = await sock.onWhatsApp(jid);
-        if (!result || !result.exists) {
-            console.log(`[BLOQUEADO] No se puede enviar documento, ${phone} no tiene WhatsApp.`);
-            return res.status(404).json({ error: 'El número no está registrado en WhatsApp' });
+        // Validación obligatoria: ¿Existe el número en WhatsApp? (Se omite si es un grupo)
+        if (!jid.endsWith('@g.us')) {
+            const result = await sock.onWhatsApp(jid);
+            if (!result || result.length === 0 || !result[0].exists) {
+                console.log(`[BLOQUEADO] No se puede enviar documento, ${phone} no tiene WhatsApp.`);
+                return res.status(404).json({ error: 'El número no está registrado en WhatsApp' });
+            }
         }
 
-        console.log(`[DEBUG] Número validado. Simulando preparación de documento (Anti-Ban)...`);
+        console.log(`[DEBUG] Destinatario validado. Simulando preparación de documento (Anti-Ban)...`);
         
         // Simular presencia (composing/recording) para que parezca una acción humana adjuntando archivo
         await sock.sendPresenceUpdate('composing', jid);

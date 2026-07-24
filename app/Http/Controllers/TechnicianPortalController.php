@@ -12,9 +12,47 @@ use Illuminate\Support\Facades\Auth;
 class TechnicianPortalController extends Controller
 {
     /**
-     * The technician's personal dashboard — only shows THEIR tickets.
+     * The technician's new dashboard.
      */
     public function index(Request $request)
+    {
+        $user = Auth::user();
+
+        $activeStatuses = ['open', 'reopened', 'in_progress', 'waiting_client', 'planned_review', 'revision_process'];
+
+        // Stats
+        $activeTicketsCount = Ticket::where('assigned_to', $user->id)
+            ->whereIn('status', $activeStatuses)
+            ->count();
+
+        $pendingCommissions = \App\Models\Commission::where('user_id', $user->id)
+            ->where('client_paid', false)
+            ->sum('amount');
+
+        $gpsProgrammedToday = \App\Models\GpsDevice::where('programmed_by', $user->id)
+            ->whereDate('programmed_at', today())
+            ->count();
+
+        // Recent activity
+        $recentTickets = Ticket::where('assigned_to', $user->id)
+            ->whereIn('status', $activeStatuses)
+            ->orderByDesc('created_at')
+            ->take(5)
+            ->get();
+
+        return view('pages.portal-tecnico.dashboard', compact(
+            'activeTicketsCount',
+            'pendingCommissions',
+            'gpsProgrammedToday',
+            'recentTickets',
+            'user'
+        ) + ['title' => 'Dashboard Técnico']);
+    }
+
+    /**
+     * The technician's ticket list — only shows THEIR tickets.
+     */
+    public function tickets(Request $request)
     {
         $user = Auth::user();
 
@@ -232,5 +270,26 @@ class TechnicianPortalController extends Controller
         }
 
         return back()->with('success', 'Respuesta enviada.');
+    }
+
+    /**
+     * Technician views their referrals and commissions.
+     */
+    public function commissions()
+    {
+        $commissions = \App\Models\Commission::with('sale.client')
+            ->where('user_id', Auth::id())
+            ->orderByDesc('created_at')
+            ->get();
+
+        $stats = [
+            'total_amount' => $commissions->sum('amount'),
+            'paid_amount' => $commissions->where('client_paid', true)->sum('amount'),
+            'pending_amount' => $commissions->where('client_paid', false)->sum('amount'),
+        ];
+
+        return view('pages.portal-tecnico.commissions', compact('commissions', 'stats') + [
+            'title' => 'Mis Referidos y Comisiones',
+        ]);
     }
 }
