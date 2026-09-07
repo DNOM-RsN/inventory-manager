@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TicketReplacement\RejectTicketReplacementRequest;
 use App\Http\Requests\TicketReplacement\StoreTicketReplacementRequest;
+use App\Models\GpsDevice;
 use App\Models\Ticket;
 use App\Models\TicketDeviceReplacement;
 use App\Models\TicketMessage;
@@ -23,7 +24,7 @@ class TicketReplacementController extends Controller
             ? $request->file('iccid_photo')->store('replacements', 'public')
             : null;
 
-        $oldGps = \App\Models\GpsDevice::where('imei', $request->old_imei)->first();
+        $oldGps = GpsDevice::where('imei', $request->old_imei)->first();
 
         TicketDeviceReplacement::create([
             'ticket_id' => $ticket->id,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\StatusBadge;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
@@ -109,7 +110,7 @@ class TicketApiController extends Controller
             $c = $colors[$t->priority] ?? 'gray';
             $priorityBadge = '<span class="inline-flex items-center rounded-full bg-'.$c.'-50 dark:bg-'.$c.'-500/10 px-2.5 py-1 text-[10px] font-black uppercase text-'.$c.'-600 dark:text-'.$c.'-400">'.($labels[$t->priority] ?? $t->priority).'</span>';
 
-            $statusBadge = \App\Helpers\StatusBadge::render($t->status);
+            $statusBadge = StatusBadge::render($t->status);
 
             $revisionTypeBadge = '<span class="text-xs text-gray-400">—</span>';
             if ($t->asset_type) {
@@ -124,17 +125,17 @@ class TicketApiController extends Controller
                 ? route('tecnico-portal.show', $t)
                 : route('tickets.show', $t);
 
-            $actionsHtml = '<div class="flex gap-2 items-center text-nowrap">
-                <a href="'.$viewRoute.'" class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-blue-600 shadow-sm transition-all hover:bg-blue-50 hover:border-blue-300 dark:bg-gray-800 dark:border-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/20">
-                    <span class="material-symbols-outlined !text-sm">visibility</span> Ver
+            $actionsHtml = '<div class="flex items-center justify-end gap-1">
+                <a href="'.$viewRoute.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-500/10 transition-colors" title="Ver detalle">
+                    <span class="material-symbols-outlined text-[18px]">visibility</span>
                 </a>
-                <a href="'.route('tickets.pdf', $t).'" target="_blank" class="inline-flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-gray-700 px-3 py-1.5 text-xs font-black text-gray-600 dark:text-gray-300 hover:bg-gray-200">
-                    <span class="material-symbols-outlined !text-sm">picture_as_pdf</span> PDF
+                <a href="'.route('tickets.pdf', $t).'" target="_blank" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" title="Descargar PDF">
+                    <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
                 </a>';
 
             if ($user->isAdmin()) {
-                $actionsHtml .= '<button type="button" title="Eliminar Ticket" onclick="deleteTicket('.$t->id.')" class="inline-flex items-center justify-center p-1.5 rounded-lg bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-500/20 dark:text-red-400 dark:hover:bg-red-500/30 transition-all">
-                        <span class="material-symbols-outlined !text-sm">delete</span>
+                $actionsHtml .= '<button type="button" title="Eliminar Ticket" onclick="deleteTicket('.$t->id.')" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+                        <span class="material-symbols-outlined text-[18px]">delete</span>
                     </button>';
             }
             $actionsHtml .= '</div>';

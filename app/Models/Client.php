@@ -5,6 +5,7 @@ namespace App\Models;
 use App\CrmStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Client extends Model
 {
@@ -62,6 +63,16 @@ class Client extends Model
         return $this->hasMany(ClientStatusHistory::class)->latest();
     }
 
+    public function inventories()
+    {
+        return $this->hasMany(ClientInventory::class);
+    }
+
+    public function installationDocuments()
+    {
+        return $this->hasMany(InstallationDocument::class);
+    }
+
     /** Técnico que refirió al cliente. */
     public function referrer()
     {
@@ -114,7 +125,7 @@ class Client extends Model
             }
         }
 
-        $password = $this->platform_password ?: \Illuminate\Support\Str::password(8, true, true, false, false); // 8 chars, letras y números
+        $password = $this->platform_password ?: Str::password(8, true, true, false, false); // 8 chars, letras y números
 
         $this->update([
             'platform_username' => $username,

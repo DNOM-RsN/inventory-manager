@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\StatusBadge;
 use App\Http\Requests\InventoryAudit\ProcessExcelInventoryAuditRequest;
 use App\Http\Requests\InventoryAudit\ProcessScanInventoryAuditRequest;
 use App\Http\Requests\InventoryAudit\StoreInventoryAuditRequest;
 use App\Models\GpsDevice;
 use App\Models\InventoryAudit;
 use App\Models\InventoryAuditItem;
+use App\Models\SimCard;
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
+use Yajra\DataTables\Facades\DataTables;
 
 class InventoryAuditController extends Controller
 {
@@ -29,9 +32,9 @@ class InventoryAuditController extends Controller
                     'items as surplus_count' => fn ($q) => $q->where('status', 'surplus'),
                 ]);
 
-            return \Yajra\DataTables\Facades\DataTables::of($audits)
+            return DataTables::of($audits)
                 ->addColumn('warehouse_html', fn ($a) => '<span class="text-xs font-black uppercase">'.e($a->warehouse?->name ?? 'N/A').'</span>')
-                ->addColumn('status_html', fn ($a) => \App\Helpers\StatusBadge::render($a->status))
+                ->addColumn('status_html', fn ($a) => StatusBadge::render($a->status))
                 ->addColumn('progress_html', function ($a) {
                     $total = $a->items_count;
                     $pct = $total > 0 ? round(($a->matched_count / $total) * 100) : 0;
@@ -79,8 +82,12 @@ class InventoryAuditController extends Controller
     {
         $this->authorize('create', InventoryAudit::class);
 
-        if (! $request->has('audit_gps') && ! $request->has('audit_sims')) {
-            return back()->withErrors(['error' => 'Debes seleccionar al menos un tipo de componente a auditar (GPS o SIM Cards).'])->withInput();
+        $hasGpsStock = $request->has('audit_gps_stock');
+        $hasGpsProgrammed = $request->has('audit_gps_programmed');
+        $hasSims = $request->has('audit_sims');
+
+        if (! $hasGpsStock && ! $hasGpsProgrammed && ! $hasSims) {
+            return back()->withErrors(['error' => 'Debes seleccionar al menos un sub-tipo a auditar.'])->withInput();
         }
 
         DB::beginTransaction();
@@ -96,8 +103,8 @@ class InventoryAuditController extends Controller
             $now = now();
             $insertData = [];
 
-            // Capturamos el estado actual de los Equipos GPS en stock
-            if ($request->has('audit_gps')) {
+            // GPS en Stock (almacén físico)
+            if ($hasGpsStock) {
                 $gpsDevices = GpsDevice::where('warehouse_id', $request->warehouse_id)
                     ->whereIn('status', ['stock', 'pending_check', 'checked', 'damaged'])
                     ->get(['id', 'imei', 'box_code']);
@@ -116,9 +123,29 @@ class InventoryAuditController extends Controller
                 }
             }
 
+            // GPS Programados (listos para instalar, filtrados por almacén)
+            if ($hasGpsProgrammed) {
+                $gpsProgrammed = GpsDevice::where('warehouse_id', $request->warehouse_id)
+                    ->whereIn('status', ['Programado', 'programmed', 'pending_installation'])
+                    ->get(['id', 'imei', 'box_code']);
+
+                foreach ($gpsProgrammed as $d) {
+                    $insertData[] = [
+                        'inventory_audit_id' => $audit->id,
+                        'device_type' => 'App\Models\GpsDevice',
+                        'device_id' => $d->id,
+                        'expected_identifier' => $d->imei,
+                        'box_code' => $d->box_code,
+                        'status' => 'missing',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+            }
+
             // Capturamos el estado actual de las Tarjetas SIM en stock
             if ($request->has('audit_sims')) {
-                $simCards = \App\Models\SimCard::where('warehouse_id', $request->warehouse_id)
+                $simCards = SimCard::where('warehouse_id', $request->warehouse_id)
                     ->whereIn('sim_status', ['stock', 'pending_check', 'checked', 'damaged'])
                     ->get(['id', 'iccid']); // Las SIM Cards usan 'box_no' en lugar de 'box_code'
 
@@ -282,7 +309,7 @@ class InventoryAuditController extends Controller
                         }
 
                         // SIM Cards sobrantes en la caja
-                        $surplusSims = \App\Models\SimCard::where('box_no', $code)
+                        $surplusSims = SimCard::where('box_no', $code)
                             ->where('warehouse_id', $inventoryAudit->warehouse_id)
                             ->get();
                         foreach ($surplusSims as $s) {
@@ -350,7 +377,7 @@ class InventoryAuditController extends Controller
                             ]
                         );
                     } else {
-                        $device = \App\Models\SimCard::where('iccid', $code)->first();
+                        $device = SimCard::where('iccid', $code)->first();
                         InventoryAuditItem::firstOrCreate(
                             ['inventory_audit_id' => $inventoryAudit->id, 'expected_identifier' => $code],
                             [
@@ -455,7 +482,7 @@ class InventoryAuditController extends Controller
                                 ]
                             );
                         } else {
-                            $device = \App\Models\SimCard::where('iccid', $code)->first();
+                            $device = SimCard::where('iccid', $code)->first();
                             InventoryAuditItem::firstOrCreate(
                                 ['inventory_audit_id' => $inventoryAudit->id, 'expected_identifier' => $code],
                                 [
@@ -503,27 +530,78 @@ class InventoryAuditController extends Controller
 
     // ─── Conciliación ────────────────────────────────────────────
 
-    public function reconcile(InventoryAudit $inventoryAudit)
+    public function reconcile(Request $request, InventoryAudit $inventoryAudit)
     {
         $this->authorize('reconcile', $inventoryAudit);
         abort_unless($inventoryAudit->isEditable(), 403);
 
+        // Validamos la acción elegida para los equipos faltantes
+        $missingAction = $request->input('missing_action', 'pending_installation');
+        abort_unless(in_array($missingAction, ['lost', 'pending_installation']), 422, 'Acción no válida.');
+
+        // Estados protegidos: estos equipos NUNCA serán modificados por la conciliación
+        $protectedStatuses = ['distributed', 'installed', 'Programado'];
+
         DB::beginTransaction();
         try {
-            // Marcamos los equipos (GPS y SIMs) faltantes como "Perdidos" ('lost')
+            // ── 1. Equipos FALTANTES ─────────────────────────────
+            // Solo se modifican si su estado actual NO es un estado protegido
             $missingItems = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
                 ->where('status', 'missing')
                 ->whereNotNull('device_id')
                 ->get();
 
+            $modifiedMissing = 0;
+            $skippedProtected = 0;
+
             foreach ($missingItems as $item) {
                 if ($item->device_type === 'App\Models\GpsDevice') {
-                    GpsDevice::where('id', $item->device_id)->update(['status' => 'lost']);
+                    $updated = GpsDevice::where('id', $item->device_id)
+                        ->whereNotIn('status', $protectedStatuses)
+                        ->update(['status' => $missingAction]);
+                    $updated ? $modifiedMissing++ : $skippedProtected++;
                 } elseif ($item->device_type === 'App\Models\SimCard') {
-                    \App\Models\SimCard::where('id', $item->device_id)->update(['sim_status' => 'lost']);
+                    $updated = SimCard::where('id', $item->device_id)
+                        ->whereNotIn('sim_status', $protectedStatuses)
+                        ->update(['sim_status' => $missingAction]);
+                    $updated ? $modifiedMissing++ : $skippedProtected++;
                 }
             }
 
+            // ── 2. Equipos SOBRANTES ──────────────────────────────
+            // Los sobrantes regresan a stock en la bodega de la auditoría
+            $surplusItems = InventoryAuditItem::where('inventory_audit_id', $inventoryAudit->id)
+                ->where('status', 'surplus')
+                ->whereNotNull('device_id')
+                ->get();
+
+            $returnedToStock = 0;
+
+            foreach ($surplusItems as $item) {
+                if ($item->device_type === 'App\Models\GpsDevice') {
+                    $updated = GpsDevice::where('id', $item->device_id)
+                        ->whereNotIn('status', $protectedStatuses)
+                        ->update([
+                            'status' => 'stock',
+                            'warehouse_id' => $inventoryAudit->warehouse_id,
+                        ]);
+                    if ($updated) {
+                        $returnedToStock++;
+                    }
+                } elseif ($item->device_type === 'App\Models\SimCard') {
+                    $updated = SimCard::where('id', $item->device_id)
+                        ->whereNotIn('sim_status', $protectedStatuses)
+                        ->update([
+                            'sim_status' => 'stock',
+                            'warehouse_id' => $inventoryAudit->warehouse_id,
+                        ]);
+                    if ($updated) {
+                        $returnedToStock++;
+                    }
+                }
+            }
+
+            // ── 3. Cerrar la auditoría ────────────────────────────
             $inventoryAudit->update([
                 'status' => 'reconciled',
                 'completed_by' => auth()->id(),
@@ -532,8 +610,14 @@ class InventoryAuditController extends Controller
 
             DB::commit();
 
+            $actionLabel = $missingAction === 'lost' ? 'Extraviado' : 'Pendiente de Instalación';
+            $msg = 'Auditoría conciliada. '
+                ."{$modifiedMissing} equipos faltantes marcados como «{$actionLabel}», "
+                ."{$returnedToStock} sobrantes regresados a stock."
+                .($skippedProtected > 0 ? " {$skippedProtected} equipos protegidos (distribuidos/instalados) no fueron modificados." : '');
+
             return redirect()->route('inventory-audits.show', $inventoryAudit)
-                ->with('success', 'Auditoría conciliada correctamente. Los equipos faltantes fueron marcados como perdidos.');
+                ->with('success', $msg);
         } catch (\Exception $e) {
             DB::rollBack();
 

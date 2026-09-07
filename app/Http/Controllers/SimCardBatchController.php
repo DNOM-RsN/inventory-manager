@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimCardBatch\StoreSimCardBatchRequest;
 use App\Http\Requests\SimCardBatch\ValidateSimCardBatchRequest;
+use App\Models\Brand;
 use App\Models\SimCard;
 use App\Models\SimCardBatch;
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Spatie\SimpleExcel\SimpleExcelReader;
 
 class SimCardBatchController extends Controller
 {
@@ -23,7 +25,7 @@ class SimCardBatchController extends Controller
     {
         $this->authorize('create', SimCardBatch::class);
         $warehouses = Warehouse::select(['id', 'name'])->get();
-        $brands = \App\Models\Brand::where('type', 'sim')->select(['id', 'name'])->orderBy('name')->get();
+        $brands = Brand::where('type', 'sim')->select(['id', 'name'])->orderBy('name')->get();
 
         return view('pages.sim-cards.create', [
             'title' => 'Nuevo Lote SIM',
@@ -93,7 +95,7 @@ class SimCardBatchController extends Controller
             $batchName = 'Lote '.now()->format('d/m/Y H:i');
 
             // Crear lector para la Fila 1
-            $reader1 = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $originalExtension)
+            $reader1 = SimpleExcelReader::create($path, $originalExtension)
                 ->noHeaderRow();
 
             // Permitir separador de tabulaciones si la data fue copiada y pegada
@@ -115,7 +117,7 @@ class SimCardBatchController extends Controller
             }
 
             // --- 2. Leer Datos (Encabezados en la Fila 2, Datos inician en la Fila 3) ---
-            $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $originalExtension)
+            $reader = SimpleExcelReader::create($path, $originalExtension)
                 ->headerOnRow(1); // Row 2 is header
 
             if ($originalExtension === 'csv' || $originalExtension === 'txt') {

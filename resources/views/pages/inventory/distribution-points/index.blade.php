@@ -130,7 +130,7 @@
                     dt.column(col.id).visible(col.visible);
                 }
             }"
-                class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                 <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex items-center gap-3">
                         <span class="material-symbols-outlined text-brand-500">store</span>
@@ -157,7 +157,7 @@
 
                             <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                                 x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                                class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                                class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
                                 <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
                                     Visibles</p>
                                 <div class="space-y-1">
@@ -179,20 +179,20 @@
                 <div class="header-separator"></div>
 
                 <div class="max-w-full overflow-x-auto rounded-b-2xl">
-                    <table id="points-table" class="w-full text-left display">
+                    <table id="points-table" class="w-full text-left display text-sm">
                         <thead>
                             <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                                <th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>
-                                <th>Nombre</th>
-                                <th>Tipo</th>
-                                <th>Stock GPS</th>
+                                <th class="index-column px-4 py-3 text-center w-10">#</th>
+                                <th class="px-4 py-3 text-left">Nombre</th>
+                                <th class="px-4 py-3 text-left">Tipo</th>
+                                <th class="px-4 py-3 text-left">Stock GPS</th>
                                 @can('distribution_points.view_materials')
-                                <th>Stock Materiales</th>
+                                <th class="px-4 py-3 text-left">Stock Materiales</th>
                                 @endcan
-                                <th>Dirección</th>
-                                <th>Contacto</th>
+                                <th class="px-4 py-3 text-left">Dirección</th>
+                                <th class="px-4 py-3 text-left">Contacto</th>
                                 @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
-                                <th class="text-right">Acciones</th>
+                                <th class="px-4 py-3 text-right">Acciones</th>
                                 @endcanany
                             </tr>
                         </thead>
@@ -262,7 +262,7 @@
 
                     <div class="col-span-1 sm:col-span-2 flex items-center justify-end w-full gap-3 mt-4">
                         <button @click="closeForm()" type="button"
-                            class="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 sm:w-auto">
+                            class="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200 sm:w-auto">
                             Cancelar
                         </button>
                         <button type="submit"
@@ -278,64 +278,26 @@
 
 @push('scripts')
     <script>
-        $(document).ready(function() {
-            var table = initTailwindDataTable('#points-table', {
-                processing: true,
-                serverSide: true,
-                ajax: '{{ route('api.distribution-points.data') }}',
-                pdfOrientation: 'landscape',
-                columns: [
-                    { data: 'name_html', name: 'name', className: 'px-5 py-4' },
-                    { data: 'type_html', name: 'type' },
-                    { data: 'gps_html', name: 'active_gps', orderable: false, searchable: false },
-                    @can('distribution_points.view_materials')
-                    { data: 'materials_html', name: 'active_materials', orderable: false, searchable: false },
-                    @endcan
-                    { data: 'address_html', name: 'address' },
-                    { data: 'contact_html', name: 'contact_name' },
-                    @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
-                    { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
-                    @endcanany
-                ],
-                buttons: [{
-                        extend: 'csv',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: window.getExportFormatter()
-                        }
-                    },
-                    {
-                        extend: 'excel',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: window.getExportFormatter()
-                        }
-                    },
-                    {
-                        extend: 'pdf',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                        orientation: 'landscape',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: window.getExportFormatter()
-                        }
-                    },
-                    {
-                        extend: 'print',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                        exportOptions: {
-                            columns: ':visible',
-                            format: window.getExportFormatter()
-                        }
-                    }
-                ],
-                order: [
-                    [1, 'asc'] // Ordered by Name (+1 because of auto index)
-                ]
-            });
-        });
+    <x-datatable 
+        id="points-table" 
+        ajaxUrl="{{ route('api.distribution-points.data') }}"
+        order="[[1, 'asc']]"
+        pageLength="10"
+    >
+        <x-slot name="columns">
+            { data: 'name_html', name: 'name', className: 'px-5 py-4' },
+            { data: 'type_html', name: 'type' },
+            { data: 'gps_html', name: 'active_gps', orderable: false, searchable: false },
+            @can('distribution_points.view_materials')
+            { data: 'materials_html', name: 'active_materials', orderable: false, searchable: false },
+            @endcan
+            { data: 'address_html', name: 'address' },
+            { data: 'contact_html', name: 'contact_name' },
+            @canany(['distribution_points.view', 'distribution_points.edit', 'distribution_points.delete'])
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right no-export' }
+            @endcanany
+        </x-slot>
+    </x-datatable>
 
         // Flash Message Handling using SweetAlert2
         document.addEventListener('DOMContentLoaded', function() {

@@ -60,7 +60,7 @@
 @endphp
 
 <div
-    class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pb-3 pt-4 dark:border-gray-800 dark:bg-white/[0.03] sm:px-6"
+    class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 pb-3 pt-4 dark:border-gray-800 dark:bg-white/3 sm:px-6"
 >
     <div class="flex justify-between gap-2 mb-4 sm:items-center">
         <div>
@@ -99,7 +99,7 @@
                 @foreach ($campaigns as $campaign)
                     <tr>
                         <td class="py-3">
-                            <div class="flex items-center gap-[18px]">
+                            <div class="flex items-center gap-4.5">
                                 <div class="w-10 h-10 overflow-hidden rounded-full">
                                     <img src="{{ $campaign['creator']['imageUrl'] }}" alt="{{ $campaign['creator']['name'] }}" />
                                 </div>

@@ -9,13 +9,15 @@ use App\Models\TechnicianAssignment;
 use App\Models\TechnicianAssignmentItem;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\TechnicianAssignmentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
 class TechnicianController extends Controller
 {
     public function __construct(
-        protected \App\Services\TechnicianAssignmentService $assignmentService
+        protected TechnicianAssignmentService $assignmentService
     ) {}
 
     /**
@@ -179,7 +181,7 @@ class TechnicianController extends Controller
     /**
      * Parsea una lista de imeis/iccids separados por saltos de línea o comas.
      */
-    private function parseList(string $raw): \Illuminate\Support\Collection
+    private function parseList(string $raw): Collection
     {
         return collect(preg_split('/[\r\n,]+/', $raw))
             ->map(fn ($v) => trim($v))

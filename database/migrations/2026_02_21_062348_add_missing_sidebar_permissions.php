@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -37,7 +39,7 @@ return new class extends Migration
         ];
 
         foreach ($permissions as $permission) {
-            \App\Models\Permission::firstOrCreate(
+            Permission::firstOrCreate(
                 ['slug' => $permission['slug']],
                 [
                     'name' => $permission['name'],
@@ -47,9 +49,9 @@ return new class extends Migration
         }
 
         // Assign to Admin role
-        $admin = \App\Models\Role::where('name', 'Admin')->first();
+        $admin = Role::where('name', 'Admin')->first();
         if ($admin) {
-            $newPermissionIds = \App\Models\Permission::whereIn('slug', array_column($permissions, 'slug'))->pluck('id');
+            $newPermissionIds = Permission::whereIn('slug', array_column($permissions, 'slug'))->pluck('id');
             $admin->permissions()->syncWithoutDetaching($newPermissionIds);
         }
     }
@@ -76,6 +78,6 @@ return new class extends Migration
             'settings.edit',
             'audit.view',
         ];
-        \App\Models\Permission::whereIn('slug', $slugs)->delete();
+        Permission::whereIn('slug', $slugs)->delete();
     }
 };

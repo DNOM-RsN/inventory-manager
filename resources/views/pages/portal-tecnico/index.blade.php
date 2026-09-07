@@ -83,7 +83,7 @@
         @if($activeTickets->isEmpty())
         <div class="flex flex-col items-center justify-center rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 py-20 text-center">
             <span class="material-symbols-outlined text-5xl text-gray-300 dark:text-gray-600 mb-3">check_circle</span>
-            <p class="text-lg font-black text-gray-400">¡Todo al día!</p>
+            <p class="text-lg font-black text-gray-400">¡Todo al dí!a</p>
             <p class="text-sm text-gray-400 mt-1">No tienes tickets activos en este momento.</p>
         </div>
         @else
@@ -123,24 +123,24 @@
                                 <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
                                     @if($ticket->vehicle_plate || $ticket->license_plate)
                                     <span class="flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-sm!">directions_car</span>
+                                        <span class="material-symbols-outlined !text-sm">directions_car</span>
                                         {{ $ticket->vehicle_plate ?? $ticket->license_plate }}
                                     </span>
                                     @endif
                                     @if($ticket->imei)
                                     <span class="flex items-center gap-1 font-mono">
-                                        <span class="material-symbols-outlined text-sm!">satellite_alt</span>
+                                        <span class="material-symbols-outlined !text-sm">satellite_alt</span>
                                         {{ $ticket->imei }}
                                     </span>
                                     @endif
                                     @if($ticket->assigned_to != auth()->id())
                                     <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold" title="Atendido por otro técnico">
-                                        <span class="material-symbols-outlined text-sm!">engineering</span>
+                                        <span class="material-symbols-outlined !text-sm">engineering</span>
                                         {{ $ticket->assignedTo?->name ?? 'Otro Técnico' }}
                                     </span>
                                     @else
                                     <span class="flex items-center gap-1 text-brand-600 dark:text-brand-400 font-bold">
-                                        <span class="material-symbols-outlined text-sm!">person</span>
+                                        <span class="material-symbols-outlined !text-sm">person</span>
                                         Tú ({{ $ticket->assignedTo?->name ?? auth()->user()->name }})
                                     </span>
                                     @endif
@@ -149,7 +149,7 @@
                                 <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50 dark:border-gray-700/50">
                                     <span>{{ $ticket->created_at->diffForHumans() }}</span>
                                     <span class="flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-sm!">chat</span>
+                                        <span class="material-symbols-outlined !text-sm">chat</span>
                                         {{ $ticket->messages_count ?? $ticket->messages->count() }}
                                     </span>
                                 </div>
@@ -192,13 +192,13 @@
                         <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
                             @if($ticket->vehicle_plate || $ticket->license_plate)
                             <span class="flex items-center gap-1">
-                                <span class="material-symbols-outlined text-sm!">directions_car</span>
+                                <span class="material-symbols-outlined !text-sm">directions_car</span>
                                 {{ $ticket->vehicle_plate ?? $ticket->license_plate }}
                             </span>
                             @endif
                             @if($ticket->imei)
                             <span class="flex items-center gap-1 font-mono">
-                                <span class="material-symbols-outlined text-sm!">satellite_alt</span>
+                                <span class="material-symbols-outlined !text-sm">satellite_alt</span>
                                 {{ $ticket->imei }}
                             </span>
                             @endif
@@ -207,7 +207,7 @@
                         <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50 dark:border-gray-700/50">
                             <span>{{ $ticket->resolved_at ? $ticket->resolved_at->diffForHumans() : $ticket->created_at->diffForHumans() }}</span>
                             <span class="flex items-center gap-1">
-                                <span class="material-symbols-outlined text-sm!">chat</span>
+                                <span class="material-symbols-outlined !text-sm">chat</span>
                                 {{ $ticket->messages_count ?? $ticket->messages->count() }}
                             </span>
                         </div>
@@ -224,7 +224,7 @@
         @if($tickets->isEmpty())
         <div class="flex flex-col items-center justify-center rounded-3xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 py-20 text-center">
             <span class="material-symbols-outlined text-5xl text-gray-300 dark:text-gray-600 mb-3">task_alt</span>
-            <p class="text-lg font-black text-gray-400">¡Sin tickets!</p>
+            <p class="text-lg font-black text-gray-400">¡Sin !tickets</p>
             <p class="text-sm text-gray-400 mt-1">No se encontraron tickets para esta placa.</p>
         </div>
         @else
@@ -262,19 +262,19 @@
                                 <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400">
                                     @if($ticket->vehicle_plate || $ticket->license_plate)
                                     <span class="flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-sm!">directions_car</span>
+                                        <span class="material-symbols-outlined !text-sm">directions_car</span>
                                         {{ $ticket->vehicle_plate ?? $ticket->license_plate }}
                                     </span>
                                     @endif
                                     @if($ticket->imei)
                                     <span class="flex items-center gap-1 font-mono">
-                                        <span class="material-symbols-outlined text-sm!">satellite_alt</span>
+                                        <span class="material-symbols-outlined !text-sm">satellite_alt</span>
                                         {{ $ticket->imei }}
                                     </span>
                                     @endif
                                     @if($ticket->assigned_to != auth()->id())
                                     <span class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
-                                        <span class="material-symbols-outlined text-sm!">engineering</span>
+                                        <span class="material-symbols-outlined !text-sm">engineering</span>
                                         {{ $ticket->assignedTo?->name ?? 'Otro Técnico' }}
                                     </span>
                                     @endif
@@ -282,7 +282,7 @@
                                 <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50 dark:border-gray-700/50">
                                     <span>{{ $ticket->created_at->diffForHumans() }}</span>
                                     <span class="flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-sm!">chat</span>
+                                        <span class="material-symbols-outlined !text-sm">chat</span>
                                         {{ $ticket->messages_count ?? $ticket->messages->count() }}
                                     </span>
                                 </div>

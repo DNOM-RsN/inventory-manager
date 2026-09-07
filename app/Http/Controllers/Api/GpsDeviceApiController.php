@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\EquipmentModel;
 use App\Models\GpsDevice;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class GpsDeviceApiController extends Controller
 {
@@ -195,32 +197,48 @@ class GpsDeviceApiController extends Controller
             if (str_contains($sourceId, ':')) {
                 [$type, $id] = explode(':', $sourceId);
                 if ($type === 'Warehouse') {
-                    $query->where('warehouse_id', $id)
-                        ->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                        ->whereNull('distribution_point_id');
+                    $query->where('gps_devices.warehouse_id', $id)
+                        ->whereIn('gps_devices.status', ['programmed', 'Programado', 'checked', 'stock'])
+                        ->whereNull('gps_devices.distribution_point_id');
                 } else {
-                    $query->where('distribution_point_id', $id)
-                        ->whereIn('status', ['distributed', 'installed']);
+                    $query->where('gps_devices.distribution_point_id', $id)
+                        ->whereIn('gps_devices.status', ['distributed', 'installed']);
                 }
             } else {
-                $query->whereIn('status', ['distributed', 'installed']);
+                $query->whereIn('gps_devices.status', ['distributed', 'installed']);
             }
         } else {
-            $query->whereIn('status', ['programmed', 'Programado', 'checked', 'stock'])
-                ->whereNull('distribution_point_id');
+            $query->whereIn('gps_devices.status', ['programmed', 'Programado', 'checked', 'stock'])
+                ->whereNull('gps_devices.distribution_point_id');
         }
 
-        $boxes = $query->whereNotNull('box_code')
-            ->select('box_code', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
-            ->groupBy('box_code')
-            ->pluck('count', 'box_code');
+        $boxes = $query->whereNotNull('gps_devices.box_code')
+            ->leftJoin('gps_batches', 'gps_devices.gps_batch_id', '=', 'gps_batches.id')
+            ->select(
+                'gps_devices.box_code',
+                'gps_devices.gps_batch_id',
+                'gps_batches.name as batch_name',
+                DB::raw('count(gps_devices.id) as count')
+            )
+            ->groupBy('gps_devices.box_code', 'gps_devices.gps_batch_id', 'gps_batches.name')
+            ->get();
 
-        return response()->json($boxes);
+        $result = [];
+        foreach ($boxes as $box) {
+            $key = $box->box_code.'|'.$box->gps_batch_id;
+            $result[$key] = [
+                'box_code' => $box->box_code,
+                'batch_name' => $box->batch_name ?? 'Sin Lote',
+                'count' => $box->count,
+            ];
+        }
+
+        return response()->json($result);
     }
 
     public function getByBox(Request $request)
     {
-        $boxCode = $request->get('box');
+        $boxParam = $request->get('box');
         $sourceId = $request->get('source_id');
         $query = GpsDevice::with('gpsBatch');
 
@@ -243,7 +261,14 @@ class GpsDeviceApiController extends Controller
                 ->whereNull('distribution_point_id');
         }
 
-        $devices = $query->where('box_code', $boxCode)->get();
+        if (str_contains($boxParam, '|')) {
+            [$boxCode, $batchId] = explode('|', $boxParam);
+            $query->where('box_code', $boxCode)->where('gps_batch_id', $batchId);
+        } else {
+            $query->where('box_code', $boxParam);
+        }
+
+        $devices = $query->get();
 
         return response()->json($devices);
     }
@@ -306,7 +331,7 @@ class GpsDeviceApiController extends Controller
     public function getModelsByBrand(Request $request)
     {
         $brandId = $request->get('brand_id');
-        $models = \App\Models\EquipmentModel::where('brand_id', $brandId)->get();
+        $models = EquipmentModel::where('brand_id', $brandId)->get();
 
         return response()->json($models);
     }

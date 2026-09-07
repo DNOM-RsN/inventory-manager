@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\DistributionReturn;
+use App\Models\GpsBatch;
 use App\Models\GpsDevice;
+use App\Models\GpsReview;
+use App\Models\Warehouse;
+use App\Services\GpsIngestionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,13 +24,13 @@ class GpsReviewController extends Controller
             ->whereNotNull('confirmed_at')
             ->whereNull('resolved_at')
             ->count();
-        $historyCount = \App\Models\GpsReview::count();
+        $historyCount = GpsReview::count();
 
         // Obtener almacenes (todos)
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+        $warehouses = Warehouse::select('id', 'name')->get();
 
         // Obtener marcas y modelos
-        $brands = \App\Models\Brand::with('models')->where('type', 'gps')->get();
+        $brands = Brand::with('models')->where('type', 'gps')->get();
 
         // Categorías de daño comunes
         $damageReasons = [
@@ -66,7 +71,7 @@ class GpsReviewController extends Controller
             ]);
 
             // Crear el registro de historial en la nueva tabla
-            \App\Models\GpsReview::create([
+            GpsReview::create([
                 'gps_device_id' => $device->id,
                 'user_id' => $request->user()->id,
                 'status' => $request->status,
@@ -113,7 +118,7 @@ class GpsReviewController extends Controller
             return redirect()->route('gps-devices.review.index')->with('error', 'Registro inválido.');
         }
 
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+        $warehouses = Warehouse::select('id', 'name')->get();
 
         return view('pages.inventory.gps-devices.review.register-unknown', [
             'distReturn' => $distReturn,
@@ -141,7 +146,7 @@ class GpsReviewController extends Controller
 
             // Crear o Buscar el Lote Diario
             $batchName = 'R-[DESC]-'.date('dmyY'); // example: R-[DESC]-26022026
-            $batch = \App\Models\GpsBatch::firstOrCreate(
+            $batch = GpsBatch::firstOrCreate(
                 ['name' => $batchName],
                 [
                     'brand' => 'VARIOUS',
@@ -194,7 +199,7 @@ class GpsReviewController extends Controller
 
     public function history()
     {
-        $reviews = \App\Models\GpsReview::with(['gpsDevice', 'user'])
+        $reviews = GpsReview::with(['gpsDevice', 'user'])
             ->latest()
             ->paginate(25);
 
@@ -225,7 +230,7 @@ class GpsReviewController extends Controller
 
             // Crear o Buscar el Lote Diario
             $batchName = 'R-[MANUAL]-'.date('dmyY');
-            $batch = \App\Models\GpsBatch::firstOrCreate(
+            $batch = GpsBatch::firstOrCreate(
                 ['name' => $batchName],
                 [
                     'brand' => $request->brand,
@@ -265,7 +270,7 @@ class GpsReviewController extends Controller
         }
     }
 
-    public function registerMassive(Request $request, \App\Services\GpsIngestionService $ingestionService)
+    public function registerMassive(Request $request, GpsIngestionService $ingestionService)
     {
         $request->validate([
             'brand' => 'required|string|max:50',
@@ -290,7 +295,7 @@ class GpsReviewController extends Controller
             DB::beginTransaction();
 
             $batchName = 'R-[MASIVO]-'.date('dmyY');
-            $batch = \App\Models\GpsBatch::firstOrCreate(
+            $batch = GpsBatch::firstOrCreate(
                 ['name' => $batchName],
                 [
                     'brand' => $request->brand,
@@ -308,14 +313,15 @@ class GpsReviewController extends Controller
 
             // Obtener los IMEIs extraídos
             $extractedImeis = array_column($deviceData, 'imei');
-            
+
             // Buscar cuáles ya existen
-            $existingDevices = \App\Models\GpsDevice::whereIn('imei', $extractedImeis)->pluck('imei')->toArray();
+            $existingDevices = GpsDevice::whereIn('imei', $extractedImeis)->pluck('imei')->toArray();
 
             foreach ($deviceData as $data) {
                 if (in_array($data['imei'], $existingDevices)) {
                     $existingCount++;
                     $existingImeis[] = $data['imei'];
+
                     continue;
                 }
 
@@ -339,7 +345,7 @@ class GpsReviewController extends Controller
 
             if ($insertedCount > 0) {
                 foreach (array_chunk($insertData, 500) as $chunk) {
-                    \App\Models\GpsDevice::insert($chunk);
+                    GpsDevice::insert($chunk);
                 }
                 $batch->increment('quantity', $insertedCount);
             }
@@ -348,7 +354,7 @@ class GpsReviewController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => "Se registraron {$insertedCount} equipos exitosamente." . ($existingCount > 0 ? " Se omitieron {$existingCount} IMEIs porque ya existen." : ""),
+                'message' => "Se registraron {$insertedCount} equipos exitosamente.".($existingCount > 0 ? " Se omitieron {$existingCount} IMEIs porque ya existen." : ''),
                 'inserted' => $insertedCount,
                 'omitted' => $existingCount,
                 'omitted_imeis' => $existingImeis,

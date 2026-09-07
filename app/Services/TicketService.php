@@ -22,7 +22,7 @@ class TicketService
         $ticket = Ticket::create($data);
 
         if ($imagePathFile) {
-            $imagePath = app(\App\Services\MediaService::class)->savePublicly(
+            $imagePath = app(MediaService::class)->savePublicly(
                 $imagePathFile,
                 $ticket->getStoragePath('apertura'),
                 'apertura_'.date('His').'.'.$imagePathFile->extension()
@@ -31,7 +31,7 @@ class TicketService
         }
 
         if ($evidence) {
-            $evidencePath = app(\App\Services\MediaService::class)->savePublicly(
+            $evidencePath = app(MediaService::class)->savePublicly(
                 $evidence,
                 $ticket->getStoragePath('evidencia'),
                 'evidencia_inicial_'.date('His').'.'.$evidence->extension()
@@ -47,7 +47,7 @@ class TicketService
         }
 
         // Trigger notification
-        app(\App\Services\NotificationService::class)->notifyTicketCreated($ticket);
+        app(NotificationService::class)->notifyTicketCreated($ticket);
 
         return $ticket;
     }
@@ -68,7 +68,7 @@ class TicketService
             $data['closed_at'] = now();
 
             if ($evidence && $closureReason) {
-                $evidencePath = app(\App\Services\MediaService::class)->savePublicly(
+                $evidencePath = app(MediaService::class)->savePublicly(
                     $evidence,
                     $ticket->getStoragePath('cierre'),
                     'evidencia_cierre_'.date('His').'.'.$evidence->extension()
@@ -91,7 +91,7 @@ class TicketService
         $updated = $ticket->update($data);
 
         if ($updated) {
-            $notificationService = app(\App\Services\NotificationService::class);
+            $notificationService = app(NotificationService::class);
 
             if (isset($data['assigned_to']) && $data['assigned_to'] !== $oldAssignee) {
                 $notificationService->notifyTicketAssigned($ticket, $oldAssignee);

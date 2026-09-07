@@ -14,7 +14,7 @@
                 </span>
             </div>
             <x-ui.button variant="outline" size="sm" href="{{ route('gps-batches.index') }}">
-                <span class="material-symbols-outlined text-sm!">arrow_back</span>
+                <span class="material-symbols-outlined !text-sm">arrow_back</span>
                 Volver al Listado
             </x-ui.button>
         </div>
@@ -61,7 +61,7 @@
                                     <p class="text-sm text-white/60 mb-6 max-w-xs">Activa la cámara posterior para escanear
                                         el código QR o IMEI.</p>
                                     <x-ui.button type="button" onclick="startScanner()" variant="primary" size="lg"
-                                        className="rounded-xl! px-8! shadow-xl">
+                                        className="!rounded-xl !px-8 shadow-xl">
                                         <span class="material-symbols-outlined">videocam</span>
                                         ENCENDER ESCÁNER
                                     </x-ui.button>
@@ -190,7 +190,7 @@
                         <x-ui.button type="submit" id="submit-btn"
                             variant="{{ $gpsBatch->type === 'box' ? 'primary' : 'success' }}" fullWidth="true"
                             size="lg"
-                            className="shadow-lg! {{ $gpsBatch->type === 'box' ? 'shadow-purple-900/20! bg-purple-600! hover:bg-purple-700!' : 'shadow-emerald-900/20!' }}">
+                            className="!shadow-lg {{ $gpsBatch->type === 'box' ? 'shadow-purple-900/!20 !bg-purple-600 hover:!bg-purple-700' : 'shadow-emerald-900/!20' }}">
                             <span
                                 class="material-symbols-outlined">{{ $gpsBatch->type === 'box' ? 'check_circle' : 'inventory_2' }}</span>
                             {{ $gpsBatch->type === 'box' ? 'VALIDAR CAJA' : 'PROCESAR CAJA' }}

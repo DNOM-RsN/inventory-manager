@@ -14,7 +14,12 @@ class ProcessExcelInventoryAuditRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => 'required|file|mimes:xls,xlsx,csv',
+            'file' => [
+                'required',
+                'file',
+                'extensions:xls,xlsx,csv',
+                'mimetypes:application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,application/csv,application/octet-stream',
+            ],
         ];
     }
 }

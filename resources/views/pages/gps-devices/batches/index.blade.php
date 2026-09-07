@@ -36,7 +36,7 @@
                 dt.column(col.id).visible(col.visible);
             }
         }"
-            class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
             <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3">
                     <span class="material-symbols-outlined text-brand-500">analytics</span>
@@ -56,14 +56,14 @@
 
                     <div class="relative" @click.away="filtersOpen = false">
                         <button @click="filtersOpen = !filtersOpen"
-                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] transition-all">
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 transition-all">
                             <span class="material-symbols-outlined text-base">filter_list</span>
                             Filtros
                         </button>
 
                         <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                            class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
                             <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
                                 Visibles</p>
                             <div class="space-y-1">
@@ -85,18 +85,18 @@
             <div class="header-separator"></div>
 
             <div class="max-w-full overflow-x-auto rounded-b-2xl">
-                <table id="batches-table" class="w-full text-left display">
+                <table id="batches-table" class="w-full text-left display text-sm">
                     <thead>
                         <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                            <th>Fecha</th>
-                            <th>Referencia Lote</th>
-                            <th>Marca</th>
-                            <th>Modelo</th>
-                            <th>Total Uds</th>
-                            <th>Recibidos</th>
-                            <th>Progreso %</th>
+                            <th class="px-4 py-3 text-left">Fecha</th>
+                            <th class="px-4 py-3 text-left">Referencia Lote</th>
+                            <th class="px-4 py-3 text-left">Marca</th>
+                            <th class="px-4 py-3 text-left">Modelo</th>
+                            <th class="px-4 py-3 text-left">Total Uds</th>
+                            <th class="px-4 py-3 text-left">Recibidos</th>
+                            <th class="px-4 py-3 text-left">Progreso %</th>
                             @canany(['gps_devices.validate', 'gps_batches.view', 'gps_batches.edit', 'gps_batches.delete'])
-                            <th class="text-right">Gestión</th>
+                            <th class="px-4 py-3 text-right">Gestión</th>
                             @endcanany
                         </tr>
                     </thead>
@@ -108,67 +108,26 @@
 @endsection
 
 @push('scripts')
-    <script>
-        $(document).ready(function() {
-            var table = initTailwindDataTable('#batches-table', {
-                processing: true,
-                serverSide: true,
-                pdfOrientation: 'landscape',
-                ajax: '{{ route('gps-batches.index') }}',
-                buttons: [
-                    {
-                        extend: 'csv',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
-                    },
-                    {
-                        extend: 'excel',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
-                    },
-                    {
-                        extend: 'pdf',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                        orientation: 'landscape',
-                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
-                    },
-                    {
-                        extend: 'print',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">print</span> Imprimir',
-                        exportOptions: { columns: ':visible', format: window.getExportFormatter() }
-                    }
-                ],
-                columns: [
-                    { data: 'created_at_fmt', name: 'created_at' },
-                    { data: 'name_html', name: 'name' },
-                    { data: 'brand_html', name: 'brand' },
-                    { data: 'model_html', name: 'model' },
-                    { data: 'devices_html', name: 'devices_count', searchable: false },
-                    { data: 'received_html', name: 'received_count', searchable: false },
-                    { data: 'progress_html', name: 'progress', orderable: false, searchable: false },
-                    @canany(['gps_devices.validate', 'gps_batches.view'])
-                    { data: 'actions', name: 'actions', orderable: false, searchable: false }
-                    @endcanany
-                ],
-                createdRow: function(row, data, dataIndex) {
-                    $(row).addClass('group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
-                },
-                columnDefs: [
-                    @canany(['gps_devices.validate', 'gps_batches.view'])
-                    {
-                        targets: 8,
-                        orderable: false,
-                        className: 'text-right'
-                    }
-                    @endcanany
-                ],
-                order: [
-                    [1, 'desc']
-                ],
-                pageLength: 25
-            });
-        });
+    <x-datatable 
+        id="batches-table" 
+        ajaxUrl="{{ route('gps-batches.index') }}"
+        order="[[1, 'desc']]"
+    >
+        <x-slot name="columns">
+            { data: 'created_at_fmt', name: 'created_at' },
+            { data: 'name_html', name: 'name' },
+            { data: 'brand_html', name: 'brand' },
+            { data: 'model_html', name: 'model' },
+            { data: 'devices_html', name: 'devices_count', searchable: false },
+            { data: 'received_html', name: 'received_count', searchable: false },
+            { data: 'progress_html', name: 'progress', orderable: false, searchable: false },
+            @canany(['gps_devices.validate', 'gps_batches.view'])
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right no-export whitespace-nowrap' }
+            @endcanany
+        </x-slot>
+    </x-datatable>
 
+    <script>
         // Delete Batch Logic
         window.deleteBatch = function(id) {
             Swal.fire({

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Commission;
 use App\Models\Distribution;
+use App\Models\InstallationDocument;
 use App\Models\Notification;
 use App\Models\Ticket;
 use App\Models\User;
@@ -43,6 +44,16 @@ class NotificationService
             if (in_array('sales', $userModules) || in_array('tecnicos', $userModules)) {
                 $q->orWhere('type', 'like', 'sale.%')
                     ->orWhere('type', 'like', 'payment.%');
+            }
+
+            // Módulo Actas de Instalación
+            if (in_array('installation_documents', $userModules)) {
+                $q->orWhere('type', 'like', 'installation.%');
+            }
+
+            // Técnicos: ven sus propias notificaciones de autorización
+            if (in_array('tecnicos', $userModules)) {
+                $q->orWhere('type', 'like', 'installation.monitoring_%');
             }
 
             // Managers u otros roles pueden ver plan_created
@@ -353,6 +364,72 @@ class NotificationService
                     'url' => '/inventory/distributions/'.$distribution->id,
                 ]);
             }
+        }
+    }
+
+    // ─── Installation Document Notifications ─────────────────────────
+
+    /**
+     * Notify admins/supervisors when a technician requests monitoring authorization.
+     */
+    public function notifyMonitoringAuthRequest(InstallationDocument $document): void
+    {
+        $recipients = User::where('is_active', true)
+            ->whereHas('role', function ($q) {
+                $q->where('name', 'Admin')
+                    ->orWhereHas('permissions', function ($pq) {
+                        $pq->where('slug', 'installation_documents.authorize');
+                    });
+            })
+            ->get();
+
+        $techName = $document->technical?->name ?? 'Un técnico';
+        $plate = $document->document_plate ?? '—';
+
+        $this->notifyMany($recipients, 'installation.monitoring_request', [
+            'title' => 'Solicitud de autorización GPS',
+            'action' => 'solicita autorización para instalar en:',
+            'userName' => $techName,
+            'project' => "Placa: {$plate} · IMEI: {$document->document_imei_written}",
+            'document_id' => $document->id,
+            'icon' => 'gps_fixed',
+            'url' => '/installation-documents/'.$document->id,
+        ]);
+    }
+
+    /**
+     * Notify the technician when monitoring authorizes or rejects their request.
+     */
+    public function notifyMonitoringResult(InstallationDocument $document, bool $authorized): void
+    {
+        $technician = $document->technical;
+        if (! $technician) {
+            return;
+        }
+
+        $plate = $document->document_plate ?? '—';
+        $authorizerName = Auth::user()?->name ?? 'Monitoreo';
+
+        if ($authorized) {
+            $this->createNotification($technician, 'installation.monitoring_approved', [
+                'title' => '✅ Instalación autorizada',
+                'action' => 'ha autorizado la instalación del dispositivo en:',
+                'userName' => $authorizerName,
+                'project' => "Placa: {$plate}",
+                'document_id' => $document->id,
+                'icon' => 'verified',
+                'url' => '/portal-tecnico/installation',
+            ]);
+        } else {
+            $this->createNotification($technician, 'installation.monitoring_rejected', [
+                'title' => '❌ Instalación rechazada',
+                'action' => 'rechazó la instalación del dispositivo en:',
+                'userName' => $authorizerName,
+                'project' => "Placa: {$plate}",
+                'document_id' => $document->id,
+                'icon' => 'gps_off',
+                'url' => '/portal-tecnico/installations',
+            ]);
         }
     }
 }

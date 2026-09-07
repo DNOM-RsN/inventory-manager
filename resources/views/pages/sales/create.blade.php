@@ -36,21 +36,69 @@
                         <!-- GPS Devices -->
                         <div
                             class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                            <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">2. Dispositivos GPS</h2>
-                            <div>
-                                <label for="gps_device_ids"
-                                    class="block text-sm font-medium text-gray-700 dark:text-gray-300">Seleccionar
-                                    Dispositivos (Stock)</label>
-                                <select name="gps_device_ids[]" id="gps_device_ids" multiple required
-                                    class="mt-1 block h-40 w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                                    @foreach ($gpsDevices as $gps)
-                                        <option value="{{ $gps->id }}" class="py-1 px-2 my-0.5 rounded-md">{{ $gps->imei }} -
-                                            {{ $gps->name ?? 'Sin nombre' }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                            <h2 class="mb-4 text-lg font-semibold text-gray-800 dark:text-white">2. Equipos y Materiales</h2>
+                            
+                            <div class="space-y-4">
+                                <!-- GPS -->
+                                <div>
+                                    <label for="gps_device_ids"
+                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Seleccionar
+                                        Dispositivos GPS</label>
+                                    <select name="gps_device_ids[]" id="gps_device_ids" multiple
+                                        class="mt-1 block h-24 w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                        @foreach ($gpsDevices as $gps)
+                                            <option value="{{ $gps->id }}" class="py-1 px-2 my-0.5 rounded-md">{{ $gps->imei }} -
+                                                {{ $gps->equipmentModel->name ?? 'Sin nombre' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <!-- SIM Cards -->
+                                <div>
+                                    <label for="sim_card_ids"
+                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Seleccionar
+                                        Tarjetas SIM</label>
+                                    <select name="sim_card_ids[]" id="sim_card_ids" multiple
+                                        class="mt-1 block h-24 w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                        @foreach ($simCards as $sim)
+                                            <option value="{{ $sim->id }}" class="py-1 px-2 my-0.5 rounded-md">{{ $sim->iccid }} -
+                                                {{ $sim->batch->brand ?? 'N/A' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <!-- Accesorios -->
+                                <div>
+                                    <label for="accessory_ids"
+                                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Seleccionar
+                                        Accesorios / Sensores</label>
+                                    <select name="accessory_ids[]" id="accessory_ids" multiple
+                                        class="mt-1 block h-24 w-full rounded-lg border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                        @foreach ($accessories as $acc)
+                                            <option value="{{ $acc->id }}" class="py-1 px-2 my-0.5 rounded-md">{{ $acc->unique_code }} -
+                                                {{ $acc->accessoryType->name ?? 'N/A' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <!-- Materiales -->
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Materiales (Cantidades)</label>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        @foreach ($materials as $mat)
+                                            <div class="flex items-center justify-between bg-gray-50 dark:bg-gray-800 p-2 rounded-lg border border-gray-200 dark:border-gray-700">
+                                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ $mat->name }} (Max: {{ $mat->quantity }})</span>
+                                                <input type="number" name="materials[{{ $mat->id }}]" min="0" max="{{ $mat->quantity }}" value="0" class="w-20 rounded border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-white px-2 py-1 text-sm text-center">
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+
                                 <p class="mt-1 text-xs text-gray-500">Mantén presionado Ctrl (Windows) o Cmd (Mac) para
-                                    seleccionar múltiples.</p>
+                                    seleccionar múltiples en las listas desplegables.</p>
                             </div>
                         </div>
 

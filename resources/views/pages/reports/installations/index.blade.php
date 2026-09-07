@@ -164,7 +164,7 @@
 
         <!-- Daily View Table -->
         <div x-show="activeTab === 'daily'" class="p-0 overflow-x-auto custom-scrollbar">
-            <table class="w-full text-left border-collapse min-w-[1200px]">
+            <table class="w-full text-left border-collapse min-w-300">
                 <thead>
                     <tr class="bg-gray-50/50 dark:bg-gray-800/30">
                         <th class="sticky left-0 bg-white dark:bg-gray-900 z-10 px-6 py-4 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 border-r border-gray-100 dark:border-gray-800">Punto de Distribución</th>

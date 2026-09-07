@@ -38,6 +38,7 @@ return [
     // Token secreto para autenticar el microservicio del bot de WhatsApp
     'bot' => [
         'api_token' => env('BOT_API_TOKEN'),
+        'url' => env('BOT_MICROSERVICE_URL', 'http://localhost:3000'),
     ],
 
 ];

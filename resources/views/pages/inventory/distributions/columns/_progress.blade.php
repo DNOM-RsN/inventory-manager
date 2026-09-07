@@ -14,7 +14,7 @@
     $statusText = $percentage == 100 ? 'Entregado' : ($percentage > 0 ? 'En Proceso' : 'Pendiente');
 @endphp
 
-<div class="flex flex-col gap-1.5 min-w-[120px] mx-auto">
+<div class="flex flex-col gap-1.5 min-w-30 mx-auto">
     <div class="flex items-center justify-between px-0.5">
         <span class="text-[10px] font-bold uppercase tracking-wider text-{{ $statusColor }}-600 dark:text-{{ $statusColor }}-400">
             {{ $statusText }}

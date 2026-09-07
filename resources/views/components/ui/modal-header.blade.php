@@ -7,10 +7,10 @@
 
 @php
     $iconClasses = [
-        'primary' => 'bg-brand-600 text-white shadow-brand-100',
-        'success' => 'bg-success-600 text-white shadow-success-100',
-        'danger' => 'bg-error-600 text-white shadow-error-100',
-        'warning' => 'bg-warning-500 text-white shadow-warning-100',
+        'primary' => 'bg-brand-600 text-white shadow-brand-100 dark:shadow-none',
+        'success' => 'bg-success-600 text-white shadow-success-100 dark:shadow-none',
+        'danger' => 'bg-error-600 text-white shadow-error-100 dark:shadow-none',
+        'warning' => 'bg-warning-500 text-white shadow-warning-100 dark:shadow-none',
     ];
     $iconClass = $iconClasses[$iconVariant] ?? $iconClasses['primary'];
 @endphp

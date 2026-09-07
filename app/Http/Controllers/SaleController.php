@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Accessory;
 use App\Models\Client;
 use App\Models\ClientContract;
+use App\Models\ClientInventory;
 use App\Models\ContractType;
 use App\Models\GpsDevice;
+use App\Models\Material;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\SimCard;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -30,82 +34,166 @@ class SaleController extends Controller implements HasMiddleware
     {
         $sales = Sale::with(['client.referrer', 'user', 'items.itemable'])->latest()->get();
 
-        return view('pages.sales.index', compact('sales') + ['title' => 'Ventas GPS']);
+        return view('pages.sales.index', compact('sales') + ['title' => 'Ventas de Equipos']);
     }
 
     public function create()
     {
         $clients = Client::where('is_active', true)->get();
-        // Only stock devices
         $gpsDevices = GpsDevice::where('status', 'stock')->get();
+        $simCards = SimCard::where('sim_status', 'stock')->get();
+        $accessories = Accessory::where('status', 'available')->get();
+        $materials = Material::all();
         $contractTypes = ContractType::where('is_active', true)->get();
 
-        return view('pages.sales.create', compact('clients', 'gpsDevices', 'contractTypes') + ['title' => 'Nueva Venta']);
+        return view('pages.sales.create', compact('clients', 'gpsDevices', 'simCards', 'accessories', 'materials', 'contractTypes') + ['title' => 'Nueva Venta']);
     }
 
     public function store(Request $request)
     {
         $request->validate([
             'client_id' => 'required|exists:clients,id',
-            'gps_device_ids' => 'required|array',
+            'gps_device_ids' => 'nullable|array',
             'gps_device_ids.*' => 'exists:gps_devices,id',
-            'contract_type_id' => 'required|exists:contract_types,id',
-            'start_date' => 'required|date',
-            'next_payment_date' => 'required|date',
+            'sim_card_ids' => 'nullable|array',
+            'sim_card_ids.*' => 'exists:sim_cards,id',
+            'accessory_ids' => 'nullable|array',
+            'accessory_ids.*' => 'exists:accessories,id',
+            'materials' => 'nullable|array', // [material_id => quantity]
+            'contract_type_id' => 'nullable|exists:contract_types,id',
+            'start_date' => 'nullable|date',
+            'next_payment_date' => 'nullable|date',
             'price_override' => 'nullable|numeric',
         ]);
 
         DB::transaction(function () use ($request) {
-            // 1. Create Sale Record (Hardware Sale?)
-            // For now, let's assume the sale records the transaction of the device.
-            // If the device has a cost, we sum it up.
-            // Let's assume a fixed price or manual input for now, or just record the contract setup.
-            // The prompt asks for "control de precios".
-            // Let's assume the ContractType has the recurring price.
-            // The GPS device might have a one-time price. I'll add a 'hardware_price' input or similar later.
-
             $sale = Sale::create([
                 'client_id' => $request->client_id,
                 'user_id' => Auth::id(),
-                'total_amount' => 0, // Calculate from items
+                'total_amount' => 0,
                 'status' => 'completed',
             ]);
 
             $totalAmount = 0;
 
-            foreach ($request->gps_device_ids as $gpsId) {
-                $gps = GpsDevice::find($gpsId);
+            // Procesar GPS
+            if ($request->has('gps_device_ids')) {
+                foreach ($request->gps_device_ids as $gpsId) {
+                    $gps = GpsDevice::find($gpsId);
 
-                // Add to Sale Items
-                // Keeping price 0 for now as user didn't specify hardware pricing model yet.
-                // Or maybe use the contract price as the update? No, contract is recurring.
-                SaleItem::create([
-                    'sale_id' => $sale->id,
-                    'itemable_type' => GpsDevice::class,
-                    'itemable_id' => $gps->id,
-                    'quantity' => 1,
-                    'price' => 0,
-                ]);
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'itemable_type' => GpsDevice::class,
+                        'itemable_id' => $gps->id,
+                        'quantity' => 1,
+                        'price' => 0,
+                    ]);
 
-                // 2. Create Contract per Device
-                ClientContract::create([
-                    'client_id' => $request->client_id,
-                    'contract_type_id' => $request->contract_type_id,
-                    'gps_device_id' => $gps->id,
-                    'start_date' => $request->start_date,
-                    'next_payment_date' => $request->next_payment_date,
-                    'amount' => $request->price_override ?? ContractType::find($request->contract_type_id)->price,
-                    'status' => 'active',
-                ]);
+                    ClientInventory::create([
+                        'client_id' => $request->client_id,
+                        'itemable_type' => GpsDevice::class,
+                        'itemable_id' => $gps->id,
+                        'quantity' => 1,
+                        'status' => 'stock',
+                    ]);
 
-                // 3. Update GPS Status
-                $gps->update(['status' => 'installed']);
+                    if ($request->contract_type_id) {
+                        ClientContract::create([
+                            'client_id' => $request->client_id,
+                            'contract_type_id' => $request->contract_type_id,
+                            'gps_device_id' => $gps->id,
+                            'start_date' => $request->start_date,
+                            'next_payment_date' => $request->next_payment_date,
+                            'amount' => $request->price_override ?? ContractType::find($request->contract_type_id)->price,
+                            'status' => 'active',
+                        ]);
+                    }
+
+                    $gps->update(['status' => 'sold_to_client']);
+                }
+            }
+
+            // Procesar SIMs
+            if ($request->has('sim_card_ids')) {
+                foreach ($request->sim_card_ids as $simId) {
+                    $sim = SimCard::find($simId);
+
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'itemable_type' => SimCard::class,
+                        'itemable_id' => $sim->id,
+                        'quantity' => 1,
+                        'price' => 0,
+                    ]);
+
+                    ClientInventory::create([
+                        'client_id' => $request->client_id,
+                        'itemable_type' => SimCard::class,
+                        'itemable_id' => $sim->id,
+                        'quantity' => 1,
+                        'status' => 'stock',
+                    ]);
+
+                    $sim->update(['sim_status' => 'sold_to_client']);
+                }
+            }
+
+            // Procesar Accesorios
+            if ($request->has('accessory_ids')) {
+                foreach ($request->accessory_ids as $accId) {
+                    $acc = Accessory::find($accId);
+
+                    SaleItem::create([
+                        'sale_id' => $sale->id,
+                        'itemable_type' => Accessory::class,
+                        'itemable_id' => $acc->id,
+                        'quantity' => 1,
+                        'price' => 0,
+                    ]);
+
+                    ClientInventory::create([
+                        'client_id' => $request->client_id,
+                        'itemable_type' => Accessory::class,
+                        'itemable_id' => $acc->id,
+                        'quantity' => 1,
+                        'status' => 'stock',
+                    ]);
+
+                    $acc->update(['status' => 'sold_to_client']);
+                }
+            }
+
+            // Procesar Materiales
+            if ($request->has('materials')) {
+                foreach ($request->materials as $matId => $quantity) {
+                    if ($quantity > 0) {
+                        $material = Material::find($matId);
+
+                        SaleItem::create([
+                            'sale_id' => $sale->id,
+                            'itemable_type' => Material::class,
+                            'itemable_id' => $material->id,
+                            'quantity' => $quantity,
+                            'price' => 0,
+                        ]);
+
+                        ClientInventory::create([
+                            'client_id' => $request->client_id,
+                            'itemable_type' => Material::class,
+                            'itemable_id' => $material->id,
+                            'quantity' => $quantity,
+                            'status' => 'consumed', // Materiales se consumen al vender
+                        ]);
+
+                        $material->decrement('quantity', $quantity);
+                    }
+                }
             }
 
             $sale->update(['total_amount' => $totalAmount]);
         });
 
-        return redirect()->route('sales.index')->with('success', 'Venta registrada y contratos creados.');
+        return redirect()->route('sales.index')->with('success', 'Venta registrada y equipos añadidos al inventario del cliente.');
     }
 
     public function show(Sale $sale)

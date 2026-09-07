@@ -30,8 +30,12 @@ class MenuHelper
                 'icon' => 'fa-boxes-stacked',
                 'name' => 'Almacen Materiales',
                 'subItems' => [
+                    ['name' => 'Conteo General (Global)', 'path' => '/global-inventory', 'permission' => 'materials.view'],
                     ['name' => 'Maestro Materiales', 'path' => '/materials', 'permission' => 'materials.view'],
-                    ['name' => 'Lotes Recibidos', 'path' => '/material-batches', 'permission' => 'materials.view'],
+                    ['name' => 'Lotes Materiales', 'path' => '/material-batches', 'permission' => 'materials.view'],
+                    ['name' => 'Maestro Accesorios', 'path' => '/accessory-types', 'permission' => 'accessories.view'],
+                    ['name' => 'Lotes Accesorios', 'path' => '/accessory-batches', 'permission' => 'accessories.view'],
+                    ['name' => 'Inv. Accesorios', 'path' => '/accessories', 'permission' => 'accessories.view'],
                     ['name' => 'Existencias', 'path' => '/inventory/stock', 'permission' => 'inventory.view'],
                 ],
             ],
@@ -42,6 +46,7 @@ class MenuHelper
                     ['name' => 'Asignaciones', 'path' => '/inventory/distributions', 'permission' => 'distributions.view'],
                     ['name' => 'Traslados Rápidos', 'path' => '/inventory/traslados', 'permission' => 'distributions.view'],
                     ['name' => 'Ubicaciones Base', 'path' => '/inventory/distribution-points', 'permission' => 'distribution_points.view'],
+                    ['name' => 'Órdenes de Trabajo', 'path' => '/tasks', 'permission' => 'tasks.view'],
                 ],
             ],
             [
@@ -52,16 +57,27 @@ class MenuHelper
                     ['name' => 'Asignar Equipos', 'path' => '/tecnicos', 'permission' => 'tecnicos.asignar'],
                 ],
             ],
-            [
-                'icon' => 'fa-tools',
-                'name' => 'Mi Portal Técnico',
-                'subItems' => [
-                    ['name' => 'Dashboard Técnico', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
-                    ['name' => 'Mi Panel de Tickets', 'path' => '/portal-tecnico/tickets', 'permission' => 'tecnicos.asignaciones'],
-                    ['name' => 'Mis Comisiones', 'path' => '/portal-tecnico/commissions', 'permission' => 'tecnicos.asignaciones'],
-                    ['name' => 'Mi Perfil (Asignaciones)', 'path' => '/mi-perfil-tecnico', 'permission' => 'tecnicos.perfil'],
+            ...(auth()->check() && auth()->user()->hasRole('Tecnico') ? [
+                ['icon' => 'fa-chart-line', 'name' => 'Dashboard Técnico', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
+                ['icon' => 'fa-tasks', 'name' => 'Mis Tareas (Órdenes)', 'path' => '/portal-tecnico/tasks', 'permission' => 'tecnicos.asignaciones'],
+                ['icon' => 'fa-ticket-alt', 'name' => 'Mi Panel de Tickets', 'path' => '/portal-tecnico/tickets', 'permission' => 'tecnicos.asignaciones'],
+                ['icon' => 'fa-car-side', 'name' => 'Instalaciones', 'path' => '/portal-tecnico/installations', 'permission' => 'tecnicos.asignaciones'],
+                ['icon' => 'fa-money-bill-wave', 'name' => 'Mis Comisiones', 'path' => '/portal-tecnico/commissions', 'permission' => 'tecnicos.asignaciones'],
+                ['icon' => 'fa-user-cog', 'name' => 'Mi Perfil (Asignaciones)', 'path' => '/mi-perfil-tecnico', 'permission' => 'tecnicos.perfil'],
+            ] : [
+                [
+                    'icon' => 'fa-tools',
+                    'name' => 'Mi Portal Técnico',
+                    'subItems' => [
+                        ['name' => 'Dashboard Técnico', 'path' => '/portal-tecnico', 'permission' => 'tecnicos.asignaciones'],
+                        ['name' => 'Mis Tareas (Órdenes)', 'path' => '/portal-tecnico/tasks', 'permission' => 'tecnicos.asignaciones'],
+                        ['name' => 'Mi Panel de Tickets', 'path' => '/portal-tecnico/tickets', 'permission' => 'tecnicos.asignaciones'],
+                        ['name' => 'Instalaciones', 'path' => '/portal-tecnico/installations', 'permission' => 'tecnicos.asignaciones'],
+                        ['name' => 'Mis Comisiones', 'path' => '/portal-tecnico/commissions', 'permission' => 'tecnicos.asignaciones'],
+                        ['name' => 'Mi Perfil (Asignaciones)', 'path' => '/mi-perfil-tecnico', 'permission' => 'tecnicos.perfil'],
+                    ],
                 ],
-            ],
+            ]),
             // GRUPO DE CRM Y VENTAS
             [
                 'icon' => 'ecommerce',
@@ -81,12 +97,19 @@ class MenuHelper
                 'path' => '/gestion-tickets',
                 'permission' => 'tickets.view',
             ],
+            [
+                'icon' => 'fa-car-side',
+                'name' => 'Gestión de Instalaciones',
+                'path' => '/admin-installations',
+                'permission' => 'installation_documents.view',
+            ],
             // GRUPO DE REPORTES
             [
                 'icon' => 'charts',
                 'name' => 'Reportes',
                 'subItems' => [
                     ['name' => 'Historial Instalación', 'path' => '/reports/installations', 'permission' => 'reports.view'],
+                    ['name' => 'Instal. por Cliente', 'path' => '/reports/client-installations', 'permission' => 'reports.view'],
                     ['name' => 'Comisiones Técnicos', 'path' => '/reports/commissions', 'permission' => 'reports.view'],
                 ],
             ],
@@ -158,6 +181,11 @@ class MenuHelper
             foreach ($items as $item) {
                 // If the item itself has a required permission and the user lacks it, skip
                 if (isset($item['permission']) && ! $user->hasPermission($item['permission'])) {
+                    continue;
+                }
+
+                // If the item requires a specific role and the user lacks it, skip
+                if (isset($item['role']) && ! $user->hasRole($item['role'])) {
                     continue;
                 }
 

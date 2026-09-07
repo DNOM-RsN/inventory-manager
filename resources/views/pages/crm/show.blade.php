@@ -472,7 +472,7 @@
                                             Resumen de Cobros
                                         </h4>
                                         @if ($activeContract->status === 'active')
-                                            <button type="button" @click="showPaymentModal = {{ $activeContract->id }}"
+                                            <button type="button" @click="$dispatch('open-modal', 'paymentModal_{{ $activeContract->id }}')"
                                                 class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-xs font-black uppercase tracking-widest text-white shadow-md hover:bg-brand-700 transition-colors">
                                                 <span class="material-symbols-outlined text-sm">add_card</span>
                                                 Registrar Pago
@@ -521,7 +521,7 @@
                             @else
                                 @if ($activeContract->status === 'active')
                                     <div class="flex justify-end mb-4">
-                                        <button type="button" @click="showPaymentModal = {{ $activeContract->id }}"
+                                        <button type="button" @click="$dispatch('open-modal', 'paymentModal_{{ $activeContract->id }}')"
                                             class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-xs font-black uppercase tracking-widest text-white shadow-md hover:bg-brand-700 transition-colors">
                                             <span class="material-symbols-outlined text-sm">add_card</span>
                                             Registrar Pago
@@ -529,8 +529,8 @@
                                     </div>
                                 @endif
                             @endif
-                            <div class="overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-800 shadow-xs">
-                                <table class="w-full text-left text-sm">
+                            <div class="overflow-x-auto rounded-2xl border border-gray-100 dark:border-gray-800 shadow-xs">
+                                <table class="w-full text-left text-sm min-w-200">
                                     <thead
                                         class="bg-gray-50 dark:bg-gray-900/50 text-[10px] uppercase tracking-widest text-gray-400 font-black">
                                         <tr>
@@ -730,109 +730,92 @@
                             ? $activeContract->externalDevice->vehicle_plate
                             : 'N/A');
                 @endphp
-                <div x-show="showPaymentModal === {{ $activeContract->id }}" style="display: none;"
-                    class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-xs"
-                    x-transition>
-                    <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col"
-                        @click.outside="showPaymentModal = 0">
+                <!-- Modal Registrar Pago -->
+                <x-ui.modal id="paymentModal_{{ $activeContract->id }}" size="md">
+                    <div class="p-6 sm:p-8" x-data="{ months: 1, baseAmount: {{ $defaultAmount ?? 0 }} }">
+                        <x-ui.modal-header title="Registrar Pago de Servicio" description="Cliente y Plan: {{ $placaName }} | {{ $activeContract->contractType?->name ?: 'N/A' }}" icon="add_card" iconVariant="primary" />
+                        
+                        <x-ui.modal-body>
+                            <form action="{{ route('crm.contratos.payment.store', $activeContract) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                                @csrf
+                                <input type="hidden" name="period" :value="months == 1 ? '{{ $defaultPeriod }}' : 'Pago de ' + months + ' cuotas'">
 
-                        <div
-                            class="px-6 py-4 border-b border-gray-150 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900/50">
-                            <h3 class="text-base font-bold text-gray-900 dark:text-white flex flex-col gap-1">
-                                <span class="flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-brand-600">add_card</span>
-                                    Registrar Pago de Servicio
-                                </span>
-                                <span
-                                    class="text-[10px] font-black uppercase text-gray-500 tracking-widest">{{ $placaName }}
-                                    | {{ $activeContract->contractType?->name ?: 'N/A' }}</span>
-                            </h3>
-                            <button @click="showPaymentModal = 0" type="button"
-                                class="text-gray-400 hover:text-red-500 transition-colors w-8 h-8 flex items-center justify-center rounded-full bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700">
-                                <span class="material-symbols-outlined text-base">close</span>
-                            </button>
-                        </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Monto del Pago ({{ app_setting('currency_symbol', 'L.') }})</label>
+                                        <input type="number" name="amount" required step="0.01" min="0" readonly :value="(months * baseAmount).toFixed(2)"
+                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm text-gray-500 placeholder:text-gray-400 focus:outline-hidden dark:border-gray-700 dark:text-gray-400 cursor-not-allowed">
+                                    </div>
 
-                        <form action="{{ route('crm.contratos.payment.store', $activeContract) }}" method="POST"
-                            enctype="multipart/form-data" class="p-6 space-y-4">
-                            @csrf
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Período a Pagar</label>
+                                        <div class="relative z-20 bg-transparent">
+                                            @php
+                                                $pendingCount = \App\Models\Payment::where('client_contract_id', $activeContract->id)
+                                                            ->where('status', 'pendiente')
+                                                            ->count();
+                                                $maxMonths = $pendingCount > 0 ? $pendingCount : 1;
+                                            @endphp
+                                            <input type="number" x-model.number="months" min="1" max="{{ $maxMonths }}" required
+                                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:text-white/90"
+                                                placeholder="Ej: 1">
+                                            @if($pendingCount > 0)
+                                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Debe {{ $pendingCount }} mes(es).</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <!-- Monto -->
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Método de Pago</label>
+                                        <div class="relative z-20 bg-transparent">
+                                            <select name="payment_method" required
+                                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                                                <option value="transferencia" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Transferencia Bancaria</option>
+                                                <option value="efectivo" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Efectivo</option>
+                                                <option value="tarjeta" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Tarjeta de Crédito/Débito</option>
+                                                <option value="cheque" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Cheque</option>
+                                            </select>
+                                            <span class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400">
+                                                <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                                </svg>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">N° Factura</label>
+                                        <input type="text" name="invoice_number" required placeholder="000-001-01-xxxx"
+                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                                    </div>
+                                </div>
+
                                 <div>
-                                    <label
-                                        class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Monto
-                                        del Pago ({{ app_setting('currency_symbol', 'L.') }})</label>
-                                    <input type="number" name="amount" required step="0.01" min="0"
-                                        value="{{ $defaultAmount }}"
-                                        class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Comprobante (Opcional)</label>
+                                    <input type="file" name="voucher" accept="image/*,application/pdf"
+                                        class="w-full text-sm text-gray-500 file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400 dark:hover:file:bg-brand-500/20">
                                 </div>
 
-                                <!-- Periodo -->
                                 <div>
-                                    <label
-                                        class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Período
-                                        / Concepto</label>
-                                    <input type="text" name="period" required value="{{ $defaultPeriod }}"
-                                        class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notas / Observaciones</label>
+                                    <textarea name="notes" placeholder="Detalles o anotaciones sobre la validación del pago..." rows="2"
+                                        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 resize-none"></textarea>
                                 </div>
 
-                                <!-- Método de Pago -->
-                                <div>
-                                    <label
-                                        class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Método
-                                        de Pago</label>
-                                    <select name="payment_method" required
-                                        class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                                        <option value="transferencia">Transferencia Bancaria</option>
-                                        <option value="efectivo">Efectivo</option>
-                                        <option value="tarjeta">Tarjeta Crédito/Débito</option>
-                                        <option value="cheque">Cheque</option>
-                                    </select>
-                                </div>
-
-                                <!-- Número de Factura -->
-                                <div>
-                                    <label
-                                        class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Número
-                                        de Factura</label>
-                                    <input type="text" name="invoice_number" required placeholder="Ej: FAC-00234"
-                                        class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm font-bold text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
-                                </div>
-
-                                <!-- Comprobante / Voucher -->
-                                <div class="sm:col-span-2">
-                                    <label
-                                        class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Comprobante
-                                        / Factura (PDF/Imagen) <span
-                                            class="text-gray-400 font-normal">(Opcional)</span></label>
-                                    <input type="file" name="voucher"
-                                        class="w-full text-xs text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
-                                </div>
-                            </div>
-
-                            <!-- Observaciones -->
-                            <div>
-                                <label
-                                    class="mb-1 block text-[10px] font-black uppercase tracking-widest text-gray-400">Notas
-                                    / Observaciones</label>
-                                <textarea name="notes" placeholder="Detalles o anotaciones sobre la validación del pago..." rows="2"
-                                    class="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white resize-none"></textarea>
-                            </div>
-
-                            <div class="pt-4 border-t border-gray-100 dark:border-gray-700/50 flex justify-end gap-2">
-                                <button type="button" @click="showPaymentModal = 0"
-                                    class="rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-widest text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-                                    Cancelar
-                                </button>
-                                <button type="submit"
-                                    class="rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-brand-700 shadow-md transition-colors">
-                                    Guardar Pago
-                                </button>
-                            </div>
-                        </form>
+                                <x-ui.modal-footer>
+                                    <x-ui.button variant="outline" @click="$dispatch('close-modal', 'paymentModal_{{ $activeContract->id }}')">
+                                        Cancelar
+                                    </x-ui.button>
+                                    <x-ui.button variant="primary" type="submit">
+                                        Guardar Pago
+                                    </x-ui.button>
+                                </x-ui.modal-footer>
+                            </form>
+                        </x-ui.modal-body>
                     </div>
-                </div>
+                </x-ui.modal>
             @endif
         @endforeach
     </div>
@@ -888,41 +871,95 @@
                     Swal.fire('Atención', 'Seleccione un dispositivo/contrato primero en el panel izquierdo.', 'warning');
                     return;
                 }
+
+                const botConfigured = {{ config('services.bot.api_token') ? 'true' : 'false' }};
+                
+                let options = {
+                    'manual': 'Aperturar WhatsApp Web (Manual)'
+                };
+                
+                if (botConfigured) {
+                    options['bot'] = 'Por Bot (Automático)';
+                }
+                
                 Swal.fire({
-                    title: '¿Enviar credenciales?',
-                    text: "Se generará el archivo de acceso y se enviará junto al manual oficial por WhatsApp.",
-                    icon: 'question',
+                    title: 'Método de Envío',
+                    html: `
+                        <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">
+                            ${botConfigured 
+                                ? 'Seleccione cómo desea enviar las credenciales y el manual al cliente.'
+                                : 'El envío por Bot está deshabilitado. Se abrirá WhatsApp Web.'}
+                        </p>
+                        <div class="flex flex-col gap-3 text-left">
+                            <label class="flex items-center gap-3 rounded-xl border border-gray-200 p-4 cursor-pointer hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50 dark:hover:bg-gray-700/50 transition-colors shadow-sm">
+                                <input type="radio" name="send_method" value="manual" ${!botConfigured ? 'checked' : ''} class="h-4 w-4 text-brand-600 focus:ring-brand-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700">
+                                <span class="text-sm font-bold text-gray-700 dark:text-gray-200">Aperturar WhatsApp Web (Manual)</span>
+                            </label>
+                            ${botConfigured ? `
+                            <label class="flex items-center gap-3 rounded-xl border border-gray-200 p-4 cursor-pointer hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50 dark:hover:bg-gray-700/50 transition-colors shadow-sm">
+                                <input type="radio" name="send_method" value="bot" checked class="h-4 w-4 text-brand-600 focus:ring-brand-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700">
+                                <span class="text-sm font-bold text-gray-700 dark:text-gray-200">Por Bot (Automático)</span>
+                            </label>
+                            ` : ''}
+                        </div>
+                    `,
                     showCancelButton: true,
-                    confirmButtonColor: '#10b981',
-                    cancelButtonColor: '#ef4444',
-                    confirmButtonText: 'Sí, enviar ahora',
+                    confirmButtonText: 'Continuar',
                     cancelButtonText: 'Cancelar',
-                    showLoaderOnConfirm: true,
-                    preConfirm: () => {
-                        return fetch(`{{ route('crm.send-credentials', $client->id) }}?contract_id=${contractId}`, {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                    'Accept': 'application/json'
-                                }
-                            })
-                            .then(response => {
-                                if (!response.ok) throw new Error(response.statusText);
-                                return response.json();
-                            })
-                            .catch(error => {
-                                Swal.showValidationMessage(`Error: ${error}`);
-                            });
+                    customClass: {
+                        container: 'rounded-3xl',
+                        popup: 'rounded-3xl',
+                        confirmButton: 'rounded-xl font-bold text-sm px-6 py-3',
+                        cancelButton: 'rounded-xl font-bold text-sm px-6 py-3'
                     },
-                    allowOutsideClick: () => !Swal.isLoading()
+                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                    color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+                    preConfirm: () => {
+                        const selected = document.querySelector('input[name="send_method"]:checked');
+                        if (!selected) {
+                            Swal.showValidationMessage('Debe seleccionar una opción');
+                            return false;
+                        }
+                        return selected.value;
+                    }
                 }).then((result) => {
                     if (result.isConfirmed) {
+                        const mode = result.value;
+                        
                         Swal.fire({
-                            title: '¡Enviado!',
-                            text: result.value.message,
-                            icon: 'success',
-                            timer: 3000,
-                            showConfirmButton: false
+                            title: mode === 'manual' ? 'Generando mensaje...' : 'Enviando por Bot...',
+                            allowOutsideClick: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                            }
+                        });
+
+                        fetch(`{{ route('crm.send-credentials', $client->id) }}?contract_id=${contractId}`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ mode: mode })
+                        })
+                        .then(response => {
+                            if (!response.ok) throw new Error(response.statusText);
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (mode === 'manual' && data.status === 'success') {
+                                const url = `https://wa.me/${data.phone}?text=${encodeURIComponent(data.message_text)}`;
+                                window.open(url, '_blank');
+                                Swal.fire('¡Generado!', 'Se abrió WhatsApp Web para enviar el mensaje.', 'success');
+                            } else if (data.status === 'success') {
+                                Swal.fire('¡Enviado!', data.message, 'success');
+                            } else {
+                                Swal.fire('Error', data.message || 'Error desconocido.', 'error');
+                            }
+                        })
+                        .catch(error => {
+                            Swal.fire('Error', `Fallo en la comunicación: ${error.message || error}`, 'error');
                         });
                     }
                 });

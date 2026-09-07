@@ -86,8 +86,10 @@
     </style>
 </head>
 
-<body x-data="{ printed: false }" x-init="setTimeout(() => { window.print();
-    printed = true; }, 1000)">
+<body x-data="{ printed: false }" x-init="setTimeout(() => {
+    window.print();
+    printed = true;
+}, 1000)">
 
     <!-- Floating Print Button -->
     <div class="no-print"
@@ -465,40 +467,68 @@
                 <table class="w-full text-xs">
                     <thead class="bg-gray-50 text-[10px] text-gray-500 uppercase font-bold border-b border-gray-200">
                         <tr>
-                            <th class="py-2 px-3">Ticket</th>
-                            <th class="py-2 px-3 w-1/4">Asunto</th>
-                            <th class="py-2 px-3">Técnico</th>
-                            <th class="py-2 px-3">Placa / Vehículo</th>
-                            <th class="py-2 px-3 text-center">Prioridad</th>
-                            <th class="py-2 px-3 text-center">Estado</th>
-                            <th class="py-2 px-3 text-right">Fecha</th>
+                            <th class="py-1 px-1.5 w-[6%]">Ticket</th>
+                            <th class="py-1 px-1.5 w-[12%]">Asunto</th>
+                            <th class="py-1 px-1.5 w-[16%]">Detalles del Reporte</th>
+                            <th class="py-1 px-1.5 w-[10%]">Técnico</th>
+                            <th class="py-1 px-1.5 w-[8%]">Placa</th>
+                            <th class="py-1 px-1.5 w-[12%]">Tipo Diagnóstico</th>
+                            <th class="py-1 px-1.5 w-[18%]">Desc. del Problema</th>
+                            <th class="py-1 px-1.5 w-[9%] text-center">Estado</th>
+                            <th class="py-1 px-1.5 w-[9%] text-right">Fecha</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @foreach ($tickets as $t)
-                            <tr>
-                                <td class="py-2 px-3 font-mono text-gray-500 font-bold">#{{ substr($t->uuid, 0, 8) }}
+                            <tr class="text-[8px]">
+                                <td class="py-1.5 px-1.5 font-mono text-gray-500 font-bold leading-tight">
+                                    #{{ substr($t->uuid, 0, 8) }}</td>
+                                <td class="py-1.5 px-1.5">
+                                    <div class="font-medium text-gray-900 leading-tight">
+                                        {{ \Illuminate\Support\Str::limit($t->subject, 30) }}</div>
                                 </td>
-                                <td class="py-2 px-3 font-medium text-gray-900">
-                                    {{ \Illuminate\Support\Str::limit($t->subject, 40) }}</td>
-                                <td class="py-2 px-3">{{ $t->assignedTo?->name ?? '—' }}</td>
-                                <td class="py-2 px-3 font-bold">{{ $t->vehicle_plate ?? ($t->license_plate ?? '—') }}
+                                <td class="py-1.5 px-1.5 leading-tight text-gray-700">
+                                    {{ \Illuminate\Support\Str::limit($t->description, 65) }}
                                 </td>
-                                <td class="py-2 px-3 text-center">
-                                    @php
-                                        $pColor = match ($t->priority) {
-                                            'urgent' => 'text-red-700 bg-red-100 border-red-200',
-                                            'high' => 'text-orange-700 bg-orange-100 border-orange-200',
-                                            'medium' => 'text-yellow-700 bg-yellow-100 border-yellow-200',
-                                            default => 'text-gray-700 bg-gray-100 border-gray-200',
-                                        };
-                                    @endphp
-                                    <span
-                                        class="inline-block px-2 py-0.5 rounded text-[9px] font-bold uppercase border {{ $pColor }}">
-                                        {{ $priorities[$t->priority] ?? $t->priority }}
-                                    </span>
+                                <td class="py-1.5 px-1.5 leading-tight">{{ $t->assignedTo?->name ?? '—' }}</td>
+                                <td class="py-1.5 px-1.5 font-bold leading-tight">
+                                    {{ $t->vehicle_plate ?? ($t->license_plate ?? '—') }}</td>
+                                @php
+                                    $tipoDiagnostico = '—';
+                                    $descProblema = '—';
+
+                                    if ($t->protocol && !empty($t->protocol->diagnostic['causes'])) {
+                                        $tipoDiagnostico = implode(', ', (array) $t->protocol->diagnostic['causes']);
+                                    } else {
+                                        if (in_array($t->status, ['resolved', 'closed'])) {
+                                            $tipoDiagnostico = 'Gestión Administrativa / Remota';
+                                        } else {
+                                            $tipoDiagnostico = 'Pendiente de Revisión';
+                                        }
+                                    }
+
+                                    if ($t->protocol && !empty($t->protocol->diagnostic['comment'])) {
+                                        $descProblema = \Illuminate\Support\Str::limit($t->protocol->diagnostic['comment'], 65);
+                                    } else {
+                                        if (in_array($t->status, ['resolved', 'closed'])) {
+                                            $lastMsg = $t->messages->last();
+                                            if ($lastMsg) {
+                                                $descProblema = \Illuminate\Support\Str::limit(strip_tags($lastMsg->message), 65);
+                                            } else {
+                                                $descProblema = 'Resuelto sin revisión técnica.';
+                                            }
+                                        } else {
+                                            $descProblema = 'Técnico no ha completado el protocolo.';
+                                        }
+                                    }
+                                @endphp
+                                <td class="py-1.5 px-1.5 leading-tight text-gray-600">
+                                    {{ $tipoDiagnostico }}
                                 </td>
-                                <td class="py-2 px-3 text-center">
+                                <td class="py-1.5 px-1.5 leading-tight text-gray-600">
+                                    {{ $descProblema }}
+                                </td>
+                                <td class="py-1.5 px-1.5 text-center">
                                     @php
                                         $sColor = match ($t->status) {
                                             'open', 'reopened' => 'text-blue-700 bg-blue-100',
@@ -507,12 +537,14 @@
                                         };
                                     @endphp
                                     <span
-                                        class="inline-block px-2 py-0.5 rounded text-[9px] font-bold uppercase {{ $sColor }}">
+                                        class="inline-block px-1 py-0.5 rounded text-[7px] font-bold uppercase {{ $sColor }}">
                                         {{ $statuses[$t->status] ?? $t->status }}
                                     </span>
                                 </td>
-                                <td class="py-2 px-3 text-right font-medium text-gray-500">
-                                    {{ format_date($t->created_at, false) }}</td>
+                                <td
+                                    class="py-1.5 px-1.5 text-right font-medium text-gray-500 whitespace-nowrap leading-tight">
+                                    {{ format_date($t->created_at, false) }}
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

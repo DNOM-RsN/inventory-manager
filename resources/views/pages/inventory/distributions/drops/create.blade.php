@@ -22,7 +22,7 @@
                 <div class="lg:col-span-3 space-y-6">
                     <!-- Step 1: Location -->
                     <div
-                        class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
+                        class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/3">
                         <div class="flex items-center gap-3 mb-6">
                             <div
                                 class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-500/10">
@@ -51,7 +51,7 @@
 
                     <!-- Step 2: Items to Release -->
                     <div
-                        class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
+                        class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                             <div class="flex items-center gap-3">
                                 <div
@@ -151,7 +151,7 @@
                             Devoluciones / Retornos
                         </label>
                         <div
-                            class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/[0.03]">
+                            class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/[0.05] dark:bg-white/3">
                             <div class="flex flex-col gap-4">
                                 <div class="flex items-center gap-3">
                                     <div
@@ -184,7 +184,7 @@
 
                     <!-- Summary Card -->
                     <div
-                        class="sticky top-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03] shadow-sm">
+                        class="sticky top-6 rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/3 shadow-sm">
                         <h3
                             class="mb-6 text-lg font-extrabold text-gray-800 dark:text-white/90 border-b border-gray-100 pb-4 dark:border-white/5">
                             Resumen</h3>

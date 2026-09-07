@@ -2,6 +2,7 @@
 
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -11,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
 
         // 1. Eliminar Permisos Crud Estándar Anteriores (Vista, Crear, Editar, Eliminar)
         $oldSlugs = [
@@ -54,7 +55,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
 
         // 1. Eliminar los Específicos
         $newSlugs = [

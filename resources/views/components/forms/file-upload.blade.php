@@ -113,7 +113,7 @@
             @paste="handlePaste"
             @keydown.enter.prevent="$refs.fileInput.click()"
             :class="isDragging ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-300 dark:border-gray-600 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700'"
-            class="relative flex flex-col items-center justify-center w-full min-h-[140px] rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 overflow-hidden group"
+            class="relative flex flex-col items-center justify-center w-full min-h-35 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 overflow-hidden group"
             x-show="!photoPreview"
         >
             <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">

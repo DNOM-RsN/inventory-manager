@@ -158,7 +158,7 @@
                 @endif
 
                 <!-- Status & Progress Card -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
+                <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/3">
                     <div class="flex items-center justify-between mb-6">
                         <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Estado del Despacho</h3>
                         <span
@@ -203,7 +203,7 @@
 
                 <!-- Box Contents Card -->
                 <div
-                    class="rounded-2xl border border-gray-200 bg-white overflow-hidden dark:border-white/[0.05] dark:bg-white/[0.03]">
+                    class="rounded-2xl border border-gray-200 bg-white overflow-hidden dark:border-white/[0.05] dark:bg-white/3">
                     <div class="px-6 py-4 border-b border-gray-100 dark:border-white/[0.05]">
                         <h3 class="text-lg font-bold text-gray-800 dark:text-white/90">Contenido de la Caja</h3>
                     </div>
@@ -292,7 +292,7 @@
             <!-- Right Side: Technician & History -->
             <div class="space-y-6">
                 <!-- Assignment Info -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
+                <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/3">
                     <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 mb-6">Asignación</h3>
 
                     <div class="space-y-6">
@@ -327,15 +327,15 @@
                 </div>
 
                 <!-- Timeline / Drop History -->
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/[0.03]">
+                <div class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-white/[0.05] dark:bg-white/3">
                     <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 mb-6">Historial de Paradas</h3>
 
                     <div
-                        class="relative pl-8 space-y-8 before:absolute before:left-[11px] before:top-2 before:h-full before:w-px before:bg-gray-100 dark:before:bg-white/10 last:before:hidden">
+                        class="relative pl-8 space-y-8 before:absolute before:left-2.75 before:top-2 before:h-full before:w-px before:bg-gray-100 dark:before:bg-white/10 last:before:hidden">
                         <!-- Origin -->
                         <div class="relative">
                             <span
-                                class="absolute -left-[29px] top-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-blue-500 text-white ring-4 ring-white dark:ring-gray-900 z-10">
+                                class="absolute -left-7.25 top-1 flex h-5.5 w-5.5 items-center justify-center rounded-full bg-blue-500 text-white ring-4 ring-white dark:ring-gray-900 z-10">
                                 <span class="material-symbols-outlined text-xs">home</span>
                             </span>
                             <div class="flex flex-col">
@@ -358,7 +358,7 @@
                         @forelse($distribution->drops as $drop)
                             <div class="relative">
                                 <span
-                                    class="absolute -left-[29px] top-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-emerald-500 text-white ring-4 ring-white dark:ring-gray-900 z-10">
+                                    class="absolute -left-7.25 top-1 flex h-5.5 w-5.5 items-center justify-center rounded-full bg-emerald-500 text-white ring-4 ring-white dark:ring-gray-900 z-10">
                                     <span class="material-symbols-outlined text-xs">check</span>
                                 </span>
                                 <div class="flex flex-col">

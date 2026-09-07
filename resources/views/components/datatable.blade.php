@@ -4,7 +4,8 @@
     'columns', 
     'exportColumns' => ':not(.no-export)',
     'order' => '[[0, "asc"]]',
-    'pageLength' => 25
+    'pageLength' => 25,
+    'ajaxData' => null
 ])
 
 @push('scripts')
@@ -71,7 +72,14 @@
             processing: true,
             serverSide: {{ $ajaxUrl ? 'true' : 'false' }},
             @if($ajaxUrl)
-            ajax: '{!! $ajaxUrl !!}',
+            ajax: {
+                url: '{!! $ajaxUrl !!}',
+                data: function(d) {
+                    @if($ajaxData)
+                        {!! $ajaxData !!}
+                    @endif
+                }
+            },
             @endif
             deferRender: true,
             columns: [

@@ -5,7 +5,7 @@
 @section('content')
     <div
         class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white dark:bg-gray-900 dark:text-white">
-        <div class="w-full max-w-[500px] px-6 text-center">
+        <div class="w-full max-w-125 px-6 text-center">
             <h1 class="text-9xl font-bold text-gray-200 dark:text-gray-800">503</h1>
 
             <div class="relative z-10 -mt-16">

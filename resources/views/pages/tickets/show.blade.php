@@ -8,8 +8,9 @@
             <x-common.page-breadcrumb pageTitle="Ticket #{{ substr($ticket->uuid, 0, 8) }}" />
             <div class="flex items-center gap-2">
                 <a href="{{ route('tickets.pdf', $ticket) }}" target="_blank"
-                    class="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 transition-all">
-                    <span class="material-symbols-outlined text-sm text-red-500">picture_as_pdf</span> PDF
+                    class="inline-flex items-center gap-2 px-4 py-2 bg-red-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-red-700 transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">picture_as_pdf</span>
+                    Descargar PDF
                 </a>
                 @if ($ticket->canBeReopened())
                     <form action="{{ route('tickets.reopen', $ticket) }}" method="POST"
@@ -31,6 +32,12 @@
                             <span class="material-symbols-outlined text-sm">delete</span> Eliminar
                         </button>
                     </form>
+                @endif
+                @if (auth()->user()->hasPermission('tickets.edit') && !in_array($ticket->status, ['closed', 'resolved']))
+                    <a href="{{ route('tecnico-portal.show', $ticket) }}" target="_blank"
+                        class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white hover:bg-brand-500 transition-all shadow-sm">
+                        <span class="material-symbols-outlined text-sm">assignment</span> Actuar como técnico
+                    </a>
                 @endif
                 <a href="{{ route('tickets.index') }}"
                     class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-gray-600 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-gray-700 transition-all">
@@ -301,9 +308,7 @@
 
                 {{-- Protocol Data Wrapper --}}
                 <div id="protocol-wrapper">
-                    @if ($ticket->protocol)
-                        @include('pages.tickets.partials.protocol_details', ['ticket' => $ticket])
-                    @endif
+                    @include('pages.tickets.partials.protocol_details', ['ticket' => $ticket])
                 </div>
 
             </div>
@@ -323,7 +328,7 @@
                             class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
                             <h3
                                 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                                <span class="material-symbols-outlined text-brand-500 text-[18px]!">chat</span>
+                                <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
                                 Historial de Actividad
                             </h3>
                             <span
@@ -384,7 +389,7 @@
                                 class="flex-none border-t border-gray-100 dark:border-gray-700 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-center print:hidden">
                                 <p
                                     class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2">
-                                    <span class="material-symbols-outlined text-[18px]!">lock</span>
+                                    <span class="material-symbols-outlined !text-[18px]">lock</span>
                                     El chat está deshabilitado porque el ticket ha sido validado y cerrado.
                                 </p>
                             </div>
@@ -403,7 +408,7 @@
                                                 class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
                                             <button type="button" id="img-preview-remove"
                                                 class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
-                                                <span class="material-symbols-outlined text-[12px]!">close</span>
+                                                <span class="material-symbols-outlined !text-[12px]">close</span>
                                             </button>
                                         </div>
                                     </div>
@@ -419,7 +424,7 @@
                                             <label for="msg-file-input"
                                                 class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
                                                 title="Adjuntar imagen">
-                                                <span class="material-symbols-outlined text-[16px]!">image</span>
+                                                <span class="material-symbols-outlined !text-[16px]">image</span>
                                             </label>
                                             <label class="flex items-center gap-1.5 cursor-pointer">
                                                 <input type="checkbox" name="is_internal"
@@ -429,7 +434,7 @@
                                         </div>
                                         <button type="submit"
                                             class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
-                                            <span class="material-symbols-outlined text-[14px]!">send</span> Enviar
+                                            <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
                                         </button>
                                     </div>
                                 </form>

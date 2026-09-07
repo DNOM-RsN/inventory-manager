@@ -1,19 +1,18 @@
-<div
-    class="rounded-3xl border border-brand-200 bg-white shadow-sm dark:border-brand-500/30 dark:bg-gray-800 overflow-hidden">
-    <div
-        class="border-b border-gray-100 dark:border-gray-700 bg-brand-50/50 dark:bg-brand-500/5 p-5 flex items-center gap-3">
+<div class="rounded-3xl border border-brand-200 bg-white shadow-sm dark:border-brand-500/30 dark:bg-gray-800 overflow-hidden">
+    <div class="border-b border-gray-100 dark:border-gray-700 bg-brand-50/50 dark:bg-brand-500/5 p-5 flex items-center gap-3">
         <span class="material-symbols-outlined text-brand-600 dark:text-brand-400">fact_check</span>
         <h3 class="text-base font-black uppercase text-gray-900 dark:text-white">Protocolo de Revisión</h3>
         <div class="ml-auto text-xs font-bold text-gray-500">
-            Iniciado: {{ $ticket->protocol->started_at?->format('d/m/Y H:i') ?? 'N/A' }}
-            @if ($ticket->protocol->completed_at)
+            Iniciado: {{ $ticket->protocol?->started_at?->format('d/m/Y H:i') ?? 'N/A' }}
+            @if ($ticket->protocol?->completed_at)
                 | <span class="text-emerald-600">Completado:
                     {{ $ticket->protocol->completed_at->format('d/m/Y H:i') }}</span>
             @endif
         </div>
     </div>
     <div class="p-6 space-y-8">
-        @php $p = $ticket->protocol; @endphp
+        @if ($ticket->protocol)
+            @php $p = $ticket->protocol; @endphp
 
         {{-- 1. Exterior --}}
         @if ($p->exterior_photos)
@@ -509,7 +508,7 @@
                         </p>
                         @if ($closureMsg)
                             <p class="text-xs text-gray-500 mt-3 font-bold inline-flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]!">account_circle</span>
+                                <span class="material-symbols-outlined !text-[14px]">account_circle</span>
                                 Validado por: {{ $closureMsg->user?->name ?? 'Admin' }} el
                                 {{ $closureMsg->created_at->format('d/m/Y h:i A') }}
                             </p>
@@ -518,9 +517,15 @@
                 </div>
             </div>
         @endif
+        @else
+            <div class="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-gray-500">
+                <span class="material-symbols-outlined">info</span>
+                <p class="text-sm">El protocolo aún no ha sido iniciado por el técnico de campo.</p>
+            </div>
+        @endif
     </div>
     {{-- MOnitreo validacion o rechazar cualquier paso --}}
-    @if ($ticket->status !== 'closed')
+    @if ($ticket->status !== 'closed' && (auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit')))
         <div class="border-t border-brand-100 dark:border-brand-500/30 bg-gray-50 dark:bg-gray-800/50 p-5 mt-auto"
             x-data="{ showReject: false, showValidate: false }">
             <div class="flex flex-wrap gap-3" x-show="!showReject && !showValidate">
@@ -547,26 +552,56 @@
                 <form action="{{ route('tickets.validate_close', $ticket) }}" method="POST"
                     enctype="multipart/form-data" class="space-y-4 ajax-message-form">
                     @csrf
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <x-forms.file-upload name="validation_photo"
-                                label="Foto/Captura de Plataforma GPS (Opcional)" />
+                    <div class="space-y-6">
+                        {{-- Diagnóstico --}}
+                        <div class="space-y-3">
+                            <label class="block text-xs font-bold uppercase text-gray-500">Causas del Diagnóstico (Requerido)</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                                @foreach (['GPS dañado', 'Cambio de SIMCARD', 'Falso positivo', 'Falsa tierra', 'Batería en mal estado', 'Problema del vehículo', 'Falso Contacto / Recalentamiento', 'Equipo Desinstalado', 'Otro'] as $causa)
+                                    <label class="flex items-center gap-3 cursor-pointer">
+                                        <input type="checkbox" name="diagnostic_causes[]" value="{{ $causa }}" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
+                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $causa }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
                         </div>
-
 
                         <div class="space-y-1">
-                            <label class="block text-xs font-bold uppercase text-gray-500">Comentario Final
-                                (Opcional)</label>
-                            <textarea name="message" rows="4"
-                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-emerald-500"></textarea>
+                            <label class="block text-xs font-bold uppercase text-gray-500">Observaciones del Diagnóstico</label>
+                            <textarea name="diagnostic_comment" rows="2" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-emerald-500"></textarea>
                         </div>
 
+                        <hr class="border-gray-200 dark:border-gray-700">
+
+                        {{-- Solución --}}
+                        <div class="space-y-3">
+                            <label class="block text-xs font-bold uppercase text-gray-500">Soluciones Aplicadas</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                                @foreach (['Reseteo', 'Reemplazo de GPS', 'Reemplazo de SIMCARD', 'Ajuste de cables', 'Cambio de Relay', 'Ninguna'] as $sol)
+                                    <label class="flex items-center gap-3 cursor-pointer">
+                                        <input type="checkbox" name="solution_applied[]" value="{{ $sol }}" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
+                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $sol }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-xs font-bold uppercase text-gray-500">Comentario de Solución Final (Requerido) *</label>
+                            <textarea name="message" rows="3" required class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-emerald-500" placeholder="Describe cómo se resolvió el ticket..."></textarea>
+                        </div>
+
+                        <hr class="border-gray-200 dark:border-gray-700">
+
+                        {{-- Fotos (Opcionales) --}}
+                        <div>
+                            <x-forms.file-upload name="validation_photo" label="Evidencia Fotográfica (Opcional) - Puedes subir comprobantes aquí" />
+                        </div>
                     </div>
-                    <div class="flex justify-end">
+                    <div class="flex justify-end mt-4">
                         <button type="submit"
                             class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-black text-white hover:bg-emerald-500 transition-colors">
-                            <span class="material-symbols-outlined text-[18px]">check_circle</span> Confirmar y Cerrar
-                            Ticket
+                            <span class="material-symbols-outlined text-[18px]">check_circle</span> Confirmar y Cerrar Ticket
                         </button>
                     </div>
                 </form>

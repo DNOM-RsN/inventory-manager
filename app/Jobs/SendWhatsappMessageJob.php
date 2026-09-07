@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\WhatsappLog;
 use App\Models\WhatsappSetting;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -55,7 +56,7 @@ class SendWhatsappMessageJob implements ShouldQueue
             ]);
 
             // Registrar en el historial de actividad para que el usuario sepa que falló
-            \App\Models\WhatsappLog::create([
+            WhatsappLog::create([
                 'phone' => $this->phone,
                 'message' => $this->message,
                 'status' => 'failed',
@@ -85,7 +86,7 @@ class SendWhatsappMessageJob implements ShouldQueue
                 // Si el microservicio devuelve 404, significa que validó que el número NO tiene WhatsApp
                 if ($response->status() === 404) {
                     echo "[-] El número {$this->phone} no tiene WhatsApp. Abortando.\n";
-                    \App\Models\WhatsappLog::create([
+                    WhatsappLog::create([
                         'phone' => $this->phone,
                         'message' => $this->message,
                         'status' => 'failed',
@@ -97,7 +98,7 @@ class SendWhatsappMessageJob implements ShouldQueue
                 }
 
                 echo '[!] Error del Microservicio: Status '.$response->status()."\n";
-                \App\Models\WhatsappLog::create([
+                WhatsappLog::create([
                     'phone' => $this->phone,
                     'message' => $this->message,
                     'status' => 'failed',
@@ -110,7 +111,7 @@ class SendWhatsappMessageJob implements ShouldQueue
                 }
             } else {
                 echo "[+] Mensaje enviado exitosamente a {$this->phone}\n";
-                \App\Models\WhatsappLog::create([
+                WhatsappLog::create([
                     'phone' => $this->phone,
                     'message' => $this->message,
                     'status' => 'sent',
@@ -119,7 +120,7 @@ class SendWhatsappMessageJob implements ShouldQueue
             }
         } catch (\Exception $e) {
             echo '[FATAL] Excepción: '.$e->getMessage()."\n";
-            \App\Models\WhatsappLog::create([
+            WhatsappLog::create([
                 'phone' => $this->phone,
                 'message' => $this->message,
                 'status' => 'failed',

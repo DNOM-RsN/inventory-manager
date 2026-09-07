@@ -77,20 +77,57 @@
                         <!-- Tipos de Dispositivos a Auditar -->
                         <div class="space-y-3 md:col-span-2 mt-2">
                             <label class="text-xs font-bold uppercase tracking-widest text-gray-400">¿Qué componentes deseas auditar?</label>
-                            <div class="flex flex-col sm:flex-row gap-4">
-                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50 has-[:checked]:ring-1 has-[:checked]:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-brand-500 dark:has-[:checked]:bg-brand-500/10 flex-1">
-                                    <div class="flex h-6 items-center">
-                                        <input type="checkbox" name="audit_gps" value="1" checked class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600 dark:border-gray-600 dark:bg-gray-700">
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                            <span class="material-symbols-outlined text-gray-400 text-lg">satellite_alt</span> Dispositivos GPS
-                                        </span>
-                                        <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">Equipos rastreadores y cámaras (IMEIs).</span>
-                                    </div>
-                                </label>
+                            <div class="flex flex-col gap-3">
 
-                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50 has-[:checked]:ring-1 has-[:checked]:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-brand-500 dark:has-[:checked]:bg-brand-500/10 flex-1">
+                                {{-- GPS: Encabezado de sección --}}
+                                <div class="rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                                    <div class="bg-gray-50 dark:bg-gray-800/50 px-4 py-3 flex items-center gap-2 border-b border-gray-200 dark:border-gray-700">
+                                        <span class="material-symbols-outlined text-lg text-gray-500">satellite_alt</span>
+                                        <span class="text-sm font-bold text-gray-700 dark:text-gray-300">Dispositivos GPS</span>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row divide-y sm:divide-y-0 sm:divide-x divide-gray-100 dark:divide-gray-700">
+
+                                        {{-- Sub-opción: En Stock --}}
+                                        <label class="relative flex cursor-pointer items-start gap-3 p-4 transition-all hover:bg-gray-50 has-[:checked]:bg-brand-50/50 dark:hover:bg-gray-700/50 dark:has-[:checked]:bg-brand-500/10 flex-1">
+                                            <div class="flex h-5 items-center pt-0.5">
+                                                <input type="checkbox" name="audit_gps_stock" value="1"
+                                                    {{ old('audit_gps_stock', '1') ? 'checked' : '' }}
+                                                    class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-600 dark:border-gray-600 dark:bg-gray-700">
+                                            </div>
+                                            <div class="flex flex-col">
+                                                <span class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
+                                                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                                                    </span>
+                                                    GPS en Stock
+                                                </span>
+                                                <span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Equipos en almacén físico (stock, revisión, dañados).</span>
+                                            </div>
+                                        </label>
+
+                                        {{-- Sub-opción: Programados --}}
+                                        <label class="relative flex cursor-pointer items-start gap-3 p-4 transition-all hover:bg-gray-50 has-[:checked]:bg-brand-50/50 dark:hover:bg-gray-700/50 dark:has-[:checked]:bg-brand-500/10 flex-1">
+                                            <div class="flex h-5 items-center pt-0.5">
+                                                <input type="checkbox" name="audit_gps_programmed" value="1"
+                                                    {{ old('audit_gps_programmed') ? 'checked' : '' }}
+                                                    class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-600 dark:border-gray-600 dark:bg-gray-700">
+                                            </div>
+                                            <div class="flex flex-col">
+                                                <span class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
+                                                        <span class="h-2 w-2 rounded-full bg-blue-500"></span>
+                                                    </span>
+                                                    GPS Programados
+                                                </span>
+                                                <span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Equipos listos para instalar (programados y en tránsito).</span>
+                                            </div>
+                                        </label>
+
+                                    </div>
+                                </div>
+
+                                {{-- SIM Cards --}}
+                                <label class="relative flex cursor-pointer items-start gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/50 has-[:checked]:ring-1 has-[:checked]:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/50 dark:has-[:checked]:border-brand-500 dark:has-[:checked]:bg-brand-500/10">
                                     <div class="flex h-6 items-center">
                                         <input type="checkbox" name="audit_sims" value="1" checked class="h-5 w-5 rounded border-gray-300 text-brand-600 focus:ring-brand-600 dark:border-gray-600 dark:bg-gray-700">
                                     </div>
@@ -101,6 +138,7 @@
                                         <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">Líneas de conectividad M2M (ICCIDs).</span>
                                     </div>
                                 </label>
+
                             </div>
                         </div>
                     </div>

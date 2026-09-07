@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\DistributionPoint;
+use App\Models\GpsDevice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -150,32 +151,28 @@ class DistributionPointApiController extends Controller
 
                 if ($user->can('distribution_points.view')) {
                     $actionsHtml .= '<a href="'.route('distribution-points.show', $point).'"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-blue-600 shadow-sm transition-all hover:bg-blue-50 hover:border-blue-300 dark:bg-gray-800 dark:border-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/20">
-                                        <span class="material-symbols-outlined text-sm!">visibility</span>
-                                        Visualizar
+                                        class="text-gray-400 hover:text-brand-500 transition-colors" title="Visualizar">
+                                        <span class="material-symbols-outlined text-[20px]">visibility</span>
                                     </a>';
 
                     $actionsHtml .= '<a href="'.route('gps-devices.index', ['point_id' => $point->id, 'status' => 'installed']).'"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-emerald-600 shadow-sm transition-all hover:bg-emerald-50 hover:border-emerald-300 dark:bg-gray-800 dark:border-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/20">
-                                        <span class="material-symbols-outlined text-sm!">router</span>
-                                        GPS Instalados
+                                        class="text-gray-400 hover:text-emerald-500 transition-colors" title="GPS Instalados">
+                                        <span class="material-symbols-outlined text-[20px]">router</span>
                                     </a>';
                 }
 
                 if ($user->can('distribution_points.edit')) {
                     $actionsHtml .= '<button @click="openEditForm('.e(json_encode($point)).')"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                        <span class="material-symbols-outlined text-sm!">edit</span>
-                                        Editar
+                                        class="text-gray-400 hover:text-blue-500 transition-colors" title="Editar">
+                                        <span class="material-symbols-outlined text-[20px]">edit</span>
                                     </button>';
                 }
 
                 if ($user->can('distribution_points.delete')) {
                     $actionsHtml .= '<button type="button"
                                         @click="confirmDelete(\''.route('distribution-points.destroy', $point).'\')"
-                                        class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                        <span class="material-symbols-outlined text-sm!">delete</span>
-                                        Eliminar
+                                        class="text-gray-400 hover:text-red-600 transition-colors" title="Eliminar">
+                                        <span class="material-symbols-outlined text-[20px]">delete_forever</span>
                                     </button>';
                 }
 
@@ -264,7 +261,7 @@ class DistributionPointApiController extends Controller
                 $visibleItems = $visibleItems->filter(function ($item) {
                     $type = $item->distributionItem->itemable_type;
 
-                    return $type === \App\Models\GpsDevice::class || $type === 'gps_devices';
+                    return $type === GpsDevice::class || $type === 'gps_devices';
                 });
             }
 

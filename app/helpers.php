@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AppSetting;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
@@ -32,7 +33,7 @@ if (! function_exists('format_date')) {
             return '-';
         }
 
-        $carbon = $date instanceof \Carbon\Carbon ? $date : \Carbon\Carbon::parse($date);
+        $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
         $format = app_setting('date_format', 'd/m/Y');
 
         if ($withTime) {

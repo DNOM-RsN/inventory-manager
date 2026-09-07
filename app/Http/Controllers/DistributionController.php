@@ -20,6 +20,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Yajra\DataTables\Facades\DataTables;
 
 class DistributionController extends Controller implements HasMiddleware
 {
@@ -54,7 +55,7 @@ class DistributionController extends Controller implements HasMiddleware
                 ->with(['issuer', 'recipient', 'drops.distributionPoint'])
                 ->withCount('items');
 
-            return \Yajra\DataTables\Facades\DataTables::of($distributions)
+            return DataTables::of($distributions)
                 ->addColumn('guide_number', function ($d) {
                     return str_pad($d->id, 6, '0', STR_PAD_LEFT);
                 })
@@ -73,7 +74,7 @@ class DistributionController extends Controller implements HasMiddleware
 
                     return '<div class="flex items-center justify-center gap-1.5" title="'.e($points->implode(', ')).'">
                                 <span class="hidden sm:inline material-symbols-outlined text-lg text-gray-400">location_on</span>
-                                <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px] font-bold uppercase tracking-tight">'.e($destinationText).'</p>
+                                <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate max-w-50 font-bold uppercase tracking-tight">'.e($destinationText).'</p>
                             </div>';
                 })
                 ->addColumn('items_html', function ($d) {

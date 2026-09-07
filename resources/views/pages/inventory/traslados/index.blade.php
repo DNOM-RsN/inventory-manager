@@ -147,7 +147,7 @@
                                 <div class="text-xs text-gray-500 px-2 mt-1">Solo se muestran las cajas que actualmente contienen dispositivos en stock. Presiona Enter para agregar.</div>
 
                                 <!-- Lista de Cajas Agregadas -->
-                                <div class="space-y-2 mt-4 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
+                                <div class="space-y-2 mt-4 max-h-75 overflow-y-auto custom-scrollbar pr-2">
                                     <template x-for="(box, index) in selectedBoxes" :key="box">
                                         <div class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all">
                                             <div class="flex items-center gap-3">

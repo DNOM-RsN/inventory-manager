@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -20,7 +21,7 @@ return new class extends Migration
         });
 
         // Actualizamos registros existentes (si los hay) para que apunten a DistributionPoint por defecto
-        \Illuminate\Support\Facades\DB::table('distributions')
+        DB::table('distributions')
             ->whereNotNull('source_id')
             ->whereNull('source_type')
             ->update(['source_type' => 'App\Models\DistributionPoint']);

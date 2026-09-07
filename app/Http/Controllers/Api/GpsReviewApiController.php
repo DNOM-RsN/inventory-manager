@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\DistributionReturn;
 use App\Models\GpsDevice;
+use App\Models\GpsReview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -251,7 +252,7 @@ class GpsReviewApiController extends Controller
 
     public function history(Request $request): JsonResponse
     {
-        $query = \App\Models\GpsReview::with(['gpsDevice', 'user']);
+        $query = GpsReview::with(['gpsDevice', 'user']);
 
         // Búsqueda
         $search = $request->input('search.value');
@@ -269,7 +270,7 @@ class GpsReviewApiController extends Controller
             });
         }
 
-        $totalRecords = \App\Models\GpsReview::count();
+        $totalRecords = GpsReview::count();
         $recordsFiltered = $query->count();
 
         // Ordenamiento

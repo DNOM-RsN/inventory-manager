@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 
 class ProfileController extends Controller
 {
@@ -21,18 +24,18 @@ class ProfileController extends Controller
             'avatar' => 'required|image|max:2048', // 2MB Max
         ]);
 
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = Auth::user();
 
         if ($request->hasFile('avatar')) {
             // Delete old avatar if exists
             if ($user->avatar) {
-                if (\Illuminate\Support\Facades\File::exists(public_path($user->avatar))) {
-                    \Illuminate\Support\Facades\File::delete(public_path($user->avatar));
+                if (File::exists(public_path($user->avatar))) {
+                    File::delete(public_path($user->avatar));
                 }
             }
 
-            $path = app(\App\Services\MediaService::class)->savePublicly(
+            $path = app(MediaService::class)->savePublicly(
                 $request->file('avatar'),
                 'avatars',
                 'avatar_'.Auth::id().'_'.time().'.'.$request->file('avatar')->extension()

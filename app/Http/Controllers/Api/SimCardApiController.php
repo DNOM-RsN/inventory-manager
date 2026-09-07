@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\StatusBadge;
 use App\Http\Controllers\Controller;
 use App\Models\SimCardBatch;
 use Illuminate\Http\JsonResponse;
@@ -161,7 +162,7 @@ class SimCardApiController extends Controller
                 'iccid_html' => view('pages.sim-cards.columns._iccid', compact('sim'))->render(),
                 'warehouse_html' => $warehouseHtml,
                 'box_html' => $boxHtml,
-                'status_html' => \App\Helpers\StatusBadge::render($sim->sim_status),
+                'status_html' => StatusBadge::render($sim->sim_status),
             ];
         });
 

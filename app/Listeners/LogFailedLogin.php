@@ -2,6 +2,9 @@
 
 namespace App\Listeners;
 
+use App\Services\ActivityLogger;
+use Illuminate\Auth\Events\Failed;
+
 class LogFailedLogin
 {
     /**
@@ -15,12 +18,12 @@ class LogFailedLogin
     /**
      * Handle the event.
      *
-     * @param  \Illuminate\Auth\Events\Failed  $event
+     * @param  Failed  $event
      */
     public function handle(object $event): void
     {
-        if ($event instanceof \Illuminate\Auth\Events\Failed) {
-            \App\Services\ActivityLogger::log(
+        if ($event instanceof Failed) {
+            ActivityLogger::log(
                 'failed_login',
                 'Seguridad',
                 'Intento de inicio de sesión fallido para: '.($event->credentials['email'] ?? 'desconocido'),

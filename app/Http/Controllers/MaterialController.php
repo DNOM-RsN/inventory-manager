@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DistributionItem;
 use App\Models\Material;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class MaterialController extends Controller
 {
@@ -16,14 +17,16 @@ class MaterialController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:materials,name',
             'description' => 'required|string',
             'image' => 'nullable|image|max:10240', // 10MB Max
         ]);
 
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('materials', 'public');
-            $validated['image_path'] = $path;
+            $extension = $request->file('image')->getClientOriginalExtension();
+            $filename = Str::slug($request->input('name')).'.'.$extension;
+            $request->file('image')->move(public_path('images/materials'), $filename);
+            $validated['image_path'] = 'images/materials/'.$filename;
         }
 
         Material::create($validated);
@@ -34,19 +37,21 @@ class MaterialController extends Controller
     public function update(Request $request, Material $material)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:materials,name,'.$material->id,
             'description' => 'required|string',
             'image' => 'nullable|image|max:10240',
         ]);
 
         if ($request->hasFile('image')) {
             // Delete old image
-            if (! empty($material->image_path)) {
-                Storage::disk('public')->delete($material->image_path);
+            if (! empty($material->image_path) && file_exists(public_path($material->image_path))) {
+                unlink(public_path($material->image_path));
             }
 
-            $path = $request->file('image')->store('materials', 'public');
-            $validated['image_path'] = $path;
+            $extension = $request->file('image')->getClientOriginalExtension();
+            $filename = Str::slug($request->input('name')).'.'.$extension;
+            $request->file('image')->move(public_path('images/materials'), $filename);
+            $validated['image_path'] = 'images/materials/'.$filename;
         }
 
         $material->update($validated);
@@ -57,7 +62,7 @@ class MaterialController extends Controller
     public function destroy(Material $material)
     {
         // DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
-        $hasDistributed = \App\Models\DistributionItem::where('itemable_type', \App\Models\Material::class)
+        $hasDistributed = DistributionItem::where('itemable_type', Material::class)
             ->where('itemable_id', $material->id)
             ->exists();
 
@@ -65,8 +70,8 @@ class MaterialController extends Controller
             return redirect()->route('materials.index')->with('error', 'No se puede eliminar el material porque ya ha sido asignado a una distribución activa u obsoleta.');
         }
 
-        if (! empty($material->image_path)) {
-            Storage::disk('public')->delete($material->image_path);
+        if (! empty($material->image_path) && file_exists(public_path($material->image_path))) {
+            unlink(public_path($material->image_path));
         }
 
         $material->delete();

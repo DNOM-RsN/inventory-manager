@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -9,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $admin = \App\Models\Role::where('name', 'Admin')->first();
+        $admin = Role::where('name', 'Admin')->first();
 
         $modules = [
             'distributions' => 'Distribución',
@@ -28,7 +30,7 @@ return new class extends Migration
             foreach ($actions as $actionSlug => $actionName) {
                 $permissionSlug = $slug.'.'.$actionSlug;
 
-                $permission = \App\Models\Permission::updateOrCreate(
+                $permission = Permission::updateOrCreate(
                     ['slug' => $permissionSlug],
                     [
                         'name' => $actionName.' '.$moduleName,
@@ -55,6 +57,6 @@ return new class extends Migration
             'distribution_points.view', 'distribution_points.create', 'distribution_points.edit', 'distribution_points.delete', 'distribution_points.validate',
         ];
 
-        \App\Models\Permission::whereIn('slug', $slugs)->delete();
+        Permission::whereIn('slug', $slugs)->delete();
     }
 };

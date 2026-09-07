@@ -1,154 +1,10 @@
 @extends('layouts.app')
 
 @push('styles')
-    {{-- DataTables Core --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-    {{-- Buttons Extension --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css">
-
     <style>
-        /* UIS DataTables Styling */
-        .dataTables_wrapper {
-            padding: 1.5rem !important;
-            padding-top: 0.5rem !important;
-        }
-
-        /* Gradient Separator Line */
-        .header-separator {
-            height: 1px;
-            width: 100%;
-            background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-        }
-
-        .dark .header-separator {
-            background: linear-gradient(to right, transparent, #374151, transparent);
-        }
-
-        .dataTables_filter {
-            display: none !important; /* Usamos nuestro propio buscador */
-        }
-
-        table.dataTable {
-            border-bottom: none !important;
-            border-collapse: collapse !important;
-        }
-
-        table.dataTable thead th {
-            border-bottom: 1px solid #f3f4f6 !important;
-            padding: 1rem 1.5rem !important;
-            background: #f9fafb !important;
-            color: #4b5563 !important;
-        }
-
-        .dark table.dataTable thead th {
-            background: rgba(17, 24, 39, 0.4) !important;
-            border-color: #1f2937 !important;
-            color: #9ca3af !important;
-        }
-
-        table.dataTable tbody td {
-            padding: 1rem 1.5rem !important;
-            border-bottom: 1px solid #f3f4f6 !important;
-        }
-
-        .dark table.dataTable tbody td {
-            border-color: #374151 !important;
-            color: #9ca3af !important;
-        }
-
-        .dt-buttons {
-            display: flex !important;
-            gap: 0.5rem !important;
-            margin-bottom: 1.5rem !important;
-        }
-
-        .dt-button {
-            border-radius: 0.75rem !important;
-            border: 1px solid #e5e7eb !important;
-            background: #fff !important;
-            padding: 0.5rem 1rem !important;
-            font-size: 0.75rem !important;
-            font-weight: 800 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
-            color: #4b5563 !important;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-            transition: all 0.2s !important;
-        }
-
-        .dark .dt-button {
-            background: #1f2937 !important;
-            border-color: #374151 !important;
-            color: #d1d5db !important;
-        }
-
-        .dt-button:hover {
-            background: #f3f4f6 !important;
-            border-color: #d1d5db !important;
-        }
-
-        .dark .dt-button:hover {
-            background: #374151 !important;
-            border-color: #4b5563 !important;
-        }
-
-        .dataTables_info {
-            color: #6b7280 !important;
-            font-size: 0.875rem !important;
-            font-weight: 500 !important;
-            margin-top: 1rem !important;
-        }
-
-        .dark .dataTables_info {
-            color: #9ca3af !important;
-        }
-
-        .dataTables_paginate {
-            margin-top: 1rem !important;
-        }
-
-        .dataTables_paginate .paginate_button {
-            border-radius: 0.5rem !important;
-            font-weight: 600 !important;
-            padding: 0.4rem 0.8rem !important;
-        }
-
-        .dark .dataTables_paginate .paginate_button {
-            color: #9ca3af !important;
-        }
-
-        .dataTables_paginate .paginate_button.current {
-            background: #3b82f6 !important;
-            border-color: #3b82f6 !important;
-            color: #fff !important;
-        }
-
-        /* Custom Scrollbar for Dropdowns */
-        .custom-scrollbar::-webkit-scrollbar {
-            width: 4px;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(107, 114, 128, 0.2);
-            border-radius: 20px;
-        }
-
-        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(156, 163, 175, 0.2);
-        }
-
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: rgba(107, 114, 128, 0.4);
-        }
-
         [x-cloak] { display: none !important; }
     </style>
 @endpush
-
 @section('content')
 <div class="space-y-6">
 
@@ -199,7 +55,7 @@
                 <template x-if="filters.vehicle_plate">
                     <span class="inline-flex items-center gap-1 bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-yellow-200 dark:border-yellow-700/50">
                         Historial Placa: <span class="font-black" x-text="filters.vehicle_plate"></span>
-                        <button type="button" @click="filters.vehicle_plate = ''; reload(); window.history.replaceState({}, '', window.location.pathname);" class="hover:text-red-500 flex items-center ml-1"><span class="material-symbols-outlined text-[14px]!">close</span></button>
+                        <button type="button" @click="filters.vehicle_plate = ''; reload(); window.history.replaceState({}, '', window.location.pathname);" class="hover:text-red-500 flex items-center ml-1"><span class="material-symbols-outlined !text-[14px]">close</span></button>
                     </span>
                 </template>
             </div>
@@ -222,7 +78,7 @@
 
                     <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                        class="absolute right-0 mt-2 w-64 max-h-[400px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                        class="absolute right-0 mt-2 w-64 max-h-100 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
                         
                         <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Filtrar</p>
                         <div class="px-3 py-2 space-y-2">
@@ -348,17 +204,23 @@
 @endsection
 
 @push('scripts')
-    {{-- Dependencies --}}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-
-    {{-- Extensions --}}
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-    
     <script src="{{ asset('js/tickets/index.js') }}?v={{ filemtime(public_path('js/tickets/index.js')) }}"></script>
+    <x-datatable 
+        id="ticketsTable" 
+        ajaxUrl="{{ route('api.tickets.data') }}"
+        order="[[9, 'desc']]"
+        ajaxData="if(window.getTicketFilters) Object.assign(d, window.getTicketFilters());"
+        columns="
+            { data: 'id_hash', name: 'id', orderable: false, className: 'text-left font-bold text-gray-900 dark:text-white' },
+            { data: 'subject_fmt', name: 'subject', orderable: true, className: 'text-left' },
+            { data: 'vehicle_plate_fmt', name: 'vehicle_plate', orderable: true, className: 'text-left' },
+            { data: 'requested_by', name: 'requested_by', orderable: false, className: 'text-left' },
+            { data: 'assigned_fmt', name: 'assigned_to', orderable: false, className: 'text-left' },
+            { data: 'revision_type_badge', name: 'revision_type', orderable: false, className: 'text-left' },
+            { data: 'priority_badge', name: 'priority', orderable: false, className: 'text-center' },
+            { data: 'status_badge', name: 'status', orderable: false, className: 'text-center' },
+            { data: 'created_at_fmt', name: 'created_at', orderable: true, className: 'text-left text-xs' },
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right no-export' }
+        "
+    />
 @endpush

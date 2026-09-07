@@ -2,12 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\StatusBadge;
+use App\Http\Requests\StoreGpsBatchRequest;
+use App\Http\Requests\UpdateGpsBatchRequest;
+use App\Http\Requests\ValidateGpsBatchRequest;
+use App\Models\Brand;
+use App\Models\DistributionItem;
+use App\Models\EquipmentModel;
 use App\Models\GpsBatch;
 use App\Models\GpsDevice;
+use App\Models\Warehouse;
 use App\Services\GpsIngestionService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Yajra\DataTables\Facades\DataTables;
 
 class GpsBatchController extends Controller
 {
@@ -28,7 +37,7 @@ class GpsBatchController extends Controller
                     },
                 ]);
 
-            return \Yajra\DataTables\Facades\DataTables::of($batches)
+            return DataTables::of($batches)
                 ->addColumn('created_at_fmt', function ($batch) {
                     return '<span class="text-xs font-black text-gray-400">'.format_date($batch->created_at).'</span>';
                 })
@@ -62,8 +71,8 @@ class GpsBatchController extends Controller
 
     public function create()
     {
-        $brands = \App\Models\Brand::select('id', 'name')->get();
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+        $brands = Brand::select('id', 'name')->get();
+        $warehouses = Warehouse::select('id', 'name')->get();
 
         return view('pages.gps-devices.batches.create', [
             'title' => 'Nuevo Lote GPS',
@@ -78,7 +87,7 @@ class GpsBatchController extends Controller
         if ($request->ajax()) {
             $devices = $gpsBatch->devices()->with('warehouse')->select('gps_devices.*');
 
-            return \Yajra\DataTables\Facades\DataTables::of($devices)
+            return DataTables::of($devices)
                 ->addColumn('index', function ($row) {
                     static $index = 0;
                     $index++;
@@ -107,7 +116,7 @@ class GpsBatchController extends Controller
                     return '<span class="text-[10px] font-bold text-gray-300 uppercase">N/A</span>';
                 })
                 ->addColumn('status_html', function ($device) {
-                    return \App\Helpers\StatusBadge::render($device->status);
+                    return StatusBadge::render($device->status);
                 })
                 ->rawColumns(['imei_html', 'warehouse_html', 'box_html', 'status_html'])
                 ->make(true);
@@ -136,10 +145,10 @@ class GpsBatchController extends Controller
     // =========================================================================
     //  STORE — Crear nuevo lote GPS
     // =========================================================================
-    public function store(\App\Http\Requests\StoreGpsBatchRequest $request)
+    public function store(StoreGpsBatchRequest $request)
     {
 
-        $equipmentModel = \App\Models\EquipmentModel::with('brand')->find($request->equipment_model_id);
+        $equipmentModel = EquipmentModel::with('brand')->find($request->equipment_model_id);
         $brandName = $equipmentModel->brand->name;
         $modelName = $equipmentModel->name;
         $type = $request->type;
@@ -216,17 +225,17 @@ class GpsBatchController extends Controller
             $query->where('status', '!=', 'pending_reception');
         }]);
 
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+        $warehouses = Warehouse::select('id', 'name')->get();
 
         return view('pages.gps-devices.batches.validate', compact('gpsBatch', 'warehouses') + ['title' => 'Validar Lote GPS']);
     }
 
-    public function validateBox(\App\Http\Requests\ValidateGpsBatchRequest $request, GpsBatch $gpsBatch)
+    public function validateBox(ValidateGpsBatchRequest $request, GpsBatch $gpsBatch)
     {
         $this->authorize('validate', $gpsBatch);
 
         $warehouseId = $request->warehouse_id;
-        $warehouse = \App\Models\Warehouse::find($warehouseId);
+        $warehouse = Warehouse::find($warehouseId);
 
         $updatedCount = 0;
         $globalBoxCode = null;
@@ -322,8 +331,8 @@ class GpsBatchController extends Controller
     {
         $this->authorize('update', $gpsBatch);
         $gpsBatch->load('equipmentModel');
-        $brands = \App\Models\Brand::select('id', 'name')->get();
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+        $brands = Brand::select('id', 'name')->get();
+        $warehouses = Warehouse::select('id', 'name')->get();
 
         return view('pages.gps-devices.batches.create', [
             'title' => 'Editar Lote GPS',
@@ -333,7 +342,7 @@ class GpsBatchController extends Controller
         ]);
     }
 
-    public function update(\App\Http\Requests\UpdateGpsBatchRequest $request, GpsBatch $gpsBatch)
+    public function update(UpdateGpsBatchRequest $request, GpsBatch $gpsBatch)
     {
         $this->authorize('update', $gpsBatch);
 
@@ -406,7 +415,7 @@ class GpsBatchController extends Controller
         try {
 
             // DB QUE NO SE ELIMINE SI HAY DISTRIBUCIONES
-            $hasDistributedDevices = \App\Models\DistributionItem::where('itemable_type', \App\Models\GpsDevice::class)
+            $hasDistributedDevices = DistributionItem::where('itemable_type', GpsDevice::class)
                 ->whereIn('itemable_id', $gpsBatch->devices()->pluck('id'))
                 ->exists();
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Permission extends Model
 {
@@ -21,11 +22,11 @@ class Permission extends Model
         parent::boot();
 
         static::saved(function () {
-            \Illuminate\Support\Facades\Cache::forget('all_permission_slugs');
+            Cache::forget('all_permission_slugs');
         });
 
         static::deleted(function () {
-            \Illuminate\Support\Facades\Cache::forget('all_permission_slugs');
+            Cache::forget('all_permission_slugs');
         });
     }
 }

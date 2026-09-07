@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProtocolStepRequest;
 use App\Models\Ticket;
 use App\Models\TicketDeviceReplacement;
 use App\Models\TicketProtocol;
+use App\Services\MediaService;
 use Illuminate\Support\Facades\Auth;
 
 class TicketProtocolController extends Controller
@@ -14,7 +16,7 @@ class TicketProtocolController extends Controller
      */
     public function start(Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to == Auth::id() || Auth::user()->isAdmin(), 403, 'No tienes acceso a este ticket.');
+        abort_unless($ticket->assigned_to == Auth::id() || Auth::user()->hasPermission('tickets.edit'), 403, 'No tienes acceso a este ticket.');
 
         if (! $ticket->protocol) {
             TicketProtocol::create([
@@ -32,9 +34,9 @@ class TicketProtocolController extends Controller
     /**
      * Procesar los datos enviados en cada paso del protocolo.
      */
-    public function storeStep(\App\Http\Requests\StoreProtocolStepRequest $request, Ticket $ticket)
+    public function storeStep(StoreProtocolStepRequest $request, Ticket $ticket)
     {
-        abort_unless($ticket->assigned_to == Auth::id() || Auth::user()->isAdmin(), 403, 'No tienes acceso a este ticket.');
+        abort_unless($ticket->assigned_to == Auth::id() || Auth::user()->hasPermission('tickets.edit'), 403, 'No tienes acceso a este ticket.');
         $protocol = $ticket->protocol;
         abort_unless($protocol, 400, 'El protocolo no ha sido iniciado.');
 
@@ -66,19 +68,19 @@ class TicketProtocolController extends Controller
                 $data = $protocol->exterior_photos ?? [];
                 $p = $ticket->getStoragePath('protocolo/evidencia');
                 if ($request->hasFile('photo_front')) {
-                    $data['front'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_front'), $p, 'exterior_frente.'.$request->file('photo_front')->extension());
+                    $data['front'] = app(MediaService::class)->savePublicly($request->file('photo_front'), $p, 'exterior_frente.'.$request->file('photo_front')->extension());
                 }
                 if ($request->hasFile('photo_rear')) {
-                    $data['rear'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_rear'), $p, 'exterior_trasera.'.$request->file('photo_rear')->extension());
+                    $data['rear'] = app(MediaService::class)->savePublicly($request->file('photo_rear'), $p, 'exterior_trasera.'.$request->file('photo_rear')->extension());
                 }
                 if ($request->hasFile('photo_left')) {
-                    $data['left'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_left'), $p, 'exterior_izquierdo.'.$request->file('photo_left')->extension());
+                    $data['left'] = app(MediaService::class)->savePublicly($request->file('photo_left'), $p, 'exterior_izquierdo.'.$request->file('photo_left')->extension());
                 }
                 if ($request->hasFile('photo_right')) {
-                    $data['right'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_right'), $p, 'exterior_derecho.'.$request->file('photo_right')->extension());
+                    $data['right'] = app(MediaService::class)->savePublicly($request->file('photo_right'), $p, 'exterior_derecho.'.$request->file('photo_right')->extension());
                 }
                 if ($request->hasFile('photo_tachometer')) {
-                    $data['tachometer'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_tachometer'), $p, 'exterior_tacometro.'.$request->file('photo_tachometer')->extension());
+                    $data['tachometer'] = app(MediaService::class)->savePublicly($request->file('photo_tachometer'), $p, 'exterior_tacometro.'.$request->file('photo_tachometer')->extension());
                 }
                 $data['tachometer_comment'] = $request->input('tachometer_comment');
 
@@ -106,7 +108,7 @@ class TicketProtocolController extends Controller
             case 'reception':
                 $data = $protocol->reception_observations ?? [];
                 if ($request->hasFile('photo')) {
-                    $data['photo'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo'), $ticket->getStoragePath('protocolo/evidencia'), 'recepcion_evidencia.'.$request->file('photo')->extension());
+                    $data['photo'] = app(MediaService::class)->savePublicly($request->file('photo'), $ticket->getStoragePath('protocolo/evidencia'), 'recepcion_evidencia.'.$request->file('photo')->extension());
                 }
                 $data['comment'] = $request->input('comment');
 
@@ -123,13 +125,13 @@ class TicketProtocolController extends Controller
                     // Manejar formato múltiple antiguo
                     if ($request->hasFile('photos')) {
                         foreach ($request->file('photos') as $idx => $file) {
-                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_'.date('His').'_'.$idx.'.'.$file->extension());
+                            $photos[] = app(MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_'.date('His').'_'.$idx.'.'.$file->extension());
                         }
                     }
                     // Manejar nuevos campos individuales del diseño premium
                     foreach (['photo_inst_1', 'photo_inst_2', 'photo_inst_3'] as $idx => $field) {
                         if ($request->hasFile($field)) {
-                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($request->file($field), $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_premium_'.date('His').'_'.$idx.'.'.$request->file($field)->extension());
+                            $photos[] = app(MediaService::class)->savePublicly($request->file($field), $ticket->getStoragePath('protocolo/evidencia'), 'instalacion_premium_'.date('His').'_'.$idx.'.'.$request->file($field)->extension());
                         }
                     }
                     $data['photos'] = array_merge($data['photos'], $photos);
@@ -165,8 +167,8 @@ class TicketProtocolController extends Controller
                         'ticket_id' => $ticket->id,
                         'old_imei' => $request->input('old_imei'),
                         'reason' => $request->input('replace_reason'),
-                        'imei_photo_path' => $request->hasFile('imei_photo_path') ? app(\App\Services\MediaService::class)->savePublicly($request->file('imei_photo_path'), $ticket->getStoragePath('protocolo/reemplazos'), 'solicitud_reemplazo_imei.'.$request->file('imei_photo_path')->extension()) : null,
-                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? app(\App\Services\MediaService::class)->savePublicly($request->file('iccid_photo_path'), $ticket->getStoragePath('protocolo/reemplazos'), 'solicitud_reemplazo_sim.'.$request->file('iccid_photo_path')->extension()) : null,
+                        'imei_photo_path' => $request->hasFile('imei_photo_path') ? app(MediaService::class)->savePublicly($request->file('imei_photo_path'), $ticket->getStoragePath('protocolo/reemplazos'), 'solicitud_reemplazo_imei.'.$request->file('imei_photo_path')->extension()) : null,
+                        'iccid_photo_path' => $request->hasFile('iccid_photo_path') ? app(MediaService::class)->savePublicly($request->file('iccid_photo_path'), $ticket->getStoragePath('protocolo/reemplazos'), 'solicitud_reemplazo_sim.'.$request->file('iccid_photo_path')->extension()) : null,
                         'requested_by' => Auth::id(),
                         'status' => 'pending',
                     ]);
@@ -184,12 +186,12 @@ class TicketProtocolController extends Controller
 
                 $updateData = [];
                 if ($reqGps) {
-                    $updateData['old_imei_visible_photo'] = app(\App\Services\MediaService::class)->savePublicly($request->file('old_imei_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_imei_remover.'.$request->file('old_imei_photo')->extension());
-                    $updateData['new_imei_visible_photo'] = app(\App\Services\MediaService::class)->savePublicly($request->file('new_imei_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_imei_nuevo.'.$request->file('new_imei_photo')->extension());
+                    $updateData['old_imei_visible_photo'] = app(MediaService::class)->savePublicly($request->file('old_imei_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_imei_remover.'.$request->file('old_imei_photo')->extension());
+                    $updateData['new_imei_visible_photo'] = app(MediaService::class)->savePublicly($request->file('new_imei_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_imei_nuevo.'.$request->file('new_imei_photo')->extension());
                 }
                 if ($reqSim) {
-                    $updateData['old_iccid_visible_photo'] = app(\App\Services\MediaService::class)->savePublicly($request->file('old_iccid_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_sim_remover.'.$request->file('old_iccid_photo')->extension());
-                    $updateData['new_iccid_visible_photo'] = app(\App\Services\MediaService::class)->savePublicly($request->file('new_iccid_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_sim_nuevo.'.$request->file('new_iccid_photo')->extension());
+                    $updateData['old_iccid_visible_photo'] = app(MediaService::class)->savePublicly($request->file('old_iccid_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_sim_remover.'.$request->file('old_iccid_photo')->extension());
+                    $updateData['new_iccid_visible_photo'] = app(MediaService::class)->savePublicly($request->file('new_iccid_photo'), $ticket->getStoragePath('protocolo/reemplazos'), 'reemplazo_sim_nuevo.'.$request->file('new_iccid_photo')->extension());
                 }
 
                 if (! empty($updateData)) {
@@ -218,13 +220,13 @@ class TicketProtocolController extends Controller
                     // Antiguo múltiple
                     if ($request->hasFile('photos')) {
                         foreach ($request->file('photos') as $idx => $file) {
-                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_'.date('His').'_'.$idx.'.'.$file->extension());
+                            $photos[] = app(MediaService::class)->savePublicly($file, $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_'.date('His').'_'.$idx.'.'.$file->extension());
                         }
                     }
                     // Nuevos individuales
                     foreach (['photo_conn_1', 'photo_conn_2'] as $idx => $field) {
                         if ($request->hasFile($field)) {
-                            $photos[] = app(\App\Services\MediaService::class)->savePublicly($request->file($field), $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_premium_'.date('His').'_'.$idx.'.'.$request->file($field)->extension());
+                            $photos[] = app(MediaService::class)->savePublicly($request->file($field), $ticket->getStoragePath('protocolo/evidencia'), 'conexiones_premium_'.date('His').'_'.$idx.'.'.$request->file($field)->extension());
                         }
                     }
 
@@ -245,28 +247,28 @@ class TicketProtocolController extends Controller
                 $data = $protocol->final_photos ?? [];
                 $p = $ticket->getStoragePath('protocolo/evidencia');
                 if ($request->hasFile('photo_gps_location')) {
-                    $data['gps_location'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_gps_location'), $p, 'final_gps_oculto.'.$request->file('photo_gps_location')->extension());
+                    $data['gps_location'] = app(MediaService::class)->savePublicly($request->file('photo_gps_location'), $p, 'final_gps_oculto.'.$request->file('photo_gps_location')->extension());
                 }
                 if ($request->hasFile('photo_dashboard_assembly')) {
-                    $data['dashboard_assembly'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_dashboard_assembly'), $p, 'final_armado.'.$request->file('photo_dashboard_assembly')->extension());
+                    $data['dashboard_assembly'] = app(MediaService::class)->savePublicly($request->file('photo_dashboard_assembly'), $p, 'final_armado.'.$request->file('photo_dashboard_assembly')->extension());
                 }
                 if ($request->hasFile('photo_final_tachometer')) {
-                    $data['final_tachometer'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_tachometer'), $p, 'final_tacometro.'.$request->file('photo_final_tachometer')->extension());
+                    $data['final_tachometer'] = app(MediaService::class)->savePublicly($request->file('photo_final_tachometer'), $p, 'final_tacometro.'.$request->file('photo_final_tachometer')->extension());
                 }
                 if ($request->hasFile('photo_cabin')) {
-                    $data['cabin'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_cabin'), $p, 'final_cabina.'.$request->file('photo_cabin')->extension());
+                    $data['cabin'] = app(MediaService::class)->savePublicly($request->file('photo_cabin'), $p, 'final_cabina.'.$request->file('photo_cabin')->extension());
                 }
                 if ($request->hasFile('photo_final_front')) {
-                    $data['final_front'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_front'), $p, 'final_exterior_frente.'.$request->file('photo_final_front')->extension());
+                    $data['final_front'] = app(MediaService::class)->savePublicly($request->file('photo_final_front'), $p, 'final_exterior_frente.'.$request->file('photo_final_front')->extension());
                 }
                 if ($request->hasFile('photo_final_rear')) {
-                    $data['final_rear'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_rear'), $p, 'final_exterior_atras.'.$request->file('photo_final_rear')->extension());
+                    $data['final_rear'] = app(MediaService::class)->savePublicly($request->file('photo_final_rear'), $p, 'final_exterior_atras.'.$request->file('photo_final_rear')->extension());
                 }
                 if ($request->hasFile('photo_final_left')) {
-                    $data['final_left'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_left'), $p, 'final_exterior_izq.'.$request->file('photo_final_left')->extension());
+                    $data['final_left'] = app(MediaService::class)->savePublicly($request->file('photo_final_left'), $p, 'final_exterior_izq.'.$request->file('photo_final_left')->extension());
                 }
                 if ($request->hasFile('photo_final_right')) {
-                    $data['final_right'] = app(\App\Services\MediaService::class)->savePublicly($request->file('photo_final_right'), $p, 'final_exterior_der.'.$request->file('photo_final_right')->extension());
+                    $data['final_right'] = app(MediaService::class)->savePublicly($request->file('photo_final_right'), $p, 'final_exterior_der.'.$request->file('photo_final_right')->extension());
                 }
 
                 $protocol->update([

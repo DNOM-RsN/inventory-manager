@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\AppSettingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class AppSetting extends Model
 {
-    /** @use HasFactory<\Database\Factories\AppSettingFactory> */
+    /** @use HasFactory<AppSettingFactory> */
     use HasFactory;
 
     protected $fillable = ['key', 'value'];
@@ -15,11 +17,11 @@ class AppSetting extends Model
     protected static function booted()
     {
         static::saved(function () {
-            \Illuminate\Support\Facades\Cache::forget('app_settings');
+            Cache::forget('app_settings');
         });
 
         static::deleted(function () {
-            \Illuminate\Support\Facades\Cache::forget('app_settings');
+            Cache::forget('app_settings');
         });
     }
 }

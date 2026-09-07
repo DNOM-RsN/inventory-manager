@@ -71,8 +71,8 @@
         table.dataTable { border-bottom: none !important; border-collapse: collapse !important; width: 100% !important; }
         table.dataTable thead th { border-bottom: 1px solid #f3f4f6 !important; padding: 1rem 1.5rem !important; background: #f9fafb !important; color: #4b5563 !important; text-align: left; font-size: 0.75rem; text-transform: uppercase; font-weight: 600; white-space: nowrap !important; }
         .dark table.dataTable thead th { background: rgba(17, 24, 39, 0.4) !important; border-color: #1f2937 !important; color: #9ca3af !important; }
-        table.dataTable tbody td { padding: 1rem 1.5rem !important; border-bottom: 1px solid #f3f4f6 !important; white-space: normal !important; word-break: break-all !important; overflow-wrap: break-word !important; }
-        .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; padding: 1rem 1.5rem !important;}
+        table.dataTable tbody td { padding: 0.75rem 1rem !important; border-bottom: 1px solid #f3f4f6 !important; white-space: normal !important; overflow-wrap: break-word !important; word-break: normal !important; font-size: 0.8125rem !important; }
+        .dark table.dataTable tbody td { border-color: #374151 !important; color: #9ca3af !important; padding: 0.75rem 1rem !important;}
         .dataTables_info { color: #6b7280 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-top: 1rem !important; }
         .dark .dataTables_info { color: #9ca3af !important; }
         .dataTables_length { color: #6b7280 !important; font-size: 0.875rem !important; font-weight: 500 !important; margin-top: 1rem !important; display: flex !important; align-items: center !important; }
@@ -92,8 +92,15 @@
         .dt-button:hover { background: #f3f4f6 !important; border-color: #d1d5db !important; }
         .dark .dt-button:hover { background: #374151 !important; border-color: #4b5563 !important; }
 
+        /* Header Separator (used in table cards across the app) */
+        .header-separator { height: 1px; width: 100%; background-color: #f3f4f6; }
+        .dark .header-separator { background-color: #374151; }
+
         /* Custom Scrollbar for Dropdowns / Global */
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        
+        /* SweetAlert2 Global Typography Override */
+        .swal2-container { font-family: Outfit, sans-serif !important; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(107, 114, 128, 0.2); border-radius: 20px; }
         .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.2); }
@@ -776,6 +783,16 @@ window.addEventListener('resize', checkMobile);">
 })();
 </script>
 @endauth
+
+{{-- DataTables Core & Extensions JS --}}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
 
 @stack('scripts')
 

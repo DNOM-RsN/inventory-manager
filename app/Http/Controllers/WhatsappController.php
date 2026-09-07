@@ -2,17 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendWhatsappMessageJob;
+use App\Models\AppSetting;
+use App\Models\WhatsappLog;
 use App\Models\WhatsappSetting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\View\View;
 
 class WhatsappController extends Controller
 {
     /**
      * Muestra el módulo de configuración del Bot de WhatsApp.
      */
-    public function index(): \Illuminate\View\View
+    public function index(): View
     {
         $setting = WhatsappSetting::instance();
 
@@ -25,7 +32,7 @@ class WhatsappController extends Controller
     /**
      * Guarda las credenciales de la API Oficial (Canal B).
      */
-    public function updateCredentials(Request $request): \Illuminate\Http\RedirectResponse
+    public function updateCredentials(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'official_access_token' => ['nullable', 'string'],
@@ -34,16 +41,16 @@ class WhatsappController extends Controller
             'whatsapp_cobros_destination' => ['nullable', 'string', 'max:255'],
         ]);
 
-        WhatsappSetting::instance()->update(array_filter($validated, fn($k) => in_array($k, [
-            'official_access_token', 'official_phone_number_id', 'official_verify_token'
+        WhatsappSetting::instance()->update(array_filter($validated, fn ($k) => in_array($k, [
+            'official_access_token', 'official_phone_number_id', 'official_verify_token',
         ]), ARRAY_FILTER_USE_KEY));
 
         if (array_key_exists('whatsapp_cobros_destination', $validated)) {
-            \App\Models\AppSetting::updateOrCreate(
+            AppSetting::updateOrCreate(
                 ['key' => 'whatsapp_cobros_destination'],
                 ['value' => $validated['whatsapp_cobros_destination']]
             );
-            \Illuminate\Support\Facades\Cache::forget('app_settings');
+            Cache::forget('app_settings');
         }
 
         return redirect()->route('whatsapp.index')
@@ -107,7 +114,7 @@ class WhatsappController extends Controller
 
         try {
             // Despachamos el Job con tipo 'test'
-            \App\Jobs\SendWhatsappMessageJob::dispatch($phone, $message, 'test');
+            SendWhatsappMessageJob::dispatch($phone, $message, 'test');
 
             return response()->json([
                 'success' => true,
@@ -126,7 +133,7 @@ class WhatsappController extends Controller
      */
     public function logout(): JsonResponse
     {
-        $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/logout';
+        $botUrl = config('services.bot.url', 'http://localhost:3000').'/api/bot/logout';
         $botToken = trim((string) config('services.bot.api_token'));
 
         try {
@@ -163,7 +170,7 @@ class WhatsappController extends Controller
     {
         $request->validate(['phone' => 'required|string']);
 
-        $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/pairing-code';
+        $botUrl = config('services.bot.url', 'http://localhost:3000').'/api/bot/pairing-code';
         $botToken = trim((string) config('services.bot.api_token'));
 
         try {
@@ -182,7 +189,7 @@ class WhatsappController extends Controller
      */
     public function cancelPairingCode(): JsonResponse
     {
-        $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000').'/api/bot/cancel-pairing';
+        $botUrl = config('services.bot.url', 'http://localhost:3000').'/api/bot/cancel-pairing';
         $botToken = trim((string) config('services.bot.api_token'));
 
         try {
@@ -200,7 +207,7 @@ class WhatsappController extends Controller
      */
     public function getLogs(): JsonResponse
     {
-        $logs = \App\Models\WhatsappLog::orderBy('created_at', 'desc')->limit(10)->get();
+        $logs = WhatsappLog::orderBy('created_at', 'desc')->limit(10)->get();
 
         return response()->json($logs);
     }
@@ -248,15 +255,15 @@ class WhatsappController extends Controller
     /**
      * Sube y reemplaza el manual PDF único para enviar a los clientes.
      */
-    public function uploadManual(Request $request): \Illuminate\Http\RedirectResponse
+    public function uploadManual(Request $request): RedirectResponse
     {
         $request->validate([
             'manual_pdf' => ['required', 'file', 'mimes:pdf', 'max:10240'], // max 10MB
         ]);
 
         $dir = public_path('manualbot');
-        if (! \Illuminate\Support\Facades\File::exists($dir)) {
-            \Illuminate\Support\Facades\File::makeDirectory($dir, 0755, true);
+        if (! File::exists($dir)) {
+            File::makeDirectory($dir, 0755, true);
         }
 
         $file = $request->file('manual_pdf');

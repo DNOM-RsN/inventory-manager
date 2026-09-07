@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Commission;
+use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Yajra\DataTables\Facades\DataTables;
 
 class CommissionReportController extends Controller
 {
@@ -36,26 +38,28 @@ class CommissionReportController extends Controller
                 $query->whereDate('created_at', '<=', $request->end_date);
             }
 
-            return \Yajra\DataTables\Facades\DataTables::of($query)
+            return DataTables::of($query)
                 ->editColumn('created_at', function ($comm) {
-                    return $comm->created_at->format('d/m/Y') . '<div class="text-[10px] text-gray-400">' . $comm->created_at->format('H:i') . '</div>';
+                    return $comm->created_at->format('d/m/Y').'<div class="text-[10px] text-gray-400">'.$comm->created_at->format('H:i').'</div>';
                 })
                 ->addColumn('technician', function ($comm) {
-                    return '<span class="font-bold text-gray-900 dark:text-white">' . ($comm->user->name ?? 'N/A') . '</span>';
+                    return '<span class="font-bold text-gray-900 dark:text-white">'.($comm->user->name ?? 'N/A').'</span>';
                 })
                 ->addColumn('client', function ($comm) {
-                    return '<div class="font-medium text-gray-800 dark:text-gray-200">' . ($comm->sale->client->name ?? 'N/A') . '</div>';
+                    return '<div class="font-medium text-gray-800 dark:text-gray-200">'.($comm->sale->client->name ?? 'N/A').'</div>';
                 })
                 ->addColumn('plate', function ($comm) {
                     $plate = $comm->sale->vehicle_plate;
-                    return '<span class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest font-mono whitespace-nowrap"><span class="material-symbols-outlined !text-[12px] align-middle">directions_car</span> ' . $plate . '</span>';
+
+                    return '<span class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest font-mono whitespace-nowrap"><span class="material-symbols-outlined !text-[12px] align-middle">directions_car</span> '.$plate.'</span>';
                 })
                 ->editColumn('concept', function ($comm) {
-                    return '<span class="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-gray-700 dark:text-gray-300">' . $comm->concept . '</span>';
+                    return '<span class="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-gray-700 dark:text-gray-300">'.$comm->concept.'</span>';
                 })
                 ->editColumn('amount', function ($comm) {
                     $symbol = app_setting('currency_symbol', 'L.');
-                    return '<span class="font-black text-brand-600 dark:text-brand-400 text-right block">' . $symbol . ' ' . number_format($comm->amount, 2) . '</span>';
+
+                    return '<span class="font-black text-brand-600 dark:text-brand-400 text-right block">'.$symbol.' '.number_format($comm->amount, 2).'</span>';
                 })
                 ->editColumn('status', function ($comm) {
                     if ($comm->status === 'paid_to_technician') {
@@ -70,20 +74,22 @@ class CommissionReportController extends Controller
                     if ($comm->status === 'pending' && $comm->client_paid) {
                         $payRoute = route('reports.commissions.pay', $comm->id);
                         $csrf = csrf_field();
+
                         return '<div class="text-right"><form action="'.$payRoute.'" method="POST" class="inline-block form-pay-commission">
-                                    ' . $csrf . '
+                                    '.$csrf.'
                                     <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-black text-brand-600 hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20 transition-colors">
                                         Desembolsar
                                     </button>
                                 </form></div>';
                     }
+
                     return '';
                 })
                 ->rawColumns(['created_at', 'technician', 'client', 'plate', 'concept', 'amount', 'status', 'action'])
                 ->make(true);
         }
-        
-        $technicians = \App\Models\User::whereHas('role', function ($q) {
+
+        $technicians = User::whereHas('role', function ($q) {
             $q->where('name', 'Técnico');
         })->get();
 
@@ -103,7 +109,7 @@ class CommissionReportController extends Controller
      */
     public function markAsPaid(Request $request, Commission $commission)
     {
-        if (!$commission->client_paid) {
+        if (! $commission->client_paid) {
             return back()->with('error', 'No se puede desembolsar esta comisión porque el cliente aún no ha pagado.');
         }
 
@@ -113,7 +119,7 @@ class CommissionReportController extends Controller
         ]);
 
         // Notificar al técnico sobre el pago
-        app(\App\Services\NotificationService::class)->notifyCommissionPaid($commission);
+        app(NotificationService::class)->notifyCommissionPaid($commission);
 
         return back()->with('success', 'Comisión marcada como desembolsada exitosamente.');
     }

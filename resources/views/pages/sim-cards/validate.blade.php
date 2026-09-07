@@ -11,7 +11,7 @@
                 </span>
             </div>
             <x-ui.button variant="outline" size="sm" href="{{ route('sim-cards.index') }}">
-                <span class="material-symbols-outlined text-sm!">arrow_back</span>
+                <span class="material-symbols-outlined !text-sm">arrow_back</span>
                 Volver al Listado
             </x-ui.button>
         </div>
@@ -112,7 +112,7 @@
                         </div>
 
                         <x-ui.button type="submit" id="submit-btn" variant="primary" fullWidth="true" size="lg"
-                            className="shadow-lg! shadow-blue-900/20!">
+                            className="!shadow-lg shadow-blue-900/!20">
                             <span class="material-symbols-outlined">inventory_2</span>
                             CONFIRMAR RECEPCIÓN
                         </x-ui.button>

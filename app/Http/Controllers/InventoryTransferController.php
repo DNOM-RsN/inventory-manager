@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GpsDevice;
+use App\Models\SimCard;
+use App\Models\Warehouse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class InventoryTransferController extends Controller
 {
     public function index()
     {
-        $warehouses = \App\Models\Warehouse::select('id', 'name')->get();
+        $warehouses = Warehouse::select('id', 'name')->get();
 
         return view('pages.inventory.traslados.index', [
             'title' => 'Traslados de Inventario',
@@ -31,7 +35,7 @@ class InventoryTransferController extends Controller
         $boxCode = $request->box_code ? trim($request->box_code) : null;
 
         try {
-            \Illuminate\Support\Facades\DB::beginTransaction();
+            DB::beginTransaction();
 
             if ($type === 'box') {
                 $lines = preg_split('/[\r\n,]+/', $identifiersText, -1, PREG_SPLIT_NO_EMPTY);
@@ -47,7 +51,7 @@ class InventoryTransferController extends Controller
                     return response()->json(['error' => 'No se seleccionaron cajas válidas para transferir.'], 400);
                 }
 
-                $foundDevices = \App\Models\GpsDevice::whereIn('box_code', $sourceBoxes)->get();
+                $foundDevices = GpsDevice::whereIn('box_code', $sourceBoxes)->get();
                 $foundCount = $foundDevices->count();
 
                 if ($foundCount === 0) {
@@ -62,9 +66,9 @@ class InventoryTransferController extends Controller
                     $updateData['box_code'] = $boxCode;
                 }
 
-                \App\Models\GpsDevice::whereIn('id', $foundDevices->pluck('id'))->update($updateData);
+                GpsDevice::whereIn('id', $foundDevices->pluck('id'))->update($updateData);
 
-                \Illuminate\Support\Facades\DB::commit();
+                DB::commit();
                 $cajasText = count($sourceBoxes) === 1 ? 'la caja '.$sourceBoxes[0] : count($sourceBoxes).' cajas';
 
                 return response()->json(['success' => "Se trasladaron exitosamente {$foundCount} dispositivos de {$cajasText}."]);
@@ -91,7 +95,7 @@ class InventoryTransferController extends Controller
             $notFoundItems = [];
 
             if ($type === 'gps') {
-                $foundDevices = \App\Models\GpsDevice::whereIn('imei', $requestedIdentifiers)->get();
+                $foundDevices = GpsDevice::whereIn('imei', $requestedIdentifiers)->get();
                 $foundImeis = $foundDevices->pluck('imei')->toArray();
 
                 // Realizar actualización
@@ -103,12 +107,12 @@ class InventoryTransferController extends Controller
                     $updateData['box_code'] = $boxCode;
                 }
 
-                \App\Models\GpsDevice::whereIn('imei', $foundImeis)->update($updateData);
+                GpsDevice::whereIn('imei', $foundImeis)->update($updateData);
 
                 $foundCount = count($foundImeis);
                 $notFoundItems = array_diff($requestedIdentifiers, $foundImeis);
             } else {
-                $foundSims = \App\Models\SimCard::whereIn('iccid', $requestedIdentifiers)->get();
+                $foundSims = SimCard::whereIn('iccid', $requestedIdentifiers)->get();
                 $foundIccids = $foundSims->pluck('iccid')->toArray();
 
                 // Realizar actualización
@@ -120,13 +124,13 @@ class InventoryTransferController extends Controller
                     $updateData['box_no'] = $boxCode; // Taking box_code into box_no column for SIMCards based on migration
                 }
 
-                \App\Models\SimCard::whereIn('iccid', $foundIccids)->update($updateData);
+                SimCard::whereIn('iccid', $foundIccids)->update($updateData);
 
                 $foundCount = count($foundIccids);
                 $notFoundItems = array_diff($requestedIdentifiers, $foundIccids);
             }
 
-            \Illuminate\Support\Facades\DB::commit();
+            DB::commit();
 
             $message = "Se trasladaron exitosamente {$foundCount} de {$requestedCount} dispositivos seleccionados.";
 
@@ -143,7 +147,7 @@ class InventoryTransferController extends Controller
             return response()->json(['success' => $message]);
 
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\DB::rollBack();
+            DB::rollBack();
 
             return response()->json(['error' => 'Error al procesar el traslado: '.$e->getMessage()], 500);
         }

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -9,7 +10,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        \Illuminate\Support\Facades\DB::table('permissions')->insert([
+        DB::table('permissions')->insert([
             'name' => 'Visualizar registros de otros (Historial GPS)',
             'slug' => 'inventory.gps.view_others_history',
             'module' => 'Inventario',
@@ -23,7 +24,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        \Illuminate\Support\Facades\DB::table('permissions')
+        DB::table('permissions')
             ->where('slug', 'inventory.gps.view_others_history')
             ->delete();
     }

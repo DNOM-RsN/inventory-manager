@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ReprocessInstallationLogJob;
 use App\Models\InstallationLog;
 use App\Models\MassSyncLog;
 use Carbon\Carbon;
@@ -10,6 +11,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 
 class InstallationReportController extends Controller implements HasMiddleware
 {
@@ -409,7 +411,7 @@ class InstallationReportController extends Controller implements HasMiddleware
             return back()->with('error', 'Este log ya se está procesando en segundo plano.');
         }
 
-        \App\Jobs\ReprocessInstallationLogJob::dispatch($massLog);
+        ReprocessInstallationLogJob::dispatch($massLog);
 
         return back()->with('success', 'Se ha iniciado el reprocesamiento en segundo plano. El progreso se actualizará en breve.');
     }
@@ -419,7 +421,7 @@ class InstallationReportController extends Controller implements HasMiddleware
         return view('pages.reports.installations.show', compact('massLog'));
     }
 
-    public function massLogData(\Illuminate\Http\Request $request, MassSyncLog $massLog)
+    public function massLogData(Request $request, MassSyncLog $massLog)
     {
         try {
             // El servidor de producción tiene max_allowed_packet bajo; leer raw_data por fragmentos.
@@ -534,7 +536,7 @@ class InstallationReportController extends Controller implements HasMiddleware
             return null;
         }
         try {
-            return \Carbon\Carbon::parse($value)->format('Y-m-d H:i:s');
+            return Carbon::parse($value)->format('Y-m-d H:i:s');
         } catch (\Exception $e) {
             return null;
         }
@@ -614,7 +616,7 @@ class InstallationReportController extends Controller implements HasMiddleware
 
         $fileName = "facturacion_instalaciones_{$year}_{$month}".($week !== 'all' ? "_sem{$week}" : '').'.xlsx';
 
-        $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
+        $writer = SimpleExcelWriter::streamDownload($fileName);
 
         // Agrupar e identificar financieras reales del periodo
         $unifiedGroups = InstallationLog::query()
@@ -715,7 +717,7 @@ class InstallationReportController extends Controller implements HasMiddleware
         }
 
         $fileName = "reporte_diario_instalaciones_{$year}_{$month}".($week !== 'all' ? "_sem{$week}" : '').'.xlsx';
-        $writer = \Spatie\SimpleExcel\SimpleExcelWriter::streamDownload($fileName);
+        $writer = SimpleExcelWriter::streamDownload($fileName);
 
         // Cabecera
         $header = ['Punto de Distribución'];

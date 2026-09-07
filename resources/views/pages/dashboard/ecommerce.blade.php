@@ -85,8 +85,8 @@
                 </div>
                 <div class="relative flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total GPS</p>
-                        <h3 class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{{ number_format($gpsTotal) }}
+                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total GPS (Stock + Prog)</p>
+                        <h3 class="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{{ number_format($gpsStock + $gpsProgrammed) }}
                         </h3>
                     </div>
                     <div
@@ -296,7 +296,7 @@
                         </div>
                         <div class="relative min-h-[300px] w-full">
                             <div id="distributionsChart"
-                                class="[&_.apexcharts-tooltip]:bg-white! [&_.apexcharts-tooltip]:border-gray-200! [&_.apexcharts-tooltip]:shadow-xl! [&_.apexcharts-tooltip]:dark:bg-gray-800! [&_.apexcharts-tooltip]:dark:border-gray-700! [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:bg-gray-50! [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:border-b-gray-200! [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:bg-gray-700! [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:border-b-gray-600!">
+                                class="[&_.apexcharts-tooltip]:!bg-white [&_.apexcharts-tooltip]:!border-gray-200 [&_.apexcharts-tooltip]:!shadow-xl [&_.apexcharts-tooltip]:dark:!bg-gray-800 [&_.apexcharts-tooltip]:dark:!border-gray-700 [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:!bg-gray-50 [&_.apexcharts-tooltip.apexcharts-theme-light_.apexcharts-tooltip-title]:!border-b-gray-200 [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:!bg-gray-700 [&_.apexcharts-tooltip.apexcharts-theme-dark_.apexcharts-tooltip-title]:!border-b-gray-600">
                             </div>
                         </div>
                     </div>
@@ -305,7 +305,7 @@
                 @can('tickets.view')
                     <!-- Support Priority Chart -->
                     <div
-                        class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 {{ !auth()->user()->hasPermission('inventory.view') ? 'lg:col-span-3' : '' }}">
+                        class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 {{ auth()->user()->hasPermission('inventory.view') ? 'lg:col-span-1' : 'lg:col-span-1 lg:col-start-2' }}">
                         <div class="mb-6 flex items-center justify-between">
                             <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                 <span class="material-symbols-outlined text-red-500">priority_high</span>
@@ -377,7 +377,7 @@
                     @canany(['gps_devices.create', 'inventory.view'])
                         <!-- Top Programmers (GPS) -->
                         <div
-                            class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 {{ !auth()->user()->hasPermission('inventory.view') ? 'lg:col-span-2' : '' }}">
+                            class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 {{ auth()->user()->hasPermission('inventory.view') ? 'lg:col-span-2' : '' }}">
                             <div class="mb-6 flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
                                 <h3
                                     class="font-bold text-gray-900 dark:text-white flex items-center gap-2 uppercase tracking-tight text-sm">
@@ -433,7 +433,7 @@
         <div data-id="row-charts-2" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <!-- Donut Chart: GPS Status -->
             <div
-                class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 {{ !auth()->user()->hasPermission('inventory.view') ? 'lg:col-span-3' : '' }}">
+                class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 lg:col-span-1 {{ !auth()->user()->hasPermission('tickets.view') ? 'lg:col-start-2' : '' }}">
                 <div class="mb-6 flex items-center justify-between">
                     <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2 text-sm uppercase tracking-tight">
                         <span class="material-symbols-outlined text-green-500">inventory_2</span>
@@ -469,6 +469,132 @@
                     </div>
                     <div class="flex min-h-[300px] items-center justify-center">
                         <div id="problemTypeChart" class="w-full flex justify-center"></div>
+                    </div>
+                </div>
+            @endcan
+        </div>
+
+        <!-- Movimientos de Inventario (Entradas / Salidas) -->
+        <div data-id="section-movements" class="grid grid-cols-1 gap-6 lg:grid-cols-2 mb-6">
+            @can('inventory.view')
+                <!-- Panel de Entradas -->
+                <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden flex flex-col h-full">
+                    <div class="border-b border-gray-100 p-6 dark:border-gray-800">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="material-symbols-outlined text-emerald-500">download</span>
+                                Entradas de Inventario
+                            </h3>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-500 dark:bg-gray-800/50 dark:text-gray-400">
+                                <tr>
+                                    <th class="px-6 py-4 font-medium">Lote / Origen</th>
+                                    <th class="px-6 py-4 font-medium">Items</th>
+                                    <th class="px-6 py-4 font-medium">Tipo</th>
+                                    <th class="px-6 py-4 font-medium text-right">Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse($recentInputs as $input)
+                                    <tr class="transition-colors hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+                                        <td class="px-6 py-4">
+                                            <div class="font-semibold text-gray-900 dark:text-white">{{ $input->title }}</div>
+                                        </td>
+                                        <td class="px-6 py-4 font-black text-emerald-600 dark:text-emerald-400">
+                                            +{{ $input->quantity }} items
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <div class="flex flex-col items-start gap-1.5 min-w-25">
+                                                @if($input->type === 'GPS')
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                        GPS
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-teal-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                        SIM
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 text-right text-gray-500 dark:text-gray-400">
+                                            {{ Carbon\Carbon::parse($input->date)->diffForHumans() }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-6 py-8 text-center text-gray-500">No hay entradas recientes.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Panel de Salidas -->
+                <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden flex flex-col h-full">
+                    <div class="border-b border-gray-100 p-6 dark:border-gray-800">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="material-symbols-outlined text-orange-500">upload</span>
+                                Salidas de Inventario
+                            </h3>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-500 dark:bg-gray-800/50 dark:text-gray-400">
+                                <tr>
+                                    <th class="px-6 py-4 font-medium">Destino / Cliente</th>
+                                    <th class="px-6 py-4 font-medium">Items</th>
+                                    <th class="px-6 py-4 font-medium">Tipo</th>
+                                    <th class="px-6 py-4 font-medium text-right">Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @forelse($recentOutputs as $output)
+                                    <tr class="transition-colors hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+                                        <td class="px-6 py-4">
+                                            <div class="font-semibold text-gray-900 dark:text-white">{{ $output->title }}</div>
+                                        </td>
+                                        <td class="px-6 py-4 font-black text-orange-600 dark:text-orange-400">
+                                            -{{ $output->quantity }} items
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <div class="flex flex-col items-start gap-1.5 min-w-25">
+                                                @if($output->type === 'Distribución')
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm shadow-amber-200 dark:shadow-none">
+                                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                        Distribución
+                                                    </span>
+                                                @elseif(str_starts_with($output->type, 'Tarea'))
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm shadow-blue-200 dark:shadow-none">
+                                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                        {{ $output->type }}
+                                                    </span>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm shadow-emerald-200 dark:shadow-none">
+                                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                                        Venta
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 text-right text-gray-500 dark:text-gray-400">
+                                            {{ Carbon\Carbon::parse($output->date)->diffForHumans() }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-6 py-8 text-center text-gray-500">No hay salidas recientes.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             @endcan
@@ -511,7 +637,7 @@
                                             {{ $dist->items_sum_quantity ?? 0 }} items
                                         </td>
                                         <td class="px-6 py-4">
-                                            <div class="flex flex-col items-start gap-1.5 min-w-[120px]">
+                                            <div class="flex flex-col items-start gap-1.5 min-w-30">
                                                 @if ($dist->status === 'pending')
                                                     <span
                                                         class="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm shadow-amber-200 dark:shadow-none">

@@ -1,0 +1,367 @@
+@extends('layouts.app')
+
+
+@section('content')
+    <div x-data="{
+        showForm: {{ $errors->any() ? 'true' : 'false' }},
+        editMode: {{ old('_method') === 'PUT' ? 'true' : 'false' }},
+        typeForm: {
+            id: {{ Js::from(old('id')) }},
+            name: {{ Js::from(old('name', '')) }},
+            description: {{ Js::from(old('description', '')) }},
+            image_preview: null
+        },
+        isDragging: false,
+
+        openCreateForm() {
+            this.resetForm();
+            this.editMode = false;
+            this.showForm = true;
+        },
+
+        openEditForm(type) {
+            this.resetForm();
+            this.typeForm.id = type.id;
+            this.typeForm.name = type.name;
+            this.typeForm.description = type.description;
+            this.typeForm.image_preview = type.image_path ? '/' + type.image_path : null;
+            this.editMode = true;
+            this.showForm = true;
+        },
+
+        closeForm() {
+            this.showForm = false;
+            this.resetForm();
+        },
+
+        resetForm() {
+            this.typeForm = {
+                id: null,
+                name: '',
+                description: '',
+                image_preview: null
+            };
+            // Reset file input
+            if (document.getElementById('image')) {
+                document.getElementById('image').value = '';
+            }
+        },
+
+        confirmDelete(url) {
+            Swal.fire({
+                title: '¿Eliminar Tipo de Accesorio?',
+                text: 'Se eliminará este tipo de accesorio. Esta acción es irreversible.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar',
+                background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = url;
+
+                    const csrfToken = document.querySelector('meta[name=\'csrf-token\']').getAttribute('content');
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = '_token';
+                    csrfInput.value = csrfToken;
+                    form.appendChild(csrfInput);
+
+                    const methodInput = document.createElement('input');
+                    methodInput.type = 'hidden';
+                    methodInput.name = '_method';
+                    methodInput.value = 'DELETE';
+                    form.appendChild(methodInput);
+
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        },
+
+        handleImageChange(event) {
+            const file = event.target.files[0];
+            if (file) {
+                this.typeForm.image_preview = URL.createObjectURL(file);
+            }
+        },
+
+        handleDrop(event) {
+            const file = event.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                document.getElementById('image').files = dataTransfer.files;
+                this.typeForm.image_preview = URL.createObjectURL(file);
+            }
+        },
+
+        removeImage() {
+            this.typeForm.image_preview = null;
+            document.getElementById('image').value = '';
+        }
+    }" class="space-y-6">
+
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" x-show="!showForm">
+            <x-common.page-breadcrumb pageTitle="Maestro de Accesorios" />
+            @can('accessories.create')
+            <div class="flex items-center gap-3">
+                <x-ui.button variant="grad-primary" size="md" @click="openCreateForm()">
+                    <span class="material-symbols-outlined">add</span>
+                    Nuevo Tipo de Accesorio
+                </x-ui.button>
+            </div>
+            @endcan
+        </div>
+
+        <div class="space-y-6" x-show="!showForm">
+            <!-- Table Card -->
+            <div x-data="{
+                search: '',
+                filtersOpen: false,
+                columns: [
+                    { id: 0, name: '#', visible: true },
+                    { id: 1, name: 'Imagen', visible: true },
+                    { id: 2, name: 'Nombre', visible: true },
+                    { id: 3, name: 'Descripción', visible: true },
+                    { id: 4, name: 'Acciones', visible: true }
+                ],
+                toggleColumn(col) {
+                    const dt = $('#accessory-types-table').DataTable();
+                    dt.column(col.id).visible(col.visible);
+                }
+            }"
+                class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-brand-500">inventory_2</span>
+                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Catálogo de
+                            Materiales</h3>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                            <input type="text" x-model="search"
+                                @input="$('#accessory-types-table').DataTable().search(search).draw()"
+                                placeholder="Buscar accesorio..."
+                                class="h-10 rounded-lg border border-gray-300 bg-white pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 outline-none transition-all">
+                        </div>
+
+                        <div class="relative" @click.away="filtersOpen = false">
+                            <button @click="filtersOpen = !filtersOpen"
+                                class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 transition-all">
+                                <span class="material-symbols-outlined text-base">filter_list</span>
+                                Filtros
+                            </button>
+
+                            <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                                class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                                <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
+                                    Visibles</p>
+                                <div class="space-y-1">
+                                    <template x-for="col in columns" :key="col.id">
+                                        <label
+                                            class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors">
+                                            <input type="checkbox" x-model="col.visible" @change="toggleColumn(col)"
+                                                class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-700">
+                                            <span class="text-xs font-bold text-gray-700 dark:text-gray-300"
+                                                x-text="col.name"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="header-separator"></div>
+
+                <div class="max-w-full overflow-x-auto rounded-b-2xl">
+                    <table id="accessory-types-table" class="w-full text-left display">
+                        <thead>
+                            <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                <th class="index-column text-center text-gray-400" style="width: 40px !important">#</th>
+                                <th>Imagen</th>
+                                <th>Información del Accesorio</th>
+                                <th>Disponibilidad</th>
+                                @canany(['accessories.edit', 'accessories.delete'])
+                                <th class="text-right">Acciones</th>
+                                @endcanany
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            {{-- AJAX Content --}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create/Edit Form (Content Area) -->
+        <div x-show="showForm" style="display: none;" x-transition:enter="ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
+            class="rounded-3xl border border-gray-200 bg-white p-6 shadow-theme-xs dark:border-gray-700 dark:bg-gray-800 lg:p-10">
+
+            <!-- Form Header -->
+            <div class="mb-8 flex items-center justify-between">
+                <h4 class="text-xl font-semibold text-gray-800 dark:text-white/90"
+                    x-text="editMode ? 'Editar Tipo de Accesorio' : 'Nuevo Tipo de Accesorio'"></h4>
+
+                <button @click="closeForm()"
+                    class="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                    Volver a la lista
+                </button>
+            </div>
+
+            <!-- Form Body -->
+            <form :action="editMode ? '/accessory-types/' + typeForm.id : '{{ route('accessory-types.store') }}'" method="POST"
+                enctype="multipart/form-data" id="typeForm">
+                @csrf
+                <template x-if="editMode">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="id" x-model="typeForm.id">
+
+                <div class="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
+
+                    <!-- Image Upload (Drag & Drop) -->
+                    <div class="col-span-1 sm:col-span-2">
+                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
+                            Imagen
+                        </label>
+
+                        <div class="relative flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 transition-all hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                            :class="[
+                                isDragging ? 'border-brand-500 bg-brand-50 dark:border-brand-500 dark:bg-brand-500/10' :
+                                'border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/[0.02]',
+                                typeForm.image_preview ? 'h-auto min-h-37.5' : 'h-52'
+                            ]"
+                            @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
+                            @drop.prevent="isDragging = false; handleDrop($event)"
+                            @click="document.getElementById('image').click()">
+
+                            <input type="file" name="image" id="image" class="hidden"
+                                @change="handleImageChange" accept="image/png, image/jpeg, image/gif, image/webp">
+
+                            <!-- Preview State -->
+                            <template x-if="typeForm.image_preview">
+                                <div class="group relative flex items-center justify-center">
+                                    <img :src="typeForm.image_preview"
+                                        class="h-25 w-25 rounded-lg object-contain shadow-sm" alt="Preview">
+                                    <button type="button" @click.stop="removeImage()"
+                                        class="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white shadow-sm transition-transform hover:scale-110">
+                                        <span class="material-symbols-outlined text-xs">close</span>
+                                    </button>
+                                </div>
+                            </template>
+
+                            <!-- Upload State -->
+                            <template x-if="!typeForm.image_preview">
+                                <div class="flex flex-col items-center justify-center text-center">
+                                    <div
+                                        class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                                        <span class="material-symbols-outlined">cloud_upload</span>
+                                    </div>
+                                    <p class="mb-1 text-sm font-medium text-gray-800 dark:text-gray-200">
+                                        <span class="text-brand-500">Click para subir</span> o arrastrar y soltar
+                                    </p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                        SVG, PNG, JPG o GIF (max. 10MB)
+                                    </p>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Name -->
+                    <div class="col-span-1 sm:col-span-2">
+                        <label for="name"
+                            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Nombre</label>
+                        <input type="text" name="name" x-model="typeForm.name" id="name" required
+                            class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800">
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-span-1 sm:col-span-2">
+                        <label for="description"
+                            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Descripción</label>
+                        <textarea name="description" x-model="typeForm.description" id="description" rows="4" required
+                            class="dark:bg-dark-900 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"></textarea>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="col-span-1 flex items-center justify-end w-full gap-3 mt-4 sm:col-span-2">
+                        <button @click="closeForm()" type="button"
+                            class="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200 sm:w-auto">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                            class="flex justify-center w-full px-4 py-3 text-sm font-medium text-white rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600 sm:w-auto">
+                            <span x-text="editMode ? 'Actualizar' : 'Crear'"></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+    </div>
+@endsection
+
+@push('scripts')
+    <script>
+        $(document).ready(function() {
+
+            @if (session('error'))
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: '{{ session('error') }}',
+                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                    color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+                });
+            @endif
+
+            @if ($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Errores Detectados',
+                    html: `
+                        <ul class="text-left text-sm">
+                            @foreach ($errors->all() as $error)
+                                <li>• {{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    `,
+                    background: document.documentElement.classList.contains('dark') ? '#1f2937' : '#fff',
+                    color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
+                });
+            @endif
+            var table = initTailwindDataTable('#accessory-types-table', {
+                processing: true,
+                serverSide: true,
+                ajax: '{{ route('api.accessory-types.data') }}',
+                pdfOrientation: 'landscape',
+                columns: [
+                    { data: 'image_html', name: 'image', orderable: false, searchable: false, className: 'px-5 py-4' },
+                    { data: 'name_html', name: 'name' },
+                    { data: 'desc_html', name: 'description' },
+                    @canany(['accessories.edit', 'accessories.delete'])
+                    { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+                    @endcanany
+                ],
+                order: [
+                    [2, 'asc'] // Order by Name (Shifted +1 because of auto index)
+                ]
+            });
+        });
+    </script>
+@endpush

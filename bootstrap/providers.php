@@ -1,9 +1,15 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\EventServiceProvider;
+use App\Providers\FortifyResponseServiceProvider;
+use App\Providers\FortifyServiceProvider;
+use App\Providers\ViewServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\EventServiceProvider::class,
-    App\Providers\FortifyResponseServiceProvider::class,
-    App\Providers\FortifyServiceProvider::class,
-    App\Providers\ViewServiceProvider::class,
+    AppServiceProvider::class,
+    EventServiceProvider::class,
+    FortifyResponseServiceProvider::class,
+    FortifyServiceProvider::class,
+    ViewServiceProvider::class,
 ];

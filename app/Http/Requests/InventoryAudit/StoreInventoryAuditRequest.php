@@ -17,6 +17,8 @@ class StoreInventoryAuditRequest extends FormRequest
             'name' => 'required|string|max:255',
             'warehouse_id' => 'required|exists:warehouses,id',
             'audit_gps' => 'nullable|boolean',
+            'audit_gps_stock' => 'nullable|boolean',
+            'audit_gps_programmed' => 'nullable|boolean',
             'audit_sims' => 'nullable|boolean',
         ];
     }
