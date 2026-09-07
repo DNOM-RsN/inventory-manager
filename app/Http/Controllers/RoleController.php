@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Permission;
 use App\Models\Role;
+use App\Services\RolePermissionCacheService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Yajra\DataTables\Facades\DataTables;
 
 class RoleController extends Controller implements HasMiddleware
 {
@@ -26,7 +29,7 @@ class RoleController extends Controller implements HasMiddleware
         if ($request->ajax()) {
             $roles = Role::withCount('users');
 
-            return \Yajra\DataTables\Facades\DataTables::of($roles)
+            return DataTables::of($roles)
                 ->addColumn('role_html', function ($role) {
                     $color = match ($role->name) {
                         'Admin' => 'purple',
@@ -110,7 +113,7 @@ class RoleController extends Controller implements HasMiddleware
             $role->permissions()->sync($validated['permissions']);
         }
 
-        \App\Services\RolePermissionCacheService::rebuild($role);
+        RolePermissionCacheService::rebuild($role);
 
         return redirect()->route('roles.index')->with('success', 'Role created successfully.');
     }
@@ -141,14 +144,14 @@ class RoleController extends Controller implements HasMiddleware
         // Sync permissions (if empty array, it detaches all)
         // TODO: Remove this log
 
-        \Illuminate\Support\Facades\Log::info('Syncing permissions for role: '.$role->name, [
+        Log::info('Syncing permissions for role: '.$role->name, [
             'permissions_count' => count($request->input('permissions', [])),
             'permissions_ids' => $request->input('permissions', []),
         ]);
 
         $role->permissions()->sync($request->input('permissions', []));
 
-        \App\Services\RolePermissionCacheService::rebuild($role);
+        RolePermissionCacheService::rebuild($role);
 
         return redirect()->route('roles.index')->with('success', 'Role updated successfully.');
     }

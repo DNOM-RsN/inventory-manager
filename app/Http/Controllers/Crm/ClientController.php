@@ -14,14 +14,14 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\View\View;
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 
 class ClientController extends Controller implements HasMiddleware
 {
@@ -260,7 +260,7 @@ class ClientController extends Controller implements HasMiddleware
     /**
      * Envía las credenciales y el manual PDF al cliente vía WhatsApp.
      */
-    public function sendCredentials(Client $client): JsonResponse
+    public function sendCredentials(Request $request, Client $client): JsonResponse
     {
         if (empty($client->platform_username) || empty($client->whatsapp_number)) {
             return response()->json(['status' => 'error', 'message' => 'El cliente no tiene credenciales o número de WhatsApp.'], 422);
@@ -273,7 +273,7 @@ class ClientController extends Controller implements HasMiddleware
         $pcUrl = $client->platform_pc_url ?: 'https://gps.gpscontrol.com';
         $mobileUrl = $client->platform_mobile_url ?: 'https://m.gpscontrol.com';
 
-        $message = "Hola, buen día Sr. {$firstName},\n\nLe saluda Darwin Ordoñez del Equipo de Monitoreo de *Multiservice Solutions*.\n\nLe comparto sus credenciales de acceso a la plataforma GPS y los enlaces directos para que pueda ingresar desde su computadora o teléfono móvil.\n\n"
+        $message = "Hola, buen día Sr. {$firstName},\n\nLe saluda del Equipo de Monitoreo de *Multiservice Solutions*.\n\nLe comparto sus credenciales de acceso a la plataforma GPS y los enlaces directos para que pueda ingresar desde su computadora o teléfono móvil.\n\n"
             ."🏢 *Compañía:* {$company}\n"
             ."👤 *Usuario:* {$client->platform_username}\n"
             ."🔑 *Contraseña:* {$client->platform_password}\n"
@@ -296,6 +296,15 @@ class ClientController extends Controller implements HasMiddleware
         $fileContent .= 'Multiservice Solutions - Monitoreo Satelital';
 
         $fileBase64 = base64_encode($fileContent);
+
+        if ($request->input('mode') === 'manual') {
+            return response()->json([
+                'status' => 'success',
+                'message_text' => $message,
+                'phone' => $client->whatsapp_number,
+                'message' => 'Texto generado para envío manual.',
+            ]);
+        }
 
         try {
             $botUrl = env('BOT_MICROSERVICE_URL', 'http://localhost:3000');

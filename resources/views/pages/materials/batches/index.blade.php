@@ -61,7 +61,7 @@
 
                         <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
+                            class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50">
                             <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Columnas
                                 Visibles</p>
                             <div class="space-y-1">
@@ -135,8 +135,8 @@
                                             @can('materials.edit')
                                                 <x-ui.button href="{{ route('material-batches.edit', $batch) }}" variant="outline"
                                                     size="xs"
-                                                    className="rounded-lg! px-3! font-black uppercase tracking-tighter">
-                                                    <span class="material-symbols-outlined text-sm!">edit</span>
+                                                    className="!rounded-lg !px-3 font-black uppercase tracking-tighter">
+                                                    <span class="material-symbols-outlined !text-sm">edit</span>
                                                     Editar
                                                 </x-ui.button>
                                             @endcan
@@ -145,7 +145,7 @@
                                                 <button type="button"
                                                     onclick="confirmDelete('{{ $batch->id }}', '{{ $batch->name }}')"
                                                     class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                                    <span class="material-symbols-outlined text-sm!">delete</span>
+                                                    <span class="material-symbols-outlined !text-sm">delete</span>
                                                     Eliminar
                                                 </button>
                                             @endcan

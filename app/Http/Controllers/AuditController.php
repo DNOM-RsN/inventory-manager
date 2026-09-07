@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class AuditController extends Controller
 {
@@ -28,7 +30,7 @@ class AuditController extends Controller
                 $query->whereDate('created_at', '<=', $request->end_date);
             }
 
-            return \Yajra\DataTables\Facades\DataTables::of($query)
+            return DataTables::of($query)
                 ->editColumn('created_at', function ($log) {
                     return format_date($log->created_at);
                 })
@@ -65,7 +67,7 @@ class AuditController extends Controller
         return view('pages.audit.index', [
             'title' => 'Auditoría de Sistema',
             'modules' => ActivityLog::distinct()->pluck('module')->filter()->toArray(),
-            'users' => \App\Models\User::select('id', 'name')->get(),
+            'users' => User::select('id', 'name')->get(),
         ]);
     }
 }

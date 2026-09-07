@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\form\input;
+namespace App\View\Components\Form\input;
 
 use Closure;
 use Illuminate\Contracts\View\View;

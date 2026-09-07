@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\tables\BasicTables;
+namespace App\View\Components\Tables\BasicTables;
 
 use Closure;
 use Illuminate\Contracts\View\View;

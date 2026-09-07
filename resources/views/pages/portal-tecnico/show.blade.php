@@ -46,19 +46,19 @@
                         @php echo \App\Helpers\StatusBadge::render($ticket->status); @endphp
                         <span
                             class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-600">
-                            <span class="material-symbols-outlined text-[12px]!">engineering</span>
+                            <span class="material-symbols-outlined !text-[12px]">engineering</span>
                             {{ $ticket->assignedTo?->name ?? 'Técnico Sin Asignar' }}
                         </span>
                         @if ($ticket->asset_type)
                             <span
                                 class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-500/10 px-2 py-1 rounded-lg border border-brand-200 dark:border-brand-500/30">
-                                <span class="material-symbols-outlined text-[12px]!">category</span>
+                                <span class="material-symbols-outlined !text-[12px]">category</span>
                                 {{ $ticket->asset_type }}
                             </span>
                         @endif
                         <span
                             class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider {{ $ticket->priority === 'urgent' ? 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30' : 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30' }} px-2 py-1 rounded-lg border">
-                            <span class="material-symbols-outlined text-[12px]!">priority_high</span>
+                            <span class="material-symbols-outlined !text-[12px]">priority_high</span>
                             {{ $ticket->priority === 'urgent' ? 'Urgente' : 'Media' }}
                         </span>
                     </div>
@@ -115,7 +115,20 @@
             </div>
         </div>
 
-        @if ($ticket->assigned_to != auth()->id() && !is_null($ticket->assigned_to))
+        @if ($ticket->assigned_to != auth()->id() && auth()->user()->hasPermission('tickets.edit'))
+            <div
+                class="rounded-3xl border border-amber-200 bg-amber-50 p-6 flex flex-col md:flex-row items-center gap-4 dark:border-amber-500/30 dark:bg-amber-500/10 mb-6">
+                <span class="material-symbols-outlined text-4xl text-amber-500">assignment_ind</span>
+                <div>
+                    <h2 class="text-lg font-black text-amber-800 dark:text-amber-400">Actuando como Técnico</h2>
+                    <p class="text-sm text-amber-700 dark:text-amber-500">Estás simulando la vista y acciones del técnico asignado
+                        <b>{{ $ticket->assignedTo?->name ?? 'Sin Asignar' }}</b>. Cualquier cambio que realices quedará registrado.
+                    </p>
+                </div>
+            </div>
+        @endif
+
+        @if ($ticket->assigned_to != auth()->id() && !auth()->user()->hasPermission('tickets.edit'))
             {{-- Read Only Historical View --}}
             <div
                 class="rounded-3xl border border-amber-200 bg-amber-50 p-6 flex flex-col md:flex-row items-center gap-4 dark:border-amber-500/30 dark:bg-amber-500/10 mb-6">
@@ -212,7 +225,7 @@
                                         <span
                                             class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold {{ $isActive ? 'bg-brand-600 text-white' : ($isCompleted ? 'bg-emerald-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400') }}">
                                             @if ($isCompleted && !$isActive)
-                                                <span class="material-symbols-outlined text-[14px]!">check</span>
+                                                <span class="material-symbols-outlined !text-[14px]">check</span>
                                             @else
                                                 {{ $loop->iteration }}
                                             @endif
@@ -450,7 +463,7 @@
                                                                 class="p-4 rounded-3xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/20">
                                                                 <div class="flex items-center gap-3 mb-4">
                                                                     <span
-                                                                        class="material-symbols-outlined text-gray-400 text-lg!">{{ $info['icon'] }}</span>
+                                                                        class="material-symbols-outlined text-gray-400 !text-lg">{{ $info['icon'] }}</span>
                                                                     <span
                                                                         class="text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ $info['label'] }}</span>
                                                                 </div>
@@ -605,7 +618,7 @@
                                                         del Diagnóstico (Selecciona al menos 1) *</label>
                                                     <div
                                                         class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-5 rounded-2xl border border-gray-100 dark:border-gray-700">
-                                                        @foreach (['GPS dañado', 'Cambio de SIMCARD', 'Falso positivo', 'Falsa tierra', 'Batería en mal estado', 'Problema del vehículo', 'Otro'] as $causa)
+                                                        @foreach (['GPS dañado', 'Cambio de SIMCARD', 'Falso positivo', 'Falsa tierra', 'Batería en mal estado', 'Problema del vehículo', 'Falso Contacto / Recalentamiento', 'Equipo Desinstalado', 'Otro'] as $causa)
                                                             <label class="flex items-center gap-3 cursor-pointer">
                                                                 <input type="checkbox" name="causes[]"
                                                                     value="{{ $causa }}" x-model="selectedCauses"
@@ -1006,7 +1019,7 @@ if ($current === 'replacement') {
                 <div
                     class="flex-none border-b border-gray-100 dark:border-gray-700 px-5 py-3 flex items-center justify-between">
                     <h3 class="text-sm font-black uppercase text-gray-700 dark:text-gray-200 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-brand-500 text-[18px]!">chat</span>
+                        <span class="material-symbols-outlined text-brand-500 !text-[18px]">chat</span>
                         Historial de Actividad
                     </h3>
                     <span
@@ -1065,7 +1078,7 @@ if ($current === 'replacement') {
                         class="flex-none border-t border-gray-100 dark:border-gray-700 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-center print:hidden">
                         <p
                             class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-2">
-                            <span class="material-symbols-outlined text-[18px]!">lock</span>
+                            <span class="material-symbols-outlined !text-[18px]">lock</span>
                             TICKET VALIDADO Y CERRADO.
                         </p>
                     </div>
@@ -1083,7 +1096,7 @@ if ($current === 'replacement') {
                                         class="h-16 w-16 rounded-xl object-cover ring-2 ring-brand-400 shadow-sm">
                                     <button type="button" id="tecnico-img-preview-remove"
                                         class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white shadow hover:bg-red-600 transition-all">
-                                        <span class="material-symbols-outlined text-[12px]!">close</span>
+                                        <span class="material-symbols-outlined !text-[12px]">close</span>
                                     </button>
                                 </div>
                             </div>
@@ -1099,7 +1112,7 @@ if ($current === 'replacement') {
                                     <label for="tecnico-file-input"
                                         class="cursor-pointer flex h-7 w-7 items-center justify-center rounded-lg border border-gray-200 dark:border-gray-600 text-gray-400 hover:text-brand-500 hover:border-brand-400 transition-all"
                                         title="Adjuntar imagen">
-                                        <span class="material-symbols-outlined text-[16px]!">image</span>
+                                        <span class="material-symbols-outlined !text-[16px]">image</span>
                                     </label>
                                     <label class="flex items-center gap-1.5 cursor-pointer">
                                         <input type="checkbox" name="is_internal"
@@ -1109,7 +1122,7 @@ if ($current === 'replacement') {
                                 </div>
                                 <button type="submit"
                                     class="flex-none inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-black text-white hover:bg-brand-700 transition-all">
-                                    <span class="material-symbols-outlined text-[14px]!">send</span> Enviar
+                                    <span class="material-symbols-outlined !text-[14px]">send</span> Enviar
                                 </button>
                             </div>
                         </form>
@@ -1213,7 +1226,7 @@ if ($current === 'replacement') {
                     if (submitBtn) {
                         submitBtn.disabled = true;
                         submitBtn.innerHTML =
-                            '<span class="material-symbols-outlined animate-spin text-[14px]!">progress_activity</span> Enviando...';
+                            '<span class="material-symbols-outlined animate-spin !text-[14px]">progress_activity</span> Enviando...';
                     }
 
                     try {
@@ -1316,7 +1329,7 @@ if ($current === 'replacement') {
 
                         if (data.correction_requested) {
                             Swal.fire({
-                                title: '¡Atención!',
+                                title: '¡Atenció!n',
                                 text: 'El supervisor ha evaluado tu reporte: ' + data
                                     .correction_message,
                                 icon: 'warning',

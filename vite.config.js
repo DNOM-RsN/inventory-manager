@@ -11,7 +11,8 @@ export default defineConfig({
                 "resources/js/app.js", 
                 "resources/js/csrf-refresh.js",
                 "resources/js/pages/gps-devices/index.js",
-                "resources/js/pages/gps-devices/sync-preview.js"
+                "resources/js/pages/gps-devices/sync-preview.js",
+                "resources/js/pages/portal-tecnico/installation/create.js"
             ],
             refresh: true,
         }),

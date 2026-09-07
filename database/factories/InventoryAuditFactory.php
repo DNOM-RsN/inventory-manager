@@ -3,6 +3,8 @@
 namespace Database\Factories;
 
 use App\Models\InventoryAudit;
+use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -19,9 +21,9 @@ class InventoryAuditFactory extends Factory
     {
         return [
             'name' => 'Audit '.$this->faker->word(),
-            'warehouse_id' => \App\Models\Warehouse::factory(),
+            'warehouse_id' => Warehouse::factory(),
             'status' => 'in_progress',
-            'created_by' => \App\Models\User::factory(),
+            'created_by' => User::factory(),
             'started_at' => now(),
         ];
     }

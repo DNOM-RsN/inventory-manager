@@ -2,7 +2,7 @@
 
 @section('content')
     <div
-        class="main-content group-data-[sidebar-size=lg]:xl:ml-[300px] group-data-[sidebar-size=lg]:ltr:ml-[300px] group-data-[sidebar-size=lg]:rtl:mr-[300px] group-data-[sidebar-size=sm]:xl:ml-[80px] group-data-[sidebar-size=sm]:ltr:ml-[80px] group-data-[sidebar-size=sm]:rtl:mr-[80px] group-data-[sidebar-size=hidden]:xl:ml-0 transition-all duration-300">
+        class="main-content group-data-[sidebar-size=lg]:xl:ml-75 group-data-[sidebar-size=lg]:ltr:ml-75 group-data-[sidebar-size=lg]:rtl:mr-75 group-data-[sidebar-size=sm]:xl:ml-20 group-data-[sidebar-size=sm]:ltr:ml-20 group-data-[sidebar-size=sm]:rtl:mr-20 group-data-[sidebar-size=hidden]:xl:ml-0 transition-all duration-300">
         <div class="p-6">
             <h1 class="text-xl font-bold text-gray-800 dark:text-white mb-6">Historial de Ventas</h1>
 
@@ -20,6 +20,7 @@
                             <th class="px-6 py-4">Monto</th>
                             <th class="px-6 py-4 text-left whitespace-nowrap">Estado</th>
                             <th class="px-6 py-4 text-left whitespace-nowrap">Fecha</th>
+                            <th class="px-6 py-4 text-right">Acciones</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -62,6 +63,12 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-gray-600 dark:text-gray-400">{{ format_date($sale->created_at) }}</td>
+                                <td class="px-6 py-4 text-right">
+                                    <a href="{{ route('sales.show', $sale) }}" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 transition-colors">
+                                        <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+                                        Factura
+                                    </a>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

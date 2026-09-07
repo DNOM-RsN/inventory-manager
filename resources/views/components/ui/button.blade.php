@@ -28,16 +28,16 @@
 
     // Variant map
     $variantMap = [
-        'primary' => 'bg-brand-600 text-white shadow-lg shadow-brand-100 hover:bg-brand-700 focus:ring-brand-500',
+        'primary' => 'bg-brand-600 text-white shadow-lg shadow-brand-100 hover:bg-brand-700 focus:ring-brand-500 dark:shadow-none',
         'secondary' =>
             'bg-gray-800 text-white shadow-lg shadow-gray-200 hover:bg-gray-900 focus:ring-gray-700 dark:bg-white/10 dark:hover:bg-white/20 dark:shadow-none',
         'outline' =>
             'bg-white text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50 focus:ring-gray-200 dark:bg-white/5 dark:text-white/90 dark:border-white/10 dark:hover:bg-white/10',
         'success' =>
-            'bg-success-600 text-white shadow-lg shadow-success-100 hover:bg-success-700 focus:ring-success-500',
-        'danger' => 'bg-error-600 text-white shadow-lg shadow-error-100 hover:bg-error-700 focus:ring-error-500',
+            'bg-success-600 text-white shadow-lg shadow-success-100 hover:bg-success-700 focus:ring-success-500 dark:shadow-none',
+        'danger' => 'bg-error-600 text-white shadow-lg shadow-error-100 hover:bg-error-700 focus:ring-error-500 dark:shadow-none',
         'warning' =>
-            'bg-warning-500 text-white shadow-lg shadow-warning-100 hover:bg-warning-600 focus:ring-warning-400',
+            'bg-warning-500 text-white shadow-lg shadow-warning-100 hover:bg-warning-600 focus:ring-warning-400 dark:shadow-none',
         'info' => 'bg-sky-500 text-white shadow-lg shadow-sky-100 hover:bg-sky-600 focus:ring-sky-400 dark:shadow-none',
         'ghost' =>
             'bg-transparent text-gray-600 hover:bg-gray-100 focus:ring-gray-200 dark:text-white/60 dark:hover:bg-white/5',

@@ -59,44 +59,49 @@
             @csrf
 
             {{-- ── Selector de Modo Premium ────────────────────────────────────────── --}}
-            <div
-                class="rounded-3xl border border-gray-200 bg-white/40 p-2.5 shadow-sm backdrop-blur-2xl dark:border-gray-800 dark:bg-gray-950/40 max-w-2xl mx-auto">
+            <div class="rounded-3xl border border-gray-200 bg-white/40 p-2.5 shadow-sm backdrop-blur-2xl dark:border-gray-800 dark:bg-gray-950/40 max-w-4xl mx-auto">
                 <div class="flex relative rounded-2xl bg-gray-100/50 dark:bg-gray-900/50 p-1">
                     <input type="hidden" name="sale_type" :value="saleType">
 
                     <button type="button" @click="saleType = 'prospecto'; resetGps();"
                         class="flex-1 relative z-10 py-3.5 text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-500 rounded-xl"
-                        :class="saleType === 'prospecto' ? 'text-brand-700 dark:text-white' :
-                            'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
+                        :class="saleType === 'prospecto' ? 'text-brand-700 dark:text-white' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
                         <div class="flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-lg">person_add</span>
-                            <span>Sólo Prospecto</span>
+                            <span>Prospecto</span>
                         </div>
                     </button>
 
                     <button type="button" @click="saleType = 'venta'; resetGps();"
                         class="flex-1 relative z-10 py-3.5 text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-500 rounded-xl"
-                        :class="saleType === 'venta' ? 'text-brand-700 dark:text-white' :
-                            'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
+                        :class="saleType === 'venta' ? 'text-brand-700 dark:text-white' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
                         <div class="flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-lg">point_of_sale</span>
-                            <span>Venta Completa</span>
+                            <span>Venta</span>
                         </div>
                     </button>
 
                     <button type="button" @click="saleType = 'servicio'; resetGps();"
                         class="flex-1 relative z-10 py-3.5 text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-500 rounded-xl"
-                        :class="saleType === 'servicio' ? 'text-brand-700 dark:text-white' :
-                            'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
+                        :class="saleType === 'servicio' ? 'text-brand-700 dark:text-white' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
                         <div class="flex items-center justify-center gap-2">
                             <span class="material-symbols-outlined text-lg">settings_suggest</span>
-                            <span>Sólo Servicio</span>
+                            <span>Servicio</span>
+                        </div>
+                    </button>
+
+                    <button type="button" @click="saleType = 'venta_especial'; resetGps();"
+                        class="flex-1 relative z-10 py-3.5 text-[10px] font-black uppercase tracking-[0.15em] transition-all duration-500 rounded-xl"
+                        :class="saleType === 'venta_especial' ? 'text-brand-700 dark:text-white' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'">
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="material-symbols-outlined text-lg">shopping_bag</span>
+                            <span class="hidden sm:inline">Venta Especial</span><span class="sm:hidden">Especial</span>
                         </div>
                     </button>
 
                     {{-- Background Highlight con Animación Fluida --}}
-                    <div class="absolute inset-1 w-[calc(33.33%-4px)] bg-white shadow-lg dark:bg-brand-600 rounded-xl transition-all duration-500 cubic-bezier(0.68, -0.6, 0.32, 1.6)"
-                        :style="{ transform: `translateX(${saleType === 'prospecto' ? '0' : (saleType === 'venta' ? '100%' : '200%')})` }">
+                    <div class="absolute top-1 bottom-1 left-1 w-[calc(25%-2px)] bg-white shadow-lg dark:bg-brand-600 rounded-xl transition-transform duration-500 ease-out"
+                        :style="{ transform: `translateX(${saleType === 'prospecto' ? '0' : (saleType === 'venta' ? '100%' : (saleType === 'servicio' ? '200%' : '300%'))})` }">
                     </div>
                 </div>
                 <div class="text-center mt-4 px-6 h-6 overflow-hidden">
@@ -121,10 +126,20 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
                 {{-- ── Columna Izquierda: Información del Cliente ────────────────── --}}
-                <div class="lg:col-span-7 space-y-8">
+                <div class="space-y-8 transition-all duration-300" :class="saleType === 'venta_especial' ? 'lg:col-span-12' : 'lg:col-span-7'">
 
-                    <x-common.component-card title="1. Datos de Identidad"
-                        desc="Busque clientes existentes o registre uno nuevo.">
+                    {{-- 1. Datos de Identidad --}}
+                    <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+                        <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 px-6 py-5 bg-gray-50/50 dark:bg-gray-900/50">
+                            <div>
+                                <h3 class="text-base font-bold text-gray-900 dark:text-white">1. Datos de Identidad</h3>
+                                <p class="text-xs text-gray-400 mt-0.5">Busque clientes existentes o registre uno nuevo.</p>
+                            </div>
+                            <div class="hidden sm:flex items-center gap-2 text-xs text-gray-400 font-medium">
+                                <span class="material-symbols-outlined text-xl text-indigo-500">person</span>
+                            </div>
+                        </div>
+                        <div class="p-6">
 
                         {{-- Buscador Inteligente --}}
                         <div class="relative" @click.away="showClientDropdown = false">
@@ -189,7 +204,7 @@
                             <div class="flex flex-col sm:flex-row items-center gap-4">
                                 <div class="flex-1 text-center sm:text-left">
                                     <p
-                                        class="text-[10px] font-black uppercase tracking-[0.1em] text-brand-700 dark:text-brand-400 mb-1">
+                                        class="text-[10px] font-black uppercase tracking-widest text-brand-700 dark:text-brand-400 mb-1">
                                         Cliente Vinculado</p>
                                     <p class="text-sm font-bold text-gray-900 dark:text-white" x-text="clientName"></p>
                                 </div>
@@ -274,7 +289,8 @@
                                 </div>
                             </div>
                         </div>
-                    </x-common.component-card>
+                        </div>
+                    </div>
 
                     <div x-show="saleType === 'venta' || saleType === 'servicio'">
                         <x-common.component-card title="2. Plan de Servicio"
@@ -286,7 +302,7 @@
                                         un Plan <span class="text-red-500">*</span></label>
                                     <div x-data="{ isOptionSelected: false }" class="relative group">
                                         <select name="contract_type_id" id="contract_type_id"
-                                            :required="saleType !== 'prospecto'"
+                                            :required="saleType === 'venta' || saleType === 'servicio'"
                                             @change="updateAmount($event); isOptionSelected = true"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full appearance-none rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 pr-12 text-sm font-bold text-gray-900 dark:text-white focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all">
                                             <option value="" data-price="">Seleccione...</option>
@@ -314,7 +330,7 @@
                                         del Contrato ({{ app_setting('currency_symbol', 'L.') }})</label>
                                     <div class="relative group">
                                         <input type="number" name="amount" x-model="amount"
-                                            :required="saleType !== 'prospecto'" step="0.01" min="0"
+                                            :required="saleType === 'venta' || saleType === 'servicio'" step="0.01" min="0"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 text-sm font-black text-brand-600 dark:text-brand-400 focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all"
                                             placeholder="0.00">
                                         <span
@@ -467,7 +483,8 @@
                         </x-common.component-card>
                     </div>
 
-                    <x-common.component-card title="3. Notas y Seguimiento"
+                    <div x-show="saleType !== 'venta_especial'" x-cloak>
+                        <x-common.component-card title="3. Notas y Seguimiento"
                         desc="Detalles internos para el equipo administrativo.">
                         <div class="space-y-6">
                             <div>
@@ -500,11 +517,12 @@
                                     class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-xl border border-gray-200 bg-transparent px-5 py-4 text-sm text-gray-700 placeholder:text-gray-400 focus:ring-4 focus:outline-hidden dark:border-gray-700 dark:text-white transition-all resize-none">{{ old('notes') }}</textarea>
                             </div>
                         </div>
-                    </x-common.component-card>
+                        </x-common.component-card>
+                    </div>
 
                     {{-- 4. Materiales Utilizados --}}
-                    <div x-show="saleType === 'venta' || saleType === 'servicio'">
-                        <x-common.component-card title="4. Materiales de Instalación"
+                    <div x-show="saleType !== 'prospecto' && saleType !== 'venta_especial'" x-cloak>
+                        <x-common.component-card title="4. Materiales de Instalación / Venta"
                             desc="Seleccione los materiales utilizados para descontar del stock.">
                             <div class="space-y-6">
                                 <div>
@@ -609,11 +627,13 @@
                     </div>
                 </div>
 
-                {{-- ── Columna Derecha: Vehículo y GPS ────────────────────────────── --}}
+                {{-- ── Columna Derecha ────────────────────────────── --}}
                 <div class="lg:col-span-5 space-y-8">
 
-                    {{-- Tarjeta de Vehículo --}}
-                    <div class="rounded-3xl border border-indigo-100 bg-white p-4 sm:p-6 shadow-sm dark:border-indigo-500/20 dark:bg-gray-900 transition-all duration-500 relative overflow-hidden"
+                    {{-- Flujo Normal: Vehículo y GPS --}}
+                    <div x-show="saleType !== 'venta_especial'" class="space-y-8">
+                        {{-- Tarjeta de Vehículo --}}
+                        <div class="rounded-3xl border border-indigo-100 bg-white p-4 sm:p-6 shadow-sm dark:border-indigo-500/20 dark:bg-gray-900 transition-all duration-500 relative overflow-hidden"
                         :class="plateFound ? 'ring-2 ring-indigo-500/50 shadow-indigo-500/10' : ''">
 
                         {{-- Decoración de fondo --}}
@@ -635,7 +655,8 @@
                                     Registrada <span class="text-red-500">*</span></label>
                                 <div class="flex items-center gap-2">
                                     <div class="relative flex-1 group">
-                                        <input type="text" x-model="plateInput" name="vehicle_plate" required
+                                        <input type="text" x-model="plateInput" name="vehicle_plate"
+                                            :required="saleType === 'venta' || saleType === 'servicio'"
                                             placeholder="HAA-0000" @keyup.enter.prevent="searchPlate()"
                                             class="w-full rounded-xl border-2 border-indigo-100 bg-white px-4 py-3 pl-12 text-base font-black uppercase tracking-[0.2em] text-indigo-900 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 dark:border-indigo-500/30 dark:bg-gray-950 dark:text-indigo-100">
                                         <span
@@ -643,7 +664,7 @@
                                     </div>
                                     <button type="button" @click="searchPlate()"
                                         :disabled="isLoadingPlate || plateInput.length < 3"
-                                        class="inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all active:scale-90 disabled:opacity-50 disabled:grayscale">
+                                        class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all active:scale-90 disabled:opacity-50 disabled:grayscale">
                                         <span class="material-symbols-outlined text-2xl"
                                             :class="isLoadingPlate ? 'animate-spin' : ''"
                                             x-text="isLoadingPlate ? 'sync' : 'bolt'"></span>
@@ -661,6 +682,19 @@
                                         class="w-full rounded-xl border border-indigo-100 bg-white px-4 py-3 pl-12 text-sm font-bold text-gray-700 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 dark:border-indigo-500/20 dark:bg-gray-950 dark:text-white">
                                     <span
                                         class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-200 group-focus-within:text-indigo-500 transition-colors">commute</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2" x-show="saleType === 'venta' || saleType === 'servicio'" x-transition>
+                                <label
+                                    class="mb-2 block text-[10px] font-black uppercase tracking-widest text-indigo-500">VIN (Chasis) <span class="text-red-500" x-show="plateInput || gpsImeiInput">*</span></label>
+                                <div class="relative group">
+                                    <input type="text" name="vehicle_vin"
+                                        placeholder="17 caracteres del chasis"
+                                        :required="(saleType === 'venta' || saleType === 'servicio') && (plateInput.length > 0 || gpsImeiInput.length > 0)"
+                                        class="w-full rounded-xl border border-indigo-100 bg-white px-4 py-3 pl-12 text-sm font-bold uppercase text-gray-700 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 dark:border-indigo-500/20 dark:bg-gray-950 dark:text-white">
+                                    <span
+                                        class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-200 group-focus-within:text-indigo-500 transition-colors">pin</span>
                                 </div>
                             </div>
 
@@ -698,9 +732,11 @@
                                         del Equipo <span class="text-red-500">*</span></label>
                                     <div class="relative">
                                         <input type="text" x-model="gpsImeiInput" placeholder="000000000000000"
-                                            required @input.debounce.300ms="fetchGpsSuggestions"
+                                            :required="saleType === 'venta' || saleType === 'servicio'" @input.debounce.300ms="fetchGpsSuggestions"
+                                            maxlength="15" pattern="\d{15}" title="El IMEI debe tener exactamente 15 dígitos numéricos"
+                                            @input="gpsImeiInput = gpsImeiInput.replace(/\D/g, '').slice(0, 15)"
                                             @focus="if(gpsImeiInput.length >= 2) showGpsDropdown = true"
-                                            class="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-3.5 pl-12 pr-[130px] text-sm font-mono font-black tracking-widest text-gray-900 transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                                            class="w-full rounded-xl border border-gray-200 bg-gray-50/50 py-3.5 pl-12 pr-32.5 text-sm font-mono font-black tracking-widest text-gray-900 transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
                                             autocomplete="off">
                                         <span
                                             class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600 transition-colors">barcode_scanner</span>
@@ -727,7 +763,7 @@
                                         x-transition:enter="transition ease-out duration-200"
                                         x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                                        class="absolute left-0 right-0 top-full z-[100] mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-gray-700 dark:bg-gray-800/95 max-h-60 overflow-y-auto scrollbar-thin">
+                                        class="absolute left-0 right-0 top-full z-100 mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-gray-700 dark:bg-gray-800/95 max-h-60 overflow-y-auto scrollbar-thin">
                                         <template x-for="item in gpsSuggestions" :key="item.value">
                                             <button type="button" @click="selectGpsSuggestion(item.value)"
                                                 class="flex w-full items-center gap-4 px-5 py-4 hover:bg-brand-50 cursor-pointer border-b border-gray-100 last:border-0 dark:hover:bg-brand-900/30 dark:border-gray-700/50 transition-all text-left">
@@ -815,7 +851,7 @@
                                                         placeholder="Ingrese o busque ICCID..."
                                                         @input.debounce.300ms="fetchSimSuggestions"
                                                         @focus="if(simIccidInput.length >= 2) showSimDropdown = true"
-                                                        class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-12 pr-[130px] text-xs font-mono font-black tracking-widest text-gray-900 transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
+                                                        class="w-full rounded-xl border border-gray-200 bg-white py-3 pl-12 pr-32.5 text-xs font-mono font-black tracking-widest text-gray-900 transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
                                                         autocomplete="off">
                                                     <span
                                                         class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600">sim_card</span>
@@ -843,7 +879,7 @@
                                                     x-transition:enter="transition ease-out duration-200"
                                                     x-transition:enter-start="opacity-0 translate-y-2 scale-95"
                                                     x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                                                    class="absolute left-0 right-0 top-full z-[100] mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-gray-700 dark:bg-gray-800/95 max-h-60 overflow-y-auto scrollbar-thin">
+                                                    class="absolute left-0 right-0 top-full z-100 mt-2 overflow-hidden rounded-2xl border border-gray-200 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-gray-700 dark:bg-gray-800/95 max-h-60 overflow-y-auto scrollbar-thin">
                                                     <template x-for="item in simSuggestions" :key="item.value">
                                                         <button type="button" @click="selectSimSuggestion(item.value)"
                                                             class="flex w-full items-center gap-4 px-5 py-4 hover:bg-brand-50 cursor-pointer border-b border-gray-100 last:border-0 dark:hover:bg-brand-900/30 dark:border-gray-700/50 transition-all text-left">
@@ -881,11 +917,237 @@
                                 </template>
                             </div>
                         </x-common.component-card>
-                    </div>
+                    </div> {{-- Fin Flujo Normal --}}
+
+                </div>
+            </div>
+            {{-- Fin Grid Layout --}}
+        </div>
+
+        {{-- Flujo Venta Especial --}}
+        <div x-show="saleType === 'venta_especial'" class="mt-8" x-cloak>
+
+            {{-- Invoice Card --}}
+                        <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden" x-data="invoiceProducts()">
+
+                            {{-- Card Header --}}
+                            <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 px-6 py-5">
+                                <div>
+                                    <h3 class="text-base font-bold text-gray-900 dark:text-white">Venta Especial</h3>
+                                    <p class="text-xs text-gray-400 mt-0.5">Agregue los artículos del inventario para esta operación.</p>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-gray-400 font-medium">
+                                    <span class="material-symbols-outlined text-lg text-indigo-500">inventory_2</span>
+                                    <span x-text="products.length + ' artículo(s)'"></span>
+                                </div>
+                            </div>
+
+                            {{-- Product Table --}}
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/60">
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider w-12">S. No.</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-indigo-500 uppercase tracking-wider">Productos</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Cantidad</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">Costo Unit.</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-indigo-500 uppercase tracking-wider">Descuento</th>
+                                            <th class="px-6 py-3 text-left text-xs font-semibold text-indigo-500 uppercase tracking-wider">Total</th>
+                                            <th class="px-6 py-3 w-10"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                        <template x-for="(product, idx) in products" :key="idx">
+                                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/30 transition-colors">
+                                                <td class="px-6 py-4 text-sm text-indigo-500 font-semibold" x-text="idx + 1"></td>
+                                                <td class="px-6 py-4">
+                                                    <span class="text-sm font-semibold text-indigo-600 dark:text-indigo-400" x-text="product.name"></span>
+                                                    <span class="block text-[10px] font-medium text-gray-400 uppercase tracking-wider mt-0.5" x-text="product.type"></span>
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 font-medium" x-text="product.quantity"></td>
+                                                <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400 font-medium" x-text="currency(product.price)"></td>
+                                                <td class="px-6 py-4 text-sm font-semibold text-indigo-500" x-text="product.discount > 0 ? product.discount + '%' : '0%'"></td>
+                                                <td class="px-6 py-4 text-sm font-semibold text-indigo-600 dark:text-indigo-400" x-text="currency(product.total)"></td>
+                                                <td class="px-6 py-4 text-right">
+                                                    <button type="button" @click="products.splice(idx, 1)" class="flex items-center justify-center h-8 w-8 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+                                                        <span class="material-symbols-outlined text-lg">delete</span>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <template x-if="products.length === 0">
+                                            <tr>
+                                                <td colspan="7" class="px-6 py-14 text-center">
+                                                    <div class="flex flex-col items-center gap-2">
+                                                        <span class="material-symbols-outlined text-4xl text-gray-200 dark:text-gray-700">shopping_basket</span>
+                                                        <p class="text-xs font-semibold text-gray-400">No hay artículos agregados aún.</p>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {{-- Add Product Form --}}
+                            <div class="border-t border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50 px-6 py-5">
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12 items-end">
+                                    {{-- Tipo de Producto --}}
+                                    <div class="lg:col-span-2">
+                                        <label class="mb-1.5 block text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Tipo de Producto</label>
+                                        <select x-model="form.categoryFilter" @change="form.selectedItemJson = ''; updateFormFromSelection()"
+                                            class="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm transition-all focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 focus:outline-none dark:border-gray-700 dark:bg-gray-950 dark:text-white appearance-none">
+                                            <option value="">Todos</option>
+                                            <option value="gps">GPS</option>
+                                            <option value="sim">SIM</option>
+                                            <option value="accessory">Accesorio</option>
+                                            <option value="material">Material</option>
+                                        </select>
+                                    </div>
+
+                                    {{-- Selector Artículo --}}
+                                    <div class="lg:col-span-3">
+                                        <label class="mb-1.5 block text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Nombre del Producto</label>
+                                        <select x-model="form.selectedItemJson" @change="updateFormFromSelection()"
+                                            class="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm transition-all focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 focus:outline-none dark:border-gray-700 dark:bg-gray-950 dark:text-white appearance-none">
+                                            <option value="">Seleccione del inventario...</option>
+                                            <optgroup label="Dispositivos GPS" x-show="form.categoryFilter === '' || form.categoryFilter === 'gps'">
+                                                @if(isset($gpsDevices))
+                                                    @foreach ($gpsDevices as $gps)
+                                                        <option value="{{ json_encode(['id' => $gps->id, 'type' => 'gps', 'name' => $gps->imei . ' - ' . ($gps->equipmentModel->name ?? 'GPS'), 'price' => $gps->price ?? 0]) }}">
+                                                            {{ $gps->imei }} - {{ $gps->equipmentModel->name ?? 'Sin nombre' }}
+                                                        </option>
+                                                    @endforeach
+                                                @endif
+                                            </optgroup>
+                                            <optgroup label="Tarjetas SIM" x-show="form.categoryFilter === '' || form.categoryFilter === 'sim'">
+                                                @if(isset($simCards))
+                                                    @foreach ($simCards as $sim)
+                                                        <option value="{{ json_encode(['id' => $sim->id, 'type' => 'sim', 'name' => $sim->iccid, 'price' => $sim->price ?? 0]) }}">
+                                                            {{ $sim->iccid }}
+                                                        </option>
+                                                    @endforeach
+                                                @endif
+                                            </optgroup>
+                                            <optgroup label="Accesorios" x-show="form.categoryFilter === '' || form.categoryFilter === 'accessory'">
+                                                @if(isset($accessories))
+                                                    @foreach ($accessories as $acc)
+                                                        <option value="{{ json_encode(['id' => $acc->id, 'type' => 'accessory', 'name' => $acc->unique_code . ' - ' . ($acc->accessoryType->name ?? 'Acc'), 'price' => $acc->price ?? 0]) }}">
+                                                            {{ $acc->unique_code }} - {{ $acc->accessoryType->name ?? 'N/A' }}
+                                                        </option>
+                                                    @endforeach
+                                                @endif
+                                            </optgroup>
+                                            <optgroup label="Materiales" x-show="form.categoryFilter === '' || form.categoryFilter === 'material'">
+                                                @if(isset($materials))
+                                                    @foreach ($materials as $mat)
+                                                        <option value="{{ json_encode(['id' => $mat->id, 'type' => 'material', 'name' => $mat->name, 'price' => $mat->price ?? 0, 'max_stock' => $mat->batches_sum_quantity ?? 0]) }}">
+                                                            {{ $mat->name }} (Stock: {{ $mat->batches_sum_quantity ?? 0 }})
+                                                        </option>
+                                                    @endforeach
+                                                @endif
+                                            </optgroup>
+                                        </select>
+                                    </div>
+
+                                    {{-- Precio --}}
+                                    <div class="lg:col-span-2">
+                                        <label class="mb-1.5 block text-[11px] font-semibold text-gray-500 dark:text-gray-400">Precio</label>
+                                        <input type="number" x-model.number="form.price" min="0" step="0.01"
+                                            class="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm transition-all focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 focus:outline-none dark:border-gray-700 dark:bg-gray-950 dark:text-white">
+                                    </div>
+
+                                    {{-- Cantidad con stepper --}}
+                                    <div class="lg:col-span-2">
+                                        <label class="mb-1.5 block text-[11px] font-semibold text-gray-500 dark:text-gray-400">Cantidad</label>
+                                        <div class="flex h-11 items-center rounded-lg border border-gray-200 bg-white overflow-hidden shadow-sm dark:border-gray-700 dark:bg-gray-950"
+                                            :class="{ 'opacity-50 cursor-not-allowed bg-gray-100 dark:bg-gray-800': form.type !== 'material' && form.type !== '' }">
+                                            <button type="button"
+                                                :disabled="form.type !== 'material' && form.type !== ''"
+                                                @click="if(form.type === 'material') form.quantity = Math.max(1, form.quantity - 1)"
+                                                class="flex h-full w-10 shrink-0 items-center justify-center border-r border-gray-200 text-gray-400 transition-colors dark:border-gray-700"
+                                                :class="form.type === 'material' ? 'hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20' : 'cursor-not-allowed'">
+                                                <span class="material-symbols-outlined text-sm leading-none">remove</span>
+                                            </button>
+                                            <input type="number" min="1" :max="form.type === 'material' ? form.maxStock : 1" x-model.number="form.quantity"
+                                                @input="if (form.type === 'material' && form.quantity > form.maxStock) form.quantity = form.maxStock"
+                                                :disabled="form.type !== 'material' && form.type !== ''"
+                                                class="w-full bg-transparent px-2 text-center text-sm font-bold text-gray-700 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none disabled:cursor-not-allowed">
+                                            <button type="button"
+                                                :disabled="(form.type !== 'material' && form.type !== '') || (form.type === 'material' && form.quantity >= form.maxStock)"
+                                                @click="if(form.type === 'material' && form.quantity < form.maxStock) form.quantity = form.quantity + 1"
+                                                class="flex h-full w-10 shrink-0 items-center justify-center border-l border-gray-200 text-gray-400 transition-colors dark:border-gray-700"
+                                                :class="(form.type === 'material' && form.quantity < form.maxStock) ? 'hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20' : 'cursor-not-allowed opacity-50'">
+                                                <span class="material-symbols-outlined text-sm leading-none">add</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Descuento --}}
+                                    <div class="lg:col-span-1">
+                                        <label class="mb-1.5 block text-[11px] font-semibold text-gray-500 dark:text-gray-400">Dcto.</label>
+                                        <select x-model.number="form.discount"
+                                            class="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm transition-all focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 focus:outline-none dark:border-gray-700 dark:bg-gray-950 dark:text-white appearance-none">
+                                            <option value="0">0%</option>
+                                            <option value="10">10%</option>
+                                            <option value="15">15%</option>
+                                            <option value="20">20%</option>
+                                            <option value="30">30%</option>
+                                            <option value="50">50%</option>
+                                            <option value="100">100% (Gratis)</option>
+                                        </select>
+                                    </div>
+
+                                    {{-- Botón Guardar --}}
+                                    <div class="lg:col-span-2">
+                                        <button type="button" @click="addProduct"
+                                            class="h-11 w-full flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:bg-indigo-700 active:scale-95 transition-all">
+                                            Guardar Producto
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <p class="mt-3 flex items-center gap-1.5 text-[11px] text-gray-400">
+                                    <span class="material-symbols-outlined text-sm">info</span>
+                                    Después de completar los datos del producto, presione Enter/Return o haga clic en <span class="font-bold text-indigo-500">'Guardar Producto'</span> para agregarlo a la lista.
+                                </p>
+                            </div>
+
+                            {{-- Order Summary --}}
+                            <div class="flex justify-end border-t border-gray-100 dark:border-gray-800 px-6 py-5">
+                                <div class="w-full sm:w-72 space-y-2">
+                                    <h5 class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">Resumen del Pedido</h5>
+                                    <div class="flex justify-between items-center text-sm text-gray-500 dark:text-gray-400">
+                                        <span>Sub Total</span>
+                                        <span class="font-bold text-indigo-600 dark:text-indigo-400" x-text="currency(subtotal)"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm text-gray-500 dark:text-gray-400">
+                                        <span>ISV (15%)</span>
+                                        <span class="font-bold text-indigo-600 dark:text-indigo-400" x-text="currency(vat)"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center pt-3 border-t border-gray-200 dark:border-gray-700 mt-1">
+                                        <span class="text-sm font-bold text-gray-800 dark:text-white">Total</span>
+                                        <span class="text-xl font-black text-brand-600 dark:text-brand-400" x-text="currency(total)"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Hidden inputs for Form Submit --}}
+                            <template x-for="(product, idx) in products" :key="idx">
+                                <div>
+                                    <input type="hidden" :name="`special_items[${idx}][id]`" :value="product.id">
+                                    <input type="hidden" :name="`special_items[${idx}][type]`" :value="product.type">
+                                    <input type="hidden" :name="`special_items[${idx}][quantity]`" :value="product.quantity">
+                                    <input type="hidden" :name="`special_items[${idx}][price]`" :value="product.price">
+                                    <input type="hidden" :name="`special_items[${idx}][discount]`" :value="product.discount">
+                                </div>
+                            </template>
+                        </div>
+                    </div> {{-- Fin Flujo Venta Especial --}}
 
                     {{-- Panel de Acción --}}
                     <div
-                        class="rounded-3xl bg-brand-600 p-8 shadow-2xl shadow-brand-600/30 text-white relative z-10 overflow-hidden group">
+                        class="rounded-3xl bg-brand-600 max-w-6xl mx-auto p-8 shadow-2xl shadow-brand-600/30 text-white relative z-10 overflow-hidden group">
                         {{-- Animación de fondo --}}
                         <div
                             class="absolute -right-10 -bottom-10 h-40 w-40 rounded-full bg-white/10 blur-3xl transition-all duration-700 group-hover:scale-150">
@@ -894,8 +1156,13 @@
                         <div class="relative z-10">
                             <h4 class="text-lg font-black uppercase tracking-widest mb-2">Finalizar Registro</h4>
                             <p class="text-xs text-brand-100 font-medium mb-6 leading-relaxed">
-                                Verifique que la información sea correcta. Al guardar se iniciará el proceso de <span
-                                    class="font-black underline decoration-brand-300">Seguimiento CRM</span>.
+                                Verifique que la información sea correcta. 
+                                <span x-show="saleType !== 'venta_especial'">
+                                    Al guardar se iniciará el proceso de <span class="font-black underline decoration-brand-300">Seguimiento CRM</span>.
+                                </span>
+                                <span x-show="saleType === 'venta_especial'">
+                                    Al guardar se registrará la operación y los artículos pasarán por el proceso de <span class="font-black underline decoration-brand-300">Caja de Venta</span>.
+                                </span>
                             </p>
 
                             <button type="submit"
@@ -904,14 +1171,12 @@
                                 Procesar Operación
                             </button>
                         </div>
-                    </div>
-                </div>
-            </div>
+                    </div> {{-- Fin Panel de Accion --}}
         </form>
 
         <!-- Camera Scanner Modal -->
         <div x-show="showScanner" style="display: none;"
-            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"
+            class="fixed inset-0 z-9999 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"
             x-transition>
             <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col"
                 @click.outside="stopScanner()">
@@ -1350,6 +1615,110 @@
                             this.simIccidInput = decodedText;
                             this.searchSim();
                         }
+                    }
+                };
+            }
+
+            function invoiceProducts() {
+                return {
+                    products: [],
+                    form: { selectedItemJson: "", id: null, type: "", categoryFilter: "", name: "", price: 0, quantity: 1, discount: 0, maxStock: 0 },
+                    
+                    updateFormFromSelection() {
+                        if (!this.form.selectedItemJson) {
+                            this.form.id = null;
+                            this.form.type = "";
+                            this.form.name = "";
+                            this.form.price = 0;
+                            return;
+                        }
+                        try {
+                            const item = JSON.parse(this.form.selectedItemJson);
+                            this.form.id = item.id;
+                            this.form.type = item.type;
+                            this.form.name = item.name;
+                            this.form.price = parseFloat(item.price) || 0;
+                            this.form.maxStock = parseInt(item.max_stock) || 0;
+                            
+                            // Forzar cantidad a 1 si el artículo no es un material (es único)
+                            if (this.form.type !== 'material') {
+                                this.form.quantity = 1;
+                            }
+                        } catch (e) {
+                            console.error("Error parseando item", e);
+                        }
+                    },
+                    
+                    addProduct() {
+                        if (!this.form.id || this.form.price < 0 || this.form.quantity <= 0) {
+                            if (window.showToast) window.showToast('warning', 'Seleccione un artículo válido con precio mayor o igual a 0 y cantidad mayor a 0.');
+                            return;
+                        }
+                        
+                        // Validar duplicados para artículos únicos (GPS, SIM, Accesorios individualizados)
+                        if (this.form.type !== 'material') {
+                            const exists = this.products.find(p => p.id === this.form.id && p.type === this.form.type);
+                            if (exists) {
+                                if (window.showToast) window.showToast('warning', 'Este artículo ya fue agregado.');
+                                return;
+                            }
+                            if (this.form.quantity > 1) {
+                                if (window.showToast) window.showToast('warning', 'Los equipos y tarjetas SIM solo pueden agregarse con cantidad 1 por selección (son únicos).');
+                                this.form.quantity = 1;
+                            }
+                        } else {
+                            const addedQuantity = this.products
+                                .filter(p => p.id === this.form.id && p.type === 'material')
+                                .reduce((sum, p) => sum + p.quantity, 0);
+                                
+                            if ((this.form.quantity + addedQuantity) > this.form.maxStock) {
+                                const remaining = Math.max(0, this.form.maxStock - addedQuantity);
+                                if (window.showToast) {
+                                    if (remaining > 0) {
+                                        window.showToast('warning', `Stock insuficiente. Ya hay ${addedQuantity} en la lista. Puedes agregar máximo ${remaining} más.`);
+                                        this.form.quantity = remaining;
+                                    } else {
+                                        window.showToast('warning', `Stock agotado. Has alcanzado el límite de ${this.form.maxStock} unidades.`);
+                                    }
+                                }
+                                return;
+                            }
+                        }
+                        
+                        const discountAmount = this.form.price * this.form.quantity * (this.form.discount / 100);
+                        const total = (this.form.price * this.form.quantity) - discountAmount;
+                        
+                        this.products.push({
+                            id: this.form.id,
+                            type: this.form.type,
+                            name: this.form.name,
+                            price: this.form.price,
+                            quantity: this.form.quantity,
+                            discount: this.form.discount,
+                            total: total
+                        });
+                        
+                        this.resetForm();
+                    },
+                    
+                    resetForm() {
+                        this.form = { selectedItemJson: "", id: null, type: "", name: "", price: 0, quantity: 1, discount: 0 };
+                    },
+                    
+                    get subtotal() {
+                        return this.products.reduce((sum, p) => sum + parseFloat(p.total), 0);
+                    },
+                    
+                    get vat() {
+                        return this.subtotal * 0.15; // 15% ISV (Ajustar si es diferente)
+                    },
+                    
+                    get total() {
+                        return this.subtotal + this.vat;
+                    },
+                    
+                    currency(value) {
+                        return 'L. ' + parseFloat(value).toFixed(2);
                     }
                 };
             }

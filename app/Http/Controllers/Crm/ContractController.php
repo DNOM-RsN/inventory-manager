@@ -272,7 +272,7 @@ class ContractController extends Controller
 
         // Verificar si el cliente tiene otros contratos activos antes de cambiar su estatus a No Interesado
         $hasActiveContracts = $client->contracts()->where('status', 'active')->exists();
-        if (!$hasActiveContracts) {
+        if (! $hasActiveContracts) {
             $client->update([
                 'crm_status' => CrmStatus::NoInteresado,
                 'platform_username' => null,

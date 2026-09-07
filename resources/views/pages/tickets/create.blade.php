@@ -43,7 +43,7 @@
                 </div>
                 <div>
                     <label class="text-xs font-bold uppercase text-gray-500 dark:text-gray-400 mb-1.5 flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[14px]!">account_balance</span> Tipo de Revisión
+                        <span class="material-symbols-outlined !text-[14px]">account_balance</span> Tipo de Revisión
                     </label>
                     <select name="asset_type" x-model="assetType" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-3 text-sm focus:ring-2 focus:ring-brand-500">
                         <option value="">— Tipo Revisión —</option>
@@ -68,7 +68,7 @@
                             <div class="flex items-start gap-2">
                                 <span class="material-symbols-outlined text-yellow-600 dark:text-yellow-500 text-lg">history</span>
                                 <div class="text-xs text-yellow-800 dark:text-yellow-400">
-                                    <strong class="font-bold">¡Atención!</strong> Este vehículo tiene <strong x-text="history.count"></strong> ticket(s) previos.
+                                    <strong class="font-bold">¡Atenció!n</strong> Este vehículo tiene <strong x-text="history.count"></strong> ticket(s) previos.
                                     El último: <strong x-text="history.last_date"></strong> (<span x-text="history.last_status"></span>).
                                     <a :href="history.history_url" target="_blank" class="font-bold underline hover:text-yellow-900 dark:hover:text-yellow-300">Ver historial completo</a>
                                 </div>

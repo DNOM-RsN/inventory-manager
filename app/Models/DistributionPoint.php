@@ -75,7 +75,7 @@ class DistributionPoint extends Model
         }
         $materialNames = [];
         if (! empty($materialReturnIds)) {
-            $materialNames = \App\Models\Material::whereIn('id', array_unique($materialReturnIds))->pluck('name', 'id')->toArray();
+            $materialNames = Material::whereIn('id', array_unique($materialReturnIds))->pluck('name', 'id')->toArray();
         }
 
         foreach ($this->drops as $drop) {
@@ -83,7 +83,7 @@ class DistributionPoint extends Model
             foreach ($drop->dropItems as $dropItem) {
                 $itemable = $dropItem->distributionItem->itemable;
 
-                if ($dropItem->distributionItem->itemable_type === \App\Models\GpsDevice::class) {
+                if ($dropItem->distributionItem->itemable_type === GpsDevice::class) {
                     // Un equipo solo está "activo" en una ubicación si su estado es 'distributed' o 'installed'
                     // Si ya está en 'pending_check', 'damaged' o volvió a 'stock', debe desaparecer de aquí
                     if ($itemable && in_array($itemable->status, ['distributed', 'installed'])) {
@@ -92,7 +92,7 @@ class DistributionPoint extends Model
                             $activeGpsList->push($itemable);
                         }
                     }
-                } elseif ($dropItem->distributionItem->itemable_type === \App\Models\Material::class) {
+                } elseif ($dropItem->distributionItem->itemable_type === Material::class) {
                     $matName = $itemable ? $itemable->name : 'Material Desconocido';
                     if (! isset($materialCounts[$matName])) {
                         $materialCounts[$matName] = 0;

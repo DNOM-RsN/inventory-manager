@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Models\DistributionPoint;
 use App\Models\GpsDevice;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Spatie\SimpleExcel\SimpleExcelReader;
 
 class GpsIngestionService
 {
@@ -102,7 +105,7 @@ class GpsIngestionService
     /**
      * Parser maestro para extraer datos de equipos (IMEI + Caja) desde un Request.
      */
-    public function parseInputFromRequest(\Illuminate\Http\Request $request, string $textField = 'imeis'): array
+    public function parseInputFromRequest(Request $request, string $textField = 'imeis'): array
     {
         $deviceData = [];
 
@@ -112,12 +115,14 @@ class GpsIngestionService
         }
 
         // 2. Prioridad: Archivo Excel / CSV
-        if ($request->hasFile('excel_file')) {
-            $file = $request->file('excel_file');
+        $fileKey = $request->hasFile('file') ? 'file' : ($request->hasFile('excel_file') ? 'excel_file' : null);
+
+        if ($fileKey) {
+            $file = $request->file($fileKey);
             $extension = strtolower($file->getClientOriginalExtension());
             $path = $file->getRealPath();
 
-            $reader = \Spatie\SimpleExcel\SimpleExcelReader::create($path, $extension);
+            $reader = SimpleExcelReader::create($path, $extension);
             if ($extension === 'xls') {
                 // xls legacy no soporta headers automáticos bien en Spatie, usamos fallback
                 $rows = $this->parseExcelFile($file);
@@ -241,7 +246,7 @@ class GpsIngestionService
     {
         $path = $file->getRealPath();
         $rows = collect();
-        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+        $spreadsheet = IOFactory::load($path);
         $worksheet = $spreadsheet->getActiveSheet();
 
         foreach ($worksheet->getRowIterator() as $rIndex => $rowModel) {

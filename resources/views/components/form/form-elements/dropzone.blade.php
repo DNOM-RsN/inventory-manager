@@ -56,8 +56,8 @@
 
             <div class="flex flex-col items-center m-0">
                 <!-- Icon Container -->
-                <div class="mb-[22px] flex justify-center">
-                    <div class="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-400">
+                <div class="mb-5.5 flex justify-center">
+                    <div class="flex h-17 w-17 items-center justify-center rounded-full bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-400">
                         <svg
                             class="fill-current"
                             width="29"
@@ -80,7 +80,7 @@
                     <span x-show="isDragging" x-cloak>Drop Files Here</span>
                 </h4>
 
-                <span class="text-center mb-5 block w-full max-w-[290px] text-sm text-gray-700 dark:text-gray-400">
+                <span class="text-center mb-5 block w-full max-w-72.5 text-sm text-gray-700 dark:text-gray-400">
                     Drag and drop your PNG, JPG, WebP, SVG images here or browse
                 </span>
 

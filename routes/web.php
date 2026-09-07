@@ -1,24 +1,64 @@
 <?php
 
+use App\Http\Controllers\AccessoryBatchController;
+use App\Http\Controllers\AccessoryController;
+use App\Http\Controllers\AccessoryTypeController;
+use App\Http\Controllers\Api\AccessoryTypeApiController;
+use App\Http\Controllers\Api\BotWebhookController;
+use App\Http\Controllers\Api\DistributionPointApiController;
+use App\Http\Controllers\Api\GpsDeviceApiController;
+use App\Http\Controllers\Api\GpsReviewApiController;
+use App\Http\Controllers\Api\MaterialApiController;
+use App\Http\Controllers\Api\SimCardApiController;
+use App\Http\Controllers\Api\TicketApiController;
+use App\Http\Controllers\Api\UserApiController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CommissionReportController;
+use App\Http\Controllers\ContractTypeController;
+use App\Http\Controllers\Crm\ContractController;
+use App\Http\Controllers\Crm\PaymentController;
+use App\Http\Controllers\Crm\PlanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistributionController;
 use App\Http\Controllers\DistributionPointController;
+use App\Http\Controllers\DistributionReportController;
 use App\Http\Controllers\EquipmentModelController;
+use App\Http\Controllers\GlobalInventoryController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\GpsBatchController;
 use App\Http\Controllers\GpsDeviceController;
 use App\Http\Controllers\GpsMassUpdateController;
 use App\Http\Controllers\GpsReviewController;
+use App\Http\Controllers\GpsSyncController;
+use App\Http\Controllers\InstallationDocumentController;
+use App\Http\Controllers\InstallationReportController;
+use App\Http\Controllers\Inventory\GpsProgrammingController;
+use App\Http\Controllers\Inventory\GpsProgrammingHistoryController;
 use App\Http\Controllers\InventoryAuditController;
 use App\Http\Controllers\InventoryStockController;
 use App\Http\Controllers\InventoryTransferController;
+use App\Http\Controllers\MaterialBatchController;
 use App\Http\Controllers\MaterialController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SalesCrmController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SimCardBatchController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TechnicianController;
+use App\Http\Controllers\TechnicianPortalController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketProtocolController;
+use App\Http\Controllers\TicketReplacementController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WarehouseController;
+use App\Http\Controllers\WhatsappController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,10 +66,10 @@ Route::get('/', function () {
 });
 
 // PWA Manifest dinámico
-Route::get('/manifest.json', [\App\Http\Controllers\PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
 
 // Sirve el logo de la app de forma pública (resuelve rutas de storage y public sin symlink)
-Route::get('/app-logo', [\App\Http\Controllers\PwaController::class, 'serveLogo'])->name('pwa.logo');
+Route::get('/app-logo', [PwaController::class, 'serveLogo'])->name('pwa.logo');
 
 // Ruta CSRF — limitada a 30 peticiones por minuto
 Route::get('/refresh-csrf', function () {
@@ -40,11 +80,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Notifications
-    Route::get('/notificaciones', [App\Http\Controllers\NotificationController::class, 'page'])->name('notifications.page');
-    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
-    Route::get('/notifications/unread-count', [App\Http\Controllers\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
-    Route::post('/notifications/{id}/read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
-    Route::post('/notifications/mark-all-read', [App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+    Route::get('/notificaciones', [NotificationController::class, 'page'])->name('notifications.page');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
 
     // Web Push Subscriptions
     Route::post('/subscriptions', [SubscriptionController::class, 'store'])->name('subscriptions.store');
@@ -56,11 +96,11 @@ Route::middleware(['auth'])->group(function () {
     })->name('calendar');
 
     // Páginas de Perfil
-    Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'index'])->name('profile');
-    Route::post('/profile/avatar', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update-avatar');
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
+    Route::post('/profile/avatar', [ProfileController::class, 'update'])->name('profile.update-avatar');
 
     // Audit
-    Route::get('/audit', [\App\Http\Controllers\AuditController::class, 'index'])->name('audit.index');
+    Route::get('/audit', [AuditController::class, 'index'])->name('audit.index');
 
     // Usuarios
     Route::resource('users', UserController::class);
@@ -68,56 +108,58 @@ Route::middleware(['auth'])->group(function () {
     // Roles de Sistema
     Route::resource('roles', RoleController::class);
     // Almacenes / Depósitos
-    Route::resource('warehouses', \App\Http\Controllers\WarehouseController::class);
+    Route::resource('warehouses', WarehouseController::class);
 
     // Ajustes Generales / Configuración
-    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
-    Route::put('/settings', [\App\Http\Controllers\SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
 
     // API interna — limitada a 120 peticiones por minuto para prevenir abuso
     Route::middleware('throttle:120,1')->group(function () {
-        Route::get('/api/global-search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('search.global');
-        Route::get('/api/users/data', [\App\Http\Controllers\Api\UserApiController::class, 'index'])->name('api.users.data');
-        Route::get('/api/materials/data', [\App\Http\Controllers\Api\MaterialApiController::class, 'index'])->name('api.materials.data');
-        Route::get('/api/distribution-points/data', [\App\Http\Controllers\Api\DistributionPointApiController::class, 'index'])->name('api.distribution-points.data');
-        Route::get('/api/distribution-points/{distributionPoint}/history', [\App\Http\Controllers\Api\DistributionPointApiController::class, 'history'])->name('api.distribution-points.history');
-        Route::get('/api/tickets/data', [\App\Http\Controllers\Api\TicketApiController::class, 'index'])->name('api.tickets.data');
-        Route::get('/api/sim-cards/batches', [\App\Http\Controllers\Api\SimCardApiController::class, 'batches'])->name('api.sim-cards.batches');
-        Route::get('/api/sim-cards/{batch}/data', [\App\Http\Controllers\Api\SimCardApiController::class, 'batchSims'])->name('api.sim-cards.data');
-        Route::get('/api/gps-devices/data', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
-        Route::get('/api/gps-devices/search-distribution', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
-        Route::post('/api/gps-devices/search-imeis-bulk', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImeisBulk'])->name('api.gps-devices.search-imeis-bulk');
-        Route::get('/api/gps-devices/available-boxes', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
-        Route::get('/api/gps-devices/by-box', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
-        Route::get('/api/gps-devices/search-imei', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
-        Route::get('/api/equipment/models', [\App\Http\Controllers\Api\GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
-        Route::get('/api/gps-devices/review/pending', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'pending'])->name('api.gps-devices.review.pending');
-        Route::get('/api/gps-devices/review/damaged', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'damaged'])->name('api.gps-devices.review.damaged');
-        Route::get('/api/gps-devices/review/unknown', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'unknown'])->name('api.gps-devices.review.unknown');
-        Route::get('/api/gps-devices/review/history', [\App\Http\Controllers\Api\GpsReviewApiController::class, 'history'])->name('api.gps-devices.review.history');
+        Route::get('/api/global-search', [GlobalSearchController::class, 'search'])->name('search.global');
+        Route::get('/api/users/data', [UserApiController::class, 'index'])->name('api.users.data');
+        Route::get('/api/materials/data', [MaterialApiController::class, 'index'])->name('api.materials.data');
+        Route::get('/api/accessory-types/data', [AccessoryTypeApiController::class, 'index'])->name('api.accessory-types.data');
+        Route::get('/api/distribution-points/data', [DistributionPointApiController::class, 'index'])->name('api.distribution-points.data');
+        Route::get('/api/distribution-points/{distributionPoint}/history', [DistributionPointApiController::class, 'history'])->name('api.distribution-points.history');
+        Route::get('/api/tickets/data', [TicketApiController::class, 'index'])->name('api.tickets.data');
+        Route::get('/api/sim-cards/batches', [SimCardApiController::class, 'batches'])->name('api.sim-cards.batches');
+        Route::get('/api/sim-cards/{batch}/data', [SimCardApiController::class, 'batchSims'])->name('api.sim-cards.data');
+        Route::get('/api/gps-devices/data', [GpsDeviceApiController::class, 'index'])->name('api.gps-devices.data');
+        Route::get('/api/gps-devices/search-distribution', [GpsDeviceApiController::class, 'searchDistributionGps'])->name('api.gps-devices.search-distribution');
+        Route::post('/api/gps-devices/search-imeis-bulk', [GpsDeviceApiController::class, 'searchImeisBulk'])->name('api.gps-devices.search-imeis-bulk');
+        Route::get('/api/gps-devices/available-boxes', [GpsDeviceApiController::class, 'availableBoxes'])->name('api.gps-devices.available-boxes');
+        Route::get('/api/gps-devices/by-box', [GpsDeviceApiController::class, 'getByBox'])->name('api.gps-devices.by-box');
+        Route::get('/api/gps-devices/search-imei', [GpsDeviceApiController::class, 'searchImei'])->name('api.gps-devices.search-imei');
+        Route::get('/api/equipment/models', [GpsDeviceApiController::class, 'getModelsByBrand'])->name('api.equipment.models');
+        Route::get('/api/gps-devices/review/pending', [GpsReviewApiController::class, 'pending'])->name('api.gps-devices.review.pending');
+        Route::get('/api/gps-devices/review/damaged', [GpsReviewApiController::class, 'damaged'])->name('api.gps-devices.review.damaged');
+        Route::get('/api/gps-devices/review/unknown', [GpsReviewApiController::class, 'unknown'])->name('api.gps-devices.review.unknown');
+        Route::get('/api/gps-devices/review/history', [GpsReviewApiController::class, 'history'])->name('api.gps-devices.review.history');
     });
 
     // Gestión de Dispositivos GPS
     Route::middleware('permission:gps_devices.view')->group(function () {
-        Route::get('/gps-devices/programming', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
-        Route::post('/gps-devices/programming/search-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
-        Route::post('/gps-devices/programming/autocomplete-gps', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
-        Route::post('/gps-devices/programming/search-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
-        Route::post('/gps-devices/programming/autocomplete-sim', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
-        Route::post('/gps-devices/programming/link', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
-        Route::get('/gps-devices/programming/draft', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftIndex'])->name('inventory.gps-devices.draft.index');
-        Route::post('/gps-devices/programming/draft', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftAdd'])->name('inventory.gps-devices.draft.add');
-        Route::delete('/gps-devices/programming/draft', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftClear'])->name('inventory.gps-devices.draft.clear');
-        Route::delete('/gps-devices/programming/draft/{id}', [\App\Http\Controllers\Inventory\GpsProgrammingController::class, 'draftRemove'])->name('inventory.gps-devices.draft.remove');
-        Route::get('/gps-devices/programming/history', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
-        Route::get('/gps-devices/programming/history/{date}/{user_id}', [\App\Http\Controllers\Inventory\GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
+        Route::get('/gps-devices/programming', [GpsProgrammingController::class, 'index'])->name('inventory.gps-devices.programming');
+        Route::post('/gps-devices/programming/search-gps', [GpsProgrammingController::class, 'searchGps'])->name('inventory.gps-devices.search');
+        Route::post('/gps-devices/programming/autocomplete-gps', [GpsProgrammingController::class, 'autocompleteGps'])->name('inventory.gps-devices.autocomplete');
+        Route::post('/gps-devices/programming/search-sim', [GpsProgrammingController::class, 'searchSim'])->name('inventory.sim-cards.search');
+        Route::post('/gps-devices/programming/autocomplete-sim', [GpsProgrammingController::class, 'autocompleteSim'])->name('inventory.sim-cards.autocomplete');
+        Route::post('/gps-devices/programming/link', [GpsProgrammingController::class, 'link'])->name('inventory.gps-devices.link');
+        Route::post('/gps-devices/programming/mass-link', [GpsProgrammingController::class, 'massLink'])->name('inventory.gps-devices.mass-link');
+        Route::get('/gps-devices/programming/draft', [GpsProgrammingController::class, 'draftIndex'])->name('inventory.gps-devices.draft.index');
+        Route::post('/gps-devices/programming/draft', [GpsProgrammingController::class, 'draftAdd'])->name('inventory.gps-devices.draft.add');
+        Route::delete('/gps-devices/programming/draft', [GpsProgrammingController::class, 'draftClear'])->name('inventory.gps-devices.draft.clear');
+        Route::delete('/gps-devices/programming/draft/{id}', [GpsProgrammingController::class, 'draftRemove'])->name('inventory.gps-devices.draft.remove');
+        Route::get('/gps-devices/programming/history', [GpsProgrammingHistoryController::class, 'index'])->name('inventory.gps-devices.programming-history');
+        Route::get('/gps-devices/programming/history/{date}/{user_id}', [GpsProgrammingHistoryController::class, 'show'])->name('inventory.gps-devices.programming-history.show');
         Route::get('/gps-devices', [GpsDeviceController::class, 'index'])->name('gps-devices.index');
 
         // Sincronización con Plataforma (Pulse Sync)
         Route::prefix('gps-devices/sync')->name('gps-devices.sync.')->group(function () {
-            Route::get('/', [\App\Http\Controllers\GpsSyncController::class, 'index'])->name('index');
-            Route::post('/preview', [\App\Http\Controllers\GpsSyncController::class, 'preview'])->name('preview');
-            Route::post('/process', [\App\Http\Controllers\GpsSyncController::class, 'process'])->name('process');
+            Route::get('/', [GpsSyncController::class, 'index'])->name('index');
+            Route::post('/preview', [GpsSyncController::class, 'preview'])->name('preview');
+            Route::post('/process', [GpsSyncController::class, 'process'])->name('process');
         });
 
         // Módulo de Revisión de GPS (Técnico Interno)
@@ -164,7 +206,21 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store');
     Route::put('/materials/{material}', [MaterialController::class, 'update'])->name('materials.update');
     Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])->name('materials.destroy');
-    Route::resource('material-batches', \App\Http\Controllers\MaterialBatchController::class);
+
+    // Tareas
+    Route::post('tasks/{task}/return-leftovers', [TaskController::class, 'returnLeftovers'])->name('tasks.return-leftovers');
+    Route::get('tasks/client-inventory/{client}', [TaskController::class, 'getClientInventory'])->name('tasks.client-inventory');
+    Route::resource('tasks', TaskController::class);
+
+    // Inventario Global
+    Route::get('global-inventory', [GlobalInventoryController::class, 'index'])->name('global-inventory.index');
+
+    Route::resource('material-batches', MaterialBatchController::class);
+
+    // Módulo de Accesorios
+    Route::resource('accessory-types', AccessoryTypeController::class)->except(['show']);
+    Route::resource('accessory-batches', AccessoryBatchController::class)->except(['edit', 'update']);
+    Route::resource('accessories', AccessoryController::class)->only(['index']);
 
     // Inventario Físico (Stock) y Distribución
     Route::get('/inventory/stock', [InventoryStockController::class, 'index'])->name('inventory.stock.index');
@@ -177,7 +233,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/return-stock', [DistributionController::class, 'returnStock'])->name('returnStock');
         Route::get('/drops/create', [DistributionController::class, 'createDrop'])->name('drops.create');
         Route::post('/drops', [DistributionController::class, 'storeDrop'])->name('drops.store');
-        Route::get('/export-returns', [\App\Http\Controllers\DistributionReportController::class, 'exportReturnsExcel'])->name('export-returns-excel');
+        Route::get('/export-returns', [DistributionReportController::class, 'exportReturnsExcel'])->name('export-returns-excel');
         Route::get('/print', [DistributionController::class, 'printManifest'])->name('print');
     });
 
@@ -215,9 +271,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/inventory/gps-devices/mass-install', [GpsMassUpdateController::class, 'uploadInstalled'])->name('gps-devices.mass-install.process');
 
     // Módulo de Clientes y Ventas
-    Route::resource('clients', \App\Http\Controllers\ClientController::class);
-    Route::resource('contract-types', \App\Http\Controllers\ContractTypeController::class);
-    Route::resource('sales', \App\Http\Controllers\SaleController::class);
+    Route::get('clients/data', [ClientController::class, 'data'])->name('clients.data');
+    Route::resource('clients', ClientController::class);
+    Route::resource('contract-types', ContractTypeController::class);
+    Route::resource('sales', SaleController::class);
 
     // Documentation
     Route::prefix('docs')->name('docs.')->group(function () {
@@ -251,93 +308,151 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{ticket}/protocol/comment/{field}', [TicketController::class, 'updateProtocolComment'])->name('protocol.comment.update');
 
         // Aprobación de Reemplazos de GPS (Admin)
-        Route::post('/{ticket}/replacement/approve', [\App\Http\Controllers\TicketReplacementController::class, 'approve'])->name('replacement.approve');
-        Route::post('/{ticket}/replacement/reject', [\App\Http\Controllers\TicketReplacementController::class, 'reject'])->name('replacement.reject');
+        Route::post('/{ticket}/replacement/approve', [TicketReplacementController::class, 'approve'])->name('replacement.approve');
+        Route::post('/{ticket}/replacement/reject', [TicketReplacementController::class, 'reject'])->name('replacement.reject');
         // Solicitud de Reemplazo de GPS (Técnico)
-        Route::post('/{ticket}/replacement', [\App\Http\Controllers\TicketReplacementController::class, 'store'])->name('replacement.store');
+        Route::post('/{ticket}/replacement', [TicketReplacementController::class, 'store'])->name('replacement.store');
     });
 
     Route::prefix('reports')->name('reports.')->group(function () {
-        Route::get('/commissions', [\App\Http\Controllers\CommissionReportController::class, 'index'])->name('commissions.index');
-        Route::post('/commissions/{commission}/pay', [\App\Http\Controllers\CommissionReportController::class, 'markAsPaid'])->name('commissions.pay');
-        
-        Route::get('/installations', [\App\Http\Controllers\InstallationReportController::class, 'index'])->name('installations.index');
-        Route::get('/installations/export', [\App\Http\Controllers\InstallationReportController::class, 'exportBilling'])->name('installations.export');
-        Route::get('/installations/export-daily', [\App\Http\Controllers\InstallationReportController::class, 'exportDaily'])->name('installations.export_daily');
-        Route::post('/installations/import', [\App\Http\Controllers\InstallationReportController::class, 'importHistory'])->name('installations.import');
-        Route::post('/installations/reprocess/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'reprocessLog'])->name('installations.reprocess');
-        Route::get('/installations/mass-logs/{massLog}', [\App\Http\Controllers\InstallationReportController::class, 'showMassLog'])->name('installations.mass_logs.show');
-        Route::get('/installations/mass-logs', [\App\Http\Controllers\InstallationReportController::class, 'massLogsData'])->name('installations.mass_logs.data_index');
-        Route::get('/installations/mass-logs/{massLog}/data', [\App\Http\Controllers\InstallationReportController::class, 'massLogData'])->name('installations.mass_logs.data');
+        Route::get('/commissions', [CommissionReportController::class, 'index'])->name('commissions.index');
+        Route::post('/commissions/{commission}/pay', [CommissionReportController::class, 'markAsPaid'])->name('commissions.pay');
+
+        Route::get('/installations', [InstallationReportController::class, 'index'])->name('installations.index');
+        Route::get('/installations/export', [InstallationReportController::class, 'exportBilling'])->name('installations.export');
+        Route::get('/installations/export-daily', [InstallationReportController::class, 'exportDaily'])->name('installations.export_daily');
+        Route::post('/installations/import', [InstallationReportController::class, 'importHistory'])->name('installations.import');
+        Route::post('/installations/reprocess/{massLog}', [InstallationReportController::class, 'reprocessLog'])->name('installations.reprocess');
+        Route::get('/installations/mass-logs/{massLog}', [InstallationReportController::class, 'showMassLog'])->name('installations.mass_logs.show');
+        Route::get('/installations/mass-logs', [InstallationReportController::class, 'massLogsData'])->name('installations.mass_logs.data_index');
+        Route::get('/installations/mass-logs/{massLog}/data', [InstallationReportController::class, 'massLogData'])->name('installations.mass_logs.data');
+
+        // Client Installations Report
+        Route::get('/client-installations', [App\Http\Controllers\ClientInstallationReportController::class, 'index'])->name('client-installations.index');
+        Route::get('/client-installations/{client}', [App\Http\Controllers\ClientInstallationReportController::class, 'show'])->name('client-installations.show');
     });
 
     // ─── Portal del Técnico ───────────────────────────────────────────
     Route::prefix('portal-tecnico')->name('tecnico-portal.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\TechnicianPortalController::class, 'index'])->name('index');
-        Route::get('/tickets', [\App\Http\Controllers\TechnicianPortalController::class, 'tickets'])->name('tickets');
-        Route::get('/commissions', [\App\Http\Controllers\TechnicianPortalController::class, 'commissions'])->name('commissions');
-        Route::get('/check-installation-plate', [\App\Http\Controllers\TechnicianPortalController::class, 'checkInstallationPlate'])->name('check-installation-plate');
-        Route::post('/generate-ticket', [\App\Http\Controllers\TechnicianPortalController::class, 'storeTicket'])->name('generate-ticket');
-        Route::get('/{ticket}', [\App\Http\Controllers\TechnicianPortalController::class, 'show'])->name('show');
-        Route::post('/{ticket}/protocol/start', [\App\Http\Controllers\TicketProtocolController::class, 'start'])->name('protocol.start');
-        Route::post('/{ticket}/protocol/step', [\App\Http\Controllers\TicketProtocolController::class, 'storeStep'])->name('protocol.step');
+        Route::get('/', [TechnicianPortalController::class, 'index'])->name('index');
+        Route::get('/tickets', [TechnicianPortalController::class, 'tickets'])->name('tickets');
+        Route::get('/installations', [TechnicianPortalController::class, 'installationsIndex'])->name('installations')->middleware('can:tecnico_installations.view');
+        Route::get('/installations-data', [TechnicianPortalController::class, 'installationsData'])->name('installations.data')->middleware('can:tecnico_installations.view');
+        Route::get('/commissions', [TechnicianPortalController::class, 'commissions'])->name('commissions');
+
+        // Tareas del Técnico
+        Route::get('/tasks', [TechnicianPortalController::class, 'tasksIndex'])->name('tasks.index');
+        Route::get('/tasks/{task}', [TechnicianPortalController::class, 'tasksShow'])->name('tasks.show');
+        Route::post('/tasks/{task}/report', [TechnicianPortalController::class, 'tasksReportUsage'])->name('tasks.report');
+        Route::get('/check-installation-plate', [TechnicianPortalController::class, 'checkInstallationPlate'])->name('check-installation-plate');
+        Route::post('/generate-ticket', [TechnicianPortalController::class, 'storeTicket'])->name('generate-ticket');
+        Route::get('/installation', [TechnicianPortalController::class, 'createInstallation'])->name('installation.create');
+        Route::post('/installation', [TechnicianPortalController::class, 'storeInstallation'])->name('installation.store');
+        Route::get('/{ticket}', [TechnicianPortalController::class, 'show'])->name('show');
+        Route::post('/{ticket}/protocol/start', [TicketProtocolController::class, 'start'])->name('protocol.start');
+        Route::post('/{ticket}/protocol/step', [TicketProtocolController::class, 'storeStep'])->name('protocol.step');
+    });
+
+    // ─── 3. Módulo de Instalaciones (Portal Técnico) ──────────────────
+    Route::prefix('portal-tecnico/installation')
+        ->name('tecnico-portal.installation.')
+        ->middleware('can:tecnico_installations.create')
+        ->group(function () {
+            Route::get('/', [TechnicianPortalController::class, 'createInstallation'])->name('create');
+            Route::get('/{installation}/show', [TechnicianPortalController::class, 'showInstallation'])->name('show');
+
+            // Endpoints AJAX nuevos para Validación y Monitoreo (Paso 1)
+            Route::get('/clients-by-type', [TechnicianPortalController::class, 'clientsByType'])->name('clients-by-type');
+            Route::get('/client-units', [TechnicianPortalController::class, 'clientUnits'])->name('client-units');
+            Route::post('/check-imei', [TechnicianPortalController::class, 'checkImeiAvailability'])->name('check-imei');
+            Route::get('/check-monitoring-auth/{id}', [TechnicianPortalController::class, 'checkMonitoringAuth'])->name('check-monitoring-auth');
+
+            // Rutas del Wizard (AJAX)
+            Route::post('/step-1', [TechnicianPortalController::class, 'faseOneDocument'])->name('step1');
+            Route::post('/step-2/{id}', [TechnicianPortalController::class, 'faseTwoDocument'])->name('step2');
+            Route::post('/step-3/{id}', [TechnicianPortalController::class, 'faseThreeDocument'])->name('step3');
+            Route::post('/step-4/{id}', [TechnicianPortalController::class, 'faseFourDocument'])->name('step4');
+            Route::post('/step-5/{id}', [TechnicianPortalController::class, 'faseFiveDocument'])->name('step5');
+            Route::post('/step-6/{id}', [TechnicianPortalController::class, 'faseSixDocument'])->name('step6');
+            Route::post('/step-7/{id}', [TechnicianPortalController::class, 'faseSevenDocument'])->name('step7');
+            Route::post('/step-8/{id}', [TechnicianPortalController::class, 'faseEightDocument'])->name('step8');
+            Route::post('/step-9/{id}', [TechnicianPortalController::class, 'faseNineDocument'])->name('step9');
+            Route::post('/step-10/{id}', [TechnicianPortalController::class, 'faseTenDocument'])->name('step10');
+            Route::post('/step-11/{id}', [TechnicianPortalController::class, 'faseElevenDocument'])->name('step11');
+
+        });
+
+    // ─── 4. Módulo Backoffice Actas de Instalación (Monitoreo/Admins) ────
+    Route::prefix('admin-installations')->name('installation-documents.')->group(function () {
+        Route::get('/', [InstallationDocumentController::class, 'index'])->name('index');
+        Route::get('/data', [InstallationDocumentController::class, 'data'])->name('data');
+        Route::get('/{installation}', [InstallationDocumentController::class, 'show'])->name('show');
+        Route::get('/{installation}/pdf', [InstallationDocumentController::class, 'downloadPdf'])->name('pdf');
+        Route::post('/{installation}/authorize', [InstallationDocumentController::class, 'authorizeInstallation'])->name('authorize');
+        Route::delete('/{installation}/reject', [InstallationDocumentController::class, 'rejectInstallation'])->name('reject');
+        // Admin management routes
+        Route::get('/{installation}/edit', [InstallationDocumentController::class, 'edit'])->name('edit');
+        Route::put('/{installation}', [InstallationDocumentController::class, 'update'])->name('update');
+        Route::post('/{installation}/close', [InstallationDocumentController::class, 'close'])->name('close');
+        Route::post('/{installation}/reassign', [InstallationDocumentController::class, 'reassign'])->name('reassign');
+        Route::delete('/{installation}', [InstallationDocumentController::class, 'destroy'])->name('destroy');
     });
 
     // ─── Módulo Nueva Venta CRM ───────────────────────────────────────────────
     Route::prefix('crm/ventas')->name('crm.ventas.')->group(function () {
-        Route::get('/crear', [\App\Http\Controllers\SalesCrmController::class, 'create'])->name('create');
-        Route::post('/', [\App\Http\Controllers\SalesCrmController::class, 'store'])->name('store');
-        Route::get('/buscar-placa', [\App\Http\Controllers\SalesCrmController::class, 'searchPlate'])->name('search-plate');
-        Route::get('/buscar-gps', [\App\Http\Controllers\SalesCrmController::class, 'searchGps'])->name('search-gps');
-        Route::get('/buscar-sim', [\App\Http\Controllers\SalesCrmController::class, 'searchSim'])->name('search-sim');
-        Route::get('/autocomplete-gps', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteGps'])->name('autocomplete-gps');
-        Route::get('/autocomplete-sim', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteSim'])->name('autocomplete-sim');
-        Route::get('/autocomplete-clients', [\App\Http\Controllers\SalesCrmController::class, 'autocompleteClients'])->name('autocomplete-clients');
+        Route::get('/crear', [SalesCrmController::class, 'create'])->name('create');
+        Route::post('/', [SalesCrmController::class, 'store'])->name('store');
+        Route::get('/buscar-placa', [SalesCrmController::class, 'searchPlate'])->name('search-plate');
+        Route::get('/buscar-gps', [SalesCrmController::class, 'searchGps'])->name('search-gps');
+        Route::get('/buscar-sim', [SalesCrmController::class, 'searchSim'])->name('search-sim');
+        Route::get('/autocomplete-gps', [SalesCrmController::class, 'autocompleteGps'])->name('autocomplete-gps');
+        Route::get('/autocomplete-sim', [SalesCrmController::class, 'autocompleteSim'])->name('autocomplete-sim');
+        Route::get('/autocomplete-clients', [SalesCrmController::class, 'autocompleteClients'])->name('autocomplete-clients');
     });
 
     // ─── Módulo CRM ──────────────────────────────────────────────────────────
     Route::prefix('crm')->name('crm.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Crm\ClientController::class, 'index'])->name('index');
-        Route::get('/counts', [\App\Http\Controllers\Crm\ClientController::class, 'counts'])->name('counts');
+        Route::get('/', [App\Http\Controllers\Crm\ClientController::class, 'index'])->name('index');
+        Route::get('/counts', [App\Http\Controllers\Crm\ClientController::class, 'counts'])->name('counts');
 
         // Planes de Servicio (Usando ContractType)
-        Route::resource('planes', \App\Http\Controllers\Crm\PlanController::class);
+        Route::resource('planes', PlanController::class);
         // Contratos (Usando ClientContract)
-        Route::post('contratos/{contrato}/payment', [\App\Http\Controllers\Crm\PaymentController::class, 'store'])->name('contratos.payment.store');
-        Route::post('contratos/{contrato}/cancel', [\App\Http\Controllers\Crm\ContractController::class, 'cancel'])->name('contratos.cancel');
+        Route::post('contratos/{contrato}/payment', [PaymentController::class, 'store'])->name('contratos.payment.store');
+        Route::post('contratos/{contrato}/cancel', [ContractController::class, 'cancel'])->name('contratos.cancel');
         Route::get('contratos', function () {
             return redirect()->route('crm.index');
         })->name('contratos.index');
 
-        Route::get('/{client}', [\App\Http\Controllers\Crm\ClientController::class, 'show'])->name('show');
-        Route::post('/{client}/status', [\App\Http\Controllers\Crm\ClientController::class, 'changeStatus'])->name('update-status');
-        Route::post('/{client}/log', [\App\Http\Controllers\Crm\ClientController::class, 'addLog'])->name('add-log');
-        Route::post('/{client}/credentials', [\App\Http\Controllers\Crm\ClientController::class, 'updateCredentials'])->name('update-credentials');
-        Route::post('/{client}/send-payment-notification', [\App\Http\Controllers\Crm\ClientController::class, 'sendPaymentNotification'])->name('send-payment-notification');
-        Route::post('/{client}/send-credentials', [\App\Http\Controllers\Crm\ClientController::class, 'sendCredentials'])->name('send-credentials');
+        Route::get('/{client}', [App\Http\Controllers\Crm\ClientController::class, 'show'])->name('show');
+        Route::post('/{client}/status', [App\Http\Controllers\Crm\ClientController::class, 'changeStatus'])->name('update-status');
+        Route::post('/{client}/log', [App\Http\Controllers\Crm\ClientController::class, 'addLog'])->name('add-log');
+        Route::post('/{client}/credentials', [App\Http\Controllers\Crm\ClientController::class, 'updateCredentials'])->name('update-credentials');
+        Route::post('/{client}/send-payment-notification', [App\Http\Controllers\Crm\ClientController::class, 'sendPaymentNotification'])->name('send-payment-notification');
+        Route::post('/{client}/send-credentials', [App\Http\Controllers\Crm\ClientController::class, 'sendCredentials'])->name('send-credentials');
     });
 
     // ─── Módulo WhatsApp (Admin) ──────────────────────────────────────
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\WhatsappController::class, 'index'])->name('index');
-        Route::put('/credentials', [\App\Http\Controllers\WhatsappController::class, 'updateCredentials'])->name('credentials.update');
-        Route::post('/toggle', [\App\Http\Controllers\WhatsappController::class, 'toggleAutomation'])->name('toggle');
-        Route::get('/qr-status', [\App\Http\Controllers\WhatsappController::class, 'getQrStatus'])->name('qr-status');
-        Route::post('/test-message', [\App\Http\Controllers\WhatsappController::class, 'sendTestMessage'])->name('test-message');
-        Route::get('/logs', [\App\Http\Controllers\WhatsappController::class, 'getLogs'])->name('logs');
-        Route::post('/logout', [\App\Http\Controllers\WhatsappController::class, 'logout'])->name('logout');
-        Route::post('/pairing-code', [\App\Http\Controllers\WhatsappController::class, 'requestPairingCode'])->name('pairing-code');
-        Route::post('/cancel-pairing', [\App\Http\Controllers\WhatsappController::class, 'cancelPairingCode'])->name('cancel-pairing');
-        Route::post('/upload-manual', [\App\Http\Controllers\WhatsappController::class, 'uploadManual'])->name('upload-manual');
+        Route::get('/', [WhatsappController::class, 'index'])->name('index');
+        Route::put('/credentials', [WhatsappController::class, 'updateCredentials'])->name('credentials.update');
+        Route::post('/toggle', [WhatsappController::class, 'toggleAutomation'])->name('toggle');
+        Route::get('/qr-status', [WhatsappController::class, 'getQrStatus'])->name('qr-status');
+        Route::post('/test-message', [WhatsappController::class, 'sendTestMessage'])->name('test-message');
+        Route::get('/logs', [WhatsappController::class, 'getLogs'])->name('logs');
+        Route::post('/logout', [WhatsappController::class, 'logout'])->name('logout');
+        Route::post('/pairing-code', [WhatsappController::class, 'requestPairingCode'])->name('pairing-code');
+        Route::post('/cancel-pairing', [WhatsappController::class, 'cancelPairingCode'])->name('cancel-pairing');
+        Route::post('/upload-manual', [WhatsappController::class, 'uploadManual'])->name('upload-manual');
     });
 
 });
 
 // ─── Webhooks del Bot WhatsApp (Sin autenticación web, protegidos por Token) ─
 Route::prefix('api/bot')->name('api.bot.')->middleware(['throttle:60,1', 'bot-api-token'])->group(function () {
-    Route::post('/webhook/message', [\App\Http\Controllers\Api\BotWebhookController::class, 'receiveMessage'])->name('webhook.message');
-    Route::post('/webhook/media', [\App\Http\Controllers\Api\BotWebhookController::class, 'receiveMedia'])->name('webhook.media');
-    Route::post('/webhook/status', [\App\Http\Controllers\Api\BotWebhookController::class, 'updateStatus'])->name('webhook.status');
+    Route::post('/webhook/message', [BotWebhookController::class, 'receiveMessage'])->name('webhook.message');
+    Route::post('/webhook/media', [BotWebhookController::class, 'receiveMedia'])->name('webhook.media');
+    Route::post('/webhook/status', [BotWebhookController::class, 'updateStatus'])->name('webhook.status');
 });
 
 // Páginas de error (Públicas)

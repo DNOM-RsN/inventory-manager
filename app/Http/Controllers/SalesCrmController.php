@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\CrmStatus;
+use App\Models\Accessory;
 use App\Models\Client;
 use App\Models\ClientContract;
+use App\Models\ClientInventory;
 use App\Models\Commission;
 use App\Models\ContractType;
 use App\Models\CrmExternalDevice;
@@ -21,13 +23,13 @@ use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 
 class SalesCrmController extends Controller implements HasMiddleware
 {
@@ -49,11 +51,18 @@ class SalesCrmController extends Controller implements HasMiddleware
             ->orderBy('name')
             ->get();
 
+        $gpsDevices = GpsDevice::where('status', 'stock')->get();
+        $simCards = SimCard::where('sim_status', 'stock')->get();
+        $accessories = Accessory::where('status', 'available')->get();
+
         return view('pages.crm.sales.create', [
             'title' => 'Nueva Venta',
             'technicians' => $technicians,
             'plans' => $plans,
             'materials' => $materials,
+            'gpsDevices' => $gpsDevices,
+            'simCards' => $simCards,
+            'accessories' => $accessories,
         ]);
     }
 
@@ -295,7 +304,7 @@ class SalesCrmController extends Controller implements HasMiddleware
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'sale_type' => ['required', 'in:prospecto,venta,servicio'],
+            'sale_type' => ['required', 'in:prospecto,venta,servicio,venta_especial'],
             'existing_client_id' => ['nullable', 'integer', 'exists:clients,id'],
             'account_type' => ['nullable', 'in:misma_cuenta,cuenta_diferente'],
             'name' => ['required', 'string', 'max:255'],
@@ -304,8 +313,23 @@ class SalesCrmController extends Controller implements HasMiddleware
             'email' => ['nullable', 'email', 'max:255'],
             'tax_id' => ['nullable', 'string', 'max:30'],
             'vehicle_plate' => ['nullable', 'string', 'max:20'],
+            'vehicle_vin' => [
+                'nullable',
+                'string',
+                'max:50',
+                function ($attribute, $value, $fail) use ($request) {
+                    $type = $request->input('sale_type');
+                    if (in_array($type, ['venta', 'servicio'])) {
+                        if ($request->filled('vehicle_plate') || $request->filled('gps_device_id') || $request->filled('gps_imei_manual')) {
+                            if (empty($value)) {
+                                $fail('El VIN (Chasis) del vehículo es obligatorio para ventas o servicios con placa o dispositivo.');
+                            }
+                        }
+                    }
+                },
+            ],
             'vehicle_model' => ['nullable', 'string', 'max:255'],
-            'gps_imei_manual' => ['nullable', 'string', 'max:255'],
+            'gps_imei_manual' => ['nullable', 'string', 'regex:/^\d{15}$/'],
             'sim_iccid_manual' => ['nullable', 'string', 'max:255'],
             'referred_by' => ['nullable', 'integer', 'exists:users,id'],
             'gps_device_id' => ['nullable', 'integer', 'exists:gps_devices,id'],
@@ -318,6 +342,21 @@ class SalesCrmController extends Controller implements HasMiddleware
             'materials.*.quantity' => ['required_with:materials', 'integer', 'min:1'],
             'includes_domicile' => ['nullable', 'string'],
             'includes_transfer' => ['nullable', 'string'],
+
+            // Equipos Especiales
+            'gps_device_ids' => ['nullable', 'array'],
+            'gps_device_ids.*' => ['exists:gps_devices,id'],
+            'sim_card_ids' => ['nullable', 'array'],
+            'sim_card_ids.*' => ['exists:sim_cards,id'],
+            'accessory_ids' => ['nullable', 'array'],
+            'accessory_ids.*' => ['exists:accessories,id'],
+
+            'special_items' => ['nullable', 'array'],
+            'special_items.*.id' => ['required_with:special_items', 'integer'],
+            'special_items.*.type' => ['required_with:special_items', 'string', 'in:gps,sim,accessory,material'],
+            'special_items.*.quantity' => ['required_with:special_items', 'integer', 'min:1'],
+            'special_items.*.price' => ['required_with:special_items', 'numeric', 'min:0'],
+            'special_items.*.discount' => ['nullable', 'numeric', 'min:0', 'max:100'],
 
             // Campos de pago inmediato (de un solo)
             'immediate_payment' => ['nullable', 'string'],
@@ -444,6 +483,17 @@ class SalesCrmController extends Controller implements HasMiddleware
                 $contractNotes = 'Generado automáticamente desde Nueva Venta.';
                 if (empty($validated['gps_device_id']) && ! empty($validated['vehicle_plate'])) {
                     $contractNotes .= "\n\nVehículo: ".strtoupper(trim($validated['vehicle_plate'])).' ('.($validated['vehicle_model'] ?? 'N/A').')';
+                    if (! empty($validated['vehicle_vin'])) {
+                        $contractNotes .= "\nVIN/Chasis: ".strtoupper(trim($validated['vehicle_vin']));
+                    }
+                }
+
+                // Generar código de plataforma único (6 dígitos)
+                $platformCode = null;
+                if (! empty($validated['vehicle_plate']) || ! empty($validated['gps_device_id']) || ! empty($validated['gps_imei_manual'])) {
+                    do {
+                        $platformCode = (string) random_int(100000, 999999);
+                    } while (ClientContract::where('platform_code', $platformCode)->exists());
                 }
 
                 // Crear contrato en la plataforma externa
@@ -454,10 +504,10 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'crm_external_device_id' => $externalDeviceId,
                     'amount' => $monthlyAmount,
                     'start_date' => now(),
-                    'next_payment_date' => $isPaidImmediately ? now()->addMonths(1) : now(),
+                    'next_payment_date' => $isPaidImmediately ? now()->addMonths($months) : now(),
                     'status' => 'active',
                     'notes' => $contractNotes,
-                    'platform_code' => ! empty($validated['vehicle_plate']) ? strtoupper(trim($validated['vehicle_plate'])) : null,
+                    'platform_code' => $platformCode,
                 ]);
 
                 // 4. Generar Calendario de Pagos o Registrar Pago Validado de inmediato
@@ -466,6 +516,9 @@ class SalesCrmController extends Controller implements HasMiddleware
                     $voucherPath = $request->hasFile('payment_voucher') ? $request->file('payment_voucher')->store('vouchers', 'public') : null;
                     $invoicePath = $request->hasFile('payment_invoice_file') ? $request->file('payment_invoice_file')->store('invoices', 'public') : null;
 
+                    // Pago único por el monto TOTAL del plan (el cliente cubre todos los meses de una sola vez)
+                    $totalAmount = $validated['amount'];
+
                     Payment::create([
                         'client_id' => $client->id,
                         'client_contract_id' => $contract->id,
@@ -473,42 +526,28 @@ class SalesCrmController extends Controller implements HasMiddleware
                         'vehicle_plate' => ($validated['vehicle_plate'] ?? null) ?: 'N/A',
                         'plan_name' => $plan->name,
                         'validated_by' => Auth::id(),
-                        'amount' => $monthlyAmount,
+                        'amount' => $totalAmount,
                         'status' => 'validated',
                         'voucher_path' => $voucherPath,
                         'payment_method' => $request->payment_method ?: 'transferencia',
                         'invoice_number' => $request->invoice_number,
                         'invoice_path' => $invoicePath,
                         'notes' => $request->payment_notes,
-                        'period' => $months > 1 ? 'Cuota 1 de '.$months : now()->format('m/Y'),
+                        'period' => $months > 1 ? 'Pago único ('.$months.' meses)' : now()->format('m/Y'),
                         'due_date' => now(),
                         'validated_at' => now(),
                     ]);
 
-                    // Generar las cuotas pendientes restantes (meses 2 a N)
-                    for ($i = 1; $i < $months; $i++) {
-                        Payment::create([
-                            'client_id' => $client->id,
-                            'client_contract_id' => $contract->id,
-                            'client_name' => $client->name,
-                            'vehicle_plate' => ($validated['vehicle_plate'] ?? null) ?: 'N/A',
-                            'plan_name' => $plan->name,
-                            'amount' => $monthlyAmount,
-                            'status' => 'pendiente',
-                            'period' => 'Cuota '.($i + 1).' de '.$months,
-                            'due_date' => now()->addMonths($i),
-                        ]);
-                    }
-
-                    // Bitacora log for payment
-                    $payNotes = 'Pago inicial registrado (Cuota 1) por '.app_setting('currency_symbol', 'L.').' '.number_format($monthlyAmount, 2).' para el plan '.$plan->name;
+                    // Bitácora log del pago único
+                    $currencySymbol = app_setting('currency_symbol', 'L.');
+                    $payNotes = 'Pago único registrado por '.$currencySymbol.' '.number_format($totalAmount, 2).' — Plan '.$plan->name.' ('.$months.' mes(es) cubiertos de una sola vez).';
                     if ($request->payment_method) {
-                        $payNotes .= ' (Método: '.ucfirst($request->payment_method).')';
+                        $payNotes .= ' Método: '.ucfirst($request->payment_method).'.';
                     }
                     if ($request->invoice_number) {
-                        $payNotes .= ' con Factura N° '.$request->invoice_number;
+                        $payNotes .= ' Factura N° '.$request->invoice_number.'.';
                     }
-                    $payNotes .= '. Próximo cobro extendido al '.now()->addMonths(1)->format('d/m/Y').'.';
+                    $payNotes .= ' Próximo cobro: '.$contract->next_payment_date->format('d/m/Y').'.';
 
                     $client->statusHistories()->create([
                         'client_contract_id' => $contract->id,
@@ -522,40 +561,185 @@ class SalesCrmController extends Controller implements HasMiddleware
                 }
             }
 
-            // 5. Reducir Materiales del Stock
+            // 5. Reducir Materiales del Stock y Añadir a ClientInventory si es Venta Especial
             if (! empty($validated['materials'])) {
                 foreach ($validated['materials'] as $matInput) {
                     $this->deductMaterialFromBatches($matInput['id'], $matInput['quantity']);
+
+                    if ($validated['sale_type'] === 'venta_especial') {
+                        ClientInventory::create([
+                            'client_id' => $client->id,
+                            'itemable_type' => Material::class,
+                            'itemable_id' => $matInput['id'],
+                            'quantity' => $matInput['quantity'],
+                            'status' => 'consumed', // Los materiales se consumen de una vez
+                        ]);
+                    }
                 }
             }
 
-            // 6. Registrar en Historial de Ventas (Sale) para retrocompatibilidad
-            if ($isVentaOrServicio) {
+            // 6. Registrar en Historial de Ventas (Sale) para retrocompatibilidad y Venta Especial
+            if ($isVentaOrServicio || $validated['sale_type'] === 'venta_especial') {
+                $totalAmount = 0;
+                if ($validated['sale_type'] === 'venta_especial') {
+                    if (! empty($validated['special_items'])) {
+                        foreach ($validated['special_items'] as $item) {
+                            $price = (float) $item['price'];
+                            $qty = (int) $item['quantity'];
+                            $discount = (float) ($item['discount'] ?? 0);
+                            $discountAmount = $price * $qty * ($discount / 100);
+                            $totalAmount += ($price * $qty) - $discountAmount;
+                        }
+                    }
+                    // Sumar ISV (15%)
+                    $totalAmount = $totalAmount * 1.15;
+                } else {
+                    $totalAmount = $validated['amount'] ?? 0;
+                }
+
                 $sale = Sale::create([
                     'client_id' => $client->id,
                     'user_id' => Auth::id(), // Registrado por
-                    'total_amount' => $validated['amount'] ?? 0,
+                    'total_amount' => $totalAmount,
                     'status' => 'completed',
                     'notes' => $finalNotes ?: null,
                 ]);
 
-                // Registrar el dispositivo (GPS o Externo)
-                if (! empty($validated['gps_device_id'])) {
-                    SaleItem::create([
-                        'sale_id' => $sale->id,
-                        'itemable_type' => GpsDevice::class,
-                        'itemable_id' => $validated['gps_device_id'],
-                        'quantity' => 1,
-                        'price' => 0,
-                    ]);
-                } elseif ($externalDeviceId) {
-                    SaleItem::create([
-                        'sale_id' => $sale->id,
-                        'itemable_type' => CrmExternalDevice::class,
-                        'itemable_id' => $externalDeviceId,
-                        'quantity' => 1,
-                        'price' => 0,
-                    ]);
+                if ($isVentaOrServicio) {
+                    // Registrar el dispositivo (GPS o Externo)
+                    if (! empty($validated['gps_device_id'])) {
+                        SaleItem::create([
+                            'sale_id' => $sale->id,
+                            'itemable_type' => GpsDevice::class,
+                            'itemable_id' => $validated['gps_device_id'],
+                            'quantity' => 1,
+                            'price' => 0,
+                        ]);
+                    } elseif ($externalDeviceId) {
+                        SaleItem::create([
+                            'sale_id' => $sale->id,
+                            'itemable_type' => CrmExternalDevice::class,
+                            'itemable_id' => $externalDeviceId,
+                            'quantity' => 1,
+                            'price' => 0,
+                        ]);
+                    }
+                } elseif ($validated['sale_type'] === 'venta_especial') {
+                    // Procesar Equipos de Venta Especial a través de special_items
+                    if (! empty($validated['special_items'])) {
+                        foreach ($validated['special_items'] as $item) {
+                            $itemId = $item['id'];
+                            $type = $item['type'];
+                            $qty = (int) $item['quantity'];
+                            $price = (float) $item['price'];
+                            $discount = (float) ($item['discount'] ?? 0);
+                            $discountAmount = $price * $qty * ($discount / 100);
+                            $itemTotal = ($price * $qty) - $discountAmount;
+
+                            if ($type === 'gps') {
+                                $gps = GpsDevice::findOrFail($itemId);
+                                SaleItem::create([
+                                    'sale_id' => $sale->id,
+                                    'itemable_type' => GpsDevice::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => 1,
+                                    'price' => $price,
+                                ]);
+                                ClientInventory::create([
+                                    'client_id' => $client->id,
+                                    'itemable_type' => GpsDevice::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => 1,
+                                    'status' => 'stock',
+                                ]);
+                                $gps->update(['status' => 'sold_to_client']);
+                            } elseif ($type === 'sim') {
+                                $sim = SimCard::findOrFail($itemId);
+                                SaleItem::create([
+                                    'sale_id' => $sale->id,
+                                    'itemable_type' => SimCard::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => 1,
+                                    'price' => $price,
+                                ]);
+                                ClientInventory::create([
+                                    'client_id' => $client->id,
+                                    'itemable_type' => SimCard::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => 1,
+                                    'status' => 'stock',
+                                ]);
+                                $sim->update(['sim_status' => 'sold_to_client']);
+                            } elseif ($type === 'accessory') {
+                                $acc = Accessory::findOrFail($itemId);
+                                SaleItem::create([
+                                    'sale_id' => $sale->id,
+                                    'itemable_type' => Accessory::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => 1,
+                                    'price' => $price,
+                                ]);
+                                ClientInventory::create([
+                                    'client_id' => $client->id,
+                                    'itemable_type' => Accessory::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => 1,
+                                    'status' => 'stock',
+                                ]);
+                                $acc->update(['status' => 'sold']);
+                            } elseif ($type === 'material') {
+                                $this->deductMaterialFromBatches($itemId, $qty);
+                                SaleItem::create([
+                                    'sale_id' => $sale->id,
+                                    'itemable_type' => Material::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => $qty,
+                                    'price' => $price,
+                                ]);
+                                ClientInventory::create([
+                                    'client_id' => $client->id,
+                                    'itemable_type' => Material::class,
+                                    'itemable_id' => $itemId,
+                                    'quantity' => $qty,
+                                    'status' => 'consumed',
+                                ]);
+                            }
+                        }
+                    }
+
+                    // Fallback para compatibilidad anterior (dropdowns)
+                    if (! empty($validated['gps_device_ids'])) {
+                        foreach ($validated['gps_device_ids'] as $gpsId) {
+                            $gps = GpsDevice::find($gpsId);
+                            SaleItem::create(['sale_id' => $sale->id, 'itemable_type' => GpsDevice::class, 'itemable_id' => $gpsId, 'quantity' => 1, 'price' => 0]);
+                            ClientInventory::create(['client_id' => $client->id, 'itemable_type' => GpsDevice::class, 'itemable_id' => $gpsId, 'quantity' => 1, 'status' => 'stock']);
+                            $gps->update(['status' => 'sold_to_client']);
+                        }
+                    }
+
+                    if (! empty($validated['sim_card_ids'])) {
+                        foreach ($validated['sim_card_ids'] as $simId) {
+                            $sim = SimCard::find($simId);
+                            SaleItem::create(['sale_id' => $sale->id, 'itemable_type' => SimCard::class, 'itemable_id' => $simId, 'quantity' => 1, 'price' => 0]);
+                            ClientInventory::create(['client_id' => $client->id, 'itemable_type' => SimCard::class, 'itemable_id' => $simId, 'quantity' => 1, 'status' => 'stock']);
+                            $sim->update(['sim_status' => 'sold_to_client']);
+                        }
+                    }
+
+                    if (! empty($validated['accessory_ids'])) {
+                        foreach ($validated['accessory_ids'] as $accId) {
+                            $acc = Accessory::find($accId);
+                            SaleItem::create(['sale_id' => $sale->id, 'itemable_type' => Accessory::class, 'itemable_id' => $accId, 'quantity' => 1, 'price' => 0]);
+                            ClientInventory::create(['client_id' => $client->id, 'itemable_type' => Accessory::class, 'itemable_id' => $accId, 'quantity' => 1, 'status' => 'stock']);
+                            $acc->update(['status' => 'sold']);
+                        }
+                    }
+
+                    if (! empty($validated['materials'])) {
+                        foreach ($validated['materials'] as $matInput) {
+                            SaleItem::create(['sale_id' => $sale->id, 'itemable_type' => Material::class, 'itemable_id' => $matInput['id'], 'quantity' => $matInput['quantity'], 'price' => 0]);
+                        }
+                    }
                 }
 
                 // Generar Comisiones

@@ -15,7 +15,7 @@
             <x-common.page-breadcrumb pageTitle="Auditoría de Actividad" />
         </div>
 
-        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03] lg:p-6">
+        <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/3 lg:p-6">
             <!-- Filters Form (Restored Design) -->
             <div class="mb-8">
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 items-end">

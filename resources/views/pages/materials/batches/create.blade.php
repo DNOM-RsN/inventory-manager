@@ -78,7 +78,7 @@
                     <!-- Buttons -->
                     <div class="col-span-1 flex items-center justify-end w-full gap-3 mt-4 sm:col-span-2">
                         <a href="{{ route('material-batches.index') }}"
-                            class="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200 sm:w-auto">
+                            class="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-theme-xs transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200 sm:w-auto">
                             Cancel
                         </a>
                         <button type="submit"
@@ -94,7 +94,7 @@
             <div x-data="{ show: true }" x-show="show"
                 class="fixed bottom-4 right-4 z-50 p-4 mb-4 text-sm text-red-800 rounded-lg bg-red-50 dark:bg-gray-800 dark:text-red-400"
                 role="alert">
-                <span class="font-medium">Error!</span>
+                <span class="font-medium">!Error</span>
                 <ul class="mt-1 list-disc list-inside">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>

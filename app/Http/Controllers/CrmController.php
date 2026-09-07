@@ -3,19 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\CrmStatus;
+use App\Jobs\SendWhatsappMessageJob;
 use App\Models\Client;
+use App\Models\CrmTemplate;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class CrmController extends Controller
 {
     /**
      * Tablero principal del CRM con métricas Kanban.
      */
-    public function index(): \Illuminate\View\View
+    public function index(): View
     {
         // Conteos por estado para las tarjetas Kanban
         $counts = $this->getStatusCounts();
@@ -43,7 +48,7 @@ class CrmController extends Controller
     /**
      * Vista de detalle y seguimiento de un cliente.
      */
-    public function show(Client $client): \Illuminate\View\View
+    public function show(Client $client): View
     {
         // Garantizar que tenga credenciales generadas
         $client->generatePlatformCredentials();
@@ -60,7 +65,7 @@ class CrmController extends Controller
     /**
      * Actualiza las credenciales de plataforma desde la vista de seguimiento.
      */
-    public function updateCredentials(Request $request, Client $client): \Illuminate\Http\RedirectResponse
+    public function updateCredentials(Request $request, Client $client): RedirectResponse
     {
         $validated = $request->validate([
             'platform_username' => ['required', 'string', 'max:255'],
@@ -82,7 +87,7 @@ class CrmController extends Controller
     /**
      * Cambia el estado de un cliente en el embudo CRM.
      */
-    public function changeStatus(Request $request, Client $client): \Illuminate\Http\RedirectResponse
+    public function changeStatus(Request $request, Client $client): RedirectResponse
     {
         $validated = $request->validate([
             'crm_status' => ['required', 'string'],
@@ -105,7 +110,7 @@ class CrmController extends Controller
     /**
      * Registra una nueva observación en la bitácora del cliente.
      */
-    public function addLog(Request $request, Client $client): \Illuminate\Http\RedirectResponse
+    public function addLog(Request $request, Client $client): RedirectResponse
     {
         $validated = $request->validate([
             'notes' => ['required', 'string', 'max:1000'],
@@ -126,7 +131,7 @@ class CrmController extends Controller
     /**
      * Devuelve los conteos actuales por estado (para el polling AJAX cada 5s).
      */
-    public function counts(): \Illuminate\Http\JsonResponse
+    public function counts(): JsonResponse
     {
         return response()->json($this->getStatusCounts());
     }
@@ -134,7 +139,7 @@ class CrmController extends Controller
     /**
      * Envía una notificación de cobro / pago al cliente vía WhatsApp (Sin credenciales).
      */
-    public function sendPaymentNotification(Client $client): \Illuminate\Http\JsonResponse
+    public function sendPaymentNotification(Client $client): JsonResponse
     {
         if (empty($client->whatsapp_number)) {
             return response()->json(['status' => 'error', 'message' => 'El cliente no tiene un número de WhatsApp registrado.'], 422);
@@ -146,8 +151,8 @@ class CrmController extends Controller
         $amountFormat = $contract ? format_currency($contract->amount) : format_currency(0);
 
         if ($contract && $contract->next_payment_date) {
-            $template = \App\Models\CrmTemplate::getRotative('contract_renewal')
-                ?? \App\Models\CrmTemplate::where('category', 'contract_renewal')->first();
+            $template = CrmTemplate::getRotative('contract_renewal')
+                ?? CrmTemplate::where('category', 'contract_renewal')->first();
 
             $paymentDate = Carbon::parse($contract->next_payment_date)->startOfDay();
 
@@ -168,8 +173,8 @@ class CrmController extends Controller
 
             $message = $contextPrefix.$baseMessage;
         } elseif ($client->crm_status === CrmStatus::PromesaPago && $client->payment_promise_date) {
-            $template = \App\Models\CrmTemplate::getRotative('promise_followup')
-                ?? \App\Models\CrmTemplate::where('category', 'promise_followup')->first();
+            $template = CrmTemplate::getRotative('promise_followup')
+                ?? CrmTemplate::where('category', 'promise_followup')->first();
 
             $baseMessage = $template ? $template->parse([
                 'nombre' => $client->name,
@@ -179,8 +184,8 @@ class CrmController extends Controller
 
             $message = "⚠️ *RECORDATORIO DE PROMESA DE PAGO*\n\n".$baseMessage;
         } else {
-            $template = \App\Models\CrmTemplate::getRotative('payment_reminder')
-                ?? \App\Models\CrmTemplate::where('category', 'payment_reminder')->first();
+            $template = CrmTemplate::getRotative('payment_reminder')
+                ?? CrmTemplate::where('category', 'payment_reminder')->first();
 
             $baseMessage = $template ? $template->parse([
                 'nombre' => $client->name,
@@ -193,7 +198,7 @@ class CrmController extends Controller
 
         try {
             // Despachar el Job para enviar el mensaje de WhatsApp inmediatamente
-            \App\Jobs\SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message);
+            SendWhatsappMessageJob::dispatch($client->whatsapp_number, $message);
 
             // Actualizar la fecha de último seguimiento
             $client->update(['last_followup_at' => now()]);

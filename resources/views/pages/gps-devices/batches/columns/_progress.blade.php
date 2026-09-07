@@ -5,7 +5,7 @@
     $color = $percentage == 100 ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-brand-500 shadow-[0_0_10px_rgba(37,99,235,0.3)]';
 @endphp
 
-<div class="flex flex-col gap-1.5 min-w-[100px]">
+<div class="flex flex-col gap-1.5 min-w-25">
     <div class="flex items-center justify-between text-[9px] font-black uppercase text-gray-400">
         <span>{{ $percentage }}%</span>
     </div>

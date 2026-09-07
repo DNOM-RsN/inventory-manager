@@ -72,7 +72,7 @@ class MaterialApiController extends Controller
 
             // Imagen
             if ($material->image_path) {
-                $imgHtml = '<img src="'.asset('storage/'.$material->image_path).'"
+                $imgHtml = '<img src="'.asset($material->image_path).'"
                                 alt="'.e($material->name).'"
                                 class="h-10 w-10 cursor-pointer rounded-lg object-cover transition-transform hover:scale-150 shadow-sm"
                                 onclick="Swal.fire({
@@ -101,7 +101,7 @@ class MaterialApiController extends Controller
                 if ($user->can('materials.edit')) {
                     $actionsHtml .= '<button @click="openEditForm('.e(json_encode($material)).')"
                                         class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                        <span class="material-symbols-outlined text-sm!">edit</span>
+                                        <span class="material-symbols-outlined !text-sm">edit</span>
                                         Editar
                                     </button>';
                 }
@@ -110,7 +110,7 @@ class MaterialApiController extends Controller
                     $actionsHtml .= '<button type="button"
                                         @click="confirmDelete(\''.route('materials.destroy', $material).'\')"
                                         class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                        <span class="material-symbols-outlined text-sm!">delete</span>
+                                        <span class="material-symbols-outlined !text-sm">delete</span>
                                         Eliminar
                                     </button>';
                 }

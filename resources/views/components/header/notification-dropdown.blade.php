@@ -27,7 +27,7 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        class="absolute -right-[240px] mt-[17px] flex h-[480px] w-[350px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark sm:w-[361px] lg:right-0"
+        class="absolute -right-60 mt-4.25 flex h-120 w-87.5 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark sm:w-90.25 lg:right-0"
         style="display: none;">
         <!-- Dropdown Header -->
         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 dark:border-gray-800">
@@ -199,7 +199,7 @@ document.addEventListener('alpine:init', () => {
                             .then(notifData => {
                                 if (notifData.length > 0) {
                                     const latest = notifData[0];
-                                    const title = latest.data.title || '¡Nueva notificación!';
+                                    const title = latest.data.title || '¡Nueva notificació!n';
                                     const action = latest.data.action || '';
                                     const isPaymentConfirmed = latest.type === 'payment.confirmed';
                                     const duration = isPaymentConfirmed ? 10000 : 5000;

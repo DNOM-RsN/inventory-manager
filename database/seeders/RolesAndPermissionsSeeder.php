@@ -17,10 +17,11 @@ class RolesAndPermissionsSeeder extends Seeder
     protected array $modulePermissions = [
         'users' => ['view', 'create', 'edit', 'delete'],
         'roles' => ['view', 'create', 'edit', 'delete'],
-        'gps_devices' => ['view', 'create', 'edit', 'delete', 'validate', 'sync'],
+        'gps_devices' => ['view', 'create', 'edit', 'delete', 'validate', 'sync', 'mass_program'],
         'gps_batches' => ['view', 'create', 'edit', 'delete', 'auto_validate'],
         'sim_cards' => ['view', 'create', 'edit', 'delete', 'validate', 'auto_validate'],
         'materials' => ['view', 'create', 'edit', 'delete'],
+        'accessories' => ['view', 'create', 'edit', 'delete'],
         'inventory' => ['view', 'validate'],
         'distributions' => ['view', 'create', 'create_from_warehouse', 'create_from_point', 'validate', 'edit', 'delete', 'assign_others'],
         'distribution_points' => ['view', 'create', 'edit', 'delete'],
@@ -28,8 +29,11 @@ class RolesAndPermissionsSeeder extends Seeder
         'sales' => ['view', 'create', 'edit', 'delete'],
         'contract_types' => ['view', 'create', 'edit', 'delete'],
         'tickets' => ['view', 'create', 'edit', 'delete', 'delete_message'],
+        'tasks' => ['view', 'create', 'edit', 'delete'],
         'tecnicos' => ['lista', 'asignar', 'perfil', 'asignaciones'],
         'reports' => ['view', 'installations', 'export'],
+        'installation_documents' => ['view', 'authorize', 'export', 'create', 'edit', 'delete', 'manage'],
+        'tecnico_installations' => ['view', 'create'],
         'settings' => ['view', 'update'],
         'whatsapp' => ['view', 'update', 'test', 'logs'],
         'audit' => ['view'],
@@ -58,9 +62,16 @@ class RolesAndPermissionsSeeder extends Seeder
         'installations' => 'Reporte de Instalaciones',
         'distributions' => 'Reporte de Distribuciones',
         'inventory' => 'Reporte de Inventario',
+        'authorize' => 'Autorizar',
         'export' => 'Exportar',
+        'manage' => 'Gestionar (Admin)',
+        'view' => 'Ver',
+        'create' => 'Crear',
+        'edit' => 'Editar',
+        'delete' => 'Eliminar',
         'test' => 'Enviar Prueba',
         'logs' => 'Ver Logs',
+        'mass_program' => 'Programación Masiva',
     ];
 
     /**
@@ -73,6 +84,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'gps_batches' => 'Lotes GPS',
         'sim_cards' => 'Tarjetas SIM',
         'materials' => 'Materiales',
+        'accessories' => 'Accesorios',
         'inventory' => 'Inventario',
         'distributions' => 'Distribuciones',
         'distribution_points' => 'Puntos de Distribución',
@@ -82,6 +94,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'tickets' => 'Tickets',
         'tecnicos' => 'Técnicos',
         'reports' => 'Reportes',
+        'installation_documents' => 'Actas de Instalación (Admin)',
+        'tecnico_installations' => 'Portal Técnico — Instalaciones',
         'settings' => 'Configuración',
         'whatsapp' => 'WhatsApp Bot',
         'audit' => 'Auditoría',
@@ -112,17 +126,18 @@ class RolesAndPermissionsSeeder extends Seeder
             // 4. Asignar todos los permisos al rol Admin
             $adminRole->permissions()->sync($allPermissions->pluck('id'));
 
-            // 5. Asignar permisos al Supervisor (Sincronización, Instalaciones y Exportación)
+            // 5. Asignar permisos al Supervisor
             $supervisorPermissions = $allPermissions->filter(function ($perm) {
-                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export']) ||
-                       $perm->module === 'tickets';
+                return in_array(Str::afterLast($perm->slug, '.'), ['view', 'validate', 'sync', 'installations', 'export', 'authorize']) ||
+                       in_array($perm->module, ['tickets', 'installation_documents', 'tecnico_installations']);
             });
             $supervisorRole->permissions()->sync($supervisorPermissions->pluck('id'));
 
-            // 6. Asignar permisos al Empleado (Solo visualización)
+            // 6. Asignar permisos al Empleado (Solo visualización, excluye portal técnico)
             $empleadoPermissions = $allPermissions->filter(function ($perm) {
-                return Str::afterLast($perm->slug, '.') === 'view' ||
-                       $perm->module === 'tickets';
+                return (Str::afterLast($perm->slug, '.') === 'view' ||
+                        $perm->module === 'tickets') &&
+                       $perm->module !== 'tecnico_installations';
             });
             $empleadoRole->permissions()->sync($empleadoPermissions->pluck('id'));
 
@@ -135,6 +150,9 @@ class RolesAndPermissionsSeeder extends Seeder
                     'distributions.view',
                     'distributions.edit',
                     'distributions.create_from_point',
+                    // Portal de Instalaciones del técnico
+                    'tecnico_installations.view',
+                    'tecnico_installations.create',
                 ]);
             });
             $tecnicoRole->permissions()->sync($tecnicoPermissions->pluck('id'));
@@ -164,6 +182,11 @@ class RolesAndPermissionsSeeder extends Seeder
                 // Evitar redundancia en Reportes (ej. "Reporte de Instalaciones Reportes")
                 if ($module === 'reports' && ! in_array($action, ['view', 'export'])) {
                     $name = $actionName;
+                }
+
+                // Para installation_documents, "manage" ya incluye el contexto admin
+                if ($module === 'installation_documents' && $action === 'manage') {
+                    $name = 'Gestionar Actas de Instalación (Admin)';
                 }
 
                 $permission = Permission::updateOrCreate(

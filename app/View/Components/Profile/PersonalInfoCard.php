@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\profile;
+namespace App\View\Components\Profile;
 
 use Closure;
 use Illuminate\Contracts\View\View;

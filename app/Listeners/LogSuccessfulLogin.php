@@ -2,6 +2,9 @@
 
 namespace App\Listeners;
 
+use App\Services\ActivityLogger;
+use Illuminate\Auth\Events\Login;
+
 class LogSuccessfulLogin
 {
     /**
@@ -15,12 +18,12 @@ class LogSuccessfulLogin
     /**
      * Handle the event.
      *
-     * @param  \Illuminate\Auth\Events\Login  $event
+     * @param  Login  $event
      */
     public function handle(object $event): void
     {
-        if ($event instanceof \Illuminate\Auth\Events\Login && $event->user) {
-            \App\Services\ActivityLogger::log(
+        if ($event instanceof Login && $event->user) {
+            ActivityLogger::log(
                 'login',
                 'Seguridad',
                 'Inicio de sesión exitoso',

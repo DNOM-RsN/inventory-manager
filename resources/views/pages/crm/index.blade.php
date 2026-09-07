@@ -361,77 +361,9 @@
                             <p class="text-[10px] text-gray-400 leading-tight">Lista de servicios asignados a los vehículos. Administre estados, renovaciones y suspensiones.</p>
                         </div>
                     </div>
-                    {{-- Buscador Local --}}
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
-                        <input type="text" @input="$('#table-contracts').DataTable().search($event.target.value).draw()" placeholder="Buscar contrato..."
-                            class="h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-4 text-xs font-semibold focus:border-indigo-600 outline-none transition-all dark:border-gray-700 dark:bg-gray-900">
-                    </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table id="table-contracts" class="w-full text-left text-sm display">
-                        <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] uppercase tracking-widest text-gray-400 font-bold border-b border-gray-100 dark:border-gray-700">
-                            <tr>
-                                <th class="px-6 py-4">Cliente</th>
-                                <th class="px-6 py-4">Vehículo / Placa</th>
-                                <th class="px-6 py-4">Dispositivo</th>
-                                <th class="px-6 py-4">Plan / Tarifa</th>
-                                <th class="px-6 py-4">Próximo Cobro</th>
-                                <th class="px-6 py-4">Estado</th>
-                                <th class="px-6 py-4 text-right no-export">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
-                            @foreach ($allContracts as $contract)
-                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/20 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div class="font-bold text-gray-900 dark:text-white">{{ $contract->client->name }}</div>
-                                        <div class="text-[10px] text-gray-450">{{ $contract->client->phone }}</div>
-                                    </td>
-                                    <td class="px-6 py-4 font-mono font-bold text-xs">
-                                        {{ $contract->gpsDevice?->vehicle_plate ?: ($contract->externalDevice?->vehicle_plate ?: 'Sin Placa') }}
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        @if($contract->gpsDevice)
-                                            <div class="text-xs text-gray-800 dark:text-gray-200">GPS: {{ $contract->gpsDevice->imei }}</div>
-                                            <div class="text-[10px] text-gray-400">{{ $contract->gpsDevice->sim_number }}</div>
-                                        @elseif($contract->externalDevice)
-                                            <div class="text-xs text-gray-800 dark:text-gray-200">Externo: {{ $contract->externalDevice->gps_imei }}</div>
-                                        @else
-                                            <span class="text-gray-400 italic text-xs">Sin asignar</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <div class="font-bold text-xs">{{ $contract->contractType->name }}</div>
-                                        <div class="text-[10px] text-gray-500 font-bold">{{ app_setting('currency_symbol', 'L.') }} {{ number_format($contract->amount, 2) }}</div>
-                                    </td>
-                                    <td class="px-6 py-4 text-xs font-semibold">
-                                        <span class="hidden">{{ $contract->next_payment_date ? $contract->next_payment_date->format('Ymd') : '99999999' }}</span>
-                                        {{ $contract->next_payment_date ? $contract->next_payment_date->format('d/m/Y') : 'Sin fecha' }}
-                                    </td>
-                                    <td class="px-6 py-4 text-xs">
-                                        @if ($contract->status === 'active')
-                                            <span class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">Activo</span>
-                                        @elseif ($contract->status === 'suspended')
-                                            <span class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-black uppercase text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">Suspendido</span>
-                                        @else
-                                            <span class="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-black uppercase text-red-750 dark:bg-red-500/10 dark:text-red-400">Cancelado</span>
-                                        @endif
-                                    </td>
-                                    <td class="px-6 py-4 text-right no-export">
-                                        <div class="flex flex-wrap items-center justify-end gap-1.5">
-                                            <a href="{{ route('crm.show', $contract->client) }}"
-                                                class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1.5 text-[10px] font-black uppercase text-indigo-700 hover:bg-indigo-100 transition-colors dark:bg-indigo-500/10 dark:text-indigo-400">
-                                                Ficha
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                <x-crm.contracts-datatable :contracts="$allContracts" />
             </div>
         </div>
 
@@ -560,6 +492,7 @@
                         <thead class="bg-gray-50 dark:bg-gray-900/50 text-[10px] uppercase tracking-widest text-gray-400 font-bold border-b border-gray-100 dark:border-gray-700">
                             <tr>
                                 <th class="px-4 py-2.5 whitespace-nowrap">Cliente / Contacto</th>
+                                <th class="px-4 py-2.5 whitespace-nowrap">Tipo</th>
                                 <th class="px-4 py-2.5 whitespace-nowrap">Vehículo / Plan</th>
                                 <th class="px-4 py-2.5 whitespace-nowrap">Credenciales GPS</th>
                                 <th class="px-4 py-2.5 whitespace-nowrap">Estado CRM</th>
@@ -598,6 +531,19 @@
                                                 </div>
                                             @endif
                                         </div>
+                                    </td>
+                                    <td class="px-4 py-2.5 whitespace-nowrap">
+                                        @if(strtolower($client->client_type) === 'empresarial')
+                                            <span class="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-blue-700 dark:bg-blue-500/10 dark:text-blue-400 border border-blue-200/50 dark:border-blue-500/20 shadow-3xs w-fit">
+                                                <span class="material-symbols-outlined text-[13px]">domain</span>
+                                                Empresarial
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-500/20 shadow-3xs w-fit">
+                                                <span class="material-symbols-outlined text-[13px]">person</span>
+                                                Personal
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-2.5 whitespace-nowrap">
                                         <div class="flex flex-col gap-0.5">
@@ -955,6 +901,16 @@
             return {
                 activeTab: 'alerts',
 
+                init() {
+                    this.$watch('activeTab', () => {
+                        setTimeout(() => {
+                            if (typeof $ !== 'undefined' && $.fn.dataTable) {
+                                $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust().responsive.recalc();
+                            }
+                        }, 50);
+                    });
+                },
+
                 // Modal Pago
                 showPaymentModal: false,
                 paymentContractId: '',
@@ -1005,6 +961,9 @@
                 disableAutoIndex: true,
                 buttons: commonButtons,
                 pageLength: 25,
+                scrollX: false,
+                scrollY: '', // Disable DataTables split-header scrolling globally to fix misalignment
+                responsive: false,
                 language: {
                     emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
                                     <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">info</span>
@@ -1014,12 +973,13 @@
             });
 
             if (typeof window.initTailwindDataTable === 'function') {
-                window.initTailwindDataTable('#table-alerts', datatableConfig('¡Al día! No se registran alertas de cobro o vencimientos'));
+                window.initTailwindDataTable('#table-alerts', datatableConfig('¡Al dí!a No se registran alertas de cobro o vencimientos'));
                 window.initTailwindDataTable('#table-promises', datatableConfig('No hay promesas de pago activas en el sistema actualmente'));
-                window.initTailwindDataTable('#table-contracts', datatableConfig('No se registran contratos activos'));
                 window.initTailwindDataTable('#table-payments', datatableConfig('No se registran pagos procesados en el historial'));
                 window.initTailwindDataTable('#table-clients', datatableConfig('No se encontraron clientes'));
                 window.initTailwindDataTable('#table-cancelled', datatableConfig('No hay clientes dados de baja en el sistema'));
+
+                window.initTailwindDataTable('#table-contracts', datatableConfig('No se encontraron contratos activos'));
             }
         });
     </script>

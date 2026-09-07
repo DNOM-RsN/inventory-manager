@@ -2,6 +2,7 @@
 
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +42,7 @@ return new class extends Migration
         }
 
         // 2. Crear permisos huérfanos nuevos para los "Lotes"
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
 
         $newModules = [
             'gps_batches' => 'Equipos GPS > Lotes',
@@ -84,7 +85,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
 
         // Reverse Lotes (Delete them)
         $slugsToDelete = [];

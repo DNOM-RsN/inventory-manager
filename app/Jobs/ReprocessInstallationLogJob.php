@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\InstallationLog;
 use App\Models\MassSyncLog;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -129,7 +130,7 @@ class ReprocessInstallationLogJob implements ShouldQueue
             return null;
         }
         try {
-            return \Carbon\Carbon::parse($value)->format('Y-m-d H:i:s');
+            return Carbon::parse($value)->format('Y-m-d H:i:s');
         } catch (\Exception $e) {
             return null;
         }

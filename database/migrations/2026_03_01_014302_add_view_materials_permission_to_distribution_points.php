@@ -2,6 +2,7 @@
 
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -30,7 +31,7 @@ return new class extends Migration
             $supervisor->permissions()->syncWithoutDetaching([$permission->id]);
         }
 
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
     }
 
     /**
@@ -39,6 +40,6 @@ return new class extends Migration
     public function down(): void
     {
         Permission::where('slug', 'distribution_points.view_materials')->delete();
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
     }
 };

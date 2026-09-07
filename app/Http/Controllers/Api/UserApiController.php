@@ -95,7 +95,7 @@ class UserApiController extends Controller
             $actionsHtml = '<div class="flex justify-end gap-2">
                                 <a href="'.route('users.edit', $user).'"
                                     class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                    <span class="material-symbols-outlined text-sm!">edit</span>
+                                    <span class="material-symbols-outlined !text-sm">edit</span>
                                     Editar
                                 </a>';
 
@@ -104,7 +104,7 @@ class UserApiController extends Controller
                                 <button type="button"
                                     onclick="confirmDelete('.$user->id.', \''.htmlspecialchars($user->name, ENT_QUOTES).'\', \''.route('users.destroy', $user).'\')"
                                     class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                    <span class="material-symbols-outlined text-sm!">delete</span>
+                                    <span class="material-symbols-outlined !text-sm">delete</span>
                                     Eliminar
                                 </button>';
             }

@@ -23,7 +23,14 @@
                     luego el
                     ICCID de la SIM Card disponible en inventario.</p>
             </div>
-            <div class="shrink-0">
+            <div class="shrink-0 flex items-center gap-2">
+                @can('gps_devices.mass_program')
+                    <button type="button" @click="$dispatch('open-mass-programming')"
+                        class="inline-flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-xs font-black uppercase tracking-tight text-brand-700 shadow-sm transition-all hover:bg-brand-100 hover:text-brand-800 dark:border-brand-700 dark:bg-brand-900/30 dark:text-brand-400 dark:hover:bg-brand-900/50">
+                        <span class="material-symbols-outlined text-sm">dynamic_feed</span>
+                        Prog. Masiva
+                    </button>
+                @endcan
                 <a href="{{ route('inventory.gps-devices.programming-history') }}"
                     class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-black uppercase tracking-tight text-gray-700 shadow-sm transition-all hover:bg-gray-50 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3">
                     <span class="material-symbols-outlined text-sm">history</span>
@@ -58,7 +65,7 @@
                             <input type="text" x-model="gpsImei" x-ref="gpsInput" placeholder="Ingrese el IMEI del GPS"
                                 @input.debounce.300ms="fetchGpsSuggestions"
                                 @focus="if(gpsImei.length >= 2) showGpsDropdown = true"
-                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-[130px] text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-brand-500 transition-all uppercase tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
+                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-32.5 text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-brand-500 transition-all uppercase tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
                                 required autocomplete="off">
                             <div
                                 class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white p-1 rounded-xl shadow-sm border border-gray-100 dark:bg-gray-800 dark:border-gray-700">
@@ -177,7 +184,7 @@
                             <input type="text" x-model="simIccid" x-ref="simInput" placeholder="Ingrese el ICCID"
                                 @input.debounce.300ms="fetchSimSuggestions"
                                 @focus="if(simIccid.length >= 2) showSimDropdown = true"
-                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-[130px] text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-emerald-500 transition-all tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
+                                class="w-full rounded-2xl border-2 border-gray-200 bg-gray-50 py-4 pl-12 pr-32.5 text-xs sm:text-[13px] font-mono font-bold text-gray-800 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-emerald-500 transition-all tracking-wider shadow-inner placeholder:font-medium placeholder:tracking-normal placeholder:text-gray-400"
                                 required autocomplete="off" :disabled="!gpsLocked">
                             <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white p-1 rounded-xl shadow-sm border border-gray-100 dark:bg-gray-800 dark:border-gray-700"
                                 :class="!gpsLocked ? 'opacity-50' : ''">
@@ -251,7 +258,7 @@
     <!-- Action Bar: Añadir a Lista -->
     <div class="mt-8 flex justify-end animate-fadeIn" x-show="gpsLocked && simLocked">
         <button @click="addToList"
-            class="flex items-center gap-3 rounded-2xl bg-indigo-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-indigo-200 transition-all hover:bg-indigo-700 hover:scale-[1.02] active:scale-[0.98] dark:shadow-none min-w-[300px] justify-center">
+            class="flex items-center gap-3 rounded-2xl bg-indigo-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-indigo-200 transition-all hover:bg-indigo-700 hover:scale-[1.02] active:scale-[0.98] dark:shadow-none min-w-75 justify-center">
             <span class="material-symbols-outlined text-xl">playlist_add</span>
             <span>Añadir a la Lista</span>
         </button>
@@ -321,7 +328,7 @@
 
             <div class="p-6 bg-gray-50 dark:bg-gray-800/30 border-t border-gray-100 dark:border-gray-800 flex justify-end">
                 <button @click="submitLinks" :disabled="isLinking"
-                    class="flex items-center gap-3 rounded-2xl bg-brand-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-brand-200 transition-all hover:bg-brand-700 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed dark:shadow-none min-w-[300px] justify-center">
+                    class="flex items-center gap-3 rounded-2xl bg-brand-600 px-8 py-4 text-base font-black uppercase tracking-widest text-white shadow-lg shadow-brand-200 transition-all hover:bg-brand-700 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed dark:shadow-none min-w-75 justify-center">
                     <span class="material-symbols-outlined text-xl" :class="isLinking ? 'animate-spin' : ''"
                         x-text="isLinking ? 'progress_activity' : 'cloud_upload'"></span>
                     <span
@@ -360,6 +367,221 @@
             </div>
         </div>
     </div>
+        @can('gps_devices.mass_program')
+        <!-- Mass Programming Modal -->
+        <div x-data="massProgramming"
+            @open-mass-programming.window="open = true"
+            x-show="open"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            x-transition.opacity
+            style="display: none;">
+
+            <div x-show="open"
+                @click.away="!isProcessing && (open = false)"
+                x-transition:enter="ease-out duration-300"
+                x-transition:enter-start="opacity-0 scale-95"
+                x-transition:enter-end="opacity-100 scale-100"
+                x-transition:leave="ease-in duration-200"
+                x-transition:leave-start="opacity-100 scale-100"
+                x-transition:leave-end="opacity-0 scale-95"
+                class="w-full max-w-2xl rounded-3xl bg-white dark:bg-gray-800 shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]">
+                
+                {{-- Modal Header --}}
+                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-700 shrink-0">
+                    <h3 class="flex items-center gap-2 text-base font-black text-gray-900 dark:text-white">
+                        <span class="material-symbols-outlined text-brand-500">dynamic_feed</span>
+                        Programación Masiva
+                    </h3>
+                    <button type="button" @click="open = false" :disabled="isProcessing"
+                        class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                {{-- Modal Body --}}
+                <div class="px-6 py-4 overflow-y-auto grow">
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 font-medium">Pegue el texto o suba un Excel con IMEI e ICCID para vincular múltiples equipos a la vez.</p>
+
+                    <form @submit.prevent="submit" class="space-y-6">
+                        <!-- User Selection -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Asignar programación a:</label>
+                            <select x-model="userId" required
+                                class="w-full rounded-xl border-gray-300 bg-gray-50 py-3 px-4 text-sm focus:border-brand-500 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-900/50 dark:text-white shadow-sm transition-colors">
+                                <option value="">-- Seleccione el usuario técnico --</option>
+                                @foreach($users as $user)
+                                    <option value="{{ $user->id }}">{{ $user->name }} ({{ $user->email }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <!-- Data Input -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300">Datos a procesar (IMEI - ICCID):</label>
+                                <button type="button" @click="triggerFile" 
+                                    class="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-600 hover:bg-brand-100 transition-colors dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20">
+                                    <span class="material-symbols-outlined text-[16px]">upload_file</span>
+                                    Cargar Excel
+                                </button>
+                            </div>
+                            <input type="file" id="massFileUpload" class="hidden" accept=".csv, .txt, .xlsx, .xls" @change="handleFileUpload">
+                            <textarea x-model="dataContent" id="massDataInput" rows="6" required
+                                placeholder="Pegue aquí el contenido. Cada línea debe contener un IMEI (15 dígitos) y un ICCID (19-22 dígitos)."
+                                class="w-full rounded-xl border-gray-300 bg-gray-50 p-4 text-sm font-mono focus:border-brand-500 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-900/50 dark:text-white shadow-inner transition-colors"></textarea>
+                        </div>
+
+                        <!-- Errors Alert -->
+                        <div x-show="errors.length > 0" class="rounded-xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-500/30 dark:bg-rose-500/10" style="display: none;">
+                            <div class="flex items-center gap-2 text-rose-600 dark:text-rose-400 mb-2">
+                                <span class="material-symbols-outlined text-sm">error</span>
+                                <h4 class="font-bold text-sm">Errores detectados:</h4>
+                            </div>
+                            <ul class="list-inside list-disc text-xs text-rose-600 dark:text-rose-400 max-h-32 overflow-y-auto">
+                                <template x-for="error in errors">
+                                    <li x-text="error"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- Modal Footer --}}
+                <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex items-center justify-end gap-3 shrink-0 bg-gray-50/50 dark:bg-gray-800/50">
+                    <button type="button" @click="open = false" :disabled="isProcessing"
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-gray-100 dark:bg-gray-700 px-5 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50">
+                        Cancelar
+                    </button>
+                    <button type="button" @click="submit" :disabled="isProcessing || !userId || !dataContent"
+                        class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-black text-white hover:bg-brand-700 transition-all disabled:opacity-50 shadow-sm focus:ring-4 focus:ring-brand-500/20">
+                        <span x-show="!isProcessing" class="material-symbols-outlined text-sm">check_circle</span>
+                        <span x-show="isProcessing" class="material-symbols-outlined animate-spin text-sm">progress_activity</span>
+                        <span x-show="!isProcessing">Procesar Equipos</span>
+                        <span x-show="isProcessing">Procesando...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('alpine:init', () => {
+                Alpine.data('massProgramming', () => ({
+                    open: false,
+                    isProcessing: false,
+                    userId: '',
+                    dataContent: '',
+                    errors: [],
+                    
+                    triggerFile() {
+                        document.getElementById('massFileUpload').click();
+                    },
+
+                    handleFileUpload(event) {
+                        const file = event.target.files[0];
+                        if (!file) return;
+
+                        this.isProcessing = true;
+                        const ext = file.name.split('.').pop().toLowerCase();
+                        const reader = new FileReader();
+
+                        if (ext === 'csv' || ext === 'txt') {
+                            reader.onload = (e) => {
+                                this.dataContent = e.target.result;
+                                this.isProcessing = false;
+                            };
+                            reader.readAsText(file);
+                        } else {
+                            if (typeof XLSX === 'undefined') {
+                                // Load script dynamically if not present
+                                let script = document.createElement('script');
+                                script.src = 'https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js';
+                                script.onload = () => this.processExcel(file, reader);
+                                document.head.appendChild(script);
+                            } else {
+                                this.processExcel(file, reader);
+                            }
+                        }
+                    },
+                    
+                    processExcel(file, reader) {
+                        reader.onload = (e) => {
+                            try {
+                                const data = new Uint8Array(e.target.result);
+                                const workbook = XLSX.read(data, { type: 'array' });
+                                if (workbook.SheetNames.length === 0) throw new Error('Archivo vacío');
+                                
+                                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                                const csv = XLSX.utils.sheet_to_csv(worksheet, { FS: " - " });
+                                this.dataContent = csv;
+                            } catch (error) {
+                                alert('Error leyendo Excel: ' + error.message);
+                            }
+                            this.isProcessing = false;
+                        };
+                        reader.readAsArrayBuffer(file);
+                    },
+
+                    async submit() {
+                        if (!this.userId || !this.dataContent) return;
+                        
+                        this.isProcessing = true;
+                        this.errors = [];
+
+                        try {
+                            const res = await fetch('{{ route('inventory.gps-devices.mass-link') }}', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                                },
+                                body: JSON.stringify({
+                                    user_id: this.userId,
+                                    data: this.dataContent
+                                })
+                            });
+
+                            const data = await res.json();
+
+                            if (!res.ok) {
+                                throw new Error(data.message || 'Error desconocido');
+                            }
+
+                            if (data.errors && data.errors.length > 0) {
+                                this.errors = data.errors;
+                                // Even if there are errors, some might have been linked, let's refresh page
+                                Swal.fire({
+                                    icon: 'warning',
+                                    title: 'Proceso con observaciones',
+                                    html: data.message + '<br><br>Revisa el recuadro de errores para ver cuáles fallaron.',
+                                    confirmButtonColor: '#3085d6',
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: '¡É!xito',
+                                    text: data.message,
+                                    timer: 3000,
+                                    showConfirmButton: false
+                                }).then(() => {
+                                    window.location.reload();
+                                });
+                            }
+
+                        } catch (error) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                html: error.message,
+                            });
+                        } finally {
+                            this.isProcessing = false;
+                        }
+                    }
+                }));
+            });
+        </script>
+        @endcan
+
     </div>
 
     @push('scripts')

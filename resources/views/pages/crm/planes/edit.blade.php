@@ -59,7 +59,7 @@
                     <div class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50/50 p-4 dark:border-gray-700 dark:bg-gray-900">
                         <label class="relative inline-flex cursor-pointer items-center">
                             <input type="checkbox" name="is_active" value="1" {{ old('is_active', $plan->is_active) ? 'checked' : '' }} class="peer sr-only">
-                            <div class="h-6 w-11 rounded-full bg-gray-200 transition-all after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 dark:bg-gray-700 dark:border-gray-600 dark:peer-focus:ring-brand-800"></div>
+                            <div class="h-6 w-11 rounded-full bg-gray-200 transition-all after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-brand-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 dark:bg-gray-700 dark:border-gray-600 dark:peer-focus:ring-brand-800"></div>
                             <span class="ml-3 text-sm font-bold text-gray-900 dark:text-gray-300">Plan Activo</span>
                         </label>
                     </div>

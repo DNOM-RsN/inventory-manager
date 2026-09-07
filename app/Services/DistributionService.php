@@ -9,6 +9,7 @@ use App\Models\DistributionPoint;
 use App\Models\DistributionReturn;
 use App\Models\GpsDevice;
 use App\Models\Material;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -33,7 +34,7 @@ class DistributionService
 
             $destination = $data['destination'] ?? null;
 
-            if (empty($destination) && !empty($data['drops']) && is_array($data['drops'])) {
+            if (empty($destination) && ! empty($data['drops']) && is_array($data['drops'])) {
                 $pointIds = collect($data['drops'])->pluck('point_id')->filter()->unique();
                 if ($pointIds->isNotEmpty()) {
                     $destination = DistributionPoint::whereIn('id', $pointIds)->pluck('name')->join(', ');
@@ -68,10 +69,10 @@ class DistributionService
             }
 
             // Trigger notification
-            app(\App\Services\NotificationService::class)->notifyDistributionCreated($distribution);
+            app(NotificationService::class)->notifyDistributionCreated($distribution);
 
             // Clear dashboard ranking cache so the newly assigned technician shows up immediately
-            \Illuminate\Support\Facades\Cache::forget('dashboard.top_technicians');
+            Cache::forget('dashboard.top_technicians');
 
             return $distribution;
         });
@@ -141,7 +142,7 @@ class DistributionService
                 if ($gps) {
                     $gps->update([
                         'distribution_point_id' => $drop->distribution_point_id,
-                        'status' => 'distributed'
+                        'status' => 'distributed',
                     ]);
                 }
             }
@@ -211,9 +212,9 @@ class DistributionService
     public function refreshDistributionStatus(Distribution $distribution): void
     {
         $distribution->load(['items', 'items.dropItems.drop']);
-        
+
         $totalItems = $distribution->items->sum('quantity');
-        
+
         $totalDelivered = $distribution->items->flatMap->dropItems->filter(function ($dropItem) {
             return $dropItem->drop && ($dropItem->drop->status === 'delivered' || $dropItem->drop->confirmed_at !== null);
         })->sum('quantity');
@@ -321,7 +322,7 @@ class DistributionService
                         if ($gps) {
                             $gps->update([
                                 'distribution_point_id' => $drop->distribution_point_id,
-                                'status' => 'distributed'
+                                'status' => 'distributed',
                             ]);
                         }
                     }

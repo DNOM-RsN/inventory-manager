@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
@@ -11,7 +12,7 @@ class PwaController extends Controller
      * Genera el manifiesto PWA dinámicamente usando la configuración del sistema.
      * El icono siempre apunta a /app-logo para evitar 403 en rutas de storage.
      */
-    public function manifest(): Response|\Illuminate\Http\JsonResponse
+    public function manifest(): Response|JsonResponse
     {
         try {
             $appName = (string) (app_setting('app_name') ?? config('app.name', 'Inventory App'));
@@ -74,7 +75,7 @@ class PwaController extends Controller
      * o desde storage/public/ (estructura legada de producción).
      * Devuelve siempre una imagen PNG válida, nunca un 403 o 404.
      */
-    public function serveLogo(): \Illuminate\Http\Response
+    public function serveLogo(): Response
     {
         // 1. Intentar con la estructura actual: public/images/logos/
         $appIcon = app_setting('app_icon') ?? app_setting('app_logo');
@@ -118,7 +119,7 @@ class PwaController extends Controller
     /**
      * Crea una respuesta de imagen con los headers correctos.
      */
-    private function imageResponse(string $contents, string $path): \Illuminate\Http\Response
+    private function imageResponse(string $contents, string $path): Response
     {
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $mime = match ($extension) {

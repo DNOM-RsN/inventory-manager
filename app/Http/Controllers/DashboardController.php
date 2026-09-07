@@ -4,16 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Distribution;
+use App\Models\GpsBatch;
 use App\Models\GpsDevice;
 use App\Models\Material;
+use App\Models\Sale;
 use App\Models\SimCard;
+use App\Models\SimCardBatch;
+use App\Models\Task;
 use App\Models\Ticket;
+use App\Models\TicketProtocol;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = auth()->user();
 
         $gpsTotal = 0;
@@ -30,11 +39,11 @@ class DashboardController extends Controller
         // Solo obtenemos métricas globales si el usuario tiene permisos en inventario o tickets
         if ($user->hasPermission('inventory.view') || $user->hasPermission('tickets.view')) {
             // Guardamos las métricas básicas en caché por 1 minuto para mayor dinamismo
-            $metrics = \Illuminate\Support\Facades\Cache::remember('dashboard.metrics', 60, function () {
+            $metrics = Cache::remember('dashboard.metrics', 60, function () {
                 return [
                     'gpsTotal' => GpsDevice::count(),
                     'gpsStock' => GpsDevice::whereIn('status', ['stock', 'desinstalado'])->count(),
-                    'gpsProgrammed' => GpsDevice::whereIn('status', ['programmed'])->count(),
+                    'gpsProgrammed' => GpsDevice::whereIn('status', ['programmed', 'Programado'])->count(),
                     'gpsDistributed' => GpsDevice::where('status', 'distributed')->count(),
                     'gpsInstalled' => GpsDevice::where('status', 'installed')->count(),
                     'simTotal' => SimCard::whereNotIn('sim_status', ['programmed'])->count(),
@@ -61,12 +70,12 @@ class DashboardController extends Controller
         $salesCount = 0;
         $salesRevenue = 0;
         if ($user->hasPermission('sales.view')) {
-            $salesData = \Illuminate\Support\Facades\Cache::remember('dashboard.sales_metrics', 300, function () {
+            $salesData = Cache::remember('dashboard.sales_metrics', 300, function () {
                 $startOfMonth = now()->startOfMonth();
 
                 return [
-                    'count' => \App\Models\Sale::where('created_at', '>=', $startOfMonth)->count(),
-                    'revenue' => \App\Models\Sale::where('created_at', '>=', $startOfMonth)->where('status', 'completed')->sum('total_amount'),
+                    'count' => Sale::where('created_at', '>=', $startOfMonth)->count(),
+                    'revenue' => Sale::where('created_at', '>=', $startOfMonth)->where('status', 'completed')->sum('total_amount'),
                 ];
             });
             $salesCount = $salesData['count'];
@@ -76,9 +85,9 @@ class DashboardController extends Controller
         // Top 5 de Técnicos con Mayor Número de Asignaciones
         $topTechnicians = collect();
         if ($user->hasPermission('inventory.view')) {
-            $topTechnicians = \Illuminate\Support\Facades\Cache::remember('dashboard.top_technicians', 900, function () {
-                return \App\Models\User::join('distributions', 'users.id', '=', 'distributions.recipient_id')
-                    ->select('users.id', 'users.name', 'users.avatar', \Illuminate\Support\Facades\DB::raw('count(distributions.id) as count'))
+            $topTechnicians = Cache::remember('dashboard.top_technicians', 900, function () {
+                return User::join('distributions', 'users.id', '=', 'distributions.recipient_id')
+                    ->select('users.id', 'users.name', 'users.avatar', DB::raw('count(distributions.id) as count'))
                     ->groupBy('users.id', 'users.name', 'users.avatar')
                     ->orderByDesc('count')
                     ->take(5)
@@ -89,9 +98,9 @@ class DashboardController extends Controller
         // Top 5 de Programadores de GPS
         $topProgrammers = collect();
         if ($user->hasPermission('gps_devices.create') || $user->hasPermission('inventory.view')) {
-            $topProgrammers = \Illuminate\Support\Facades\Cache::remember('dashboard.top_programmers', 900, function () {
-                return \App\Models\User::join('gps_devices', 'users.id', '=', 'gps_devices.programmed_by')
-                    ->select('users.id', 'users.name', 'users.avatar', \Illuminate\Support\Facades\DB::raw('count(gps_devices.id) as count'))
+            $topProgrammers = Cache::remember('dashboard.top_programmers', 900, function () {
+                return User::join('gps_devices', 'users.id', '=', 'gps_devices.programmed_by')
+                    ->select('users.id', 'users.name', 'users.avatar', DB::raw('count(gps_devices.id) as count'))
                     ->groupBy('users.id', 'users.name', 'users.avatar')
                     ->orderByDesc('count')
                     ->take(5)
@@ -106,7 +115,7 @@ class DashboardController extends Controller
 
         if ($user->hasPermission('tickets.view')) {
             $priorityCounts = Ticket::whereIn('status', ['open', 'in_progress', 'reopened'])
-                ->select('priority', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
+                ->select('priority', DB::raw('count(*) as count'))
                 ->groupBy('priority')
                 ->pluck('count', 'priority');
 
@@ -122,7 +131,7 @@ class DashboardController extends Controller
             ];
 
             // Revision Type (Domicilio vs Financiera)
-            $revisionCounts = Ticket::select('asset_type', \Illuminate\Support\Facades\DB::raw('count(*) as count'))
+            $revisionCounts = Ticket::select('asset_type', DB::raw('count(*) as count'))
                 ->whereIn('status', ['open', 'in_progress', 'reopened'])
                 ->whereNotNull('asset_type')
                 ->where('asset_type', '!=', '')
@@ -136,7 +145,7 @@ class DashboardController extends Controller
             ];
 
             // Problem Types (Top 5 causes from recent protocols)
-            $recentProtocols = \App\Models\TicketProtocol::whereHas('ticket', function ($q) {
+            $recentProtocols = TicketProtocol::whereHas('ticket', function ($q) {
                 $q->whereIn('status', ['resolved', 'closed']);
             })->latest()->take(200)->get();
 
@@ -161,8 +170,8 @@ class DashboardController extends Controller
         // Últimas 5 Ventas Registradas
         $recentSales = collect();
         if ($user->hasPermission('sales.view')) {
-            $recentSales = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_sales', 60, function () {
-                return \App\Models\Sale::with(['client:id,name'])
+            $recentSales = Cache::remember('dashboard.recent_sales', 60, function () {
+                return Sale::with(['client:id,name'])
                     ->select('id', 'client_id', 'total_amount', 'status', 'created_at')
                     ->latest()
                     ->take(5)
@@ -173,7 +182,7 @@ class DashboardController extends Controller
         // Registros de Actividad Reciente y Entregas
         $recentDistributions = collect();
         if ($user->hasPermission('inventory.view')) {
-            $recentDistributions = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_distributions_'.$user->id, 60, function () {
+            $recentDistributions = Cache::remember('dashboard.recent_distributions_'.$user->id, 60, function () {
                 // Evitamos traer relaciones profundas y pesadas ya que solo listamos información básica
                 return Distribution::authorized()->with(['recipient:id,name,avatar'])
                     ->withSum('items', 'quantity')
@@ -186,12 +195,107 @@ class DashboardController extends Controller
 
         $recentActivity = collect();
         if ($user->hasPermission('audit.view')) {
-            $recentActivity = \Illuminate\Support\Facades\Cache::remember('dashboard.recent_activity', 60, function () {
+            $recentActivity = Cache::remember('dashboard.recent_activity', 60, function () {
                 return ActivityLog::with(['user:id,name,avatar'])
                     ->select('id', 'user_id', 'action', 'description', 'created_at')
                     ->latest()
                     ->take(5)
                     ->get();
+            });
+        }
+
+        // -------------------------
+        // Entradas y Salidas (Movimientos)
+        // -------------------------
+        $recentInputs = collect();
+        $recentOutputs = collect();
+
+        if ($user->hasPermission('inventory.view')) {
+            $recentInputs = Cache::remember('dashboard.recent_inputs', 60, function () {
+                $gps = GpsBatch::latest()->take(10)->get()->map(function ($item) {
+                    return (object) [
+                        'type' => 'GPS',
+                        'title' => 'Lote GPS: '.$item->name,
+                        'quantity' => $item->quantity,
+                        'date' => $item->created_at,
+                        'icon' => 'memory',
+                        'color' => 'emerald',
+                    ];
+                });
+
+                $sims = SimCardBatch::latest()->take(10)->get()->map(function ($item) {
+                    return (object) [
+                        'type' => 'SIM',
+                        'title' => 'Lote SIM: '.$item->name,
+                        'quantity' => $item->quantity,
+                        'date' => $item->created_at,
+                        'icon' => 'sim_card',
+                        'color' => 'teal',
+                    ];
+                });
+
+                return $gps->concat($sims)->sortByDesc('date')->take(10)->values();
+            });
+
+            $recentOutputs = Cache::remember('dashboard.recent_outputs', 60, function () {
+                $distributions = Distribution::with(['recipient:id,name'])->withSum('items', 'quantity')->latest()->take(10)->get()->map(function ($item) {
+                    return (object) [
+                        'type' => 'Distribución',
+                        'title' => 'Hacia: '.($item->recipient->name ?? 'Técnico'),
+                        'quantity' => $item->items_sum_quantity ?? 0,
+                        'date' => $item->created_at,
+                        'icon' => 'engineering',
+                        'color' => 'amber',
+                    ];
+                });
+
+                $sales = Sale::with(['client:id,name'])
+                    ->whereHas('items', function ($query) {
+                        $query->whereIn('itemable_type', [
+                            GpsDevice::class,
+                            SimCard::class,
+                            Material::class,
+                        ]);
+                    })
+                    ->withSum(['items' => function ($query) {
+                        $query->whereIn('itemable_type', [
+                            GpsDevice::class,
+                            SimCard::class,
+                            Material::class,
+                        ]);
+                    }], 'quantity')
+                    ->latest()
+                    ->take(10)
+                    ->get()
+                    ->map(function ($item) {
+                        return (object) [
+                            'type' => 'Venta',
+                            'title' => 'Cliente: '.($item->client->name ?? 'Público'),
+                            'quantity' => $item->items_sum_quantity ?? 0,
+                            'date' => $item->created_at,
+                            'icon' => 'shopping_cart',
+                            'color' => 'orange',
+                            'status' => $item->status,
+                        ];
+                    });
+
+                $tasks = Task::with(['technicians:id,name'])
+                    ->withSum('items', 'assigned_quantity')
+                    ->latest()
+                    ->take(10)
+                    ->get()
+                    ->map(function ($item) {
+                        return (object) [
+                            'type' => 'Tarea: '.ucfirst(str_replace('_', ' ', $item->type)),
+                            'title' => 'Técnico: '.($item->technicians->first()->name ?? 'N/A'),
+                            'quantity' => $item->items_sum_assigned_quantity ?? 0,
+                            'date' => $item->created_at,
+                            'icon' => 'build',
+                            'color' => 'blue',
+                        ];
+                    });
+
+                return $distributions->concat($sales)->concat($tasks)->sortByDesc('date')->take(10)->values();
             });
         }
 
@@ -222,14 +326,14 @@ class DashboardController extends Controller
                 ->pluck('count', 'date');
 
             $distributionChartData = [
-                'categories' => $dates->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d M'))->toArray(),
+                'categories' => $dates->map(fn ($d) => Carbon::parse($d)->format('d M'))->toArray(),
                 'data' => $dates->map(fn ($d) => $distributionsPerDay->get($d, 0))->toArray(),
             ];
         }
 
         $lowStockMaterials = collect();
         if ($user->hasPermission('inventory.view')) {
-            $lowStockMaterials = \Illuminate\Support\Facades\Cache::remember('dashboard.low_stock_materials', 60, function () {
+            $lowStockMaterials = Cache::remember('dashboard.low_stock_materials', 60, function () {
                 return Material::where('quantity', '<', 10)->get();
             });
         }
@@ -248,6 +352,8 @@ class DashboardController extends Controller
             'ticketResolved' => $ticketResolved,
             'recentDistributions' => $recentDistributions,
             'recentActivity' => $recentActivity,
+            'recentInputs' => $recentInputs,
+            'recentOutputs' => $recentOutputs,
             'lowStockMaterials' => $lowStockMaterials,
             'gpsChartData' => $gpsChartData,
             'distributionChartData' => $distributionChartData,

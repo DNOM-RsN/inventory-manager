@@ -103,7 +103,7 @@
             <!-- Table Column -->
             <div class="lg:col-span-8">
                 <div
-                    class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col min-h-[600px]">
+                    class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 flex flex-col min-h-150">
                     <div class="border-b border-gray-100 p-5 dark:border-gray-800 flex items-center justify-between">
                         <div class="flex items-center gap-3">
                             <span class="material-symbols-outlined text-gray-400">list_alt</span>
@@ -138,7 +138,7 @@
                                                     class="font-black text-gray-900 dark:text-white">{{ $warehouse->name }}</span>
                                                 @if ($warehouse->description)
                                                     <span
-                                                        class="text-[10px] font-bold text-gray-400 truncate max-w-[200px] uppercase">{{ $warehouse->description }}</span>
+                                                        class="text-[10px] font-bold text-gray-400 truncate max-w-50 uppercase">{{ $warehouse->description }}</span>
                                                 @endif
                                             </div>
                                         </td>

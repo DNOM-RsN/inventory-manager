@@ -13,7 +13,7 @@
         </div>
 
         <div x-data="{ search: '', filtersOpen: false }"
-             class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all">
+             class="rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all">
 
             <div class="p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3">
@@ -39,10 +39,10 @@
 
                         <div x-show="filtersOpen" x-transition:enter="transition ease-out duration-100"
                             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                            class="absolute right-0 mt-2 w-64 max-h-[300px] overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50 shadow-2xl">
+                            class="absolute right-0 mt-2 w-64 max-h-75 overflow-y-auto custom-scrollbar rounded-xl border border-gray-200 bg-white p-2 shadow-xl dark:border-gray-700 dark:bg-gray-800 z-50 shadow-2xl">
                             <p class="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Acciones Rápidas</p>
                             <div class="space-y-1">
-                                <button onclick="table.ajax.reload()" class="w-full flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors">
+                                <button onclick="window.LaravelDataTables['brands-table'].ajax.reload()" class="w-full flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors">
                                     <span class="material-symbols-outlined text-sm">refresh</span>
                                     Recargar Datos
                                 </button>
@@ -55,15 +55,15 @@
             <div class="header-separator"></div>
 
             <div class="max-w-full overflow-x-auto rounded-b-2xl">
-                <table id="brands-table" class="w-full text-left display">
+                <table id="brands-table" class="w-full text-left display text-sm">
                     <thead>
                         <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                            <th>ID</th>
-                            <th>Nombre</th>
-                            <th>Tipo</th>
-                            <th>Descripción</th>
-                            <th>Modelos</th>
-                            <th class="text-right">Acciones</th>
+                            <th class="px-4 py-3 text-left">ID</th>
+                            <th class="px-4 py-3 text-left">Nombre</th>
+                            <th class="px-4 py-3 text-left">Tipo</th>
+                            <th class="px-4 py-3 text-left">Descripción</th>
+                            <th class="px-4 py-3 text-left">Modelos</th>
+                            <th class="px-4 py-3 text-right">Acciones</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800"></tbody>
@@ -129,66 +129,36 @@
 
 @push('scripts')
     <script>
-        let table;
-
-        $(document).ready(function() {
-            table = initTailwindDataTable('#brands-table', {
-                processing: true,
-                serverSide: true,
-                ajax: '{{ route('brands.index') }}',
-                buttons: [
-                    {
-                        extend: 'csv',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">csv</span> CSV',
-                        exportOptions: { columns: [0, 1, 2, 3, 4], format: window.getExportFormatter() }
-                    },
-                    {
-                        extend: 'excel',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">table_view</span> Excel',
-                        exportOptions: { columns: [0, 1, 2, 3, 4], format: window.getExportFormatter() }
-                    },
-                    {
-                        extend: 'pdf',
-                        text: '<span class="material-symbols-outlined !text-sm mr-1">picture_as_pdf</span> PDF',
-                        orientation: 'portrait',
-                        exportOptions: { columns: [0, 1, 2, 3, 4], format: window.getExportFormatter() }
-                    }
-                ],
-                columns: [
-                    { data: 'id', name: 'id', render: d => `<span class="text-[10px] font-black text-gray-400">#${d}</span>` },
-                    { data: 'name', name: 'name', render: d => `<span class="font-bold text-gray-900 dark:text-white uppercase tracking-tight italic">${d}</span>` },
-                    { data: 'type', name: 'type', render: d => {
-                        const colors = { gps: 'blue', sim: 'emerald', other: 'gray' };
-                        const color = colors[d] || 'gray';
-                        return `<span class="inline-flex items-center rounded-lg bg-${color}-50 dark:bg-${color}-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-tight text-${color}-700 dark:text-${color}-400 border border-${color}-100 dark:border-${color}-900/30">${d}</span>`;
-                    }},
-                    { data: 'description', name: 'description', render: d => d ? `<span class="text-xs text-gray-500 dark:text-gray-400 font-medium">${d}</span>` : '<span class="text-gray-300">---</span>' },
-                    { data: 'models_count', name: 'models_count', searchable: false, render: d => `<span class="font-mono text-xs font-bold">${d} refs.</span>` },
-                    { data: 'actions', name: 'actions', orderable: false, searchable: false, render: function(data, type, row) {
-                        return `<div class="flex justify-end gap-2">
-                                    <button onclick="editBrand(${row.id}, '${row.name}', '${row.type}', '${row.description}')"
-                                            class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:border-gray-300 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">
-                                        <span class="material-symbols-outlined text-sm!">edit</span>
-                                        Editar
-                                    </button>
-                                    <button onclick="deleteBrand(${row.id})"
-                                            class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-black uppercase tracking-tighter text-red-600 shadow-sm transition-all hover:bg-red-50 hover:border-red-300 dark:bg-gray-800 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
-                                        <span class="material-symbols-outlined text-sm!">delete</span>
-                                        Eliminar
-                                    </button>
-                                </div>`;
-                    }}
-                ],
-                language: {
-                    emptyTable: `<div class="flex flex-col items-center gap-2 py-8">
-                                    <span class="material-symbols-outlined text-4xl text-gray-300 font-light">branding_watermark</span>
-                                    <p class="font-bold text-gray-400 uppercase tracking-tighter text-sm">Sin fabricantes registrados</p>
-                                    <p class="text-[10px] font-medium text-gray-500 italic">Haz clic en 'Nueva Marca' para comenzar.</p>
-                                </div>`
-                },
-                order: [[1, 'asc']],
-                pageLength: 25
-            });
+    <x-datatable 
+        id="brands-table" 
+        ajaxUrl="{{ route('brands.index') }}"
+        order="[[1, 'asc']]"
+        pageLength="25"
+    >
+        <x-slot name="columns">
+            { data: 'id', name: 'id', render: d => `<span class="text-[10px] font-black text-gray-400">#${d}</span>` },
+            { data: 'name', name: 'name', render: d => `<span class="font-bold text-gray-900 dark:text-white uppercase tracking-tight italic">${d}</span>` },
+            { data: 'type', name: 'type', render: d => {
+                const colors = { gps: 'blue', sim: 'emerald', other: 'gray' };
+                const color = colors[d] || 'gray';
+                return `<span class="inline-flex items-center rounded-lg bg-${color}-50 dark:bg-${color}-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-tight text-${color}-700 dark:text-${color}-400 border border-${color}-100 dark:border-${color}-900/30">${d}</span>`;
+            }},
+            { data: 'description', name: 'description', render: d => d ? `<span class="text-xs text-gray-500 dark:text-gray-400 font-medium">${d}</span>` : '<span class="text-gray-300">---</span>' },
+            { data: 'models_count', name: 'models_count', searchable: false, render: d => `<span class="font-mono text-xs font-bold">${d} refs.</span>` },
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right no-export whitespace-nowrap', render: function(data, type, row) {
+                return `<div class="flex items-center justify-end gap-2">
+                            <button onclick="editBrand(${row.id}, '${row.name}', '${row.type}', '${row.description}')"
+                                    class="text-gray-400 hover:text-blue-500 transition-colors" title="Editar Marca">
+                                <span class="material-symbols-outlined text-[20px]">edit</span>
+                            </button>
+                            <button onclick="deleteBrand(${row.id})"
+                                    class="text-gray-400 hover:text-red-600 transition-colors" title="Eliminar Marca">
+                                <span class="material-symbols-outlined text-[20px]">delete_forever</span>
+                            </button>
+                        </div>`;
+            }}
+        </x-slot>
+    </x-datatable>
 
             $('#brandForm').on('submit', function(e) {
                 e.preventDefault();

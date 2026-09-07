@@ -76,7 +76,7 @@
 
                             {{-- Integrated Camera --}}
                             <div x-show="showCamera && activeType === 'gps'" x-transition id="camera-container-gps" class="relative overflow-hidden rounded-2xl border-2 border-dashed border-brand-200 dark:border-gray-700 p-1">
-                                <div id="qr-reader" class="mx-auto w-full overflow-hidden rounded-xl bg-black min-h-[280px]"></div>
+                                <div id="qr-reader" class="mx-auto w-full overflow-hidden rounded-xl bg-black min-h-70"></div>
                                 <div x-show="scanSuccess" x-transition class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-emerald-600/95 text-white backdrop-blur-sm rounded-xl">
                                     <div class="animate-bounce mb-3"><span class="material-symbols-outlined text-5xl">check_circle</span></div>
                                     <p class="text-lg font-black uppercase">¡CAPTURADO!</p>
@@ -102,7 +102,7 @@
                                 </button>
                             </div>
                             <div x-show="showCamera && activeType === 'sim'" x-transition class="relative overflow-hidden rounded-2xl border-2 border-dashed border-purple-200 dark:border-gray-700 p-1">
-                                <div id="qr-reader-sim" class="mx-auto w-full overflow-hidden rounded-xl bg-black min-h-[280px]"></div>
+                                <div id="qr-reader-sim" class="mx-auto w-full overflow-hidden rounded-xl bg-black min-h-70"></div>
                                 <div x-show="scanSuccess" x-transition class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-emerald-600/95 text-white backdrop-blur-sm rounded-xl">
                                     <p class="text-lg font-black uppercase">¡CAPTURADO!</p>
                                     <p class="mt-1 font-mono text-emerald-100 text-sm" x-text="lastScannedCode"></p>

@@ -8,7 +8,7 @@ class RejectProtocolTicketRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return auth()->user()->isAdmin() || auth()->user()->hasPermission('tickets.edit');
     }
 
     public function rules(): array

@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -23,7 +23,7 @@ return new class extends Migration
                 ->where('client_id', $payment->client_id)
                 ->orderBy('created_at', 'desc')
                 ->first();
-                
+
             if ($latestContract) {
                 DB::table('payments')
                     ->where('id', $payment->id)

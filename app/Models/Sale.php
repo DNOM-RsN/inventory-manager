@@ -53,7 +53,7 @@ class Sale extends Model
                 return $contract->externalDevice->vehicle_plate;
             }
         }
-        
+
         $payment = $this->client->payments()->latest()->first();
         if ($payment) {
             return $payment->vehicle_plate;

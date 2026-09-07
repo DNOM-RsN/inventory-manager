@@ -19,7 +19,7 @@ class StatusBadge
             'active', 'installed', 'distributed', 'delivered', 'resolved', 'closed', 'stock', 'checked', 'matched', 'reconciled' => 'emerald',
 
             // Pending / Info / Warning (Yellow/Amber)
-            'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending', 'pending_reception', 'pending_check', 'surplus' => 'amber',
+            'partially_distributed', 'in_transit', 'in_progress', 'open', 'pending', 'pending_reception', 'pending_check', 'surplus', 'pending_installation' => 'amber',
 
             // Danger / Inactive (Red/Rose)
             'inactive', 'damaged', 'lost', 'cancelled', 'failed', 'missing' => 'rose',
@@ -73,6 +73,7 @@ class StatusBadge
             'missing' => 'Faltante',
             'surplus' => 'Sobrante',
             'reconciled' => 'Conciliado',
+            'pending_installation' => 'Pend. Instalación',
         ];
 
         $displayText = $translations[strtolower($status)] ?? str_replace('_', ' ', $status);

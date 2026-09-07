@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\StatusBadge;
 use App\Http\Requests\Ticket\AddMessageTicketRequest;
 use App\Http\Requests\Ticket\RejectProtocolTicketRequest;
 use App\Http\Requests\Ticket\RejectReplacementTicketRequest;
@@ -11,10 +12,13 @@ use App\Http\Requests\Ticket\StoreTicketRequest;
 use App\Http\Requests\Ticket\UpdateTicketRequest;
 use App\Http\Requests\Ticket\ValidateCloseTicketRequest;
 use App\Models\Client;
+use App\Models\DistributionPoint;
 use App\Models\GpsDevice;
+use App\Models\InstallationLog;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
+use App\Services\MediaService;
 use App\Services\TicketReplacementService;
 use App\Services\TicketService;
 use Illuminate\Http\Request;
@@ -53,7 +57,7 @@ class TicketController extends Controller
         $priorities = Ticket::PRIORITIES;
         $revisionTypes = ['Domicilio', 'Financiera'];
         $gpsDevices = GpsDevice::where('status', 'campo')->orWhere('status', 'stock')->orderBy('imei')->get(['id', 'imei', 'model']);
-        $distributionPoints = \App\Models\DistributionPoint::orderBy('name')->get();
+        $distributionPoints = DistributionPoint::orderBy('name')->get();
 
         return view('pages.tickets.create', compact('users', 'statuses', 'priorities', 'gpsDevices', 'distributionPoints', 'revisionTypes') + ['title' => 'Nuevo Ticket']);
     }
@@ -69,7 +73,7 @@ class TicketController extends Controller
         $lastTicket = Ticket::where('vehicle_plate', $plate)->latest()->first();
         $localizedStatus = $lastTicket ? (Ticket::STATUSES[$lastTicket->status] ?? $lastTicket->status) : null;
 
-        $installation = \App\Models\InstallationLog::where('vehicle_plate', $plate)->latest()->first();
+        $installation = InstallationLog::where('vehicle_plate', $plate)->latest()->first();
 
         return response()->json([
             'count' => $count,
@@ -157,7 +161,7 @@ class TicketController extends Controller
         $statusChanged = $ticket->status !== $currentStatus;
         $statusHtml = '';
         if ($statusChanged) {
-            $statusHtml = \App\Helpers\StatusBadge::render($ticket->status);
+            $statusHtml = StatusBadge::render($ticket->status);
         }
 
         // --- Dynamic Protocol & Replacement Render ---
@@ -221,7 +225,7 @@ class TicketController extends Controller
         $priorities = Ticket::PRIORITIES;
         $revisionTypes = ['Domicilio', 'Financiera'];
         $clients = Client::where('is_active', true)->orderBy('name')->get();
-        $distributionPoints = \App\Models\DistributionPoint::orderBy('name')->get();
+        $distributionPoints = DistributionPoint::orderBy('name')->get();
 
         return view('pages.tickets.show', compact('ticket', 'users', 'statuses', 'priorities', 'revisionTypes', 'clients', 'distributionPoints') + ['title' => 'Ticket #'.substr($ticket->uuid, 0, 8)]);
     }
@@ -250,7 +254,7 @@ class TicketController extends Controller
 
         if ($request->hasFile('attachments')) {
             foreach ($request->file('attachments') as $i => $file) {
-                $paths[] = app(\App\Services\MediaService::class)->savePublicly(
+                $paths[] = app(MediaService::class)->savePublicly(
                     $file,
                     $ticket->getStoragePath('mensajes'),
                     'adjunto_'.date('His').'_'.$i.'.'.$file->extension()
@@ -283,7 +287,7 @@ class TicketController extends Controller
     {
         abort_if($message->ticket_id !== $ticket->id, 404);
 
-        if ($message->user_id !== Auth::id() && !Auth::user()->hasPermission('tickets.delete_message')) {
+        if ($message->user_id !== Auth::id() && ! Auth::user()->hasPermission('tickets.delete_message')) {
             abort(403, 'No tienes permiso para editar este mensaje.');
         }
 
@@ -415,6 +419,12 @@ class TicketController extends Controller
                     }
                     $diagnostics[$cause]++;
                 }
+            } else {
+                $cause = in_array($t->status, ['resolved', 'closed']) ? 'Gestión Administrativa / Remota' : 'Pendiente de Revisión';
+                if (! isset($diagnostics[$cause])) {
+                    $diagnostics[$cause] = 0;
+                }
+                $diagnostics[$cause]++;
             }
         }
 
@@ -447,7 +457,7 @@ class TicketController extends Controller
     {
         $photoPath = null;
         if ($request->hasFile('validation_photo')) {
-            $photoPath = app(\App\Services\MediaService::class)->savePublicly(
+            $photoPath = app(MediaService::class)->savePublicly(
                 $request->file('validation_photo'),
                 $ticket->getStoragePath('validacion_admin'),
                 'validacion_cierre_'.date('His').'.'.$request->file('validation_photo')->extension()
@@ -466,14 +476,25 @@ class TicketController extends Controller
         // Elimina los mensajes internos para ahorrar espacio antes de cerrar
         $ticket->messages()->where('is_internal', true)->delete();
 
-        // Cambia estado a cerrado y marca protocolo como resuelto (si existe)
         $ticket->update(['status' => 'closed']);
-        if ($ticket->protocol) {
-            // Verificamos si de casualidad ya estaba completado para no sobreescribir la fecha
-            if (! $ticket->protocol->completed_at) {
-                $ticket->protocol->update(['completed_at' => now()]);
-            }
-        }
+
+        // Crear o actualizar el protocolo con los datos proporcionados por el Admin
+        $protocol = $ticket->protocol()->firstOrCreate([]);
+
+        $protocol->update([
+            'diagnostic' => [
+                'causes' => $request->input('diagnostic_causes', []),
+                'comment' => $request->input('diagnostic_comment'),
+                'request_gps' => '0',
+                'request_sim' => '0',
+            ],
+            'solution' => [
+                'solutions' => $request->input('solution_applied', []),
+                'comment' => $request->input('message'),
+            ],
+            'step_current' => 'completed',
+            'completed_at' => $protocol->completed_at ?? now(),
+        ]);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -515,12 +536,12 @@ class TicketController extends Controller
     {
         $request->validate(['message' => 'nullable|string']);
 
-        if (!$request->user()->isAdmin() && !$request->user()->hasPermission('tickets.edit')) {
+        if (! $request->user()->isAdmin() && ! $request->user()->hasPermission('tickets.edit')) {
             abort(403, 'No tienes permiso para editar este protocolo.');
         }
 
         $protocol = $ticket->protocol;
-        if (!$protocol) {
+        if (! $protocol) {
             abort(404, 'Protocolo no encontrado.');
         }
 
@@ -533,7 +554,7 @@ class TicketController extends Controller
             'solution' => ['column' => 'solution', 'key' => 'comment'],
         ];
 
-        if (!array_key_exists($field, $fieldsMap)) {
+        if (! array_key_exists($field, $fieldsMap)) {
             abort(400, 'Campo inválido.');
         }
 
@@ -560,10 +581,10 @@ class TicketController extends Controller
     public function storeAttachment(StoreAttachmentTicketRequest $request, Ticket $ticket)
     {
 
-        $msg = \App\Models\TicketMessage::where('ticket_id', $ticket->id)->findOrFail($request->message_id);
+        $msg = TicketMessage::where('ticket_id', $ticket->id)->findOrFail($request->message_id);
 
         if ($request->hasFile('attachment')) {
-            $path = app(\App\Services\MediaService::class)->savePublicly(
+            $path = app(MediaService::class)->savePublicly(
                 $request->file('attachment'),
                 $ticket->getStoragePath('mensajes'),
                 'adjunto_extra_'.date('His').'.'.$request->file('attachment')->extension()

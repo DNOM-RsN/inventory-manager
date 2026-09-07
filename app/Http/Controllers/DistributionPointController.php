@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\MassTransferDistributionPointRequest;
+use App\Http\Requests\StoreDistributionPointRequest;
+use App\Http\Requests\UpdateDistributionPointRequest;
 use App\Models\Distribution;
 use App\Models\DistributionDropItem;
 use App\Models\DistributionPoint;
@@ -25,7 +28,7 @@ class DistributionPointController extends Controller
         return view('pages.inventory.distribution-points.create');
     }
 
-    public function store(\App\Http\Requests\StoreDistributionPointRequest $request)
+    public function store(StoreDistributionPointRequest $request)
     {
         DistributionPoint::create($request->validated());
 
@@ -62,7 +65,7 @@ class DistributionPointController extends Controller
         return view('pages.inventory.distribution-points.edit', compact('distributionPoint'));
     }
 
-    public function update(\App\Http\Requests\UpdateDistributionPointRequest $request, DistributionPoint $distributionPoint)
+    public function update(UpdateDistributionPointRequest $request, DistributionPoint $distributionPoint)
     {
         $this->authorize('update', $distributionPoint);
 
@@ -87,7 +90,7 @@ class DistributionPointController extends Controller
             ->with('success', 'Ubicación eliminada.');
     }
 
-    public function massTransfer(\App\Http\Requests\MassTransferDistributionPointRequest $request, DistributionPoint $distributionPoint)
+    public function massTransfer(MassTransferDistributionPointRequest $request, DistributionPoint $distributionPoint)
     {
         $this->authorize('transfer', $distributionPoint);
 

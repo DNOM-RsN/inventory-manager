@@ -2,6 +2,7 @@
 
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
 
         // 1. Mover permisos huérfanos pre-existentes al nuevo bloque Programación
         DB::table('permissions')
@@ -71,7 +72,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
 
         // Retornar los permisos re-vinculados a la normalidad
         DB::table('permissions')

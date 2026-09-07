@@ -3,6 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\RolePermissionCacheService;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -11,7 +13,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable, TwoFactorAuthenticatable;
 
     /**
@@ -44,14 +46,14 @@ class User extends Authenticatable
 
     public function technicianAssignments()
     {
-        return $this->hasMany(\App\Models\TechnicianAssignment::class, 'user_id');
+        return $this->hasMany(TechnicianAssignment::class, 'user_id');
     }
 
     public function technicianAssignmentItems()
     {
         return $this->hasManyThrough(
-            \App\Models\TechnicianAssignmentItem::class,
-            \App\Models\TechnicianAssignment::class,
+            TechnicianAssignmentItem::class,
+            TechnicianAssignment::class,
             'user_id',
             'technician_assignment_id'
         );
@@ -60,6 +62,11 @@ class User extends Authenticatable
     public function isAdmin()
     {
         return $this->role && $this->role->name === 'Admin';
+    }
+
+    public function hasRole($roleName)
+    {
+        return $this->role && $this->role->name === $roleName;
     }
 
     private ?array $cachedSlugs = null;
@@ -77,7 +84,7 @@ class User extends Authenticatable
         }
 
         if ($this->cachedSlugs === null) {
-            $this->cachedSlugs = \App\Services\RolePermissionCacheService::getSlugs($this->role_id);
+            $this->cachedSlugs = RolePermissionCacheService::getSlugs($this->role_id);
         }
 
         return in_array($permissionSlug, $this->cachedSlugs);

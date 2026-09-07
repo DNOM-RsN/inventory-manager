@@ -162,7 +162,7 @@
                                 class="relative border-2 border-white/20 rounded-2xl transition-all duration-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]">
 
                                 <!-- Scanning Line Animation -->
-                                <div class="animate-scan-line h-[2px] bg-brand-500 shadow-[0_0_15px_#3c50e0] opacity-80">
+                                <div class="animate-scan-line h-0.5 bg-brand-500 shadow-[0_0_15px_#3c50e0] opacity-80">
                                 </div>
 
                                 <!-- Corners -->
@@ -318,7 +318,7 @@
                             </div>
 
                             <!-- Table Container (Max Height) -->
-                            <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+                            <div class="max-h-75 overflow-y-auto custom-scrollbar">
                                 <table class="w-full text-left text-sm">
                                     <thead class="bg-gray-50 dark:bg-gray-900/50 sticky top-0 z-10 shadow-sm">
                                         <tr>
@@ -350,7 +350,7 @@
                                                         <div class="flex flex-col sm:flex-row gap-2 sm:items-center table-gps-container"
                                                             x-init="initTomSelect($refs.gpsSelect, item, index)">
                                                             <select x-model="item.id" x-ref="gpsSelect"
-                                                                class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white min-w-[200px]">
+                                                                class="h-8 flex-1 rounded text-xs border-gray-200 bg-transparent py-0 dark:border-gray-600 dark:text-white min-w-50">
                                                                 <template x-if="item.id && item.imei">
                                                                     <option :value="item.id"
                                                                         x-text="item.imei + ' (' + (item.brand || '') + ' ' + (item.model || '') + ')' + (item.box_no ? ' [Caja: ' + item.box_no + ']' : '')"
@@ -861,10 +861,15 @@
                                 Swal.fire({
                                     title: 'Seleccionar Caja',
                                     input: 'select',
-                                    inputOptions: availableBoxes.reduce((acc, curr) => ({
-                                        ...acc,
-                                        [curr]: curr + ` (${boxes[curr]} disp.)`
-                                    }), {}),
+                                    inputOptions: availableBoxes.reduce((acc, curr) => {
+                                        let label = '';
+                                        if (typeof boxes[curr] === 'object') {
+                                            label = `${boxes[curr].box_code} - Lote: ${boxes[curr].batch_name} (${boxes[curr].count} disp.)`;
+                                        } else {
+                                            label = `${curr} (${boxes[curr]} disp.)`;
+                                        }
+                                        return { ...acc, [curr]: label };
+                                    }, {}),
                                     inputPlaceholder: 'Seleccione una caja',
                                     showCancelButton: true,
                                     confirmButtonText: 'Agregar',
@@ -882,7 +887,7 @@
                     },
 
                     fetchBoxAndAdd(dropIndex, boxNo) {
-                        fetch(`/api/gps-devices/by-box?box=${boxNo}&source_id=${this.sourceId}`)
+                        fetch(`/api/gps-devices/by-box?box=${encodeURIComponent(boxNo)}&source_id=${this.sourceId}`)
                             .then(res => {
                                 if (!res.ok) throw new Error('Network error');
                                 return res.json();
@@ -899,7 +904,7 @@
                                             brand: gps.brand,
                                             model: gps.model,
                                             quantity: 1,
-                                            box_no: boxNo
+                                            box_no: gps.box_code || boxNo.split('|')[0]
                                         });
                                         added++;
                                     }

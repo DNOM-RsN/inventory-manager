@@ -129,7 +129,7 @@
                                 <td class="text-right px-5">
                                     <a href="{{ route('inventory.gps-devices.programming-history.show', ['date' => $item->date, 'user_id' => $item->programmed_by]) }}"
                                         class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-black uppercase tracking-tighter text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200">
-                                        <span class="material-symbols-outlined text-sm! text-brand-500">visibility</span>
+                                        <span class="material-symbols-outlined !text-sm text-brand-500">visibility</span>
                                         Ver Detalles
                                     </a>
                                 </td>

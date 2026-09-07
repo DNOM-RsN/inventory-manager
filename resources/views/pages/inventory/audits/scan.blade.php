@@ -27,7 +27,7 @@
             <p class="text-xs font-black uppercase tracking-wider text-white">{{ $audit->name }}</p>
             <p class="text-[10px] text-gray-400">{{ $audit->warehouse->name }}</p>
         </div>
-        <div class="text-right min-w-[80px]">
+        <div class="text-right min-w-20">
             <p class="text-xs text-gray-400">Escaneados</p>
             <p class="text-lg font-black text-emerald-400" id="counter-matched">—</p>
         </div>

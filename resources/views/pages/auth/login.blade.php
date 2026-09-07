@@ -32,7 +32,7 @@
                                     @if ($errors->any())
                                         <div class="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-800 dark:bg-gray-800 dark:text-red-400"
                                             role="alert">
-                                            <span class="font-medium">Error!</span> {{ $errors->first() }}
+                                            <span class="font-medium">!Error</span> {{ $errors->first() }}
                                         </div>
                                     @endif
 

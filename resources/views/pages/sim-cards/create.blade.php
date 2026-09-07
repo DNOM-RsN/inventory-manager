@@ -232,7 +232,7 @@
                                 <div class="flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 dark:bg-blue-900/20">
                                     <span
                                         class="material-symbols-outlined text-sm text-blue-600 dark:text-blue-400">description</span>
-                                    <span class="text-xs font-bold text-blue-700 dark:text-blue-300 truncate max-w-[200px]"
+                                    <span class="text-xs font-bold text-blue-700 dark:text-blue-300 truncate max-w-50"
                                         x-text="fileName"></span>
                                 </div>
                             </transition>

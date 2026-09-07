@@ -2,6 +2,7 @@
 
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
@@ -47,7 +48,7 @@ return new class extends Migration
         }
 
         // Clear cache if needed (though custom implementation)
-        app()[\Illuminate\Cache\CacheManager::class]->forget('spatie.permission.cache');
+        app()[CacheManager::class]->forget('spatie.permission.cache');
     }
 
     /**

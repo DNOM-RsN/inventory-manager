@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
+use App\Models\DistributionPoint;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller implements HasMiddleware
 {
@@ -27,8 +31,8 @@ class UserController extends Controller implements HasMiddleware
 
     public function create()
     {
-        $roles = \App\Models\Role::select('id', 'name')->get();
-        $distributionPoints = \App\Models\DistributionPoint::select('id', 'name')->get();
+        $roles = Role::select('id', 'name')->get();
+        $distributionPoints = DistributionPoint::select('id', 'name')->get();
 
         return view('pages.users.create', compact('roles', 'distributionPoints') + ['title' => 'Nuevo Usuario']);
     }
@@ -52,8 +56,8 @@ class UserController extends Controller implements HasMiddleware
 
     public function edit(User $user)
     {
-        $roles = \App\Models\Role::select('id', 'name')->get();
-        $distributionPoints = \App\Models\DistributionPoint::select('id', 'name')->get();
+        $roles = Role::select('id', 'name')->get();
+        $distributionPoints = DistributionPoint::select('id', 'name')->get();
         $userPoints = $user->distributionPoints->pluck('id')->toArray();
 
         return view('pages.users.edit', compact('user', 'roles', 'distributionPoints', 'userPoints') + ['title' => 'Editar Usuario']);
@@ -68,7 +72,7 @@ class UserController extends Controller implements HasMiddleware
             unset($validated['password']);
         }
 
-        if ($user->id !== \Illuminate\Support\Facades\Auth::id()) {
+        if ($user->id !== Auth::id()) {
             $validated['is_active'] = $request->has('is_active');
         } else {
             $validated['is_active'] = $user->is_active;
@@ -89,7 +93,7 @@ class UserController extends Controller implements HasMiddleware
 
     public function toggleStatus(User $user)
     {
-        if ($user->id === \Illuminate\Support\Facades\Auth::id()) {
+        if ($user->id === Auth::id()) {
             if (request()->ajax() || request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
@@ -119,7 +123,7 @@ class UserController extends Controller implements HasMiddleware
 
     public function destroy(User $user)
     {
-        if ($user->id === \Illuminate\Support\Facades\Auth::id()) {
+        if ($user->id === Auth::id()) {
             return back()->with('error', 'No puedes eliminar tu propia cuenta.');
         }
 
@@ -134,7 +138,7 @@ class UserController extends Controller implements HasMiddleware
             $user->delete();
 
             return redirect()->route('users.index')->with('success', 'Usuario eliminado correctamente.');
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Error 23000: Integrity constraint violation (llaves foráneas)
             if ($e->getCode() === '23000') {
                 $user->update(['is_active' => false]);

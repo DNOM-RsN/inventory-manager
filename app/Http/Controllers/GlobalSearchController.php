@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
+use App\Models\GpsDevice;
+use App\Models\SimCard;
+use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class GlobalSearchController extends Controller
@@ -17,7 +22,7 @@ class GlobalSearchController extends Controller
         $results = [];
 
         // 1. Search Tickets (Help Desk)
-        $tickets = \App\Models\Ticket::where('uuid', 'LIKE', "%{$query}%")
+        $tickets = Ticket::where('uuid', 'LIKE', "%{$query}%")
             ->orWhere('subject', 'LIKE', "%{$query}%")
             ->orWhere('imei', 'LIKE', "%{$query}%")
             ->orWhere('license_plate', 'LIKE', "%{$query}%")
@@ -34,7 +39,7 @@ class GlobalSearchController extends Controller
         }
 
         // 2. Search GPS Devices (Inventory)
-        $gpsDevices = \App\Models\GpsDevice::where('imei', 'LIKE', "%{$query}%")
+        $gpsDevices = GpsDevice::where('imei', 'LIKE', "%{$query}%")
             ->limit(5)
             ->get();
 
@@ -48,7 +53,7 @@ class GlobalSearchController extends Controller
         }
 
         // 3. Search SIM Cards (Inventory)
-        $simCards = \App\Models\SimCard::where('iccid', 'LIKE', "%{$query}%")
+        $simCards = SimCard::where('iccid', 'LIKE', "%{$query}%")
             ->orWhere('phone_number', 'LIKE', "%{$query}%")
             ->limit(5)
             ->get();
@@ -64,7 +69,7 @@ class GlobalSearchController extends Controller
 
         // 4. Search Users (Admin) — Solo para usuarios con permisos
         if (auth()->user()->isAdmin() || auth()->user()->hasPermission('users.view')) {
-            $users = \App\Models\User::where('name', 'LIKE', "%{$query}%")
+            $users = User::where('name', 'LIKE', "%{$query}%")
                 ->orWhere('email', 'LIKE', "%{$query}%")
                 ->limit(5)
                 ->get();
@@ -80,7 +85,7 @@ class GlobalSearchController extends Controller
         }
 
         // 5. Search Clients (Sales/Clients)
-        $clients = \App\Models\Client::where('name', 'LIKE', "%{$query}%")
+        $clients = Client::where('name', 'LIKE', "%{$query}%")
             ->orWhere('email', 'LIKE', "%{$query}%")
             ->orWhere('phone', 'LIKE', "%{$query}%")
             ->orWhere('company_name', 'LIKE', "%{$query}%")

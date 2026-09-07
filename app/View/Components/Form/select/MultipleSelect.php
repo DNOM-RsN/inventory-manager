@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\form\select;
+namespace App\View\Components\Form\select;
 
 use Closure;
 use Illuminate\Contracts\View\View;
