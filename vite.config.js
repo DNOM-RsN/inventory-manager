@@ -39,9 +39,13 @@ export default defineConfig({
                     'favicon.ico'
                 ],
                 globIgnores: [
-                    "**/storage/**",
-                    "**/settings/**",
-                    "**/archivos_tickets/**"
+                    "**/node_modules/**/*",
+                    "sw.js",
+                    "workbox-*.js",
+                    "**/storage/**/*",
+                    "storage/**/*",
+                    "**/settings/**/*",
+                    "**/archivos_tickets/**/*"
                 ],
                 modifyURLPrefix: {
                     'build/': '/build/'
