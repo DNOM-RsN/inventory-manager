@@ -100,7 +100,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                    @forelse($clients as $client)
+                    @foreach($clients as $client)
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                             <td></td>
                             <td class="px-4 py-3 text-left">
@@ -125,16 +125,7 @@
                                 </a>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="px-4 py-12 text-center text-gray-500">
-                                <div class="flex flex-col items-center justify-center gap-2">
-                                    <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600">inbox</span>
-                                    <p>No se encontraron clientes con instalaciones completadas en el periodo seleccionado.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
