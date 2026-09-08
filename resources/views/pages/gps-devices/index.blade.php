@@ -57,7 +57,7 @@
                             <span
                                 class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
                             <input type="text" x-model="search"
-                                @input="$('#gps-devices-table').DataTable().search(search).draw()"
+                                @input="let dt = $('#gps-devices-table').DataTable(); if(dt) dt.search(search).draw();"
                                 placeholder="Buscar dispositivos..."
                                 class="h-10 rounded-lg border border-gray-300 bg-white pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 outline-none transition-all">
                         </div>
