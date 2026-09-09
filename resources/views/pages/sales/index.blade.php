@@ -31,9 +31,9 @@
                                 foreach($sale->items as $item) {
                                     if ($item->itemable) {
                                         $placas[] = $item->itemable->vehicle_plate ?: 'Sin Placa';
-                                        $contract = \App\Models\ClientContract::with('type')->where('gps_device_id', $item->itemable_id)->first();
-                                        if ($contract && $contract->type) {
-                                            $servicios[] = $contract->type->name;
+                                        $contract = \App\Models\ClientContract::with('contractType')->where('gps_device_id', $item->itemable_id)->first();
+                                        if ($contract && $contract->contractType) {
+                                            $servicios[] = $contract->contractType->name;
                                         }
                                     }
                                 }
