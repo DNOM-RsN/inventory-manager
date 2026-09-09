@@ -20,6 +20,7 @@ use App\Models\SaleItem;
 use App\Models\SimCard;
 use App\Models\User;
 use App\Services\NotificationService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -536,7 +537,7 @@ class SalesCrmController extends Controller implements HasMiddleware
                         'invoice_path' => $invoicePath,
                         'notes' => $request->payment_notes,
                         'period' => $months > 1 ? 'Pago único ('.$months.' meses)' : now()->format('m/Y'),
-                        'due_date' => $contract->start_date ? \Carbon\Carbon::parse($contract->start_date) : now(),
+                        'due_date' => $contract->start_date ? Carbon::parse($contract->start_date) : now(),
                         'validated_at' => now(),
                     ]);
 
@@ -817,7 +818,7 @@ class SalesCrmController extends Controller implements HasMiddleware
 
     protected function generatePaymentSchedule($client, $contract, $plan)
     {
-        $startDate = $contract->start_date ? \Carbon\Carbon::parse($contract->start_date) : now();
+        $startDate = $contract->start_date ? Carbon::parse($contract->start_date) : now();
         $gps = $contract->gpsDevice ?: ($contract->gps_device_id ? GpsDevice::find($contract->gps_device_id) : null);
         $ext = $contract->externalDevice ?: ($contract->crm_external_device_id ? CrmExternalDevice::find($contract->crm_external_device_id) : null);
         $plate = $gps?->vehicle_plate ?: ($ext?->vehicle_plate ?: 'N/A');

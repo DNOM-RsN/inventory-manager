@@ -605,7 +605,7 @@
                                                             {{ $payment->status === 'validated' ? 'Validado' : ($isOverdue ? 'Vencido' : ($isToday ? 'Hoy' : 'Pendiente')) }}
                                                         </span>
                                                         @if ($payment->status === 'validated' && $payment->validated_at)
-                                                            <span class="text-[9px] text-gray-400 font-bold tracking-tight">Pagado el: {{ \Carbon\Carbon::parse($payment->validated_at)->format('d/m/Y') }}</span>
+                                                            <span class="text-[9px] text-gray-400 font-bold tracking-tight">Pagado el: {{ $payment->validated_at->format('d/m/Y') }}</span>
                                                         @endif
                                                     </div>
                                                 </td>
