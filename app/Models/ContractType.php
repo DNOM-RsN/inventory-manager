@@ -19,6 +19,16 @@ class ContractType extends Model
         'is_active',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'price' => 'decimal:2',
+            'installments_count' => 'integer',
+            'billing_period_months' => 'integer',
+        ];
+    }
+
     public function contracts()
     {
         return $this->hasMany(ClientContract::class);
