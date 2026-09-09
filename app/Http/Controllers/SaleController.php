@@ -32,7 +32,15 @@ class SaleController extends Controller implements HasMiddleware
 
     public function index()
     {
-        $sales = Sale::with(['client.referrer', 'user', 'items.itemable'])->latest()->get();
+        $sales = Sale::with([
+            'client.referrer',
+            'user',
+            'items.itemable' => function (\Illuminate\Database\Eloquent\Relations\MorphTo $morphTo) {
+                $morphTo->morphWith([
+                    \App\Models\GpsDevice::class => ['contracts.contractType'],
+                ]);
+            }
+        ])->latest()->get();
 
         return view('pages.sales.index', compact('sales') + ['title' => 'Ventas de Equipos']);
     }
