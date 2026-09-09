@@ -12,6 +12,7 @@ use App\Models\Material;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SimCard;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -35,9 +36,9 @@ class SaleController extends Controller implements HasMiddleware
         $sales = Sale::with([
             'client.referrer',
             'user',
-            'items.itemable' => function (\Illuminate\Database\Eloquent\Relations\MorphTo $morphTo) {
+            'items.itemable' => function (MorphTo $morphTo) {
                 $morphTo->morphWith([
-                    \App\Models\GpsDevice::class => ['contracts.contractType'],
+                    GpsDevice::class => ['contracts.contractType'],
                 ]);
             }
         ])->latest()->get();
