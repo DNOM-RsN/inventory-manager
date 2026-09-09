@@ -476,14 +476,14 @@
           <div class="space-y-4">
             <template x-for="(sensor, index) in sensors" :key="index">
                 <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-700 relative">
-                    <button type="button" @click="removeSensor(index)" class="absolute top-2 right-2 text-red-500 hover:text-red-700 bg-red-50 dark:bg-red-500/10 dark:hover:bg-red-500/20 rounded-full p-1 transition-colors" title="Eliminar sensor">
+                    <button type="button" @click="removeSensor(index)" x-show="!sensor.saved" class="absolute top-2 right-2 text-red-500 hover:text-red-700 bg-red-50 dark:bg-red-500/10 dark:hover:bg-red-500/20 rounded-full p-1 transition-colors" title="Eliminar sensor">
                         <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                         </svg>
                     </button>
                     <div class="-mx-2.5 flex flex-wrap gap-y-5 mt-2">
                         <div class="w-full px-2.5 xl:w-1/2">
-                          <input type="text" x-model="sensor.type" :name="`sensors[${index}][sensor_type]`" placeholder="Tipo de Sensor" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" required>
+                          <input type="text" x-model="sensor.type" :name="`sensors[${index}][sensor_type]`" :disabled="sensor.saved" placeholder="Tipo de Sensor" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:opacity-50" required>
                         </div>
                         <div class="w-full px-2.5 xl:w-1/2">
                           <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Foto del Sensor <span class="text-brand-500">*</span></label>
@@ -516,7 +516,7 @@
                                   this.$refs.fileInput.value = '';
                               }
                           }" class="w-full">
-                              <input type="file" :name="`sensors[${index}][photo]`" accept="image/*" class="hidden" x-ref="fileInput" @change="handleFileSelect" :required="!photoPreview">
+                              <input type="file" :name="`sensors[${index}][photo]`" accept="image/*" class="hidden" x-ref="fileInput" @change="handleFileSelect" :required="!photoPreview" :disabled="sensor.saved">
                               
                               <div tabindex="0" @click="$refs.fileInput.click()" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleDrop" @keydown.enter.prevent="$refs.fileInput.click()" :class="isDragging ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-300 dark:border-gray-600 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700'" class="relative flex flex-col items-center justify-center w-full min-h-[140px] rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 overflow-hidden group" x-show="!photoPreview">
                                   <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
@@ -533,10 +533,10 @@
                                   <div class="aspect-video w-full relative">
                                       <img :src="photoPreview" class="absolute inset-0 w-full h-full object-contain bg-black/5 dark:bg-black/20" alt="Preview">
                                       <div class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-                                          <button type="button" @click.stop="$refs.fileInput.click()" class="flex items-center gap-2 rounded-xl bg-white/90 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-white transition-colors">
+                                          <button type="button" @click.stop="$refs.fileInput.click()" x-show="!sensor.saved" class="flex items-center gap-2 rounded-xl bg-white/90 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-white transition-colors">
                                               <span class="material-symbols-outlined text-[18px]">edit</span>
                                           </button>
-                                          <button type="button" @click.stop="removeFile" class="flex items-center gap-2 rounded-xl bg-red-500/90 px-4 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors">
+                                          <button type="button" @click="removeFile" x-show="!sensor.saved" class="flex items-center gap-2 rounded-xl bg-red-500/90 px-4 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors">
                                               <span class="material-symbols-outlined text-[18px]">delete</span>
                                           </button>
                                       </div>
@@ -798,6 +798,7 @@ function installationWizard() {
                         }
                     } else if (stepNumber === 9) {
                         this.showSuccessToast('Guardado con éxito');
+                        this.sensors.forEach(s => s.saved = true);
                         this.step = this.workType === 'sensores' ? 11 : 10;
                     } else {
                         this.showSuccessToast('Guardado con éxito');
