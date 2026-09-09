@@ -966,6 +966,8 @@ class TechnicianPortalController extends Controller
             'sensors' => 'nullable|array',
             'sensors.*.sensor_type' => 'required|string',
             'sensors.*.photo' => 'required|file|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'sensors.*.config_photos' => 'nullable|array|max:5',
+            'sensors.*.config_photos.*' => 'required|file|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         if ($request->has('sensors')) {
@@ -981,12 +983,24 @@ class TechnicianPortalController extends Controller
                     $file->move(public_path($folderPath), $fileName);
                     $sensorPath = "{$folderPath}/{$fileName}";
 
-                    SensorDocumentInstallation::create([
+                    $sensor = SensorDocumentInstallation::create([
                         'installation_document_id' => $installation->id,
                         'sensor_type' => $sensorData['sensor_type'],
                         'serial_number' => $sensorData['serial_number'] ?? null,
                         'photo_path' => $sensorPath,
                     ]);
+
+                    if ($request->hasFile("sensors.{$index}.config_photos")) {
+                        foreach ($request->file("sensors.{$index}.config_photos") as $configIndex => $configFile) {
+                            $configExtension = $configFile->getClientOriginalExtension();
+                            $configFileName = 'sensor_config_'.time()."_{$index}_{$configIndex}.{$configExtension}";
+                            $configFile->move(public_path($folderPath), $configFileName);
+
+                            $sensor->configurationPhotos()->create([
+                                'photo_path' => "{$folderPath}/{$configFileName}",
+                            ]);
+                        }
+                    }
                 }
             }
         }

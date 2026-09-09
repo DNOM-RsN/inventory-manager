@@ -1,0 +1,51 @@
+# Mejora del Módulo de Auditoría de Inventario
+
+Esta propuesta busca resolver el problema de pérdida de trazabilidad durante la conciliación de inventarios, asegurando que tanto los equipos "Faltantes" (Missing) como los "Sobrantes" (Surplus) sean gestionados de manera segura y transparente.
+
+## Análisis del Problema Actual
+Actualmente, cuando presionas el botón **"Conciliar Inventario"**:
+1. Los equipos **Faltantes** (los que el sistema esperaba encontrar pero no escaneaste) se marcan inmediatamente como `lost` (Perdidos).
+2. Los equipos **Sobrantes** (los que escaneaste físicamente pero el sistema creía que no estaban en esa bodega) **NO se actualizan en el sistema**. Se quedan marcados como "Sobrantes" en el reporte de la auditoría, pero en la base de datos general (tabla `gps_devices` o `sim_cards`) siguen con su estado erróneo anterior (ej: "Instalado" o "Perdido").
+
+Esto genera una desincronización donde lo físico no termina de cuadrar al 100% con el sistema.
+
+## User Review Required
+
+> [!WARNING]
+> Marcar equipos como `lost` (Perdidos) de forma inmediata al finalizar una auditoría puede ser irreversible o difícil de rastrear si luego aparecen en otra bodega.
+
+> [!IMPORTANT]
+> Se requiere confirmación para modificar la interfaz de la auditoría y agregar un modal de resumen de impacto (una ventana que explique exactamente cuántos equipos pasarán a "Stock" y cuántos a "Perdidos" antes de proceder).
+
+## Proposed Changes
+
+### Componente: Backend de Auditoría (Conciliación)
+
+#### [MODIFY] [InventoryAuditController.php](file:///c:/DevStack-Pro/www/inventary-manager/app/Http/Controllers/InventoryAuditController.php)
+Modificaremos el método `reconcile()` para que:
+1. **Manejo de Sobrantes (Físico extra):** Busque todos los ítems `surplus` (Sobrantes) en la auditoría, y actualice su registro en la tabla `gps_devices` o `sim_cards`, pasándolos al estado `stock` y asignándolos a la bodega (`warehouse_id`) donde se realizó la auditoría.
+2. **Manejo de Faltantes (Ausentes en físico):** Los equipos marcados como `missing` (que el sistema esperaba tener en la bodega pero no se encontraron) se les cambiará su estado a **`pending_installation` (Pendiente de Instalación)** en lugar de "Perdidos".
+3. **Respeto de estados:** El proceso no tocará equipos que ya se encuentren en estados como `distributed` o `installed` (de hecho, la auditoría desde su creación ya filtra para no incluir esos estados).
+
+### Componente: Helper de Estados
+
+#### [MODIFY] [StatusBadge.php](file:///c:/DevStack-Pro/www/inventary-manager/app/Helpers/StatusBadge.php)
+Añadiremos el estado `pending_installation` al mapeo de colores (color ámbar o naranja) y su traducción a "Pendiente Instalación" para que se muestre correctamente en las tablas del sistema.
+
+### Componente: Interfaz de Usuario (Frontend)
+
+#### [MODIFY] [show.blade.php](file:///c:/DevStack-Pro/www/inventary-manager/resources/views/pages/inventory/audits/show.blade.php)
+Modificaremos la sección de **"Conciliar Inventario"**:
+1. Reemplazaremos el mensaje genérico actual por un resumen dinámico que indique exactamente:
+   - "Se marcarán **X equipos** como Pendientes de Instalación."
+   - "Se reintegrarán **Y equipos** al stock de esta bodega."
+2. Cambiaremos el botón de submit directo por un modal de confirmación más seguro usando **SweetAlert**, obligando al supervisor a revisar los números antes de proceder.
+
+## Verification Plan
+
+### Manual Verification
+1. Crearemos una auditoría de prueba en el entorno local.
+2. Escanearemos un equipo "Sobrante" (que actualmente pertenezca a otra bodega o esté instalado).
+3. Dejaremos al menos un equipo "Faltante" (sin escanear).
+4. Presionaremos "Conciliar" y validaremos en el modal de SweetAlert que los conteos sean correctos.
+5. Tras confirmar, revisaremos en la base de datos que el equipo sobrante haya regresado a la bodega actual en estado `stock`, y que el faltante haya pasado a `lost`.

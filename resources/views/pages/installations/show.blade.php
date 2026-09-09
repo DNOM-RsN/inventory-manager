@@ -210,6 +210,19 @@
                                         </div>
                                         <span
                                             class="text-sm font-medium text-gray-700 dark:text-gray-300 text-center">{{ $sensor->sensor_type }}</span>
+                                            
+                                        @if($sensor->configurationPhotos && $sensor->configurationPhotos->count() > 0)
+                                        <div class="w-full mt-2">
+                                            <p class="text-[10px] font-bold uppercase text-gray-500 mb-1 text-center">Configuración</p>
+                                            <div class="flex flex-wrap gap-1 justify-center">
+                                                @foreach($sensor->configurationPhotos as $configPhoto)
+                                                <div class="group relative w-8 h-8 sm:w-10 sm:h-10 rounded-md overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ asset($configPhoto->photo_path) }}', 'Configuración de {{ $sensor->sensor_type }}')">
+                                                    <img src="{{ asset($configPhoto->photo_path) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
+                                                </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>

@@ -49,6 +49,7 @@ namespace Pest {
 
     /**
      * @method self toBeCollection()
+     * @method self toBeOne()
      */
     class Expectation {}
 
@@ -58,6 +59,7 @@ namespace Pest\Expectations {
 
     /**
      * @method self toBeCollection()
+     * @method self toBeOne()
      */
     class OppositeExpectation {}
 
