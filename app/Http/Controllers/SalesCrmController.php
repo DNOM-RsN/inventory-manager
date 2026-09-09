@@ -342,6 +342,8 @@ class SalesCrmController extends Controller implements HasMiddleware
             'materials.*.quantity' => ['required_with:materials', 'integer', 'min:1'],
             'includes_domicile' => ['nullable', 'string'],
             'includes_transfer' => ['nullable', 'string'],
+            'start_date' => ['nullable', 'date'],
+            'next_payment_date' => ['nullable', 'date'],
 
             // Equipos Especiales
             'gps_device_ids' => ['nullable', 'array'],
@@ -503,8 +505,8 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'gps_device_id' => $validated['gps_device_id'] ?? null,
                     'crm_external_device_id' => $externalDeviceId,
                     'amount' => $monthlyAmount,
-                    'start_date' => now(),
-                    'next_payment_date' => $isPaidImmediately ? now()->addMonths($months) : now(),
+                    'start_date' => $validated['start_date'] ?? now(),
+                    'next_payment_date' => $validated['next_payment_date'] ?? ($isPaidImmediately ? now()->addMonths($months) : now()),
                     'status' => 'active',
                     'notes' => $contractNotes,
                     'platform_code' => $platformCode,
