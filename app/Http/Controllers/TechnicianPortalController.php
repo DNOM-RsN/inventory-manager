@@ -991,9 +991,11 @@ class TechnicianPortalController extends Controller
                     ]);
 
                     if ($request->hasFile("sensors.{$index}.config_photos")) {
+                        $sensorNameSlug = Str::slug($sensorData['sensor_type']);
                         foreach ($request->file("sensors.{$index}.config_photos") as $configIndex => $configFile) {
                             $configExtension = $configFile->getClientOriginalExtension();
-                            $configFileName = 'sensor_config_'.time()."_{$index}_{$configIndex}.{$configExtension}";
+                            $photoNumber = $configIndex + 1;
+                            $configFileName = "{$sensorNameSlug}_config_photo_{$photoNumber}_".time().".{$configExtension}";
                             $configFile->move(public_path($folderPath), $configFileName);
 
                             $sensor->configurationPhotos()->create([
