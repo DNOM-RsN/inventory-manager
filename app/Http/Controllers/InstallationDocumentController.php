@@ -130,7 +130,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
      */
     public function show(InstallationDocument $installation)
     {
-        $installation->load(['client', 'technical', 'sensors']);
+        $installation->load(['client', 'technical', 'sensors.configurationPhotos']);
         $users = User::orderBy('name')->get(['id', 'name']);
 
         return view('pages.installations.show', [

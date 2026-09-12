@@ -599,10 +599,15 @@
                                                                 ->isSameDay(now()->startOfDay()) &&
                                                             $payment->status !== 'validated';
                                                     @endphp
-                                                    <span
-                                                        class="inline-flex items-center rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wider {{ $isOverdue ? 'bg-red-100 text-red-700' : ($isToday ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400') }}">
-                                                        {{ $payment->status === 'validated' ? 'Validado' : ($isOverdue ? 'Vencido' : ($isToday ? 'Hoy' : 'Pendiente')) }}
-                                                    </span>
+                                                    <div class="flex flex-col gap-1">
+                                                        <span
+                                                            class="inline-flex items-center w-max rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wider {{ $isOverdue ? 'bg-red-100 text-red-700' : ($isToday ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400') }}">
+                                                            {{ $payment->status === 'validated' ? 'Validado' : ($isOverdue ? 'Vencido' : ($isToday ? 'Hoy' : 'Pendiente')) }}
+                                                        </span>
+                                                        @if ($payment->status === 'validated' && $payment->validated_at)
+                                                            <span class="text-[9px] text-gray-400 font-bold tracking-tight">Pagado el: {{ $payment->validated_at->format('d/m/Y') }}</span>
+                                                        @endif
+                                                    </div>
                                                 </td>
                                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                                     <div class="flex items-center justify-center gap-1.5">

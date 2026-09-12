@@ -27,8 +27,8 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="transform opacity-100 scale-100"
         x-transition:leave-end="transform opacity-0 scale-95"
-        class="absolute -right-60 mt-4.25 flex h-120 w-87.5 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark sm:w-90.25 lg:right-0"
-        style="display: none;">
+        class="absolute -right-60 mt-4 flex flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark lg:right-0"
+        style="display: none; width: 350px; height: 480px; max-width: 100vw;">
         <!-- Dropdown Header -->
         <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 dark:border-gray-800">
             <h5 class="text-lg font-semibold text-gray-800 dark:text-white/90">Notification</h5>
@@ -70,13 +70,13 @@
                         </span>
 
                         <span class="block">
-                            <span class="mb-1.5 block text-theme-sm text-gray-500 dark:text-gray-400">
+                            <span class="mb-1.5 block text-sm text-gray-500 dark:text-gray-400">
                                 <span class="font-medium text-gray-800 dark:text-white/90" x-text="notification.data.userName || 'Sistema'"></span>
                                 <span x-text="notification.data.action || 'realizó una acción'"></span>
                                 <span class="font-medium text-gray-800 dark:text-white/90" x-text="notification.data.project || notification.data.title || ''"></span>
                             </span>
 
-                            <span class="flex items-center gap-2 text-gray-500 text-theme-xs dark:text-gray-400">
+                            <span class="flex items-center gap-2 text-gray-500 text-xs dark:text-gray-400">
                                 <span x-text="notification.data.title || 'Notificación'"></span>
                                 <span class="w-1 h-1 bg-gray-400 rounded-full"></span>
                                 <span x-text="notification.created_at_human"></span>
@@ -94,12 +94,12 @@
         <!-- Dropdown Footer -->
         <div class="mt-3 flex gap-2">
             <a href="{{ route('notifications.page') }}"
-               class="flex-1 flex justify-center rounded-lg border border-gray-300 bg-white p-3 text-theme-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200">
+               class="flex-1 flex justify-center rounded-lg border border-gray-300 bg-white p-3 text-sm font-medium text-gray-700 shadow-theme-xs hover:bg-gray-50 hover:text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 dark:hover:text-gray-200">
                 Ver todas
             </a>
             
             <a href="#"
-               class="flex-1 flex justify-center rounded-lg border border-brand-500 bg-brand-50 p-3 text-theme-sm font-medium text-brand-600 shadow-theme-xs hover:bg-brand-100 hover:text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20 dark:hover:text-brand-300"
+               class="flex-1 flex justify-center rounded-lg border border-brand-500 bg-brand-50 p-3 text-sm font-medium text-brand-600 shadow-theme-xs hover:bg-brand-100 hover:text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20 dark:hover:text-brand-300"
                @click.prevent="handleViewAllClick()">
                 Marcar leídas
             </a>

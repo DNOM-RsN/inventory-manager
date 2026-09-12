@@ -658,7 +658,7 @@ class TechnicianPortalController extends Controller
             abort(403, 'No tienes permiso para ver esta acta.');
         }
 
-        $installation->load(['client', 'technical', 'sensors']);
+        $installation->load(['client', 'technical', 'sensors.configurationPhotos']);
 
         return view('pages.portal-tecnico.installation.show', compact('installation') + [
             'title' => 'Detalle de Acta de Instalación',
@@ -966,6 +966,8 @@ class TechnicianPortalController extends Controller
             'sensors' => 'nullable|array',
             'sensors.*.sensor_type' => 'required|string',
             'sensors.*.photo' => 'required|file|image|mimes:jpeg,png,jpg,webp|max:10240',
+            'sensors.*.config_photos' => 'nullable|array|max:5',
+            'sensors.*.config_photos.*' => 'required|file|image|mimes:jpeg,png,jpg,webp|max:10240',
         ]);
 
         if ($request->has('sensors')) {
@@ -981,15 +983,55 @@ class TechnicianPortalController extends Controller
                     $file->move(public_path($folderPath), $fileName);
                     $sensorPath = "{$folderPath}/{$fileName}";
 
-                    SensorDocumentInstallation::create([
+                    $sensor = SensorDocumentInstallation::create([
                         'installation_document_id' => $installation->id,
                         'sensor_type' => $sensorData['sensor_type'],
                         'serial_number' => $sensorData['serial_number'] ?? null,
                         'photo_path' => $sensorPath,
                     ]);
+
+                    if ($request->hasFile("sensors.{$index}.config_photos")) {
+                        $sensorNameSlug = Str::slug($sensorData['sensor_type']);
+                        foreach ($request->file("sensors.{$index}.config_photos") as $configIndex => $configFile) {
+                            $configExtension = $configFile->getClientOriginalExtension();
+                            $photoNumber = $configIndex + 1;
+                            $configFileName = "{$sensorNameSlug}_config_photo_{$photoNumber}_".time().".{$configExtension}";
+                            $configFile->move(public_path($folderPath), $configFileName);
+
+                            $sensor->configurationPhotos()->create([
+                                'photo_path' => "{$folderPath}/{$configFileName}",
+                            ]);
+                        }
+                    }
                 }
             }
         }
+
+        return response()->json(['success' => true]);
+    }
+
+    public function deleteSensor($id)
+    {
+        $sensor = SensorDocumentInstallation::findOrFail($id);
+        $installation = $sensor->installationDocument;
+
+        if ($installation->technical_id != Auth::id() || $installation->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'No autorizado para eliminar este sensor.'], 403);
+        }
+
+        // Eliminar fotos si existen
+        if ($sensor->photo_path && file_exists(public_path($sensor->photo_path))) {
+            unlink(public_path($sensor->photo_path));
+        }
+
+        foreach ($sensor->configurationPhotos as $configPhoto) {
+            if (file_exists(public_path($configPhoto->photo_path))) {
+                unlink(public_path($configPhoto->photo_path));
+            }
+            $configPhoto->delete();
+        }
+
+        $sensor->delete();
 
         return response()->json(['success' => true]);
     }

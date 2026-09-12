@@ -20,6 +20,7 @@ use App\Models\SaleItem;
 use App\Models\SimCard;
 use App\Models\User;
 use App\Services\NotificationService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -342,6 +343,8 @@ class SalesCrmController extends Controller implements HasMiddleware
             'materials.*.quantity' => ['required_with:materials', 'integer', 'min:1'],
             'includes_domicile' => ['nullable', 'string'],
             'includes_transfer' => ['nullable', 'string'],
+            'start_date' => ['nullable', 'date'],
+            'next_payment_date' => ['nullable', 'date'],
 
             // Equipos Especiales
             'gps_device_ids' => ['nullable', 'array'],
@@ -503,8 +506,8 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'gps_device_id' => $validated['gps_device_id'] ?? null,
                     'crm_external_device_id' => $externalDeviceId,
                     'amount' => $monthlyAmount,
-                    'start_date' => now(),
-                    'next_payment_date' => $isPaidImmediately ? now()->addMonths($months) : now(),
+                    'start_date' => $validated['start_date'] ?? now(),
+                    'next_payment_date' => $validated['next_payment_date'] ?? ($isPaidImmediately ? now()->addMonths($months) : now()),
                     'status' => 'active',
                     'notes' => $contractNotes,
                     'platform_code' => $platformCode,
@@ -534,7 +537,7 @@ class SalesCrmController extends Controller implements HasMiddleware
                         'invoice_path' => $invoicePath,
                         'notes' => $request->payment_notes,
                         'period' => $months > 1 ? 'Pago único ('.$months.' meses)' : now()->format('m/Y'),
-                        'due_date' => now(),
+                        'due_date' => $contract->start_date ? Carbon::parse($contract->start_date) : now(),
                         'validated_at' => now(),
                     ]);
 
@@ -602,6 +605,7 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'user_id' => Auth::id(), // Registrado por
                     'total_amount' => $totalAmount,
                     'status' => 'completed',
+                    'sale_type' => $validated['sale_type'],
                     'notes' => $finalNotes ?: null,
                 ]);
 
@@ -815,7 +819,7 @@ class SalesCrmController extends Controller implements HasMiddleware
 
     protected function generatePaymentSchedule($client, $contract, $plan)
     {
-        $today = now();
+        $startDate = $contract->start_date ? Carbon::parse($contract->start_date) : now();
         $gps = $contract->gpsDevice ?: ($contract->gps_device_id ? GpsDevice::find($contract->gps_device_id) : null);
         $ext = $contract->externalDevice ?: ($contract->crm_external_device_id ? CrmExternalDevice::find($contract->crm_external_device_id) : null);
         $plate = $gps?->vehicle_plate ?: ($ext?->vehicle_plate ?: 'N/A');
@@ -833,7 +837,7 @@ class SalesCrmController extends Controller implements HasMiddleware
                 'amount' => $monthlyAmount,
                 'status' => 'pendiente',
                 'period' => 'Pago Único',
-                'due_date' => $today,
+                'due_date' => $startDate,
             ]);
         } else {
             // Recurrente y Cuotas: Se dividen los cobros en mensualidades
@@ -846,8 +850,8 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'plan_name' => $plan->name,
                     'amount' => $monthlyAmount,
                     'status' => 'pendiente',
-                    'period' => $months > 1 ? 'Cuota '.($i + 1).' de '.$months : $today->copy()->addMonths($i)->format('m/Y'),
-                    'due_date' => $today->copy()->addMonths($i),
+                    'period' => $months > 1 ? 'Cuota '.($i + 1).' de '.$months : $startDate->copy()->addMonths($i)->format('m/Y'),
+                    'due_date' => $startDate->copy()->addMonths($i),
                 ]);
             }
         }

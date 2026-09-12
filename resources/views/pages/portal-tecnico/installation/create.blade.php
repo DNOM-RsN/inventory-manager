@@ -483,7 +483,7 @@
                     </button>
                     <div class="-mx-2.5 flex flex-wrap gap-y-5 mt-2">
                         <div class="w-full px-2.5 xl:w-1/2">
-                          <input type="text" x-model="sensor.type" :name="`sensors[${index}][sensor_type]`" placeholder="Tipo de Sensor" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" required>
+                          <input type="text" x-model="sensors[index].type" :name="`sensors[${index}][sensor_type]`" :disabled="sensor.saved" placeholder="Tipo de Sensor" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:opacity-50" required>
                         </div>
                         <div class="w-full px-2.5 xl:w-1/2">
                           <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Foto del Sensor <span class="text-brand-500">*</span></label>
@@ -516,7 +516,7 @@
                                   this.$refs.fileInput.value = '';
                               }
                           }" class="w-full">
-                              <input type="file" :name="`sensors[${index}][photo]`" accept="image/*" class="hidden" x-ref="fileInput" @change="handleFileSelect" :required="!photoPreview">
+                              <input type="file" :name="`sensors[${index}][photo]`" accept="image/*" class="hidden" x-ref="fileInput" @change="handleFileSelect" :required="!photoPreview" :disabled="sensor.saved">
                               
                               <div tabindex="0" @click="$refs.fileInput.click()" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleDrop" @keydown.enter.prevent="$refs.fileInput.click()" :class="isDragging ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-300 dark:border-gray-600 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700'" class="relative flex flex-col items-center justify-center w-full min-h-[140px] rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 overflow-hidden group" x-show="!photoPreview">
                                   <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
@@ -533,16 +533,92 @@
                                   <div class="aspect-video w-full relative">
                                       <img :src="photoPreview" class="absolute inset-0 w-full h-full object-contain bg-black/5 dark:bg-black/20" alt="Preview">
                                       <div class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-                                          <button type="button" @click.stop="$refs.fileInput.click()" class="flex items-center gap-2 rounded-xl bg-white/90 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-white transition-colors">
+                                          <button type="button" @click.stop="$refs.fileInput.click()" x-show="!sensor.saved" class="flex items-center gap-2 rounded-xl bg-white/90 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-white transition-colors">
                                               <span class="material-symbols-outlined text-[18px]">edit</span>
                                           </button>
-                                          <button type="button" @click.stop="removeFile" class="flex items-center gap-2 rounded-xl bg-red-500/90 px-4 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors">
+                                          <button type="button" @click="removeFile" x-show="!sensor.saved" class="flex items-center gap-2 rounded-xl bg-red-500/90 px-4 py-2 text-sm font-bold text-white hover:bg-red-500 transition-colors">
                                               <span class="material-symbols-outlined text-[18px]">delete</span>
                                           </button>
                                       </div>
                                   </div>
                               </div>
                           </div>
+                        </div>
+                        <div class="w-full px-2.5 mt-4">
+                            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Fotos de Configuración (Opcional - Máx 5)</label>
+                            <div x-data="{
+                                configPhotos: [],
+                                isDragging: false,
+                                handleFileSelect(event) {
+                                    const files = Array.from(event.target.files);
+                                    if (this.configPhotos.length + files.length > 5) {
+                                        alert('Máximo 5 fotos de configuración permitidas.');
+                                        return;
+                                    }
+                                    files.forEach(file => {
+                                        if (file.type.startsWith('image/')) {
+                                            const reader = new FileReader();
+                                            reader.onload = (e) => {
+                                                this.configPhotos.push({
+                                                    file: file,
+                                                    preview: e.target.result
+                                                });
+                                                this.syncFiles();
+                                            };
+                                            reader.readAsDataURL(file);
+                                        }
+                                    });
+                                },
+                                handleDrop(event) {
+                                    this.isDragging = false;
+                                    const files = Array.from(event.dataTransfer.files);
+                                    if (this.configPhotos.length + files.length > 5) {
+                                        alert('Máximo 5 fotos de configuración permitidas.');
+                                        return;
+                                    }
+                                    const dataTransfer = new DataTransfer();
+                                    files.forEach(file => dataTransfer.items.add(file));
+                                    this.$refs.configFileInput.files = dataTransfer.files;
+                                    this.$refs.configFileInput.dispatchEvent(new Event('change'));
+                                },
+                                removePhoto(index) {
+                                    this.configPhotos.splice(index, 1);
+                                    this.syncFiles();
+                                },
+                                syncFiles() {
+                                    const dataTransfer = new DataTransfer();
+                                    this.configPhotos.forEach(photo => {
+                                        dataTransfer.items.add(photo.file);
+                                    });
+                                    this.$refs.configFileInput.files = dataTransfer.files;
+                                }
+                            }" class="w-full">
+                                <input type="file" :name="`sensors[${index}][config_photos][]`" multiple accept="image/*" class="hidden" x-ref="configFileInput" @change="handleFileSelect" :disabled="sensor.saved">
+                                
+                                <div tabindex="0" @click="$refs.configFileInput.click()" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleDrop" @keydown.enter.prevent="$refs.configFileInput.click()" :class="isDragging ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-gray-300 dark:border-gray-600 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700'" class="relative flex flex-col items-center justify-center w-full min-h-[100px] rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 overflow-hidden group mb-4" x-show="configPhotos.length < 5 && !sensor.saved">
+                                    <div class="flex flex-col items-center justify-center pt-4 pb-4 text-center px-4">
+                                        <div class="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-700 shadow-sm group-hover:scale-110 transition-transform">
+                                            <span class="material-symbols-outlined text-gray-500 dark:text-gray-400">add_photo_alternate</span>
+                                        </div>
+                                        <p class="mb-1 text-xs font-bold text-gray-700 dark:text-gray-300">
+                                            <span class="text-brand-600 dark:text-brand-400">Subir fotos</span> de configuración
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" x-show="configPhotos.length > 0">
+                                    <template x-for="(photo, photoIndex) in configPhotos" :key="photoIndex">
+                                        <div class="relative aspect-square w-full rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-gray-50 dark:bg-gray-800">
+                                            <img :src="photo.preview" class="absolute inset-0 w-full h-full object-cover" alt="Preview">
+                                            <div class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                <button type="button" @click.stop="removePhoto(photoIndex)" x-show="!sensor.saved" class="flex h-8 w-8 items-center justify-center rounded-full bg-red-500/90 text-white hover:bg-red-500 transition-colors">
+                                                    <span class="material-symbols-outlined text-[16px]">delete</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -660,7 +736,14 @@ function installationWizard() {
         imeiStatus: null,
         isAwaitingAuth: false,
         authPollingInterval: null,
-        sensors: [],
+        sensors: {!! isset($pendingInstallation) && $pendingInstallation->sensors->count() > 0 ? json_encode($pendingInstallation->sensors->map(function($sensor) {
+            return [
+                'id' => $sensor->id,
+                'type' => $sensor->sensor_type,
+                'saved' => true,
+                'existing_url' => asset($sensor->photo_path)
+            ];
+        })) : '[]' !!},
         goBack() {
             if (this.step === 9 && this.workType === 'sensores') {
                 this.step = 1;
@@ -687,7 +770,8 @@ function installationWizard() {
         },
         async fetchClients() {
             try {
-                const res = await fetch(`/portal-tecnico/installation/clients-by-type?type=${this.clientType}`);
+                const url = '{{ route("tecnico-portal.installation.clients-by-type") }}' + `?type=${this.clientType}`;
+                const res = await fetch(url);
                 if (res.ok) {
                     this.clients = await res.json();
                 }
@@ -704,7 +788,8 @@ function installationWizard() {
         async fetchClientUnits() {
             if (this.workType !== 'sensores' || !this.selectedClientId) return;
             try {
-                const res = await fetch(`/portal-tecnico/installation/client-units?client_id=${this.selectedClientId}`);
+                const url = '{{ route("tecnico-portal.installation.client-units") }}' + `?client_id=${this.selectedClientId}`;
+                const res = await fetch(url);
                 if (res.ok) {
                     this.clientUnits = await res.json();
                 }
@@ -725,7 +810,7 @@ function installationWizard() {
             let imei = event.target.value;
             if(!imei) { this.imeiStatus = null; return; }
             try {
-                const res = await fetch('/portal-tecnico/installation/check-imei', {
+                const res = await fetch('{{ route("tecnico-portal.installation.check-imei") }}', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                     body: JSON.stringify({ imei })
@@ -739,7 +824,8 @@ function installationWizard() {
             this.authPollingInterval = setInterval(async () => {
                 if (!this.isAwaitingAuth) return;
                 try {
-                    const res = await fetch(`/portal-tecnico/installation/check-monitoring-auth/${this.documentId}`);
+                    const authBaseUrl = '{{ route("tecnico-portal.installation.check-monitoring-auth", ["id" => ":id"]) }}';
+                    const res = await fetch(authBaseUrl.replace(':id', this.documentId));
                     const statusData = await res.json();
                     
                     if (!statusData.requires_auth || statusData.authorized) {
@@ -755,8 +841,29 @@ function installationWizard() {
                 } catch(e) { console.error(e); }
             }, 5000);
         },
-        addSensor() { this.sensors.push({ type: '' }); },
-        removeSensor(index) { this.sensors.splice(index, 1); },
+        addSensor() { this.sensors.push({ type: '', saved: false }); },
+        async removeSensor(index) { 
+            const sensor = this.sensors[index];
+            if (sensor.saved && sensor.id) {
+                if(!confirm('¿Estás seguro de eliminar este sensor guardado?')) return;
+                try {
+                    const baseUrl = '{{ route("tecnico-portal.installation.sensor.delete", ["id" => ":id"]) }}';
+                    const url = baseUrl.replace(':id', sensor.id);
+                    const res = await fetch(url, {
+                        method: 'DELETE',
+                        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                    });
+                    if (res.ok) {
+                        this.sensors.splice(index, 1);
+                        this.showSuccessToast('Sensor eliminado');
+                    } else {
+                        typeof Swal !== 'undefined' ? Swal.fire('Error', 'No se pudo eliminar el sensor', 'error') : alert('No se pudo eliminar el sensor');
+                    }
+                } catch(e) { console.error(e); }
+            } else {
+                this.sensors.splice(index, 1); 
+            }
+        },
         showSuccessToast(msg) { this.successTitle = '¡Paso Completado!'; this.successText = 'La información y fotos se guardaron exitosamente.'; this.successMessage = true; setTimeout(() => { this.successMessage = false; }, 3000); window.scrollTo({ top: 0, behavior: 'smooth' }); },
         async submitStep(event, stepNumber) {
             this.isLoading = true;
@@ -768,7 +875,19 @@ function installationWizard() {
                     if (this.documentId) formData.append('document_id', this.documentId);
                     endpoint = '{{ route("tecnico-portal.installation.step1") }}';
                 } else {
-                    endpoint = `/portal-tecnico/installation/step-${stepNumber}/${this.documentId}`;
+                    const stepRoutes = {
+                        2: '{{ route("tecnico-portal.installation.step2", ["id" => ":id"]) }}',
+                        3: '{{ route("tecnico-portal.installation.step3", ["id" => ":id"]) }}',
+                        4: '{{ route("tecnico-portal.installation.step4", ["id" => ":id"]) }}',
+                        5: '{{ route("tecnico-portal.installation.step5", ["id" => ":id"]) }}',
+                        6: '{{ route("tecnico-portal.installation.step6", ["id" => ":id"]) }}',
+                        7: '{{ route("tecnico-portal.installation.step7", ["id" => ":id"]) }}',
+                        8: '{{ route("tecnico-portal.installation.step8", ["id" => ":id"]) }}',
+                        9: '{{ route("tecnico-portal.installation.step9", ["id" => ":id"]) }}',
+                        10: '{{ route("tecnico-portal.installation.step10", ["id" => ":id"]) }}',
+                        11: '{{ route("tecnico-portal.installation.step11", ["id" => ":id"]) }}',
+                    };
+                    endpoint = stepRoutes[stepNumber].replace(':id', this.documentId);
                 }
 
                 const res = await fetch(endpoint, {
@@ -798,6 +917,7 @@ function installationWizard() {
                         }
                     } else if (stepNumber === 9) {
                         this.showSuccessToast('Guardado con éxito');
+                        this.sensors.forEach(s => s.saved = true);
                         this.step = this.workType === 'sensores' ? 11 : 10;
                     } else {
                         this.showSuccessToast('Guardado con éxito');

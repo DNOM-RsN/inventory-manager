@@ -19,4 +19,9 @@ class SensorDocumentInstallation extends Model
     {
         return $this->belongsTo(InstallationDocument::class, 'installation_document_id');
     }
+
+    public function configurationPhotos()
+    {
+        return $this->hasMany(SensorConfigurationPhoto::class, 'sensor_document_installation_id');
+    }
 }

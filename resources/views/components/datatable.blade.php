@@ -69,6 +69,7 @@
         }
 
         var table = $table.DataTable({
+            destroy: true,
             processing: true,
             serverSide: {{ $ajaxUrl ? 'true' : 'false' }},
             @if($ajaxUrl)

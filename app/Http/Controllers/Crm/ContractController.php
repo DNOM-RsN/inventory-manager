@@ -70,7 +70,7 @@ class ContractController extends Controller
 
             // Set the next payment date according to the billing period (months per cycle)
             $validated['next_payment_date'] = Carbon::parse($validated['start_date'])
-                ->addMonths($contractType->billing_period_months)
+                ->addMonths((int) $contractType->billing_period_months)
                 ->format('Y-m-d');
         }
 
@@ -176,7 +176,7 @@ class ContractController extends Controller
         ]);
 
         $contractType = ContractType::findOrFail($validated['contract_type_id']);
-        $months = $contractType->billing_period_months ?: 1;
+        $months = (int) ($contractType->billing_period_months ?: 1);
         $newPaymentDate = Carbon::parse($validated['start_date'])->addMonths($months)->format('Y-m-d');
 
         $isPaidImmediately = $request->boolean('immediate_payment');

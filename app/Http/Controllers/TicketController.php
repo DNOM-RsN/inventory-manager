@@ -481,20 +481,28 @@ class TicketController extends Controller
         // Crear o actualizar el protocolo con los datos proporcionados por el Admin
         $protocol = $ticket->protocol()->firstOrCreate([]);
 
-        $protocol->update([
-            'diagnostic' => [
-                'causes' => $request->input('diagnostic_causes', []),
-                'comment' => $request->input('diagnostic_comment'),
-                'request_gps' => '0',
-                'request_sim' => '0',
-            ],
-            'solution' => [
-                'solutions' => $request->input('solution_applied', []),
-                'comment' => $request->input('message'),
-            ],
+        $updateData = [
             'step_current' => 'completed',
             'completed_at' => $protocol->completed_at ?? now(),
-        ]);
+        ];
+
+        if ($request->has('diagnostic_causes') && count($request->input('diagnostic_causes', [])) > 0) {
+            $updateData['diagnostic'] = [
+                'causes' => $request->input('diagnostic_causes', []),
+                'comment' => $request->input('diagnostic_comment'),
+                'request_gps' => $protocol->diagnostic['request_gps'] ?? '0',
+                'request_sim' => $protocol->diagnostic['request_sim'] ?? '0',
+            ];
+        }
+
+        if (! ($protocol->step_current === 'completed' && ! $request->has('solution_applied'))) {
+            $updateData['solution'] = [
+                'solutions' => $request->input('solution_applied', $protocol->solution['solutions'] ?? []),
+                'comment' => $request->input('message') ?? ($protocol->solution['comment'] ?? ''),
+            ];
+        }
+
+        $protocol->update($updateData);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([

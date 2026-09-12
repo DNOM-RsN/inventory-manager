@@ -1,4 +1,4 @@
-# Inventory Manager - Sistema de Gestión de Inventarios y GPS
+# Inventory Manager v4.0.6 - Sistema de Gestión de Inventarios y GPS
 
 **Inventory Manager** es una plataforma moderna y robusta diseñada para la gestión integral de dispositivos GPS, tarjetas SIM, ventas y distribución de equipos. Construida sobre **Laravel 12**, **PHP 8.3+** y **Tailwind CSS v4**, ofrece una experiencia de usuario fluida, interfaces responsivas y herramientas avanzadas para la administración de flotas y contratos.
 
@@ -104,6 +104,11 @@ composer install
 # Instalar dependencias del Frontend (Vite + Tailwind)
 pnpm install
 ```
+
+> [!TIP]
+> **Nota sobre `pnpm`:** Si al instalar ves la advertencia _"Ignored build scripts"_, puedes ejecutar `pnpm approve-builds` para permitir la ejecución de scripts en dependencias confiables (ej. `esbuild`, `@whiskeysockets/baileys`).
+> 
+> **Nota para Windows (PowerShell):** Si recibes un error indicando que _"la ejecución de scripts está deshabilitada"_ al usar npm o pnpm, abre tu terminal como Administrador o para tu usuario y ejecuta: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
 
 ### 3️⃣ Configuración de Entorno
 
@@ -230,6 +235,8 @@ php artisan migrate --force
 ---
 
 ## 🛠️ Documentación Técnica
+
+- 📄 [Flujo de Instalaciones (Técnico vs Admin)](./docs/installations_workflow.md) - Documentación detallada del proceso de instalación.
 
 ### 🏗️ Estructura del Proyecto
 
@@ -467,6 +474,12 @@ Para asegurar una comunicación técnica precisa, se definen los siguientes tér
 ---
 
 ## 🔄 Historial de Versiones
+
+### [2026-09-11] - v4.0.6
+
+- ✅ **Feature:** Actualizaciones en módulo de Ventas, Tickets e Instalaciones (Portal Técnico y Admin).
+- ✅ **Docs:** Agregada documentación del flujo de instalaciones y configuraciones locales.
+- ✅ **Fix:** Resolución de error de scripts en PowerShell y configuración de dependencias pnpm.
 
 ### [2026-05-20] - v1.3.0
 

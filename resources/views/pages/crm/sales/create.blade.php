@@ -338,7 +338,34 @@
                                     </div>
                                 </div>
 
-                                <div class="flex items-end">
+                                <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+                                    <div>
+                                        <label
+                                            class="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-600">Fecha de Inicio / Vencimiento</label>
+                                        <div class="relative group">
+                                            <input type="text" name="start_date" x-model="startDate"
+                                                x-init="flatpickr($el, { dateFormat: 'Y-m-d', defaultDate: startDate, onChange: (d, s) => { startDate = s; } })"
+                                                :required="saleType === 'venta' || saleType === 'servicio'"
+                                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 text-sm font-black text-gray-700 dark:text-gray-300 focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all cursor-pointer">
+                                            <span
+                                                class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600 transition-colors">calendar_today</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-600">Próximo Cobro</label>
+                                        <div class="relative group">
+                                            <input type="text" name="next_payment_date" x-model="nextPaymentDate"
+                                                x-init="flatpickr($el, { dateFormat: 'Y-m-d', defaultDate: nextPaymentDate, onChange: (d, s) => { nextPaymentDate = s; } })"
+                                                :required="saleType === 'venta' || saleType === 'servicio'"
+                                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 text-sm font-black text-gray-700 dark:text-gray-300 focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all cursor-pointer">
+                                            <span
+                                                class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600 transition-colors">event_upcoming</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-end md:col-span-2">
                                     <div class="flex flex-col gap-2 w-full">
                                         <div
                                             class="flex items-center gap-3 p-3 rounded-xl bg-brand-50/50 border border-brand-100 dark:bg-brand-500/5 dark:border-brand-500/20 w-full">
@@ -1217,6 +1244,8 @@
                     amount: '{{ old('amount', '') }}',
                     immediatePayment: false,
                     requiresInvoice: false,
+                    startDate: '{{ old('start_date', now()->format('Y-m-d')) }}',
+                    nextPaymentDate: '{{ old('next_payment_date', now()->format('Y-m-d')) }}',
 
                     // Comisiones
                     referredBy: '{{ old('referred_by', '') }}',

@@ -265,6 +265,11 @@
                                 <input type="text" name="subject" value="{{ $ticket->subject }}" required
                                     class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500">
                             </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold uppercase text-gray-400 mb-1">Detalles del Reporte</label>
+                                <textarea name="description" rows="3" required
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 resize-none">{{ $ticket->description }}</textarea>
+                            </div>
                         </div>
 
                         {{-- Bloque condicional para Cierre de Ticket --}}

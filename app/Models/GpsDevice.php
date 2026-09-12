@@ -92,4 +92,9 @@ class GpsDevice extends Model
     {
         return $this->hasMany(GpsReview::class)->latest();
     }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(ClientContract::class, 'gps_device_id');
+    }
 }
