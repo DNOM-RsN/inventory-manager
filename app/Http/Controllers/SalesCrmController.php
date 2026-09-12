@@ -605,6 +605,7 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'user_id' => Auth::id(), // Registrado por
                     'total_amount' => $totalAmount,
                     'status' => 'completed',
+                    'sale_type' => $validated['sale_type'],
                     'notes' => $finalNotes ?: null,
                 ]);
 

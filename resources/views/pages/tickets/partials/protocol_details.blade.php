@@ -460,21 +460,7 @@
                         <div class="flex flex-wrap gap-4 shrink-0">
                             @foreach ($closureMsg->attachment_paths as $path)
                                 @php
-                                    $safePath = is_array($path) ? array_values($path)[0] ?? '' : $path;
-                                    $imgUrl = '';
-                                    if (is_string($safePath) && $safePath !== '') {
-                                        $safePath = ltrim($safePath, '/');
-                                        if (str_starts_with($safePath, 'storage/')) {
-                                            $imgUrl = asset($safePath);
-                                        } elseif (
-                                            \Illuminate\Support\Facades\File::exists(public_path($safePath)) &&
-                                            !is_dir(public_path($safePath))
-                                        ) {
-                                            $imgUrl = asset($safePath);
-                                        } else {
-                                            $imgUrl = \Illuminate\Support\Facades\Storage::url($safePath);
-                                        }
-                                    }
+                                    $imgUrl = $closureMsg->getAttachmentUrl($path);
                                 @endphp
                                 @if ($imgUrl !== '')
                                     <a href="{{ $imgUrl }}" target="_blank" class="block shrink-0">
@@ -553,42 +539,51 @@
                     enctype="multipart/form-data" class="space-y-4 ajax-message-form">
                     @csrf
                     <div class="space-y-6">
-                        {{-- Diagnóstico --}}
-                        <div class="space-y-3">
-                            <label class="block text-xs font-bold uppercase text-gray-500">Causas del Diagnóstico (Requerido)</label>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
-                                @foreach (['GPS dañado', 'Cambio de SIMCARD', 'Falso positivo', 'Falsa tierra', 'Batería en mal estado', 'Problema del vehículo', 'Falso Contacto / Recalentamiento', 'Equipo Desinstalado', 'Otro'] as $causa)
-                                    <label class="flex items-center gap-3 cursor-pointer">
-                                        <input type="checkbox" name="diagnostic_causes[]" value="{{ $causa }}" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
-                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $causa }}</span>
-                                    </label>
-                                @endforeach
+                        @if($ticket->protocol?->step_current !== 'completed')
+                            {{-- Diagnóstico --}}
+                            <div class="space-y-3">
+                                <label class="block text-xs font-bold uppercase text-gray-500">Causas del Diagnóstico (Requerido)</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                                    @foreach (['GPS dañado', 'Cambio de SIMCARD', 'Falso positivo', 'Falsa tierra', 'Batería en mal estado', 'Problema del vehículo', 'Falso Contacto / Recalentamiento', 'Equipo Desinstalado', 'Otro'] as $causa)
+                                        <label class="flex items-center gap-3 cursor-pointer">
+                                            <input type="checkbox" name="diagnostic_causes[]" value="{{ $causa }}" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $causa }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
                             </div>
-                        </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold uppercase text-gray-500">Observaciones del Diagnóstico</label>
+                                <textarea name="diagnostic_comment" rows="2" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-emerald-500"></textarea>
+                            </div>
+
+                            <hr class="border-gray-200 dark:border-gray-700">
+
+                            {{-- Solución --}}
+                            <div class="space-y-3">
+                                <label class="block text-xs font-bold uppercase text-gray-500">Soluciones Aplicadas</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
+                                    @foreach (['Reseteo', 'Reemplazo de GPS', 'Reemplazo de SIMCARD', 'Ajuste de cables', 'Cambio de Relay', 'Ninguna'] as $sol)
+                                        <label class="flex items-center gap-3 cursor-pointer">
+                                            <input type="checkbox" name="solution_applied[]" value="{{ $sol }}" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $sol }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
 
                         <div class="space-y-1">
-                            <label class="block text-xs font-bold uppercase text-gray-500">Observaciones del Diagnóstico</label>
-                            <textarea name="diagnostic_comment" rows="2" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-emerald-500"></textarea>
-                        </div>
-
-                        <hr class="border-gray-200 dark:border-gray-700">
-
-                        {{-- Solución --}}
-                        <div class="space-y-3">
-                            <label class="block text-xs font-bold uppercase text-gray-500">Soluciones Aplicadas</label>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
-                                @foreach (['Reseteo', 'Reemplazo de GPS', 'Reemplazo de SIMCARD', 'Ajuste de cables', 'Cambio de Relay', 'Ninguna'] as $sol)
-                                    <label class="flex items-center gap-3 cursor-pointer">
-                                        <input type="checkbox" name="solution_applied[]" value="{{ $sol }}" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
-                                        <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ $sol }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-xs font-bold uppercase text-gray-500">Comentario de Solución Final (Requerido) *</label>
-                            <textarea name="message" rows="3" required class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-emerald-500" placeholder="Describe cómo se resolvió el ticket..."></textarea>
+                            <label class="block text-xs font-bold uppercase text-gray-500">
+                                Comentario de Solución Final
+                                @if($ticket->protocol?->step_current === 'completed')
+                                    (Opcional)
+                                @else
+                                    (Requerido) *
+                                @endif
+                            </label>
+                            <textarea name="message" rows="3" {{ $ticket->protocol?->step_current === 'completed' ? '' : 'required' }} class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-white px-4 py-2 text-sm focus:ring-emerald-500" placeholder="Describe cómo se resolvió el ticket..."></textarea>
                         </div>
 
                         <hr class="border-gray-200 dark:border-gray-700">

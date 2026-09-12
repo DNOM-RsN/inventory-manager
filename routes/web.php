@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\UserApiController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ClientInstallationReportController;
 use App\Http\Controllers\CommissionReportController;
 use App\Http\Controllers\ContractTypeController;
 use App\Http\Controllers\Crm\ContractController;
@@ -275,6 +276,7 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('clients', ClientController::class);
     Route::resource('contract-types', ContractTypeController::class);
     Route::resource('sales', SaleController::class);
+    Route::post('sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
 
     // Documentation
     Route::prefix('docs')->name('docs.')->group(function () {
@@ -328,8 +330,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/installations/mass-logs/{massLog}/data', [InstallationReportController::class, 'massLogData'])->name('installations.mass_logs.data');
 
         // Client Installations Report
-        Route::get('/client-installations', [App\Http\Controllers\ClientInstallationReportController::class, 'index'])->name('client-installations.index');
-        Route::get('/client-installations/{client}', [App\Http\Controllers\ClientInstallationReportController::class, 'show'])->name('client-installations.show');
+        Route::get('/client-installations', [ClientInstallationReportController::class, 'index'])->name('client-installations.index');
+        Route::get('/client-installations/{client}', [ClientInstallationReportController::class, 'show'])->name('client-installations.show');
     });
 
     // ─── Portal del Técnico ───────────────────────────────────────────
@@ -379,7 +381,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/step-9/{id}', [TechnicianPortalController::class, 'faseNineDocument'])->name('step9');
             Route::post('/step-10/{id}', [TechnicianPortalController::class, 'faseTenDocument'])->name('step10');
             Route::post('/step-11/{id}', [TechnicianPortalController::class, 'faseElevenDocument'])->name('step11');
-
+            Route::delete('/sensor/{id}', [TechnicianPortalController::class, 'deleteSensor'])->name('sensor.delete');
         });
 
     // ─── 4. Módulo Backoffice Actas de Instalación (Monitoreo/Admins) ────

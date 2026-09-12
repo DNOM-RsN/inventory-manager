@@ -658,7 +658,7 @@ class TechnicianPortalController extends Controller
             abort(403, 'No tienes permiso para ver esta acta.');
         }
 
-        $installation->load(['client', 'technical', 'sensors']);
+        $installation->load(['client', 'technical', 'sensors.configurationPhotos']);
 
         return view('pages.portal-tecnico.installation.show', compact('installation') + [
             'title' => 'Detalle de Acta de Instalación',
@@ -1006,6 +1006,32 @@ class TechnicianPortalController extends Controller
                 }
             }
         }
+
+        return response()->json(['success' => true]);
+    }
+
+    public function deleteSensor($id)
+    {
+        $sensor = SensorDocumentInstallation::findOrFail($id);
+        $installation = $sensor->installationDocument;
+
+        if ($installation->technical_id != Auth::id() || $installation->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'No autorizado para eliminar este sensor.'], 403);
+        }
+
+        // Eliminar fotos si existen
+        if ($sensor->photo_path && file_exists(public_path($sensor->photo_path))) {
+            unlink(public_path($sensor->photo_path));
+        }
+
+        foreach ($sensor->configurationPhotos as $configPhoto) {
+            if (file_exists(public_path($configPhoto->photo_path))) {
+                unlink(public_path($configPhoto->photo_path));
+            }
+            $configPhoto->delete();
+        }
+
+        $sensor->delete();
 
         return response()->json(['success' => true]);
     }

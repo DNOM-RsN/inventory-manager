@@ -12,7 +12,9 @@ use App\Models\Material;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SimCard;
+use App\Services\SaleVoidService;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -28,6 +30,7 @@ class SaleController extends Controller implements HasMiddleware
             new Middleware('can:sales.create', only: ['create', 'store']),
             new Middleware('can:sales.edit', only: ['edit', 'update']),
             new Middleware('can:sales.delete', only: ['destroy']),
+            new Middleware('can:sales.void', only: ['void']),
         ];
     }
 
@@ -40,7 +43,7 @@ class SaleController extends Controller implements HasMiddleware
                 $morphTo->morphWith([
                     GpsDevice::class => ['contracts.contractType'],
                 ]);
-            }
+            },
         ])->latest()->get();
 
         return view('pages.sales.index', compact('sales') + ['title' => 'Ventas de Equipos']);
@@ -207,8 +210,24 @@ class SaleController extends Controller implements HasMiddleware
 
     public function show(Sale $sale)
     {
-        $sale->load(['items.itemable', 'client']);
+        $sale->load(['items.itemable', 'client', 'commissions.user', 'voidedBy']);
 
         return view('pages.sales.show', compact('sale') + ['title' => 'Detalle de Venta']);
+    }
+
+    public function void(Sale $sale, Request $request, SaleVoidService $saleVoidService): RedirectResponse
+    {
+        $request->validate([
+            'void_reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        try {
+            $saleVoidService->void($sale, Auth::user(), $request->void_reason);
+        } catch (\Exception $e) {
+            return back()->withErrors(['void_reason' => $e->getMessage()]);
+        }
+
+        return redirect()->route('sales.show', $sale)
+            ->with('success', 'Venta anulada correctamente. El inventario y las comisiones pendientes han sido revertidos.');
     }
 }

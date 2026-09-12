@@ -14,10 +14,42 @@
 
             {{-- Título interno de la factura --}}
             <div class="flex justify-between items-center pb-6 border-b border-gray-100 dark:border-gray-800 mb-8">
-                <h2 class="text-xl font-bold text-gray-800 dark:text-white">Factura</h2>
+                <div class="flex items-center gap-3">
+                    <h2 class="text-xl font-bold text-gray-800 dark:text-white">Factura</h2>
+                    @if($sale->isVoided())
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                            <span class="material-symbols-outlined text-[14px]">block</span>
+                            ANULADA
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                            <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                            Completada
+                        </span>
+                    @endif
+                </div>
                 <span class="text-base font-medium text-gray-600 dark:text-gray-400">ID :
                     #{{ str_pad($sale->id, 3, '0', STR_PAD_LEFT) }}</span>
             </div>
+
+            {{-- Banner de anulación --}}
+            @if($sale->isVoided())
+                <div class="mb-8 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+                    <div class="flex items-start gap-3">
+                        <span class="material-symbols-outlined text-red-500 mt-0.5">warning</span>
+                        <div>
+                            <p class="font-bold text-red-700 dark:text-red-400">Esta venta fue anulada</p>
+                            <p class="text-sm text-red-600 dark:text-red-500 mt-1">
+                                <strong>Motivo:</strong> {{ $sale->void_reason }}
+                            </p>
+                            <p class="text-xs text-red-500 dark:text-red-500 mt-1">
+                                Anulada el {{ $sale->voided_at->format('d/m/Y H:i') }}
+                                @if($sale->voidedBy) por {{ $sale->voidedBy->name }} @endif
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             {{-- Información de Direcciones (From / To) --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12 relative">
@@ -154,18 +186,95 @@
 
             {{-- Botones de Acción --}}
             <div
-                class="flex flex-col sm:flex-row justify-end items-center gap-4 pt-6 border-t border-gray-100 dark:border-gray-800 print:hidden">
-                <a href="{{ route('sales.index') }}"
-                    class="px-6 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                    Volver a Ventas
-                </a>
+                class="flex flex-col sm:flex-row justify-between items-center gap-4 pt-6 border-t border-gray-100 dark:border-gray-800 print:hidden">
+                <div>
+                    @can('sales.void')
+                        @if(!$sale->isVoided())
+                            <button type="button" id="btn-void-sale"
+                                onclick="document.getElementById('modal-void-sale').classList.remove('hidden')"
+                                class="flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                Anular Venta
+                            </button>
+                        @endif
+                    @endcan
+                </div>
 
-                <button type="button" onclick="window.print()"
-                    class="flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-md shadow-indigo-600/20 transition-all active:scale-95">
-                    <span class="material-symbols-outlined text-[18px]">print</span>
-                    Imprimir
-                </button>
+                <div class="flex items-center gap-4">
+                    <a href="{{ route('sales.index') }}"
+                        class="px-6 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                        Volver a Ventas
+                    </a>
+
+                    <button type="button" onclick="window.print()"
+                        class="flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-md shadow-indigo-600/20 transition-all active:scale-95">
+                        <span class="material-symbols-outlined text-[18px]">print</span>
+                        Imprimir
+                    </button>
+                </div>
             </div>
+
+            {{-- Modal: Confirmar Anulación --}}
+            @can('sales.void')
+                @if(!$sale->isVoided())
+                    <div id="modal-void-sale"
+                        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 dark:border-gray-700">
+                            <div class="p-6">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <span class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+                                        <span class="material-symbols-outlined text-red-600 dark:text-red-400">warning</span>
+                                    </span>
+                                    <div>
+                                        <h3 class="font-bold text-gray-900 dark:text-white">Confirmar Anulación</h3>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">Venta #{{ str_pad($sale->id, 3, '0', STR_PAD_LEFT) }}</p>
+                                    </div>
+                                </div>
+
+                                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                                    Esta acción <strong class="text-red-600">no se puede deshacer</strong>. Al anular:
+                                </p>
+                                <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1 mb-6 pl-4 list-disc">
+                                    <li>Los equipos regresarán al inventario principal.</li>
+                                    <li>Las comisiones pendientes serán eliminadas.</li>
+                                    <li>El contrato de servicio quedará anulado.</li>
+                                </ul>
+
+                                @if($errors->has('void_reason'))
+                                    <div class="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-sm text-red-600">
+                                        {{ $errors->first('void_reason') }}
+                                    </div>
+                                @endif
+
+                                <form action="{{ route('sales.void', $sale) }}" method="POST">
+                                    @csrf
+                                    <div class="mb-5">
+                                        <label for="void_reason"
+                                            class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                                            Motivo de anulación <span class="text-red-500">*</span>
+                                        </label>
+                                        <textarea id="void_reason" name="void_reason" rows="3" required minlength="5"
+                                            placeholder="Explica brevemente por qué se anula esta venta..."
+                                            class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none resize-none">{{ old('void_reason') }}</textarea>
+                                    </div>
+                                    <div class="flex items-center justify-end gap-3">
+                                        <button type="button"
+                                            onclick="document.getElementById('modal-void-sale').classList.add('hidden')"
+                                            class="px-5 py-2.5 text-sm font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                                            Cancelar
+                                        </button>
+                                        <button type="submit"
+                                            class="flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors">
+                                            <span class="material-symbols-outlined text-[16px]">block</span>
+                                            Confirmar Anulación
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            @endcan
 
         </div>
     </div>
@@ -198,4 +307,15 @@
             }
         }
     </style>
+
+    {{-- Reabrir modal si hubo error de validación --}}
+    @if($errors->has('void_reason'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const modal = document.getElementById('modal-void-sale');
+                if (modal) modal.classList.remove('hidden');
+            });
+        </script>
+    @endif
 @endsection
+

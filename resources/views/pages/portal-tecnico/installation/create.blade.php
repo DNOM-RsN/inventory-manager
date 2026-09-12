@@ -476,14 +476,14 @@
           <div class="space-y-4">
             <template x-for="(sensor, index) in sensors" :key="index">
                 <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-700 relative">
-                    <button type="button" @click="removeSensor(index)" x-show="!sensor.saved" class="absolute top-2 right-2 text-red-500 hover:text-red-700 bg-red-50 dark:bg-red-500/10 dark:hover:bg-red-500/20 rounded-full p-1 transition-colors" title="Eliminar sensor">
+                    <button type="button" @click="removeSensor(index)" class="absolute top-2 right-2 text-red-500 hover:text-red-700 bg-red-50 dark:bg-red-500/10 dark:hover:bg-red-500/20 rounded-full p-1 transition-colors" title="Eliminar sensor">
                         <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                         </svg>
                     </button>
                     <div class="-mx-2.5 flex flex-wrap gap-y-5 mt-2">
                         <div class="w-full px-2.5 xl:w-1/2">
-                          <input type="text" x-model="sensor.type" :name="`sensors[${index}][sensor_type]`" :disabled="sensor.saved" placeholder="Tipo de Sensor" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:opacity-50" required>
+                          <input type="text" x-model="sensors[index].type" :name="`sensors[${index}][sensor_type]`" :disabled="sensor.saved" placeholder="Tipo de Sensor" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:opacity-50" required>
                         </div>
                         <div class="w-full px-2.5 xl:w-1/2">
                           <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Foto del Sensor <span class="text-brand-500">*</span></label>
@@ -736,7 +736,14 @@ function installationWizard() {
         imeiStatus: null,
         isAwaitingAuth: false,
         authPollingInterval: null,
-        sensors: [],
+        sensors: {!! isset($pendingInstallation) && $pendingInstallation->sensors->count() > 0 ? json_encode($pendingInstallation->sensors->map(function($sensor) {
+            return [
+                'id' => $sensor->id,
+                'type' => $sensor->sensor_type,
+                'saved' => true,
+                'existing_url' => asset($sensor->photo_path)
+            ];
+        })) : '[]' !!},
         goBack() {
             if (this.step === 9 && this.workType === 'sensores') {
                 this.step = 1;
@@ -763,7 +770,8 @@ function installationWizard() {
         },
         async fetchClients() {
             try {
-                const res = await fetch(`/portal-tecnico/installation/clients-by-type?type=${this.clientType}`);
+                const url = '{{ route("tecnico-portal.installation.clients-by-type") }}' + `?type=${this.clientType}`;
+                const res = await fetch(url);
                 if (res.ok) {
                     this.clients = await res.json();
                 }
@@ -780,7 +788,8 @@ function installationWizard() {
         async fetchClientUnits() {
             if (this.workType !== 'sensores' || !this.selectedClientId) return;
             try {
-                const res = await fetch(`/portal-tecnico/installation/client-units?client_id=${this.selectedClientId}`);
+                const url = '{{ route("tecnico-portal.installation.client-units") }}' + `?client_id=${this.selectedClientId}`;
+                const res = await fetch(url);
                 if (res.ok) {
                     this.clientUnits = await res.json();
                 }
@@ -801,7 +810,7 @@ function installationWizard() {
             let imei = event.target.value;
             if(!imei) { this.imeiStatus = null; return; }
             try {
-                const res = await fetch('/portal-tecnico/installation/check-imei', {
+                const res = await fetch('{{ route("tecnico-portal.installation.check-imei") }}', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                     body: JSON.stringify({ imei })
@@ -815,7 +824,8 @@ function installationWizard() {
             this.authPollingInterval = setInterval(async () => {
                 if (!this.isAwaitingAuth) return;
                 try {
-                    const res = await fetch(`/portal-tecnico/installation/check-monitoring-auth/${this.documentId}`);
+                    const authBaseUrl = '{{ route("tecnico-portal.installation.check-monitoring-auth", ["id" => ":id"]) }}';
+                    const res = await fetch(authBaseUrl.replace(':id', this.documentId));
                     const statusData = await res.json();
                     
                     if (!statusData.requires_auth || statusData.authorized) {
@@ -831,8 +841,29 @@ function installationWizard() {
                 } catch(e) { console.error(e); }
             }, 5000);
         },
-        addSensor() { this.sensors.push({ type: '' }); },
-        removeSensor(index) { this.sensors.splice(index, 1); },
+        addSensor() { this.sensors.push({ type: '', saved: false }); },
+        async removeSensor(index) { 
+            const sensor = this.sensors[index];
+            if (sensor.saved && sensor.id) {
+                if(!confirm('¿Estás seguro de eliminar este sensor guardado?')) return;
+                try {
+                    const baseUrl = '{{ route("tecnico-portal.installation.sensor.delete", ["id" => ":id"]) }}';
+                    const url = baseUrl.replace(':id', sensor.id);
+                    const res = await fetch(url, {
+                        method: 'DELETE',
+                        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+                    });
+                    if (res.ok) {
+                        this.sensors.splice(index, 1);
+                        this.showSuccessToast('Sensor eliminado');
+                    } else {
+                        typeof Swal !== 'undefined' ? Swal.fire('Error', 'No se pudo eliminar el sensor', 'error') : alert('No se pudo eliminar el sensor');
+                    }
+                } catch(e) { console.error(e); }
+            } else {
+                this.sensors.splice(index, 1); 
+            }
+        },
         showSuccessToast(msg) { this.successTitle = '¡Paso Completado!'; this.successText = 'La información y fotos se guardaron exitosamente.'; this.successMessage = true; setTimeout(() => { this.successMessage = false; }, 3000); window.scrollTo({ top: 0, behavior: 'smooth' }); },
         async submitStep(event, stepNumber) {
             this.isLoading = true;
@@ -844,7 +875,19 @@ function installationWizard() {
                     if (this.documentId) formData.append('document_id', this.documentId);
                     endpoint = '{{ route("tecnico-portal.installation.step1") }}';
                 } else {
-                    endpoint = `/portal-tecnico/installation/step-${stepNumber}/${this.documentId}`;
+                    const stepRoutes = {
+                        2: '{{ route("tecnico-portal.installation.step2", ["id" => ":id"]) }}',
+                        3: '{{ route("tecnico-portal.installation.step3", ["id" => ":id"]) }}',
+                        4: '{{ route("tecnico-portal.installation.step4", ["id" => ":id"]) }}',
+                        5: '{{ route("tecnico-portal.installation.step5", ["id" => ":id"]) }}',
+                        6: '{{ route("tecnico-portal.installation.step6", ["id" => ":id"]) }}',
+                        7: '{{ route("tecnico-portal.installation.step7", ["id" => ":id"]) }}',
+                        8: '{{ route("tecnico-portal.installation.step8", ["id" => ":id"]) }}',
+                        9: '{{ route("tecnico-portal.installation.step9", ["id" => ":id"]) }}',
+                        10: '{{ route("tecnico-portal.installation.step10", ["id" => ":id"]) }}',
+                        11: '{{ route("tecnico-portal.installation.step11", ["id" => ":id"]) }}',
+                    };
+                    endpoint = stepRoutes[stepNumber].replace(':id', this.documentId);
                 }
 
                 const res = await fetch(endpoint, {

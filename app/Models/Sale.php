@@ -15,6 +15,10 @@ class Sale extends Model
         'total_amount',
         'status',
         'notes',
+        'sale_type',
+        'void_reason',
+        'voided_at',
+        'voided_by',
     ];
 
     public function client()
@@ -35,6 +39,35 @@ class Sale extends Model
     public function commissions()
     {
         return $this->hasMany(Commission::class);
+    }
+
+    public function voidedBy()
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->voided_at !== null;
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function canBeVoided(): bool
+    {
+        return ! $this->isVoided()
+            && ! $this->commissions()->where('status', 'paid_to_technician')->exists();
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', '!=', 'voided');
+    }
+
+    public function scopeVoided($query)
+    {
+        return $query->where('status', 'voided');
     }
 
     public function getVehiclePlateAttribute()

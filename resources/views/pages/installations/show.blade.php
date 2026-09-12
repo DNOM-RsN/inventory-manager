@@ -166,6 +166,7 @@
                                     'Alias' => $installation->document_alias,
                                     'IMEI' => $installation->document_imeigps,
                                     'ICCID' => $installation->document_iccid,
+                                    'Dispositivo GPS' => $installation->document_devicegps_photo,
                                     'Corte de Motor' => $installation->document_cut_location_photo,
                                     'Final Frontal' => $installation->document_final_vehicle_front,
                                     'Final Trasero' => $installation->document_final_vehicle_rear,

@@ -35,6 +35,7 @@ class UpdateTicketRequest extends FormRequest
             'vehicle_plate' => ['nullable', 'string', 'max:20'],
             'imei' => ['nullable', 'string', 'max:50'],
             'asset_type' => ['nullable', 'in:Domicilio,Financiera'],
+            'description' => ['nullable', 'string'],
         ];
 
         // Conditional validation for closing a ticket
