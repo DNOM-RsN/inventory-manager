@@ -81,3 +81,15 @@ whatsapp-microservice/auth_info_baileys/
 
 # User uploads
 /public/archivos_tickets/
+
+# Scratch scripts
+/analyze_divs.py
+/compiled.php
+/fix_admin_perms.php
+/fix_tailwind.php
+/script2.py
+/script3.py
+/test.js
+/test_acc.php
+/test_accessory.php
+/undo_tailwind.php
