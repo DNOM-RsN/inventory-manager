@@ -93,3 +93,12 @@ whatsapp-microservice/auth_info_baileys/
 /test_acc.php
 /test_accessory.php
 /undo_tailwind.php
+
+# Storage Uploads
+/public/storage
+/storage/app/*
+!/storage/app/public
+/storage/app/public/*
+!/storage/app/.gitignore
+!/storage/app/public/.gitignore
+
