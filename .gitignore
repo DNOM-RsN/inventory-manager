@@ -102,3 +102,6 @@ whatsapp-microservice/auth_info_baileys/
 !/storage/app/.gitignore
 !/storage/app/public/.gitignore
 
+# Trash files
+/public/equipos/
+/public/installation-documents/
