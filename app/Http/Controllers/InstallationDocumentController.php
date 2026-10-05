@@ -148,14 +148,10 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         $installation->load(['client', 'technical', 'sensors']);
         $appName = app_setting('app_name', config('app.name'));
 
-        $pdf = Pdf::loadView('pdfs.installation-document', [
+        return view('pdfs.installation-document', [
             'installation' => $installation,
             'appName' => $appName,
-        ])->setPaper('letter', 'portrait');
-
-        $folio = $installation->formatted_folio;
-
-        return $pdf->download("acta-instalacion-{$folio}.pdf");
+        ]);
     }
 
     /**
@@ -214,15 +210,15 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'document_name_alias_text' => ['nullable', 'string', 'max:255'],
             'document_plate' => ['nullable', 'string', 'max:50'],
-            'document_vin' => ['nullable', 'string', 'max:100'],
-            'document_alias' => ['nullable', 'string', 'max:255'],
-            'document_imeigps' => ['nullable', 'string', 'max:50'],
+            'document_vin' => ['nullable', 'image', 'max:5120'],
+            'document_alias' => ['nullable', 'image', 'max:5120'],
+            'document_imeigps' => ['nullable', 'image', 'max:5120'],
             'document_imei_written' => ['nullable', 'string', 'max:50'],
-            'document_iccid' => ['nullable', 'string', 'max:50'],
+            'document_iccid' => ['nullable', 'image', 'max:5120'],
             'document_iccid_written' => ['nullable', 'string', 'max:50'],
             'document_brand' => ['nullable', 'string', 'max:100'],
             'document_model' => ['nullable', 'string', 'max:100'],
-            'document_year' => ['nullable', 'string', 'max:4'],
+            'document_year' => ['nullable', 'digits:4'],
             'document_device_model' => ['nullable', 'string', 'max:100'],
             'document_work_type' => ['nullable', 'string', 'max:100'],
             'document_observation_general' => ['nullable', 'string'],
@@ -250,8 +246,8 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         $photoFields = [
             'document_vehicle_front', 'document_vehicle_rear', 'document_vehicle_right',
             'document_vehicle_left', 'document_vehicle_cabin', 'document_vehicle_tachometer',
-            'document_plate_photo', 'document_vin_photo', 'document_alias_photo',
-            'document_devicegps_photo', 'document_cut_location_photo',
+            'document_plate_photo', 'document_vin', 'document_alias', 'document_vin_photo', 'document_alias_photo',
+            'document_devicegps_photo', 'document_imeigps', 'document_iccid', 'document_cut_location_photo',
             'document_final_vehicle_front', 'document_final_vehicle_rear',
             'document_final_vehicle_right', 'document_final_vehicle_left',
             'document_final_vehicle_cabin', 'document_final_vehicle_tachometer',
@@ -259,14 +255,23 @@ class InstallationDocumentController extends Controller implements HasMiddleware
 
         $data = collect($validated)->except($photoFields)->toArray();
 
+        $clientName = \Illuminate\Support\Str::slug($installation->client->name ?? 'cliente');
+        $vehicleAlias = \Illuminate\Support\Str::slug($installation->document_name_alias_text ?? 'vehiculo');
+        $folderPath = "installation-documents/{$clientName}/{$vehicleAlias}";
+
         foreach ($photoFields as $field) {
             if ($request->hasFile($field)) {
-                // Remove old file if it exists in public storage
-                if ($installation->{$field} && file_exists(public_path($installation->{$field}))) {
+                $file = $request->file($field);
+                $extension = $file->getClientOriginalExtension();
+                $fileName = "{$field}.{$extension}";
+
+                // Remove old file if it exists and is different
+                if ($installation->{$field} && file_exists(public_path($installation->{$field})) && $installation->{$field} !== "{$folderPath}/{$fileName}") {
                     @unlink(public_path($installation->{$field}));
                 }
-                $path = $request->file($field)->store('installation-documents', 'public');
-                $data[$field] = 'storage/'.$path;
+
+                $file->move(public_path($folderPath), $fileName);
+                $data[$field] = "{$folderPath}/{$fileName}";
             }
         }
 

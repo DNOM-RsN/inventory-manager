@@ -345,23 +345,20 @@
                     color: document.documentElement.classList.contains('dark') ? '#f3f4f6' : '#111827',
                 });
             @endif
-            var table = initTailwindDataTable('#accessory-types-table', {
-                processing: true,
-                serverSide: true,
-                ajax: '{{ route('api.accessory-types.data') }}',
-                pdfOrientation: 'landscape',
-                columns: [
-                    { data: 'image_html', name: 'image', orderable: false, searchable: false, className: 'px-5 py-4' },
-                    { data: 'name_html', name: 'name' },
-                    { data: 'desc_html', name: 'description' },
-                    @canany(['accessories.edit', 'accessories.delete'])
-                    { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
-                    @endcanany
-                ],
-                order: [
-                    [2, 'asc'] // Order by Name (Shifted +1 because of auto index)
-                ]
-            });
         });
     </script>
+    <x-datatable 
+        id="accessory-types-table"
+        ajaxUrl="{{ route('api.accessory-types.data') }}"
+        order="[[2, 'asc']]"
+    >
+        <x-slot name="columns">
+            { data: 'image_html', name: 'image', orderable: false, searchable: false, className: 'px-5 py-4' },
+            { data: 'name_html', name: 'name' },
+            { data: 'desc_html', name: 'description' }
+            @canany(['accessories.edit', 'accessories.delete'])
+            ,{ data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+            @endcanany
+        </x-slot>
+    </x-datatable>
 @endpush

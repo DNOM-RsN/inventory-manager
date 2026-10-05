@@ -162,38 +162,25 @@
                 });
             @endif
 
-            var table = initTailwindDataTable('#batches-table', {
-                processing: true,
-                serverSide: true,
-                ajax: '{{ route('api.sim-cards.batches') }}',
-                pdfOrientation: 'landscape',
-                columns: [
-                    { data: 'created_at_fmt', name: 'created_at' },
-                    { data: 'name_html', name: 'name' },
-                    { data: 'brand_html', name: 'brand' },
-                    { data: 'devices_html', name: 'sim_cards_count', searchable: false },
-                    { data: 'received_html', name: 'received_count', searchable: false },
-                    { data: 'progress_html', name: 'progress', orderable: false, searchable: false },
-                    @canany(['sim_cards.validate', 'sim_cards.delete', 'sim_cards.view'])
-                    { data: 'actions', name: 'actions', orderable: false, searchable: false }
-                    @endcanany
-                ],
-                createdRow: function(row, data, dataIndex) {
-                    $(row).addClass('group hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors');
-                },
-                columnDefs: [
-                    @canany(['sim_cards.validate', 'sim_cards.delete', 'sim_cards.view'])
-                    {
-                        targets: 7, // Gestión (Shifted +1)
-                        orderable: false,
-                        className: 'text-right'
-                    }
-                    @endcanany
-                ],
-                order: [
-                    [2, 'desc'] // Fecha (Shifted +1)
-                ]
-            });
+            // DataTable initialization is handled by x-datatable component below
         });
     </script>
+    
+    <x-datatable 
+        id="batches-table"
+        ajaxUrl="{{ route('api.sim-cards.batches') }}"
+        order="[[2, 'desc']]"
+    >
+        <x-slot name="columns">
+            { data: 'created_at_fmt', name: 'created_at' },
+            { data: 'name_html', name: 'name' },
+            { data: 'brand_html', name: 'brand' },
+            { data: 'devices_html', name: 'sim_cards_count', searchable: false },
+            { data: 'received_html', name: 'received_count', searchable: false },
+            { data: 'progress_html', name: 'progress', orderable: false, searchable: false }
+            @canany(['sim_cards.validate', 'sim_cards.delete', 'sim_cards.view'])
+            ,{ data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-right' }
+            @endcanany
+        </x-slot>
+    </x-datatable>
 @endpush
