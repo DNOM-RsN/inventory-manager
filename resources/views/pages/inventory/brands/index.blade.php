@@ -128,7 +128,6 @@
 @endsection
 
 @push('scripts')
-    <script>
     <x-datatable 
         id="brands-table" 
         ajaxUrl="{{ route('brands.index') }}"
@@ -160,6 +159,8 @@
         </x-slot>
     </x-datatable>
 
+    <script>
+        $(document).ready(function() {
             $('#brandForm').on('submit', function(e) {
                 e.preventDefault();
                 const id = $('#brandId').val();
@@ -173,7 +174,7 @@
                     success: function(res) {
                         window.showToast('success', res.success);
                         closeModal();
-                        table.ajax.reload();
+                        $('#brands-table').DataTable().ajax.reload();
                     },
                     error: function(err) {
                         const msg = err.responseJSON?.message || 'Error al procesar la solicitud';
@@ -227,7 +228,7 @@
                         data: { _token: '{{ csrf_token() }}' },
                         success: function(res) {
                             window.showToast('success', res.success);
-                            table.ajax.reload();
+                            $('#brands-table').DataTable().ajax.reload();
                         },
                         error: function(err) {
                             const msg = err.responseJSON?.error || 'Error al eliminar';

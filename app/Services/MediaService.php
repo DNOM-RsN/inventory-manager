@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class MediaService
 {
@@ -12,19 +13,24 @@ class MediaService
      * Reemplaza las múltiples funciones privadas "savePhotoDirectly" dispersas.
      *
      * @param  UploadedFile  $file  El archivo cargado
-     * @param  string  $subfolder  La subcarpeta destino en public/ (ej. 'storage/protocolo/evidencia')
-     * @param  string  $filename  El nombre de archivo (ej. 'exterior_frente.jpg')
+     * @param  string  $subfolder  La subcarpeta destino en public/ (ej. 'images/materials')
+     * @param  string|null  $filename  El nombre de archivo opcional
      * @return string Ruta relativa para almacenar en BD
      */
-    public function savePublicly(UploadedFile $file, string $subfolder, string $filename): string
+    public function savePublicly(UploadedFile $file, string $subfolder, ?string $filename = null): string
     {
+        $subfolder = trim($subfolder, '/');
         $dest = public_path($subfolder);
 
         if (! File::exists($dest)) {
             File::makeDirectory($dest, 0777, true, true);
         }
 
-        $extension = strtolower($file->getClientOriginalExtension());
+        $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+
+        if (! $filename) {
+            $filename = date('Ymd_His').'_'.Str::random(10).'.'.$extension;
+        }
 
         // Si es una imagen, forzamos la extensión a .jpg en el filename
         if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp']) && extension_loaded('gd')) {
@@ -51,6 +57,74 @@ class MediaService
         }
 
         return $subfolder.'/'.$filename;
+    }
+
+    /**
+     * Resuelve de forma segura y retrocompatible la URL pública de cualquier archivo.
+     * Soporta tanto archivos en public/ como registros legacy en storage/app/public/.
+     */
+    public function url(?string $path): string
+    {
+        if (blank($path)) {
+            return '';
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        $cleanPath = ltrim($path, '/');
+
+        // Si ya incluye el prefijo storage/
+        if (str_starts_with($cleanPath, 'storage/')) {
+            $subPath = substr($cleanPath, 8);
+            if (File::exists(public_path($subPath))) {
+                return asset($subPath);
+            }
+
+            return asset($cleanPath);
+        }
+
+        // Si existe directamente en public/
+        if (File::exists(public_path($cleanPath))) {
+            return asset($cleanPath);
+        }
+
+        // Si existe en storage/app/public/
+        if (File::exists(storage_path('app/public/'.$cleanPath))) {
+            return asset('storage/'.$cleanPath);
+        }
+
+        // Si existe en public/storage/
+        if (File::exists(public_path('storage/'.$cleanPath))) {
+            return asset('storage/'.$cleanPath);
+        }
+
+        return asset($cleanPath);
+    }
+
+    /**
+     * Elimina un archivo físico de forma segura tanto si reside en public/ como en storage/app/public/.
+     */
+    public function deleteIfExists(?string $path): bool
+    {
+        if (blank($path)) {
+            return false;
+        }
+
+        $cleanPath = ltrim($path, '/');
+
+        $deleted = false;
+
+        if (File::exists(public_path($cleanPath)) && ! File::isDirectory(public_path($cleanPath))) {
+            $deleted = File::delete(public_path($cleanPath)) || $deleted;
+        }
+
+        if (File::exists(storage_path('app/public/'.$cleanPath)) && ! File::isDirectory(storage_path('app/public/'.$cleanPath))) {
+            $deleted = File::delete(storage_path('app/public/'.$cleanPath)) || $deleted;
+        }
+
+        return $deleted;
     }
 
     /**

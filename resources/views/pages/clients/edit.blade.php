@@ -22,6 +22,17 @@
                             @error('name') <span class="text-xs text-red-500 mt-1">{{ $message }}</span> @enderror
                         </div>
 
+                        <!-- Tipo de Cliente -->
+                        <div>
+                            <label for="client_type" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tipo de Cliente <span class="text-red-500">*</span></label>
+                            <select name="client_type" id="client_type" required
+                                class="mt-1 block w-full rounded-lg border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                                <option value="personal" {{ old('client_type', $client->client_type) === 'personal' ? 'selected' : '' }}>Personal</option>
+                                <option value="empresarial" {{ old('client_type', $client->client_type) === 'empresarial' ? 'selected' : '' }}>Empresarial</option>
+                            </select>
+                            @error('client_type') <span class="text-xs text-red-500 mt-1">{{ $message }}</span> @enderror
+                        </div>
+
                         <!-- Email -->
                         <div>
                             <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Correo

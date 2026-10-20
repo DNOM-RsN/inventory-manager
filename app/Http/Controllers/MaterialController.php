@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DistributionItem;
 use App\Models\Material;
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -23,10 +24,13 @@ class MaterialController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $extension = $request->file('image')->getClientOriginalExtension();
+            $extension = $request->file('image')->getClientOriginalExtension() ?: 'jpg';
             $filename = Str::slug($request->input('name')).'.'.$extension;
-            $request->file('image')->move(public_path('images/materials'), $filename);
-            $validated['image_path'] = 'images/materials/'.$filename;
+            $validated['image_path'] = app(MediaService::class)->savePublicly(
+                $request->file('image'),
+                'images/materials',
+                $filename
+            );
         }
 
         Material::create($validated);
@@ -43,15 +47,17 @@ class MaterialController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            // Delete old image
-            if (! empty($material->image_path) && file_exists(public_path($material->image_path))) {
-                unlink(public_path($material->image_path));
+            if (! empty($material->image_path)) {
+                app(MediaService::class)->deleteIfExists($material->image_path);
             }
 
-            $extension = $request->file('image')->getClientOriginalExtension();
+            $extension = $request->file('image')->getClientOriginalExtension() ?: 'jpg';
             $filename = Str::slug($request->input('name')).'.'.$extension;
-            $request->file('image')->move(public_path('images/materials'), $filename);
-            $validated['image_path'] = 'images/materials/'.$filename;
+            $validated['image_path'] = app(MediaService::class)->savePublicly(
+                $request->file('image'),
+                'images/materials',
+                $filename
+            );
         }
 
         $material->update($validated);
@@ -70,8 +76,8 @@ class MaterialController extends Controller
             return redirect()->route('materials.index')->with('error', 'No se puede eliminar el material porque ya ha sido asignado a una distribución activa u obsoleta.');
         }
 
-        if (! empty($material->image_path) && file_exists(public_path($material->image_path))) {
-            unlink(public_path($material->image_path));
+        if (! empty($material->image_path)) {
+            app(MediaService::class)->deleteIfExists($material->image_path);
         }
 
         $material->delete();

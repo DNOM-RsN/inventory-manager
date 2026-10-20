@@ -144,9 +144,11 @@
                     <h1 class="text-3xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
                         {{ $globalAppName }}
                     </h1>
-                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">Acta de Instalación</h2>
+                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">
+                        {{ $installation->document_work_type === 'revision' ? 'Acta de Revisión y Mantenimiento' : 'Acta de Instalación' }}
+                    </h2>
                     <div class="text-[10px] text-gray-400 mt-2 font-medium">
-                        Documento Oficial de Instalación
+                        {{ $installation->document_work_type === 'revision' ? 'Documento Oficial de Servicio Técnico' : 'Documento Oficial de Instalación' }}
                     </div>
                 </div>
             </div>
@@ -177,7 +179,15 @@
                 <div>
                     <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tipo Trabajo</span>
                     <span class="text-sm font-bold text-gray-800">
-                        {{ $installation->document_work_type === 'new_installation' ? 'Nueva Instalación' : ($installation->document_work_type === 'migration' ? 'Migración' : 'Sensores') }}
+                        @if($installation->document_work_type === 'new_installation')
+                            Nueva Instalación
+                        @elseif($installation->document_work_type === 'migration')
+                            Migración
+                        @elseif($installation->document_work_type === 'revision')
+                            Revisión / Mantenimiento
+                        @else
+                            {{ ucfirst($installation->document_work_type) }}
+                        @endif
                     </span>
                 </div>
                 <div>
@@ -297,11 +307,11 @@
                 </h3>
                 <div class="photo-grid">
                     @foreach ($gpsPhotos as $label => $path)
-                        @if ($path && file_exists(public_path($path)))
+                        @if ($path && (file_exists(public_path($path)) || file_exists(storage_path('app/public/'.$path))))
                             <div class="photo-card">
                                 <span
                                     class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
-                                <img src="{{ asset($path) }}" alt="{{ $label }}">
+                                <img src="{{ media_url($path) }}" alt="{{ $label }}">
                             </div>
                         @endif
                     @endforeach
@@ -343,11 +353,11 @@
                 </h3>
                 <div class="photo-grid">
                     @foreach ($antesPhotos as $label => $path)
-                        @if ($path && file_exists(public_path($path)))
+                        @if ($path && (file_exists(public_path($path)) || file_exists(storage_path('app/public/'.$path))))
                             <div class="photo-card">
                                 <span
                                     class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
-                                <img src="{{ asset($path) }}" alt="{{ $label }}">
+                                <img src="{{ media_url($path) }}" alt="{{ $label }}">
                             </div>
                         @endif
                     @endforeach
@@ -386,11 +396,11 @@
                 </h3>
                 <div class="photo-grid">
                     @foreach ($despuesPhotos as $label => $path)
-                        @if ($path && file_exists(public_path($path)))
+                        @if ($path && (file_exists(public_path($path)) || file_exists(storage_path('app/public/'.$path))))
                             <div class="photo-card">
                                 <span
                                     class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">{{ $label }}</span>
-                                <img src="{{ asset($path) }}" alt="{{ $label }}">
+                                <img src="{{ media_url($path) }}" alt="{{ $label }}">
                             </div>
                         @endif
                     @endforeach
@@ -417,11 +427,11 @@
                 </h3>
                 <div class="photo-grid">
                     @foreach ($installation->sensors as $sensor)
-                        @if ($sensor->photo_path && file_exists(public_path($sensor->photo_path)))
+                        @if ($sensor->photo_path && (file_exists(public_path($sensor->photo_path)) || file_exists(storage_path('app/public/'.$sensor->photo_path))))
                             <div class="photo-card">
                                 <span class="block text-[10px] font-bold text-gray-500 mb-1 uppercase">Sensor:
                                     {{ $sensor->sensor_type }} (S/N: {{ $sensor->serial_number ?: 'N/A' }})</span>
-                                <img src="{{ asset($sensor->photo_path) }}" alt="Sensor {{ $sensor->sensor_type }}">
+                                <img src="{{ media_url($sensor->photo_path) }}" alt="Sensor {{ $sensor->sensor_type }}">
                             </div>
                         @endif
                     @endforeach

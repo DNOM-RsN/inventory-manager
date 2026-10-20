@@ -99,7 +99,7 @@
 
                     <div class="space-y-12">
                         <!-- Recepción -->
-                        <div class="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
+                        <div <="bg-gray-50 dark:bg-gray-800/30 p-8 rounded-2xl border border-gray-100 dark:border-gray-800">
                             <h3 class="text-xl font-bold mb-4">Recepción de Equipos</h3>
                             <p class="text-gray-600 dark:text-gray-400 mb-6">Módulo para el ingreso físico de unidades al laboratorio. Permite registrar el estado inicial y los accesorios con los que llega cada dispositivo.</p>
                             <div class="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-800 shadow-lg">

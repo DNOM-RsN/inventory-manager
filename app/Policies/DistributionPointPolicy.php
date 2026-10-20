@@ -20,43 +20,51 @@ class DistributionPointPolicy
     }
 
     /**
-     * Puede ver la lista de puntos (el scope 'authorized' del modelo filtra el resultado).
+     * Puede ver la lista de puntos si tiene permiso o está asignado.
      */
     public function viewAny(User $user): bool
     {
-        return true;
+        return $user->can('distribution_points.view') || $user->can('distribution_points.edit') || $user->can('distribution_points.delete');
     }
 
     /**
-     * Puede ver un punto específico si está asignado a él.
+     * Puede ver un punto específico si tiene permiso y está asignado a él.
      */
     public function view(User $user, DistributionPoint $distributionPoint): bool
     {
+        if (! ($user->can('distribution_points.view') || $user->can('distribution_points.edit') || $user->can('distribution_points.delete'))) {
+            return false;
+        }
+
         return $distributionPoint->users->contains($user->id);
     }
 
     /**
-     * Solo admins pueden crear puntos (manejado por before()).
+     * Puede crear puntos si tiene el permiso.
      */
     public function create(User $user): bool
     {
-        return false;
+        return $user->can('distribution_points.create');
     }
 
     /**
-     * Puede editar un punto si está asignado a él.
+     * Puede editar un punto si tiene el permiso y está asignado a él.
      */
     public function update(User $user, DistributionPoint $distributionPoint): bool
     {
+        if (! $user->can('distribution_points.edit')) {
+            return false;
+        }
+
         return $distributionPoint->users->contains($user->id);
     }
 
     /**
-     * Solo admins pueden eliminar (manejado por before()).
+     * Puede eliminar si tiene el permiso.
      */
     public function delete(User $user, DistributionPoint $distributionPoint): bool
     {
-        return false;
+        return $user->can('distribution_points.delete');
     }
 
     /**

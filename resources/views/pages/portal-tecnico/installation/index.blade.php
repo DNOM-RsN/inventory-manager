@@ -7,6 +7,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <x-common.page-breadcrumb pageTitle="Gestión de Instalaciones" />
         <div class="flex items-center gap-3" x-data="{ hasDraft: (!!localStorage.getItem('install_wizard_step') || {{ $hasPending ? 'true' : 'false' }}) }">
+            <a href="{{ route('tecnico-portal.installation.revision.create') }}"
+                class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-amber-200 dark:shadow-none hover:bg-amber-600 transition-all">
+                <span class="material-symbols-outlined text-sm">build_circle</span> Nueva Revisión
+            </a>
             <a x-show="!hasDraft" href="{{ route('tecnico-portal.installation.create', ['new' => 1]) }}"
                 class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-brand-200 dark:shadow-none hover:bg-brand-700 transition-all">
                 <span class="material-symbols-outlined text-sm">add_circle</span> Nueva Instalación
@@ -137,6 +141,66 @@
             }
         </x-slot>
     </x-datatable>
+    <script>
+        function deletePendingDraft(id, url) {
+            const doDelete = () => {
+                fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        $('#installationsTable').DataTable().ajax.reload(null, false);
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Borrador descartado',
+                                text: data.message,
+                                timer: 1500,
+                                showConfirmButton: false
+                            });
+                        }
+                    } else {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'No se pudo descartar' });
+                        } else {
+                            alert(data.message || 'Error');
+                        }
+                    }
+                })
+                .catch(() => {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'error', title: 'Error', text: 'Error al procesar la solicitud' });
+                    } else {
+                        alert('Error al procesar la solicitud');
+                    }
+                });
+            };
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: '¿Descartar este borrador?',
+                    text: 'Se eliminará el avance no concluido de esta intervención.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: 'Sí, descartar',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        doDelete();
+                    }
+                });
+            } else if (confirm('¿Descartar este borrador incompleto?')) {
+                doDelete();
+            }
+        }
+    </script>
     @if(!$hasPending)
         <script>
             // Si la base de datos no tiene actas pendientes (por ejemplo, porque un admin la eliminó),

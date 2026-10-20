@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AppSetting;
+use App\Services\MediaService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -53,5 +54,16 @@ if (! function_exists('format_currency')) {
         $symbol = app_setting('currency_symbol', 'L.');
 
         return $symbol.' '.number_format((float) $amount, $decimals, '.', ',');
+    }
+}
+
+if (! function_exists('media_url')) {
+    /**
+     * Helper global para resolver URLs públicas de fotos y archivos subidos.
+     * Compatible con archivos en public/ y registros previos en storage/app/public/.
+     */
+    function media_url(?string $path): string
+    {
+        return app(MediaService::class)->url($path);
     }
 }

@@ -43,6 +43,12 @@
                     <i class="fa-solid fa-print text-sm"></i>
                     Imprimir Guía
                 </a>
+                <a href="{{ route('inventory.distributions.export-excel', $distribution) }}"
+                    download="Despacho_{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}.xlsx"
+                    class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 text-sm font-bold text-emerald-700 shadow-sm transition-all hover:bg-emerald-100 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+                    <i class="fa-solid fa-file-excel text-sm"></i>
+                    Descargar Excel
+                </a>
                 <a href="{{ route('inventory.distributions.index') }}"
                     class="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-5 text-sm font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 dark:border-white/10 dark:bg-white/5 dark:text-white/90">
                     <i class="fa-solid fa-arrow-left text-sm"></i>

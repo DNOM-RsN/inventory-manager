@@ -8,8 +8,10 @@ use App\Models\GpsDevice;
 use App\Models\Ticket;
 use App\Models\TicketDeviceReplacement;
 use App\Models\TicketMessage;
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class TicketReplacementController extends Controller
 {
@@ -19,10 +21,24 @@ class TicketReplacementController extends Controller
     public function store(StoreTicketReplacementRequest $request, Ticket $ticket)
     {
 
-        $imeiPath = $request->file('imei_photo')->store('replacements', 'public');
-        $iccidPath = $request->hasFile('iccid_photo')
-            ? $request->file('iccid_photo')->store('replacements', 'public')
-            : null;
+        $imeiFile = $request->file('imei_photo');
+        $imeiExt = $imeiFile->getClientOriginalExtension() ?: 'jpg';
+        $imeiPath = app(MediaService::class)->savePublicly(
+            $imeiFile,
+            'replacements',
+            'imei_'.time().'_'.Str::random(6).'.'.$imeiExt
+        );
+
+        $iccidPath = null;
+        if ($request->hasFile('iccid_photo')) {
+            $iccidFile = $request->file('iccid_photo');
+            $iccidExt = $iccidFile->getClientOriginalExtension() ?: 'jpg';
+            $iccidPath = app(MediaService::class)->savePublicly(
+                $iccidFile,
+                'replacements',
+                'iccid_'.time().'_'.Str::random(6).'.'.$iccidExt
+            );
+        }
 
         $oldGps = GpsDevice::where('imei', $request->old_imei)->first();
 

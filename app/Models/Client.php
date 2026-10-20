@@ -13,6 +13,7 @@ class Client extends Model
 
     protected $fillable = [
         'name',
+        'client_type',
         'email',
         'phone',
         'address',

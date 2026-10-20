@@ -46,6 +46,8 @@ pest_*
 check_*
 clean.txt
 diff.txt
+/bancocci*.pdf
+/storage/framework/lsp-*
 
 # Build & Cache
 # /public/build

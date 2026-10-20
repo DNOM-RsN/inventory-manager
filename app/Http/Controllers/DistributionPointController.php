@@ -20,16 +20,22 @@ class DistributionPointController extends Controller
 
     public function index()
     {
+        $this->authorize('viewAny', DistributionPoint::class);
+
         return view('pages.inventory.distribution-points.index');
     }
 
     public function create()
     {
+        $this->authorize('create', DistributionPoint::class);
+
         return view('pages.inventory.distribution-points.create');
     }
 
     public function store(StoreDistributionPointRequest $request)
     {
+        $this->authorize('create', DistributionPoint::class);
+
         DistributionPoint::create($request->validated());
 
         return redirect()->route('distribution-points.index')

@@ -277,7 +277,6 @@
 @endsection
 
 @push('scripts')
-    <script>
     <x-datatable 
         id="points-table" 
         ajaxUrl="{{ route('api.distribution-points.data') }}"
@@ -299,6 +298,7 @@
         </x-slot>
     </x-datatable>
 
+    <script>
         // Flash Message Handling using SweetAlert2
         document.addEventListener('DOMContentLoaded', function() {
 

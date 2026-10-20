@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
+use App\Models\InstallationDocument;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -28,18 +29,18 @@ class ClientInstallationReportController extends Controller implements HasMiddle
         // Get clients that have at least one installation document in the specified date range
         $clients = Client::whereHas('installationDocuments', function ($query) use ($startDate, $endDate) {
             $query->whereBetween('created_at', [$startDate, $endDate])
-                  ->where('status', 'completed'); // Only count completed installations
+                ->where('status', 'completed'); // Only count completed installations
         })
-        ->withCount(['installationDocuments' => function ($query) use ($startDate, $endDate) {
-            $query->whereBetween('created_at', [$startDate, $endDate])
-                  ->where('status', 'completed');
-        }])
-        ->orderByDesc('installation_documents_count')
-        ->get();
+            ->withCount(['installationDocuments' => function ($query) use ($startDate, $endDate) {
+                $query->whereBetween('created_at', [$startDate, $endDate])
+                    ->where('status', 'completed');
+            }])
+            ->orderByDesc('installation_documents_count')
+            ->get();
 
         $totalInstallations = $clients->sum('installation_documents_count');
 
-        $allInstallations = \App\Models\InstallationDocument::with(['client', 'technical', 'sensors'])
+        $allInstallations = InstallationDocument::with(['client', 'technical', 'sensors'])
             ->whereBetween('created_at', [$startDate, $endDate])
             ->where('status', 'completed')
             ->orderByDesc('created_at')
@@ -73,7 +74,7 @@ class ClientInstallationReportController extends Controller implements HasMiddle
             ->get();
 
         return view('pages.reports.client-installations.show', [
-            'title' => 'Detalle de Instalaciones: ' . $client->name,
+            'title' => 'Detalle de Instalaciones: '.$client->name,
             'client' => $client,
             'installations' => $installations,
             'month' => $month,

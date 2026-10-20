@@ -319,16 +319,16 @@
              x-transition:enter-end="opacity-100">
             <span>{{ $globalAppName ?? config('app.name', 'App') }}</span>
             <span class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-700"></span>
-            <span class="text-brand-500 dark:text-brand-400">{{ env('APP_VERSION', 'v3.5.0') }}</span>
+            <span class="text-brand-500 dark:text-brand-400">{{ env('APP_VERSION', 'v4.0.7') }}</span>
         </div>
 
         <div x-show="!$store.sidebar.isExpanded && !$store.sidebar.isHovered && !$store.sidebar.isMobileOpen"
              class="text-[10px] font-black text-gray-400 dark:text-gray-500 cursor-help"
-             title="{{ env('APP_VERSION', 'v3.5.0') }}"
+             title="{{ env('APP_VERSION', 'v4.0.7') }}"
              x-transition:enter="transition-opacity duration-300 delay-100"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100">
-            {{ str_replace('v', '', env('APP_VERSION', 'v3.5.0')) }}
+            {{ str_replace('v', '', env('APP_VERSION', 'v4.0.7')) }}
         </div>
     </div>
 </aside>

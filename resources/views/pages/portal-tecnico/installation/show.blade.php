@@ -56,12 +56,19 @@
                                 'Final Cabina' => $installation->document_final_vehicle_cabin,
                                 'Final Tablero' => $installation->document_final_vehicle_tachometer,
                             ];
+
+                            if (! empty($installation->revision_evidence_photos) && is_array($installation->revision_evidence_photos)) {
+                                foreach ($installation->revision_evidence_photos as $revKey => $revPath) {
+                                    $label = ucwords(str_replace('_', ' ', $revKey));
+                                    $photos['Evidencia: '.$label] = $revPath;
+                                }
+                            }
                         @endphp
                         @foreach($photos as $label => $path)
                             @if($path)
                             <div class="flex flex-col items-center gap-2">
-                                <div class="group relative aspect-square w-full rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ asset($path) }}', '{{ $label }}')">
-                                    <img src="{{ asset($path) }}" alt="{{ $label }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                <div class="group relative aspect-square w-full rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ media_url($path) }}', '{{ $label }}')">
+                                    <img src="{{ media_url($path) }}" alt="{{ $label }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                                 </div>
                                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300 text-center">{{ $label }}</span>
                             </div>
@@ -81,8 +88,8 @@
                     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 gallery-container">
                         @foreach($installation->sensors as $sensor)
                         <div class="flex flex-col items-center gap-2">
-                            <div class="group relative aspect-square w-full rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ asset($sensor->photo_path) }}', 'Sensor: {{ $sensor->sensor_type }}')">
-                                <img src="{{ asset($sensor->photo_path) }}" alt="{{ $sensor->sensor_type }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            <div class="group relative aspect-square w-full rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ media_url($sensor->photo_path) }}', 'Sensor: {{ $sensor->sensor_type }}')">
+                                <img src="{{ media_url($sensor->photo_path) }}" alt="{{ $sensor->sensor_type }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                             </div>
                             <span class="text-sm font-medium text-gray-700 dark:text-gray-300 text-center">{{ $sensor->sensor_type }}</span>
                             
@@ -91,8 +98,8 @@
                                 <p class="text-[10px] font-bold uppercase text-gray-500 mb-1 text-center">Configuración</p>
                                 <div class="flex flex-wrap gap-1 justify-center">
                                     @foreach($sensor->configurationPhotos as $configPhoto)
-                                    <div class="group relative w-8 h-8 sm:w-10 sm:h-10 rounded-md overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ asset($configPhoto->photo_path) }}', 'Configuración de {{ $sensor->sensor_type }}')">
-                                        <img src="{{ asset($configPhoto->photo_path) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
+                                    <div class="group relative w-8 h-8 sm:w-10 sm:h-10 rounded-md overflow-hidden bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 cursor-pointer" onclick="openLightbox('{{ media_url($configPhoto->photo_path) }}', 'Configuración de {{ $sensor->sensor_type }}')">
+                                        <img src="{{ media_url($configPhoto->photo_path) }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300">
                                     </div>
                                     @endforeach
                                 </div>
@@ -131,9 +138,81 @@
                     <div>
                         <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Tipo de Trabajo</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-400">
-                            {{ $installation->document_work_type === 'new_installation' ? 'Nueva Instalación' : ($installation->document_work_type === 'migration' ? 'Migración' : 'Sensores') }}
+                            @if($installation->document_work_type === 'new_installation')
+                                Nueva Instalación
+                            @elseif($installation->document_work_type === 'migration')
+                                Migración
+                            @elseif($installation->document_work_type === 'revision')
+                                Revisión / Mantenimiento
+                            @else
+                                {{ ucfirst($installation->document_work_type) }}
+                            @endif
                         </span>
                     </div>
+
+                    @if($installation->document_work_type === 'revision')
+                    <hr class="border-gray-100 dark:border-gray-700">
+                    <div>
+                        <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Motivo de Revisión</span>
+                        @php
+                            $catNames = [
+                                'panic_button' => 'Botón de Pánico',
+                                'relocation' => 'Reubicación',
+                                'gps_relocation' => 'Reubicación',
+                                'device_replacement' => 'Cambio de GPS',
+                                'gps_replacement' => 'Cambio de GPS',
+                                'sensors' => 'Sensores',
+                                'sensor_maintenance' => 'Sensores',
+                                'configuration' => 'Reconfiguración',
+                                'engine_cut' => 'Corte de Motor',
+                                'general_maintenance' => 'Mantenimiento General',
+                            ];
+                            $docCats = is_array($installation->revision_category)
+                                ? $installation->revision_category
+                                : ($installation->revision_category ? (json_decode($installation->revision_category, true) ?? [$installation->revision_category]) : []);
+                        @endphp
+                        <div class="flex flex-wrap gap-1.5">
+                            @forelse($docCats as $c)
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400">
+                                    {{ $catNames[$c] ?? ucfirst(str_replace('_', ' ', (string) $c)) }}
+                                </span>
+                            @empty
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400">
+                                    General
+                                </span>
+                            @endforelse
+                        </div>
+                    </div>
+                    @if($installation->revision_diagnostic)
+                    <div>
+                        <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Diagnóstico</span>
+                        <p class="text-xs text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 p-2.5 rounded-lg border border-gray-100 dark:border-gray-800">{{ $installation->revision_diagnostic }}</p>
+                    </div>
+                    @endif
+                    @if($installation->revision_solution)
+                    <div>
+                        <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Solución Técnica</span>
+                        <p class="text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-100 dark:border-emerald-500/20">{{ $installation->revision_solution }}</p>
+                    </div>
+                    @endif
+                    @if($installation->old_imei || $installation->new_imei)
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        @if($installation->old_imei)
+                        <div>
+                            <span class="text-gray-400 block">GPS Retirado:</span>
+                            <span class="font-mono text-gray-700 dark:text-gray-300">{{ $installation->old_imei }}</span>
+                        </div>
+                        @endif
+                        @if($installation->new_imei)
+                        <div>
+                            <span class="text-emerald-500 block font-bold">GPS Instalado:</span>
+                            <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">{{ $installation->new_imei }}</span>
+                        </div>
+                        @endif
+                    </div>
+                    @endif
+                    @endif
+
                     @if($installation->document_work_type !== 'sensores')
                     <hr class="border-gray-100 dark:border-gray-700">
                     <div>
@@ -162,6 +241,18 @@
                         <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">IMEI</span>
                         <span class="text-sm text-gray-900 dark:text-white">{{ $installation->document_imei_written ?: 'No capturado' }}</span>
                     </div>
+                    @if($installation->document_iccid_written)
+                    <div>
+                        <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">ICCID (SIM)</span>
+                        <span class="text-sm text-gray-900 dark:text-white">{{ $installation->document_iccid_written }}</span>
+                    </div>
+                    @endif
+                    @if($installation->new_imei)
+                    <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
+                        <span class="block text-xs font-medium text-brand-600 dark:text-brand-400 uppercase tracking-wider mb-1">Nuevo IMEI Asignado</span>
+                        <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ $installation->new_imei }}</span>
+                    </div>
+                    @endif
                 </div>
             </div>
 
