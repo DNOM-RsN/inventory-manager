@@ -345,6 +345,9 @@ class SalesCrmController extends Controller implements HasMiddleware
             'includes_transfer' => ['nullable', 'string'],
             'start_date' => ['nullable', 'date'],
             'next_payment_date' => ['nullable', 'date'],
+            'billing_day' => ['nullable', 'integer', 'min:1', 'max:31'],
+            'period_start' => ['nullable', 'date'],
+            'period_end' => ['nullable', 'date'],
 
             // Equipos Especiales
             'gps_device_ids' => ['nullable', 'array'],
@@ -366,7 +369,9 @@ class SalesCrmController extends Controller implements HasMiddleware
             'payment_method' => ['nullable', 'string', 'max:255'],
             'payment_voucher' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
             'invoice_number' => ['nullable', 'string', 'max:255'],
+            'invoice_date' => ['nullable', 'date'],
             'payment_invoice_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'invoice_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
             'payment_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -508,6 +513,8 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'amount' => $monthlyAmount,
                     'start_date' => $validated['start_date'] ?? now(),
                     'next_payment_date' => $validated['next_payment_date'] ?? ($isPaidImmediately ? now()->addMonths($months) : now()),
+                    'billing_day' => $validated['billing_day'] ?? null,
+                    'last_invoiced_at' => $isPaidImmediately && ! empty($validated['invoice_number']) ? ($validated['invoice_date'] ?? now()) : null,
                     'status' => 'active',
                     'notes' => $contractNotes,
                     'platform_code' => $platformCode,
@@ -517,10 +524,15 @@ class SalesCrmController extends Controller implements HasMiddleware
                 if ($isPaidImmediately) {
                     // Process uploads
                     $voucherPath = $request->hasFile('payment_voucher') ? $request->file('payment_voucher')->store('vouchers', 'public') : null;
-                    $invoicePath = $request->hasFile('payment_invoice_file') ? $request->file('payment_invoice_file')->store('invoices', 'public') : null;
+                    $invoiceFile = $request->file('payment_invoice_file') ?: $request->file('invoice_file');
+                    $invoicePath = $invoiceFile ? $invoiceFile->store('invoices', 'public') : null;
 
                     // Pago único por el monto TOTAL del plan (el cliente cubre todos los meses de una sola vez)
-                    $totalAmount = $validated['amount'];
+                    $totalAmount = (float) $validated['amount'];
+                    $subtotal = ! empty($validated['invoice_number']) ? round($totalAmount / 1.15, 2) : $totalAmount;
+                    $taxAmount = ! empty($validated['invoice_number']) ? round($totalAmount - $subtotal, 2) : 0;
+                    $pStart = ! empty($validated['period_start']) ? Carbon::parse($validated['period_start']) : ($contract->start_date ? Carbon::parse($contract->start_date) : now());
+                    $pEnd = ! empty($validated['period_end']) ? Carbon::parse($validated['period_end']) : Carbon::parse($contract->next_payment_date);
 
                     Payment::create([
                         'client_id' => $client->id,
@@ -530,13 +542,18 @@ class SalesCrmController extends Controller implements HasMiddleware
                         'plan_name' => $plan->name,
                         'validated_by' => Auth::id(),
                         'amount' => $totalAmount,
+                        'subtotal' => $subtotal,
+                        'tax_amount' => $taxAmount,
                         'status' => 'validated',
                         'voucher_path' => $voucherPath,
                         'payment_method' => $request->payment_method ?: 'transferencia',
                         'invoice_number' => $request->invoice_number,
                         'invoice_path' => $invoicePath,
+                        'invoice_date' => $validated['invoice_date'] ?? ($request->filled('invoice_number') ? now() : null),
                         'notes' => $request->payment_notes,
                         'period' => $months > 1 ? 'Pago único ('.$months.' meses)' : now()->format('m/Y'),
+                        'period_start' => $pStart,
+                        'period_end' => $pEnd,
                         'due_date' => $contract->start_date ? Carbon::parse($contract->start_date) : now(),
                         'validated_at' => now(),
                     ]);
@@ -549,7 +566,11 @@ class SalesCrmController extends Controller implements HasMiddleware
                     }
                     if ($request->invoice_number) {
                         $payNotes .= ' Factura N° '.$request->invoice_number.'.';
+                        if (! empty($validated['invoice_date'])) {
+                            $payNotes .= ' [Emisión: '.Carbon::parse($validated['invoice_date'])->format('d/m/Y').'].';
+                        }
                     }
+                    $payNotes .= ' Cobertura: '.$pStart->format('d/m/Y').' al '.$pEnd->format('d/m/Y').'.';
                     $payNotes .= ' Próximo cobro: '.$contract->next_payment_date->format('d/m/Y').'.';
 
                     $client->statusHistories()->create([
@@ -828,6 +849,7 @@ class SalesCrmController extends Controller implements HasMiddleware
         $monthlyAmount = $contract->amount;
 
         if ($plan->payment_type === 'one_time') {
+            $periodEnd = $startDate->copy()->addMonths($months);
             Payment::create([
                 'client_id' => $client->id,
                 'client_contract_id' => $contract->id,
@@ -837,11 +859,23 @@ class SalesCrmController extends Controller implements HasMiddleware
                 'amount' => $monthlyAmount,
                 'status' => 'pendiente',
                 'period' => 'Pago Único',
+                'period_start' => $startDate,
+                'period_end' => $periodEnd,
                 'due_date' => $startDate,
             ]);
         } else {
-            // Recurrente y Cuotas: Se dividen los cobros en mensualidades
+            $billingDay = $contract->billing_day;
+            // Recurrente y Cuotas: Se dividen los cobros en mensualidades con su respectivo rango de periodo
             for ($i = 0; $i < $months; $i++) {
+                $cycleStart = $startDate->copy()->addMonths($i);
+                $cycleEnd = $startDate->copy()->addMonths($i + 1);
+
+                $dueDate = $cycleStart->copy();
+                if ($billingDay && $billingDay >= 1 && $billingDay <= 31) {
+                    $day = min($billingDay, $dueDate->daysInMonth);
+                    $dueDate->setDay($day);
+                }
+
                 Payment::create([
                     'client_id' => $client->id,
                     'client_contract_id' => $contract->id,
@@ -850,8 +884,10 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'plan_name' => $plan->name,
                     'amount' => $monthlyAmount,
                     'status' => 'pendiente',
-                    'period' => $months > 1 ? 'Cuota '.($i + 1).' de '.$months : $startDate->copy()->addMonths($i)->format('m/Y'),
-                    'due_date' => $startDate->copy()->addMonths($i),
+                    'period' => $months > 1 ? 'Cuota '.($i + 1).' de '.$months : $cycleStart->format('m/Y'),
+                    'period_start' => $cycleStart,
+                    'period_end' => $cycleEnd,
+                    'due_date' => $dueDate,
                 ]);
             }
         }

@@ -11,6 +11,8 @@ class ClientContract extends Model
     protected $casts = [
         'start_date' => 'datetime',
         'next_payment_date' => 'datetime',
+        'last_invoiced_at' => 'date',
+        'billing_day' => 'integer',
         'amount' => 'decimal:2',
     ];
 

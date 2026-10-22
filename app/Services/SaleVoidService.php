@@ -8,6 +8,7 @@ use App\Models\ClientInventory;
 use App\Models\Commission;
 use App\Models\CrmExternalDevice;
 use App\Models\GpsDevice;
+use App\Models\Payment;
 use App\Models\Sale;
 use App\Models\SimCard;
 use App\Models\User;
@@ -51,11 +52,11 @@ class SaleVoidService
                 };
             }
 
-            // 3. Anular contratos activos asociados a esta venta
+            // 3. Anular contratos activos asociados a esta venta y cancelar cobros pendientes
             $deviceIds = $sale->items->where('itemable_type', GpsDevice::class)->pluck('itemable_id');
             $externalIds = $sale->items->where('itemable_type', CrmExternalDevice::class)->pluck('itemable_id');
 
-            ClientContract::where('client_id', $sale->client_id)
+            $contractsToVoid = ClientContract::where('client_id', $sale->client_id)
                 ->where(function ($q) use ($deviceIds, $externalIds) {
                     if ($deviceIds->isNotEmpty()) {
                         $q->orWhereIn('gps_device_id', $deviceIds);
@@ -65,7 +66,18 @@ class SaleVoidService
                     }
                 })
                 ->whereIn('status', ['active', 'pending'])
-                ->update(['status' => 'voided']);
+                ->get();
+
+            foreach ($contractsToVoid as $c) {
+                Payment::where('client_contract_id', $c->id)
+                    ->where('status', 'pendiente')
+                    ->update([
+                        'status' => 'rechazado',
+                        'notes' => 'Anulado automáticamente por anulación de venta #'.$sale->id,
+                    ]);
+
+                $c->update(['status' => 'voided']);
+            }
 
             // 4. Eliminar comisiones pendientes
             Commission::where('sale_id', $sale->id)
@@ -84,11 +96,23 @@ class SaleVoidService
 
     private function revertGps(int $deviceId, int $clientId): void
     {
-        GpsDevice::where('id', $deviceId)->update([
-            'status' => 'stock',
-            'vehicle_plate' => null,
-            'vehicle_model' => null,
-        ]);
+        $gps = GpsDevice::find($deviceId);
+        if ($gps) {
+            if ($gps->sim_card_id) {
+                $sim = SimCard::find($gps->sim_card_id);
+                if ($sim) {
+                    $sim->update(['sim_status' => 'stock']);
+                    $this->removeFromClientInventory(SimCard::class, $sim->id, $clientId);
+                }
+            }
+
+            $gps->update([
+                'status' => 'stock',
+                'vehicle_plate' => null,
+                'vehicle_model' => null,
+                'sim_card_id' => null,
+            ]);
+        }
 
         $this->removeFromClientInventory(GpsDevice::class, $deviceId, $clientId);
     }

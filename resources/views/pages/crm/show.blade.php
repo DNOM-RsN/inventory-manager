@@ -791,16 +791,36 @@
                                     </div>
 
                                     <div>
-                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">N° Factura</label>
-                                        <input type="text" name="invoice_number" required placeholder="000-001-01-xxxx"
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">N° Factura (Opcional)</label>
+                                        <input type="text" name="invoice_number" placeholder="000-001-01-xxxx"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Comprobante (Opcional)</label>
-                                    <input type="file" name="voucher" accept="image/*,application/pdf"
-                                        class="w-full text-sm text-gray-500 file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400 dark:hover:file:bg-brand-500/20">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Desde</label>
+                                        <input type="date" name="period_start" value="{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->format('Y-m-d') : now()->format('Y-m-d') }}"
+                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Hasta (Próximo Cobro)</label>
+                                        <input type="date" name="period_end" value="{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->addMonth()->format('Y-m-d') : now()->addMonth()->format('Y-m-d') }}"
+                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Comprobante / Voucher</label>
+                                        <input type="file" name="voucher" accept="image/*,application/pdf"
+                                            class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Archivo de Factura (PDF/Imagen)</label>
+                                        <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                            class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                    </div>
                                 </div>
 
                                 <div>

@@ -22,16 +22,26 @@ class PaymentController extends Controller
         $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
             'period' => ['nullable', 'string', 'max:255'],
+            'period_start' => ['nullable', 'date'],
+            'period_end' => ['nullable', 'date'],
             'payment_method' => ['nullable', 'string', 'max:255'],
             'voucher' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
-            'invoice_number' => ['required', 'string', 'max:255'],
+            'invoice_number' => ['nullable', 'string', 'max:255'],
+            'invoice_date' => ['nullable', 'date'],
             'invoice_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
+            'tax_amount' => ['nullable', 'numeric', 'min:0'],
+            'subtotal' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        // Process uploads
+        // Process uploads independently
         $voucherPath = $request->hasFile('voucher') ? $request->file('voucher')->store('vouchers', 'public') : null;
-        $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : ($voucherPath);
+        $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : null;
+
+        // Calculate tax breakdown if invoice number is provided
+        $totalAmount = (float) $request->amount;
+        $subtotal = $request->filled('subtotal') ? (float) $request->subtotal : ($request->filled('invoice_number') ? round($totalAmount / 1.15, 2) : $totalAmount);
+        $taxAmount = $request->filled('tax_amount') ? (float) $request->tax_amount : ($request->filled('invoice_number') ? round($totalAmount - $subtotal, 2) : 0);
 
         // Create payment record
         $gps = $contrato->gpsDevice;
@@ -44,7 +54,7 @@ class PaymentController extends Controller
             ->orderBy('due_date', 'asc')
             ->get();
 
-        $remainingAmount = (float) $request->amount;
+        $remainingAmount = $totalAmount;
         $validatedCount = 0;
 
         if ($pendingPayments->isNotEmpty()) {
@@ -62,6 +72,11 @@ class PaymentController extends Controller
                             'payment_method' => $request->payment_method ?: 'transferencia',
                             'invoice_number' => $request->invoice_number,
                             'invoice_path' => $invoicePath ?: $payment->invoice_path,
+                            'invoice_date' => $request->invoice_date ?: ($request->filled('invoice_number') ? now() : null),
+                            'period_start' => $request->period_start ?: $payment->period_start,
+                            'period_end' => $request->period_end ?: $payment->period_end,
+                            'subtotal' => round($payAmount / 1.15, 2),
+                            'tax_amount' => round($payAmount - ($payAmount / 1.15), 2),
                             'notes' => $request->notes ?: $payment->notes,
                             'validated_at' => now(),
                         ]);
@@ -77,13 +92,18 @@ class PaymentController extends Controller
                 $pendingPayment->update([
                     'validated_by' => Auth::id(),
                     'amount' => $request->amount,
+                    'subtotal' => $subtotal,
+                    'tax_amount' => $taxAmount,
                     'status' => 'validated',
                     'voucher_path' => $voucherPath ?: $pendingPayment->voucher_path,
                     'payment_method' => $request->payment_method ?: 'transferencia',
                     'invoice_number' => $request->invoice_number,
                     'invoice_path' => $invoicePath ?: $pendingPayment->invoice_path,
+                    'invoice_date' => $request->invoice_date ?: ($request->filled('invoice_number') ? now() : null),
                     'notes' => $request->notes ?: $pendingPayment->notes,
                     'period' => $request->period ?: $pendingPayment->period,
+                    'period_start' => $request->period_start ?: $pendingPayment->period_start,
+                    'period_end' => $request->period_end ?: $pendingPayment->period_end,
                     'validated_at' => now(),
                 ]);
             }
@@ -97,40 +117,52 @@ class PaymentController extends Controller
                 'plan_name' => $plan?->name ?: 'N/A',
                 'validated_by' => Auth::id(),
                 'amount' => $request->amount,
+                'subtotal' => $subtotal,
+                'tax_amount' => $taxAmount,
                 'status' => 'validated',
                 'voucher_path' => $voucherPath,
                 'payment_method' => $request->payment_method ?: 'transferencia',
                 'invoice_number' => $request->invoice_number,
                 'invoice_path' => $invoicePath,
+                'invoice_date' => $request->invoice_date ?: ($request->filled('invoice_number') ? now() : null),
                 'notes' => $request->notes,
                 'period' => $request->period ?: 'Pago de servicio',
+                'period_start' => $request->period_start ?: $contrato->start_date,
+                'period_end' => $request->period_end ?: $contrato->next_payment_date,
                 'due_date' => $contrato->next_payment_date,
                 'validated_at' => now(),
             ]);
         }
 
-        // Determine the next payment date based on the next pending payment in line
-        $nextPending = Payment::where('client_contract_id', $contrato->id)
-            ->where('status', 'pendiente')
-            ->orderBy('due_date', 'asc')
-            ->first();
-
-        if ($nextPending && $nextPending->due_date) {
-            $newPaymentDate = $nextPending->due_date->format('Y-m-d');
+        // Determine the next payment date
+        if ($request->filled('period_end')) {
+            // Si se envió un periodo final explícito personalizado, se establece como la fecha del próximo cobro
+            $newPaymentDate = Carbon::parse($request->period_end)->format('Y-m-d');
         } else {
-            // Automatically extend next_payment_date by billing period months
-            $plan = $contrato->contractType;
-            $months = $plan ? (int) $plan->billing_period_months : 1;
-            if ($months < 1) {
-                $months = 1;
+            $nextPending = Payment::where('client_contract_id', $contrato->id)
+                ->where('status', 'pendiente')
+                ->orderBy('due_date', 'asc')
+                ->first();
+
+            if ($nextPending && $nextPending->due_date) {
+                $newPaymentDate = $nextPending->due_date->format('Y-m-d');
+            } else {
+                // Automatically extend next_payment_date by billing period months
+                $plan = $contrato->contractType;
+                $months = $plan ? (int) $plan->billing_period_months : 1;
+                if ($months < 1) {
+                    $months = 1;
+                }
+                $oldPaymentDate = $contrato->next_payment_date;
+                $newPaymentDate = Carbon::parse($oldPaymentDate)->addMonths($months)->format('Y-m-d');
             }
-            $oldPaymentDate = $contrato->next_payment_date;
-            $newPaymentDate = Carbon::parse($oldPaymentDate)->addMonths($months)->format('Y-m-d');
         }
 
-        $contrato->update([
-            'next_payment_date' => $newPaymentDate,
-        ]);
+        $contractUpdates = ['next_payment_date' => $newPaymentDate];
+        if ($request->filled('invoice_number')) {
+            $contractUpdates['last_invoiced_at'] = $request->invoice_date ? Carbon::parse($request->invoice_date) : now();
+        }
+        $contrato->update($contractUpdates);
 
         // Log the payment in the client's status history / bitacora
         $client = $contrato->client;
@@ -141,8 +173,16 @@ class PaymentController extends Controller
         }
         if ($request->invoice_number) {
             $notes .= ' con Factura N° '.$request->invoice_number;
+            if ($request->invoice_date) {
+                $notes .= ' [Emisión: '.Carbon::parse($request->invoice_date)->format('d/m/Y').']';
+            }
         }
-        $notes .= ' (Período: '.($request->period ?: 'N/A').'). Próximo cobro extendido al '.Carbon::parse($newPaymentDate)->format('d/m/Y').'.';
+        if ($request->period_start && $request->period_end) {
+            $notes .= ' (Periodo: '.Carbon::parse($request->period_start)->format('d/m/Y').' al '.Carbon::parse($request->period_end)->format('d/m/Y').')';
+        } elseif ($request->period) {
+            $notes .= ' (Período: '.$request->period.')';
+        }
+        $notes .= '. Próximo cobro extendido al '.Carbon::parse($newPaymentDate)->format('d/m/Y').'.';
 
         $client->statusHistories()->create([
             'client_contract_id' => $contrato->id,
