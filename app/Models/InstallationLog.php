@@ -10,6 +10,7 @@ class InstallationLog extends Model
         'imei',
         'vehicle_plate',
         'vehicle_model',
+        'vehicle_alias',
         'original_group',
         'unified_group',
         'installed_at',

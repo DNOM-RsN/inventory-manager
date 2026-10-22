@@ -373,7 +373,7 @@ class TechnicianPortalController extends Controller
                         'document_model' => $contract->gpsDevice->vehicle_model ?: ($contract->gpsDevice->model ?? ''),
                         'document_year' => '',
                         'document_type' => 'Vehículo',
-                        'document_name_alias_text' => $plate,
+                        'document_name_alias_text' => $contract->gpsDevice->vehicle_alias ?: $plate,
                         'document_imei_written' => $contract->gpsDevice->imei ?? '',
                     ];
                 } elseif ($plate && isset($units[$plate])) {
@@ -392,7 +392,7 @@ class TechnicianPortalController extends Controller
                         'document_model' => $contract->externalDevice->vehicle_model ?? '',
                         'document_year' => '',
                         'document_type' => 'Vehículo',
-                        'document_name_alias_text' => $plate,
+                        'document_name_alias_text' => $contract->externalDevice->vehicle_alias ?: $plate,
                         'document_imei_written' => $contract->externalDevice->gps_imei ?? '',
                     ];
                 }
@@ -416,7 +416,7 @@ class TechnicianPortalController extends Controller
                         'document_model' => $device->vehicle_model ?: ($device->model ?? ''),
                         'document_year' => '',
                         'document_type' => 'Vehículo',
-                        'document_name_alias_text' => $plate,
+                        'document_name_alias_text' => $device->vehicle_alias ?: $plate,
                         'document_imei_written' => $device->imei ?? '',
                     ];
                 }

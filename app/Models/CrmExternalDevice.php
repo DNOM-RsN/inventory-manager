@@ -13,6 +13,7 @@ class CrmExternalDevice extends Model
         'client_id',
         'vehicle_plate',
         'vehicle_model',
+        'vehicle_alias',
         'gps_imei',
         'sim_iccid',
         'status',

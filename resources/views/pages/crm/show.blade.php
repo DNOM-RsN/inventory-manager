@@ -187,6 +187,13 @@
                                             <span
                                                 class="font-bold text-indigo-600 dark:text-indigo-400">{{ $latestContract->gpsDevice->vehicle_plate ?: 'N/A' }}</span>
                                         </div>
+                                        @if ($latestContract->gpsDevice->vehicle_alias)
+                                            <div class="flex justify-between">
+                                                <span class="text-gray-400 font-bold">Alias:</span>
+                                                <span
+                                                    class="font-bold text-indigo-700 dark:text-indigo-300">{{ $latestContract->gpsDevice->vehicle_alias }}</span>
+                                            </div>
+                                        @endif
                                         <div class="flex justify-between">
                                             <span class="text-gray-400 font-bold">Vehículo:</span>
                                             <span
@@ -203,6 +210,13 @@
                                             <span
                                                 class="font-bold text-indigo-600 dark:text-indigo-400">{{ $latestContract->externalDevice->vehicle_plate ?: 'N/A' }}</span>
                                         </div>
+                                        @if ($latestContract->externalDevice->vehicle_alias)
+                                            <div class="flex justify-between">
+                                                <span class="text-gray-400 font-bold">Alias:</span>
+                                                <span
+                                                    class="font-bold text-indigo-700 dark:text-indigo-300">{{ $latestContract->externalDevice->vehicle_alias }}</span>
+                                            </div>
+                                        @endif
                                         <div class="flex justify-between">
                                             <span class="text-gray-400 font-bold">Vehículo:</span>
                                             <span

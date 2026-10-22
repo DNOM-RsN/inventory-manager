@@ -29,6 +29,7 @@ class GpsDevice extends Model
         'programmed_at',
         'vehicle_plate',
         'vehicle_model',
+        'vehicle_alias',
         'platform_installed_at',
         'last_sync_at',
     ];

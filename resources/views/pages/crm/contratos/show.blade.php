@@ -97,6 +97,12 @@
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Placa del Vehículo</span>
                                 <span class="font-black text-gray-900 dark:text-white uppercase">{{ $contrato->gpsDevice->vehicle_plate ?? 'Sin Placa' }}</span>
                             </div>
+                            @if (!empty($contrato->gpsDevice->vehicle_alias))
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Alias del Vehículo</span>
+                                <span class="font-black text-indigo-600 dark:text-indigo-400">{{ $contrato->gpsDevice->vehicle_alias }}</span>
+                            </div>
+                            @endif
                             <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Modelo / Referencia</span>
                                 <span class="font-medium text-gray-900 dark:text-white">{{ $contrato->gpsDevice->vehicle_model ?? 'No Especificado' }}</span>
@@ -126,6 +132,12 @@
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Placa del Vehículo</span>
                                 <span class="font-black text-gray-900 dark:text-white uppercase">{{ $contrato->externalDevice->vehicle_plate ?? 'Sin Placa' }}</span>
                             </div>
+                            @if (!empty($contrato->externalDevice->vehicle_alias))
+                            <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
+                                <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Alias del Vehículo</span>
+                                <span class="font-black text-indigo-600 dark:text-indigo-400">{{ $contrato->externalDevice->vehicle_alias }}</span>
+                            </div>
+                            @endif
                             <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Modelo / Referencia</span>
                                 <span class="font-medium text-gray-900 dark:text-white">{{ $contrato->externalDevice->vehicle_model ?? 'No Especificado' }}</span>

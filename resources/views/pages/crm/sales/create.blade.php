@@ -741,6 +741,19 @@
 
                             <div class="space-y-2">
                                 <label
+                                    class="mb-2 block text-[10px] font-black uppercase tracking-widest text-indigo-500">Alias
+                                    del Vehículo <span class="text-gray-400 font-normal lowercase">(opcional)</span></label>
+                                <div class="relative group">
+                                    <input type="text" x-model="aliasInput" name="vehicle_alias"
+                                        placeholder="Ej. Camión 01 / Reparto Norte / Hilux Gris"
+                                        class="w-full rounded-xl border border-indigo-100 bg-white px-4 py-3 pl-12 text-sm font-bold text-gray-700 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 dark:border-indigo-500/20 dark:bg-gray-950 dark:text-white">
+                                    <span
+                                        class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-200 group-focus-within:text-indigo-500 transition-colors">badge</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label
                                     class="mb-2 block text-[10px] font-black uppercase tracking-widest text-indigo-500">Modelo
                                     / Marca</label>
                                 <div class="relative group">
@@ -1315,6 +1328,7 @@
 
                     // Vehículo
                     plateInput: '{{ old('vehicle_plate', '') }}',
+                    aliasInput: '{{ old('vehicle_alias', '') }}',
                     modelInput: '{{ old('vehicle_model', '') }}',
                     isLoadingPlate: false,
                     plateFound: false,
@@ -1473,6 +1487,12 @@
 
                                 if (data.log && data.log.vehicle_model && !this.modelInput) {
                                     this.modelInput = data.log.vehicle_model;
+                                }
+
+                                if (data.gps && data.gps.vehicle_alias && !this.aliasInput) {
+                                    this.aliasInput = data.gps.vehicle_alias;
+                                } else if (data.log && data.log.vehicle_alias && !this.aliasInput) {
+                                    this.aliasInput = data.log.vehicle_alias;
                                 }
 
                                 // Autocompletar GPS

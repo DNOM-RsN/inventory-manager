@@ -108,6 +108,7 @@ class SalesCrmController extends Controller implements HasMiddleware
             'log' => $log ? [
                 'imei' => $log->imei,
                 'vehicle_model' => $log->vehicle_model,
+                'vehicle_alias' => $log->vehicle_alias,
                 'installed_at' => $log->installed_at?->format('d/m/Y'),
                 'group' => $log->unified_group ?? $log->original_group,
             ] : null,
@@ -116,6 +117,8 @@ class SalesCrmController extends Controller implements HasMiddleware
                 'imei' => $gps->imei,
                 'brand' => $gps->brand,
                 'model' => $gps->model,
+                'vehicle_model' => $gps->vehicle_model,
+                'vehicle_alias' => $gps->vehicle_alias,
                 'status' => $gps->status,
                 'iccid' => $gps->simCard?->iccid,
             ] : null,
@@ -330,6 +333,7 @@ class SalesCrmController extends Controller implements HasMiddleware
                 },
             ],
             'vehicle_model' => ['nullable', 'string', 'max:255'],
+            'vehicle_alias' => ['nullable', 'string', 'max:255'],
             'gps_imei_manual' => ['nullable', 'string', 'regex:/^\d{15}$/'],
             'sim_iccid_manual' => ['nullable', 'string', 'max:255'],
             'referred_by' => ['nullable', 'integer', 'exists:users,id'],
@@ -451,6 +455,9 @@ class SalesCrmController extends Controller implements HasMiddleware
                 if (! empty($validated['vehicle_model'])) {
                     $gpsUpdate['vehicle_model'] = $validated['vehicle_model'];
                 }
+                if (! empty($validated['vehicle_alias'])) {
+                    $gpsUpdate['vehicle_alias'] = trim($validated['vehicle_alias']);
+                }
 
                 // Vincular SIM si se proporcionó una nueva
                 if (! empty($validated['sim_card_id'])) {
@@ -468,10 +475,10 @@ class SalesCrmController extends Controller implements HasMiddleware
                     'client_id' => $client->id,
                     'vehicle_plate' => strtoupper(trim($validated['vehicle_plate'])),
                     'vehicle_model' => $validated['vehicle_model'] ?? null,
+                    'vehicle_alias' => $validated['vehicle_alias'] ?? null,
                     'gps_imei' => $validated['gps_imei_manual'] ?? null,
                     'sim_iccid' => $validated['sim_iccid_manual'] ?? null,
                     'status' => 'active',
-
                 ]);
                 $externalDeviceId = $extDevice->id;
             }
@@ -491,6 +498,9 @@ class SalesCrmController extends Controller implements HasMiddleware
                 $contractNotes = 'Generado automáticamente desde Nueva Venta.';
                 if (empty($validated['gps_device_id']) && ! empty($validated['vehicle_plate'])) {
                     $contractNotes .= "\n\nVehículo: ".strtoupper(trim($validated['vehicle_plate'])).' ('.($validated['vehicle_model'] ?? 'N/A').')';
+                    if (! empty($validated['vehicle_alias'])) {
+                        $contractNotes .= "\nAlias: ".trim($validated['vehicle_alias']);
+                    }
                     if (! empty($validated['vehicle_vin'])) {
                         $contractNotes .= "\nVIN/Chasis: ".strtoupper(trim($validated['vehicle_vin']));
                     }
