@@ -34,9 +34,15 @@ class PaymentController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        // Process uploads independently
+        // Process uploads independently or share single file
         $voucherPath = $request->hasFile('voucher') ? $request->file('voucher')->store('vouchers', 'public') : null;
         $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : null;
+
+        if (! $invoicePath && $voucherPath && ! empty($request->invoice_number)) {
+            $invoicePath = $voucherPath;
+        } elseif (! $voucherPath && $invoicePath) {
+            $voucherPath = $invoicePath;
+        }
 
         // Calculate tax breakdown if invoice number is provided
         $totalAmount = (float) $request->amount;

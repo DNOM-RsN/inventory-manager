@@ -810,16 +810,29 @@
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-2 gap-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-data="{ separateInvoice: false }">
                                     <div>
-                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Comprobante / Voucher</label>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto / Comprobante de Pago o Factura</label>
                                         <input type="file" name="voucher" accept="image/*,application/pdf"
                                             class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                        <p class="text-[10px] text-gray-400 mt-1">Sube el comprobante bancario o foto/PDF de la factura.</p>
                                     </div>
                                     <div>
-                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Archivo de Factura (PDF/Imagen)</label>
-                                        <input type="file" name="invoice_file" accept="image/*,application/pdf"
-                                            class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-400">Factura Independiente</label>
+                                            <label class="text-[10px] text-brand-600 dark:text-brand-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                                <input type="checkbox" x-model="separateInvoice" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                                <span>¿Archivo por separado?</span>
+                                            </label>
+                                        </div>
+                                        <div x-show="separateInvoice" x-transition>
+                                            <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                                class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                        </div>
+                                        <div x-show="!separateInvoice" class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-lg border border-dashed border-gray-200 dark:border-gray-700">
+                                            <span class="material-symbols-outlined text-sm text-brand-500">check_circle</span>
+                                            <span>Se usará el mismo comprobante/foto adjunto como respaldo.</span>
+                                        </div>
                                     </div>
                                 </div>
 

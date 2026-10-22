@@ -746,22 +746,37 @@
                         </div>
 
                         <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">N° Factura</label>
-                            <input type="text" name="invoice_number" required placeholder="000-001-01-xxxx"
+                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">N° Factura (Opcional)</label>
+                            <input type="text" name="invoice_number" placeholder="000-001-01-xxxx"
                                 class="w-full rounded-xl border border-gray-250 bg-gray-50/50 px-3 py-2.5 text-sm font-semibold text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600">
                         </div>
                     </div>
 
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Comprobante de Pago (Imagen/PDF)</label>
-                        <input type="file" name="voucher" accept="image/*,application/pdf"
-                            class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                    </div>
+                    <div class="space-y-3" x-data="{ separateInvoice: false }">
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                            <input type="file" name="voucher" accept="image/*,application/pdf"
+                                class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            <p class="text-[10px] text-gray-400">Sube el comprobante bancario o foto/PDF de la factura.</p>
+                        </div>
 
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Factura Escaneada / PDF (Opcional)</label>
-                        <input type="file" name="invoice_file" accept="image/*,application/pdf"
-                            class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Factura Independiente</label>
+                                <label class="text-[10px] text-indigo-600 dark:text-indigo-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                    <input type="checkbox" x-model="separateInvoice" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span>¿Archivo por separado?</span>
+                                </label>
+                            </div>
+                            <div x-show="separateInvoice" x-transition>
+                                <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                    class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            </div>
+                            <div x-show="!separateInvoice" class="flex items-center gap-2 text-[10px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2 rounded-lg border border-dashed border-gray-200 dark:border-gray-700">
+                                <span class="material-symbols-outlined text-xs text-indigo-500">check_circle</span>
+                                <span>Se usará el mismo comprobante/foto adjunto como respaldo.</span>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="pt-3 border-t border-gray-150 dark:border-gray-700 flex justify-end gap-2.5">

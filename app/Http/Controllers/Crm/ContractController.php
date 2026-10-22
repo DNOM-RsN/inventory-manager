@@ -213,6 +213,12 @@ class ContractController extends Controller
             $voucherPath = $request->hasFile('voucher') ? $request->file('voucher')->store('vouchers', 'public') : null;
             $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : null;
 
+            if (! $invoicePath && $voucherPath && ! empty($validated['invoice_number'])) {
+                $invoicePath = $voucherPath;
+            } elseif (! $voucherPath && $invoicePath) {
+                $voucherPath = $invoicePath;
+            }
+
             $totalAmount = (float) $validated['amount'];
             $subtotal = ! empty($validated['invoice_number']) ? round($totalAmount / 1.15, 2) : $totalAmount;
             $taxAmount = ! empty($validated['invoice_number']) ? round($totalAmount - $subtotal, 2) : 0;

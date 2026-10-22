@@ -466,13 +466,13 @@
                                             </select>
                                         </div>
 
-                                        <!-- Comprobante / Voucher -->
+                                        <!-- Comprobante / Voucher / Factura -->
                                         <div>
                                             <label
-                                                class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Comprobante
-                                                de Pago (Voucher)</label>
-                                            <input type="file" name="payment_voucher"
+                                                class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                                            <input type="file" name="payment_voucher" accept="image/*,application/pdf"
                                                 class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                            <p class="text-[10px] text-gray-400 mt-1">Sube la foto del depósito bancario, recibo o factura emitida.</p>
                                         </div>
 
                                         <!-- Checkbox registrar factura fiscal -->
@@ -516,11 +516,22 @@
                                                 </div>
                                             </div>
                                             <div>
-                                                <label
-                                                    class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Archivo
-                                                    de Factura (PDF/Imagen)</label>
-                                                <input type="file" name="payment_invoice_file" accept="image/*,application/pdf"
-                                                    class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                                <div class="flex items-center justify-between mb-1.5">
+                                                    <label class="block text-xs font-bold uppercase tracking-widest text-gray-400">Archivo de Factura</label>
+                                                    <label class="text-[10px] text-brand-600 dark:text-brand-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                                        <input type="checkbox" x-model="separateInvoiceFile" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                                        <span>¿Es un archivo por separado?</span>
+                                                    </label>
+                                                </div>
+                                                <div x-show="separateInvoiceFile" x-transition>
+                                                    <input type="file" name="payment_invoice_file" accept="image/*,application/pdf"
+                                                        class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                                    <p class="text-[10px] text-gray-400 mt-1">Usa esto si tienes un PDF fiscal distinto al voucher bancario.</p>
+                                                </div>
+                                                <div x-show="!separateInvoiceFile" class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
+                                                    <span class="material-symbols-outlined text-sm text-brand-500">check_circle</span>
+                                                    <span>Se usará automáticamente la foto/comprobante adjuntado arriba.</span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -1273,6 +1284,7 @@
                     amount: '{{ old('amount', '') }}',
                     immediatePayment: false,
                     requiresInvoice: false,
+                    separateInvoiceFile: false,
                     startDate: '{{ old('start_date', now()->format('Y-m-d')) }}',
                     nextPaymentDate: '{{ old('next_payment_date', now()->format('Y-m-d')) }}',
                     selectedPlanMonths: 1,

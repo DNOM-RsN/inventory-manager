@@ -522,10 +522,16 @@ class SalesCrmController extends Controller implements HasMiddleware
 
                 // 4. Generar Calendario de Pagos o Registrar Pago Validado de inmediato
                 if ($isPaidImmediately) {
-                    // Process uploads
+                    // Process uploads (un solo archivo sirve para comprobante y factura si no se subió por separado)
                     $voucherPath = $request->hasFile('payment_voucher') ? $request->file('payment_voucher')->store('vouchers', 'public') : null;
                     $invoiceFile = $request->file('payment_invoice_file') ?: $request->file('invoice_file');
                     $invoicePath = $invoiceFile ? $invoiceFile->store('invoices', 'public') : null;
+
+                    if (! $invoicePath && $voucherPath && ! empty($validated['invoice_number'])) {
+                        $invoicePath = $voucherPath;
+                    } elseif (! $voucherPath && $invoicePath) {
+                        $voucherPath = $invoicePath;
+                    }
 
                     // Pago único por el monto TOTAL del plan (el cliente cubre todos los meses de una sola vez)
                     $totalAmount = (float) $validated['amount'];
