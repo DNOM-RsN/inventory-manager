@@ -139,14 +139,32 @@ class DistributionController extends Controller implements HasMiddleware
             $this->authorize('createFromPoint', Distribution::class);
         }
 
+        @set_time_limit(300);
+
         try {
-            $this->distributionService->createDistribution(
+            $distribution = $this->distributionService->createDistribution(
                 $request->validated(),
                 Auth::id() ?? 1
             );
 
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Despacho procesado exitosamente.',
+                    'redirect' => route('inventory.distributions.index'),
+                    'distribution_id' => $distribution->id,
+                ]);
+            }
+
             return redirect()->route('inventory.distributions.index')->with('success', 'Despacho procesado exitosamente.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
             return back()->withErrors(['error' => $e->getMessage()])->withInput();
         }
     }

@@ -14,6 +14,7 @@
         <form action="{{ route('inventory.distributions.store') }}" method="POST" class="space-y-6"
             @submit.prevent="submitForm">
             @csrf
+            <input type="hidden" name="payload_json" id="payload_json">
 
             <!-- Header Configuration -->
             @if ($errors->any())
@@ -406,18 +407,6 @@
                                 </div>
                             </div>
                         </div>
-
-                        <!-- Hidden Inputs para enviar los datos de los items en el form submit -->
-                        <template x-for="(item, iIndex) in drop.items" :key="item.uid || iIndex">
-                            <div>
-                                <input type="hidden" :name="'drops[' + index + '][items][' + iIndex + '][id]'"
-                                    :value="item.id">
-                                <input type="hidden" :name="'drops[' + index + '][items][' + iIndex + '][type]'"
-                                    :value="item.type">
-                                <input type="hidden" :name="'drops[' + index + '][items][' + iIndex + '][quantity]'"
-                                    :value="item.quantity">
-                            </div>
-                        </template>
                     </div>
                 </template>
 
@@ -1040,9 +1029,105 @@
                             });
                     },
 
-                    submitForm(e) {
-                        // Optional: Validate counts match targets
-                        e.target.submit();
+                    async submitForm(e) {
+                        const recipientSelect = document.querySelector('select[name="recipient_id"]');
+                        const recipientId = recipientSelect ? recipientSelect.value : null;
+
+                        if (!recipientId) {
+                            Swal.fire('Atención', 'Debes seleccionar un técnico receptor.', 'warning');
+                            return;
+                        }
+
+                        if (!this.drops || this.drops.length === 0) {
+                            Swal.fire('Atención', 'Debes agregar al menos un punto de entrega.', 'warning');
+                            return;
+                        }
+
+                        const hasEmptyDrop = this.drops.some(d => !d.items || d.items.length === 0);
+                        if (hasEmptyDrop) {
+                            Swal.fire('Atención', 'Todos los puntos de entrega deben tener al menos un item.', 'warning');
+                            return;
+                        }
+
+                        const totalGps = this.drops.reduce((acc, d) => acc + (d.items || []).filter(i => (i.type || 'gps') === 'gps').length, 0);
+                        const totalMaterials = this.drops.reduce((acc, d) => acc + (d.items || []).filter(i => i.type === 'material').length, 0);
+
+                        Swal.fire({
+                            title: 'Procesando Despacho',
+                            html: `
+                                <div class="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+                                    <p class="font-bold text-base text-gray-800 dark:text-white">Registrando ${totalGps} GPS y ${totalMaterials} materiales</p>
+                                    <p class="text-xs text-gray-500">Por favor espera un momento mientras el servidor procesa los lotes e inventario...</p>
+                                </div>
+                            `,
+                            allowOutsideClick: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                            }
+                        });
+
+                        const payload = {
+                            recipient_id: recipientId,
+                            source_id: this.sourceId || null,
+                            type: this.type || null,
+                            destination: this.destination || null,
+                            is_direct: this.isDirect ? 1 : 0,
+                            notes: document.querySelector('textarea[name="notes"]')?.value || null,
+                            drops: this.drops.map(drop => ({
+                                point_id: drop.point_id,
+                                notes: drop.notes || null,
+                                items: (drop.items || []).map(item => ({
+                                    id: item.id,
+                                    type: item.type || 'gps',
+                                    quantity: parseInt(item.quantity, 10) || 1
+                                }))
+                            }))
+                        };
+
+                        const payloadInput = document.getElementById('payload_json');
+                        if (payloadInput) {
+                            payloadInput.value = JSON.stringify(payload);
+                        }
+
+                        try {
+                            const res = await fetch("{{ route('inventory.distributions.store') }}", {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value
+                                },
+                                body: JSON.stringify(payload)
+                            });
+
+                            const data = await res.json();
+
+                            if (res.ok && data.success) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Despacho Exitoso',
+                                    text: data.message || 'Despacho procesado exitosamente.',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                }).then(() => {
+                                    window.location.href = data.redirect || "{{ route('inventory.distributions.index') }}";
+                                });
+                            } else {
+                                let errorMsg = data.message || 'Error al procesar el despacho.';
+                                if (data.errors) {
+                                    errorMsg = Object.values(data.errors).flat().join('<br>');
+                                }
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Error al Procesar Despacho',
+                                    html: errorMsg,
+                                    confirmButtonText: 'Entendido'
+                                });
+                            }
+                        } catch (err) {
+                            console.error(err);
+                            Swal.fire('Error', 'Ocurrió un error inesperado al enviar los datos al servidor.', 'error');
+                        }
                     }
                 }
             }

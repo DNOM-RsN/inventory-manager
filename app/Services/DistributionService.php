@@ -54,7 +54,7 @@ class DistributionService
                 'user_id' => $issuerId,
                 'recipient_id' => $data['recipient_id'],
                 'destination' => $destination,
-                'type' => $data['type'],
+                'type' => $data['type'] ?? 'internal',
                 'is_direct' => $isDirect,
                 'source_id' => $sourceId,
                 'source_type' => $sourceType,
@@ -100,9 +100,20 @@ class DistributionService
             ]);
 
             if (isset($dropData['items']) && is_array($dropData['items'])) {
+                $items = collect($dropData['items']);
+                $newGpsIds = $items->filter(fn ($i) => empty($i['is_existing_dist_item']) && (($i['type'] ?? 'gps') === 'gps'))
+                    ->pluck('id')->filter()->unique();
+
+                $gpsMap = $newGpsIds->isNotEmpty()
+                    ? GpsDevice::whereIn('id', $newGpsIds)->get()->keyBy('id')
+                    : collect();
+
                 foreach ($dropData['items'] as $itemData) {
                     // Pasamos el punto de distribución para que GPS quede instalado en entrega directa
                     $itemData['_point_id'] = $point?->id;
+                    if (isset($itemData['id']) && $gpsMap->has($itemData['id'])) {
+                        $itemData['_gps_model'] = $gpsMap->get($itemData['id']);
+                    }
                     $this->addItemToDrop($distribution, $drop, $itemData);
                 }
             }
@@ -138,7 +149,7 @@ class DistributionService
 
             // Si es un GPS y ya está entregado (por ser distribución directa), actualizamos el punto de ubicación
             if ($drop->status === 'delivered' && $distItem->itemable_type === GpsDevice::class) {
-                $gps = $distItem->itemable;
+                $gps = $itemData['_gps_model'] ?? $distItem->itemable;
                 if ($gps) {
                     $gps->update([
                         'distribution_point_id' => $drop->distribution_point_id,
@@ -154,8 +165,10 @@ class DistributionService
      */
     protected function createDistributionItemFromSource(Distribution $distribution, array $itemData): DistributionItem
     {
-        if ($itemData['type'] === 'gps') {
-            $gps = GpsDevice::findOrFail($itemData['id']);
+        $type = $itemData['type'] ?? 'gps';
+
+        if ($type === 'gps') {
+            $gps = $itemData['_gps_model'] ?? GpsDevice::findOrFail($itemData['id']);
 
             // Lógica de actualización de estado del equipo
             $gps->update([
@@ -172,7 +185,7 @@ class DistributionService
             ]);
         }
 
-        if ($itemData['type'] === 'material') {
+        if ($type === 'material') {
             $material = Material::findOrFail($itemData['id']);
 
             if ($material->quantity < $itemData['quantity']) {
@@ -189,7 +202,7 @@ class DistributionService
             ]);
         }
 
-        throw new \Exception("Tipo de item no soportado: {$itemData['type']}");
+        throw new \Exception("Tipo de item no soportado: {$type}");
     }
 
     /**
