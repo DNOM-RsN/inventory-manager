@@ -73,10 +73,23 @@ export class SessionManager {
     }
 
     async startSession(sessionId, options = {}) {
-        if (this.sessions.has(sessionId)) {
+        const force = !!options.forceReconnect;
+
+        if (!force && this.sessions.has(sessionId)) {
             const existing = this.sessions.get(sessionId);
-            if (existing.status === 'connected' || existing.status === 'connecting') {
+            if (existing.status === 'connected' && existing.sock) {
                 return existing;
+            }
+        }
+
+        // Limpiar socket previo para evitar listeners duplicados
+        if (this.sessions.has(sessionId)) {
+            const prev = this.sessions.get(sessionId);
+            if (prev?.sock) {
+                try {
+                    prev.sock.ev.removeAllListeners();
+                    prev.sock.end();
+                } catch (e) {}
             }
         }
 
@@ -92,15 +105,16 @@ export class SessionManager {
             // fallback
         }
 
+        const prevData = this.sessions.get(sessionId) || {};
         const sessionData = {
             sessionId,
             sock: null,
             status: 'connecting',
-            qr: null,
-            pairingCode: null,
-            isPairingMode: !!options.isPairingMode,
-            pairingPhone: options.pairingPhone || null,
-            phone: null,
+            qr: prevData.qr || null,
+            pairingCode: prevData.pairingCode || null,
+            isPairingMode: options.isPairingMode !== undefined ? !!options.isPairingMode : !!prevData.isPairingMode,
+            pairingPhone: options.pairingPhone || prevData.pairingPhone || null,
+            phone: prevData.phone || null,
         };
 
         this.sessions.set(sessionId, sessionData);
@@ -129,7 +143,7 @@ export class SessionManager {
                 try {
                     sessionData.qr = await qrcode.toDataURL(qr, { scale: 8 });
                     sessionData.status = 'disconnected';
-                    console.log(`[QR] Nuevo QR generado para sesión [${sessionId}]`);
+                    console.log(`[QR] Código QR activo y disponible para sesión [${sessionId}]`);
                     this.notifyStatus(sessionId, 'disconnected', sessionData.qr);
                 } catch (err) {
                     console.error(`[QR] Error generando Base64 para [${sessionId}]:`, err.message);
@@ -138,29 +152,37 @@ export class SessionManager {
 
             if (connection === 'close') {
                 const statusCode = lastDisconnect?.error?.output?.statusCode;
-                const shouldReconnect = statusCode !== DisconnectReason.loggedOut && statusCode !== 405 && statusCode !== 401;
-                console.log(`[SESSION ${sessionId}] Conexión cerrada. Razón: ${statusCode}`);
+                const isLoggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401 || statusCode === 405;
+                const isRestartRequired = statusCode === 515 || statusCode === DisconnectReason.restartRequired;
 
-                if (shouldReconnect) {
-                    sessionData.status = 'connecting';
-                    this.notifyStatus(sessionId, 'connecting');
-                    const delay = (statusCode === 440 || statusCode === 503) ? 10000 : 5000;
-                    setTimeout(() => {
-                        this.startSession(sessionId);
-                    }, delay);
-                } else {
-                    console.log(`[SESSION ${sessionId}] Sesión cerrada o inválida (401/405).`);
+                console.log(`[SESSION ${sessionId}] Conexión cerrada. Código: ${statusCode} (RestartRequired: ${isRestartRequired}, LoggedOut: ${isLoggedOut})`);
+
+                if (isLoggedOut) {
+                    console.log(`[SESSION ${sessionId}] Sesión cerrada en el dispositivo. Limpiando credenciales...`);
                     sessionData.status = 'disconnected';
                     sessionData.qr = null;
                     this.notifyStatus(sessionId, 'disconnected');
 
                     setTimeout(() => {
                         fs.rmSync(sessionDir, { recursive: true, force: true });
-                        this.startSession(sessionId);
-                    }, 5000);
+                        this.startSession(sessionId, { forceReconnect: true });
+                    }, 3000);
+                    return;
                 }
+
+                // Si se escaneó el QR exitosamente (código 515) o es reconexión temporal, reconectar
+                sessionData.status = 'connecting';
+                this.notifyStatus(sessionId, 'connecting');
+
+                const delay = isRestartRequired ? 1200 : ((statusCode === 440 || statusCode === 503) ? 8000 : 3000);
+                console.log(`[SESSION ${sessionId}] Reiniciando conexión en ${delay / 1000}s...`);
+
+                setTimeout(() => {
+                    this.startSession(sessionId, { forceReconnect: true });
+                }, delay);
+
             } else if (connection === 'open') {
-                console.log(`✅ [SESSION ${sessionId}] Conexión establecida`);
+                console.log(`✅ [SESSION ${sessionId}] ¡CONEXIÓN ESTABLECIDA EXITOSAMENTE CON WHATSAPP!`);
                 sessionData.status = 'connected';
                 sessionData.qr = null;
                 sessionData.isPairingMode = false;
@@ -253,6 +275,7 @@ export class SessionManager {
 
         const cleanPhone = phone.replace(/\D/g, '');
         const sessionData = await this.startSession(sessionId, {
+            forceReconnect: true,
             isPairingMode: true,
             pairingPhone: cleanPhone,
         });
@@ -305,7 +328,6 @@ export class SessionManager {
 
         const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
 
-        // 1. Validar existencia del número en WhatsApp (Anti-Ban: no enviar a números inexistentes)
         if (!jid.endsWith('@g.us')) {
             const result = await session.sock.onWhatsApp(jid);
             if (!result || result.length === 0 || !result[0].exists) {
@@ -315,13 +337,11 @@ export class SessionManager {
             }
         }
 
-        // 2. Simulación humana de digitación (Anti-Ban)
         await session.sock.sendPresenceUpdate('composing', jid);
         const typingDuration = Math.min(Math.max(message.length * 40, 2000), 4500);
         await new Promise((resolve) => setTimeout(resolve, typingDuration));
         await session.sock.sendPresenceUpdate('paused', jid);
 
-        // 3. Envío del mensaje
         const sentMsg = await session.sock.sendMessage(jid, { text: message });
         return sentMsg;
     }
@@ -343,7 +363,6 @@ export class SessionManager {
             }
         }
 
-        // Simular preparación del adjunto
         await session.sock.sendPresenceUpdate('composing', jid);
         const attachDuration = Math.floor(Math.random() * 2000) + 2500;
         await new Promise((resolve) => setTimeout(resolve, attachDuration));
@@ -373,4 +392,3 @@ export class SessionManager {
         }
     }
 }
-
