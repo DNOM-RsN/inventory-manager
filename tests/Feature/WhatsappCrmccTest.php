@@ -150,3 +150,4 @@ test('can toggle ai enabled for a chat', function () {
 
     expect($chat->fresh()->ai_enabled)->toBeFalse();
 });
+

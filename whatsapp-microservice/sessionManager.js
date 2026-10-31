@@ -36,6 +36,71 @@ export class SessionManager {
         return dir;
     }
 
+    getLidMappingsPath(sessionId) {
+        return path.join(this.getSessionDir(sessionId), 'lid_mappings.json');
+    }
+
+    loadLidMappings(sessionId) {
+        const filePath = this.getLidMappingsPath(sessionId);
+        try {
+            if (fs.existsSync(filePath)) {
+                return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            }
+        } catch (e) {}
+        return {};
+    }
+
+    saveLidMapping(sessionId, lid, phone) {
+        if (!lid || !phone) return;
+        const cleanLid = String(lid).replace(/[^0-9]/g, '');
+        const cleanPhone = String(phone).replace(/[^0-9]/g, '');
+        if (!cleanLid || !cleanPhone || cleanLid === cleanPhone) return;
+
+        const session = this.sessions.get(sessionId);
+        if (session) {
+            if (!session.lidMap) session.lidMap = {};
+            session.lidMap[cleanLid] = cleanPhone;
+        }
+
+        try {
+            const current = this.loadLidMappings(sessionId);
+            current[cleanLid] = cleanPhone;
+            fs.writeFileSync(this.getLidMappingsPath(sessionId), JSON.stringify(current, null, 2), 'utf8');
+            console.log(`[LID_MAP][${sessionId}] Vinculado LID ${cleanLid} -> Teléfono ${cleanPhone}`);
+        } catch (e) {}
+    }
+
+    resolveSenderPhone(sessionData, msg) {
+        const remoteJid = msg.key?.remoteJid || '';
+        if (remoteJid.endsWith('@s.whatsapp.net')) {
+            return remoteJid.split('@')[0];
+        }
+
+        const rawId = remoteJid.split('@')[0];
+
+        // 1. Revisar si key.participant o alternate viene con @s.whatsapp.net
+        const alt = msg.key?.participant || msg.key?.remoteJidAlt || msg.key?.senderPn;
+        if (alt && alt.includes('@s.whatsapp.net')) {
+            const resolved = alt.split('@')[0];
+            this.saveLidMapping(sessionData.sessionId, rawId, resolved);
+            return resolved;
+        }
+
+        // 2. Revisar mapa de LIDs guardado
+        if (sessionData.lidMap && sessionData.lidMap[rawId]) {
+            return sessionData.lidMap[rawId];
+        }
+
+        // Fallback a mapa en disco
+        const diskMap = this.loadLidMappings(sessionData.sessionId);
+        if (diskMap && diskMap[rawId]) {
+            if (sessionData.lidMap) sessionData.lidMap[rawId] = diskMap[rawId];
+            return diskMap[rawId];
+        }
+
+        return rawId;
+    }
+
     getSession(sessionId) {
         return this.sessions.get(sessionId) || null;
     }
@@ -115,6 +180,7 @@ export class SessionManager {
             isPairingMode: options.isPairingMode !== undefined ? !!options.isPairingMode : !!prevData.isPairingMode,
             pairingPhone: options.pairingPhone || prevData.pairingPhone || null,
             phone: prevData.phone || null,
+            lidMap: this.loadLidMappings(sessionId),
         };
 
         this.sessions.set(sessionId, sessionData);
@@ -196,6 +262,29 @@ export class SessionManager {
             }
         });
 
+        // Capturar sincronización de contactos para mapear LIDs a números telefónicos reales
+        sock.ev.on('contacts.upsert', (contacts) => {
+            for (const c of contacts) {
+                if (c.id && c.lid) {
+                    this.saveLidMapping(sessionId, c.lid, c.id);
+                }
+            }
+        });
+
+        sock.ev.on('contacts.update', (updates) => {
+            for (const c of updates) {
+                if (c.id && c.lid) {
+                    this.saveLidMapping(sessionId, c.lid, c.id);
+                }
+            }
+        });
+
+        sock.ev.on('chats.phoneNumberShare', ({ lid, jid }) => {
+            if (lid && jid) {
+                this.saveLidMapping(sessionId, lid, jid);
+            }
+        });
+
         sock.ev.on('messages.upsert', async ({ messages, type }) => {
             if (type !== 'notify') return;
 
@@ -206,7 +295,7 @@ export class SessionManager {
             // Ignorar mensajes de grupos para evitar spam y loops de IA
             if (remoteJid.endsWith('@g.us')) return;
 
-            const phone = remoteJid.split('@')[0];
+            const phone = this.resolveSenderPhone(sessionData, msg);
             const senderName = msg.pushName || null;
 
             // 1. Mensaje de imagen
@@ -237,7 +326,7 @@ export class SessionManager {
             // 2. Mensaje de texto
             const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
             if (text) {
-                console.log(`[RECIBIDO][${sessionId}] De ${phone}: ${text}`);
+                console.log(`[RECIBIDO][${sessionId}] De ${phone} (JID: ${remoteJid}): ${text}`);
                 try {
                     await this.laravelClient.post('/message', {
                         session_id: sessionId,
