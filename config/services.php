@@ -41,4 +41,13 @@ return [
         'url' => env('BOT_MICROSERVICE_URL', 'http://localhost:3000'),
     ],
 
+    // Configuración del Agente de Inteligencia Artificial para WhatsApp CRM
+    'whatsapp_ai' => [
+        'enabled' => env('WHATSAPP_AI_ENABLED', false),
+        'provider' => env('WHATSAPP_AI_PROVIDER', 'openai'), // openai, gemini, none
+        'api_key' => env('WHATSAPP_AI_API_KEY'),
+        'model' => env('WHATSAPP_AI_MODEL', 'gpt-4o-mini'),
+        'system_prompt' => env('WHATSAPP_AI_SYSTEM_PROMPT', 'Eres un asistente virtual amable, conciso y profesional del área de atención al cliente y soporte de la empresa.'),
+    ],
+
 ];

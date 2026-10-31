@@ -1,717 +1,897 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="space-y-6" x-data="whatsappConfig()">
+<div class="space-y-6" x-data="crmccModule()">
 
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <x-common.page-breadcrumb pageTitle="Configuración WhatsApp Bot" />
+    {{-- Breadcrumb y Título --}}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">
+                CRM Conecta WhatsApp (CRMCC)
+            </h2>
+            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
+                Plataforma de comunicación multi-sesión, atención con IA y blindaje anti-baneo con Spintax
+            </p>
         </div>
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+                v4.1 Multi-Session
+            </span>
+        </div>
+    </div>
 
-        @if (session('success'))
-            <div
-                class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
-                <div class="flex items-center gap-3">
-                    <span class="material-symbols-outlined text-emerald-600">check_circle</span>
-                    <p class="text-sm font-bold text-emerald-900 dark:text-emerald-100 uppercase tracking-tight">
-                        {{ session('success') }}</p>
+    @if (session('success'))
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-500/30 dark:bg-emerald-500/10">
+            <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-emerald-600">check_circle</span>
+                <p class="text-xs font-bold text-emerald-900 dark:text-emerald-100 uppercase tracking-tight">
+                    {{ session('success') }}
+                </p>
+            </div>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm dark:border-red-500/30 dark:bg-red-500/10">
+            <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-red-600">error</span>
+                <div class="text-xs text-red-800 dark:text-red-200">
+                    @foreach ($errors->all() as $error)
+                        <p class="font-semibold">{{ $error }}</p>
+                    @endforeach
                 </div>
             </div>
-        @endif
+        </div>
+    @endif
 
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    {{-- Navegación por Pestañas --}}
+    <div class="border-b border-gray-200 dark:border-gray-800">
+        <nav class="-mb-px flex space-x-6 overflow-x-auto" aria-label="Tabs">
+            <button type="button" @click="activeTab = 'accounts'"
+                :class="activeTab === 'accounts' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">perm_phone_msg</span>
+                Cuentas & Multi-Sesión
+                <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                    {{ $accounts->count() }}
+                </span>
+            </button>
 
-            {{-- ── Panel Izquierdo: Estado de Conexión QR ──────────────────── --}}
-            <div class="xl:col-span-1 space-y-6">
+            <button type="button" @click="activeTab = 'inbox'"
+                :class="activeTab === 'inbox' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">chat</span>
+                Bandeja CRM (Live Chat)
+                @php $totalUnread = $chats->sum('unread_count'); @endphp
+                @if($totalUnread > 0)
+                    <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-red-500 text-white animate-pulse">
+                        {{ $totalUnread }}
+                    </span>
+                @endif
+            </button>
 
-                {{-- Estado Canal A (QR) --}}
-                <div
-                    class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <span class="material-symbols-outlined text-green-500">qr_code_scanner</span>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Canal A — Bot
-                            QR (Envíos)</h3>
-                    </div>
+            <button type="button" @click="activeTab = 'templates'"
+                :class="activeTab === 'templates' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">shuffle</span>
+                Plantillas & Spintax
+                <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                    {{ $templates->count() }}
+                </span>
+            </button>
 
-                    {{-- Indicador de estado --}}
-                    <div class="flex flex-col items-center gap-4 py-4">
-                        <div
-                            class="relative mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gray-50 shadow-inner dark:bg-gray-900/50">
-                            <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600"
+            <button type="button" @click="activeTab = 'ai'"
+                :class="activeTab === 'ai' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">smart_toy</span>
+                Agente de IA
+                @if($aiConfig['enabled'])
+                    <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                        ACTIVO
+                    </span>
+                @else
+                    <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-gray-100 text-gray-500 dark:bg-gray-800">
+                        OFF
+                    </span>
+                @endif
+            </button>
+
+            <button type="button" @click="activeTab = 'settings'"
+                :class="activeTab === 'settings' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">tune</span>
+                Ajustes & API Oficial
+            </button>
+        </nav>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         PESTAÑA 1: CUENTAS MULTI-SESIÓN
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="activeTab === 'accounts'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h3 class="text-base font-medium text-gray-800 dark:text-white/90">
+                    Cuentas y Números Conectados
+                </h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                    Gestiona múltiples líneas de WhatsApp para distribuir la carga de mensajes y evitar penalizaciones
+                </p>
+            </div>
+            <button type="button" @click="openNewAccountModal = true"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-brand-600 transition-all shadow-sm">
+                <span class="material-symbols-outlined text-base">add_circle</span>
+                Vincular Nueva Línea
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            @foreach ($accounts as $account)
+                <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 p-5 shadow-sm transition-all hover:shadow-md relative overflow-hidden"
+                    x-data="{
+                        status: '{{ $account->status }}',
+                        phone: '{{ $account->phone_number }}',
+                        qr: null,
+                        pairingCode: null,
+                        polling: null,
+                        startPolling() {
+                            this.fetchStatus();
+                            this.polling = setInterval(() => this.fetchStatus(), 4000);
+                        },
+                        fetchStatus() {
+                            fetch('{{ route('whatsapp.accounts.status', $account) }}')
+                                .then(r => r.json())
+                                .then(d => {
+                                    this.status = d.status || this.status;
+                                    this.qr = d.qr || null;
+                                    this.pairingCode = d.pairingCode || null;
+                                    if (d.phone) this.phone = d.phone;
+                                    if (this.status === 'connected') {
+                                        this.qr = null;
+                                    }
+                                });
+                        },
+                        init() {
+                            if (this.status !== 'connected') {
+                                this.fetchStatus();
+                            }
+                        }
+                    }">
+
+                    {{-- Indicador de línea default --}}
+                    @if ($account->is_default)
+                        <div class="absolute top-0 right-0 bg-brand-500 text-white text-[9px] font-black uppercase px-2.5 py-0.5 rounded-bl-xl tracking-widest">
+                            Principal
+                        </div>
+                    @endif
+
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center"
                                 :class="{
-                                    'text-green-500': qrStatus === 'connected',
-                                    'text-yellow-400': qrStatus === 'connecting',
-                                    'text-red-500': qrStatus === 'disconnected'
-                                }">qr_code_scanner</span>
-                            <span
-                                class="absolute right-0 top-0 h-4 w-4 rounded-full border-2 border-white dark:border-gray-800"
-                                :class="{
-                                    'bg-green-500': qrStatus === 'connected',
-                                    'bg-yellow-400 animate-pulse': qrStatus === 'connecting',
-                                    'bg-red-500': qrStatus === 'disconnected'
+                                    'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400': status === 'connected',
+                                    'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400': status === 'connecting',
+                                    'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400': status === 'disconnected'
                                 }">
-                            </span>
+                                <span class="material-symbols-outlined text-xl">
+                                    {{ $account->type === 'official_meta' ? 'verified' : 'qr_code_scanner' }}
+                                </span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800 dark:text-white/90">
+                                    {{ $account->name }}
+                                </h4>
+                                <p class="text-xs font-mono text-gray-500 dark:text-gray-400" x-text="phone || 'Sin número asignado'"></p>
+                            </div>
                         </div>
 
-                        <div class="text-center">
-                            <p class="text-sm font-black uppercase tracking-wider"
-                                :class="{
-                                    'text-green-600 dark:text-green-400': qrStatus === 'connected',
-                                    'text-yellow-600 dark:text-yellow-400': qrStatus === 'connecting',
-                                    'text-red-600 dark:text-red-400': qrStatus === 'disconnected'
-                                }"
-                                x-text="qrStatusLabel">
-                            </p>
-                            <div class="flex items-center gap-2">
-                                <p class="text-xs text-gray-400 mt-1" x-text="lastConnected"></p>
-                                <div class="mt-1 flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition-all"
-                                    :class="{
-                                        'border-emerald-200 bg-emerald-50 dark:bg-emerald-500/10': qrStatus === 'connected',
-                                        'border-amber-200 bg-amber-50 dark:bg-amber-500/10 opacity-50': generatedPairingCode,
-                                        'bg-gray-50 dark:bg-gray-900 border-gray-100 dark:border-gray-700': qrStatus !== 'connected' && !generatedPairingCode
-                                    }">
-                                    
-                                    <template x-if="qrStatus === 'connected'">
-                                        <div class="flex items-center gap-1">
-                                            <span class="text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">Online</span>
-                                            <span class="material-symbols-outlined text-[12px] text-emerald-500">check_circle</span>
-                                        </div>
-                                    </template>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider capitalize"
+                            :class="{
+                                'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400': status === 'connected',
+                                'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400': status === 'connecting',
+                                'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400': status === 'disconnected'
+                            }"
+                            x-text="status === 'connected' ? 'En Línea' : (status === 'connecting' ? 'Conectando...' : 'Desconectado')">
+                        </span>
+                    </div>
 
-                                    <template x-if="qrStatus !== 'connected'">
-                                        <div class="flex items-center gap-1">
-                                            <span class="text-[9px] font-black text-brand-500" x-text="generatedPairingCode ? '--' : countdown"></span>
-                                            <span class="material-symbols-outlined text-[10px] text-gray-300"
-                                                :class="generatedPairingCode ? 'text-amber-500' : 'animate-spin'">
-                                                <span x-text="generatedPairingCode ? 'pause_circle' : 'sync'"></span>
+                    {{-- Cuota de mensajes del día (Anti-Baneo) --}}
+                    <div class="space-y-1.5 py-3 border-y border-gray-100 dark:border-gray-800">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-gray-500 dark:text-gray-400 font-medium">Cuota Segura de Hoy:</span>
+                            <span class="font-bold text-gray-700 dark:text-gray-300">
+                                {{ $account->sent_today }} / {{ $account->daily_limit }} msgs
+                            </span>
+                        </div>
+                        @php $percentage = min(100, round(($account->sent_today / max(1, $account->daily_limit)) * 100)); @endphp
+                        <div class="w-full h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+                            <div class="h-full bg-brand-500 rounded-full transition-all duration-500" style="width: {{ $percentage }}%"></div>
+                        </div>
+                    </div>
+
+                    {{-- Acciones de la cuenta --}}
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <template x-if="status !== 'connected'">
+                                <button type="button" @click="showQrModal('{{ $account->name }}', '{{ route('whatsapp.accounts.start', $account) }}', '{{ route('whatsapp.accounts.status', $account) }}', '{{ route('whatsapp.accounts.pairing-code', $account) }}')"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-all">
+                                    <span class="material-symbols-outlined text-sm">qr_code</span>
+                                    Escanear QR
+                                </button>
+                            </template>
+
+                            <template x-if="status === 'connected'">
+                                <button type="button" @click="logoutAccount('{{ route('whatsapp.accounts.logout', $account) }}')"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 text-xs font-bold hover:bg-red-100 transition-all">
+                                    <span class="material-symbols-outlined text-sm">power_settings_new</span>
+                                    Desconectar
+                                </button>
+                            </template>
+                        </div>
+
+                        <form action="{{ route('whatsapp.accounts.destroy', $account) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta cuenta?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all">
+                                <span class="material-symbols-outlined text-base">delete</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         PESTAÑA 2: BANDEJA DE ENTRADA (LIVE CHAT CRM)
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="activeTab === 'inbox'" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[650px] rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 overflow-hidden shadow-sm">
+            
+            {{-- Columna Izquierda: Lista de Conversaciones --}}
+            <div class="lg:col-span-4 border-r border-gray-100 dark:border-gray-800 flex flex-col h-full">
+                <div class="p-4 border-b border-gray-100 dark:border-gray-800">
+                    <input type="text" x-model="searchChat" placeholder="Buscar cliente o teléfono..."
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white">
+                </div>
+
+                <div class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                    @forelse ($chats as $chat)
+                        <div @click="loadChat({{ $chat->id }})"
+                            :class="selectedChatId === {{ $chat->id }} ? 'bg-brand-50/60 dark:bg-brand-500/10' : 'hover:bg-gray-50 dark:hover:bg-gray-800/40'"
+                            class="p-4 cursor-pointer transition-all flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3 overflow-hidden">
+                                <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400 flex items-center justify-center flex-shrink-0 font-bold text-xs uppercase">
+                                    {{ substr($chat->contact_name ?? $chat->client?->name ?? 'W', 0, 2) }}
+                                </div>
+                                <div class="truncate">
+                                    <div class="flex items-center gap-1.5">
+                                        <h5 class="text-xs font-bold text-gray-800 dark:text-white truncate">
+                                            {{ $chat->contact_name ?? $chat->client?->name ?? $chat->phone_number }}
+                                        </h5>
+                                        @if($chat->requires_human_attention)
+                                            <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                                Atención Humana
                                             </span>
-                                        </div>
-                                    </template>
+                                        @endif
+                                    </div>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
+                                        {{ $chat->last_message ?? 'Sin mensajes recientes' }}
+                                    </p>
                                 </div>
                             </div>
-                            
-                            <button x-show="qrStatus === 'connected'" @click="logout()" type="button"
-                                class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 text-[10px] font-black uppercase tracking-widest hover:bg-red-100 dark:hover:bg-red-500/20 transition-all active:scale-95">
-                                <span class="material-symbols-outlined text-sm">logout</span>
-                                Cerrar Sesión
-                            </button>
 
-                            <template x-if="qrStatus !== 'connected'">
-                                <div class="mt-6 border-t border-gray-100 dark:border-gray-700 pt-6">
-                                    <div class="flex items-center justify-center gap-4 mb-6">
-                                        <button @click="pairingMode = 'qr'" :class="pairingMode === 'qr' ? 'bg-brand-500 text-white shadow-md' : 'bg-gray-100 text-gray-400 dark:bg-gray-700'"
-                                            class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
-                                            Escanear QR
-                                        </button>
-                                        <button @click="pairingMode = 'code'" :class="pairingMode === 'code' ? 'bg-brand-500 text-white shadow-md' : 'bg-gray-100 text-gray-400 dark:bg-gray-700'"
-                                            class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">
-                                            Vincular por Código
-                                        </button>
+                            <div class="text-right flex-shrink-0">
+                                <span class="text-[10px] text-gray-400 font-medium">
+                                    {{ $chat->last_message_at?->diffForHumans(null, true, true) ?? '' }}
+                                </span>
+                                @if($chat->unread_count > 0)
+                                    <span class="block mt-1 px-1.5 py-0.2 text-[9px] font-bold rounded-full bg-brand-500 text-white text-center">
+                                        {{ $chat->unread_count }}
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <div class="p-8 text-center text-xs text-gray-400 font-medium">
+                            No hay conversaciones registradas aún.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- Columna Derecha: Vista del Chat Interactivo --}}
+            <div class="lg:col-span-8 flex flex-col h-full bg-gray-50/50 dark:bg-gray-900/40">
+                <template x-if="selectedChat">
+                    <div class="flex flex-col h-full">
+                        {{-- Cabecera del chat seleccionado --}}
+                        <div class="p-4 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-800 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center text-xs font-bold">
+                                    <span class="material-symbols-outlined text-sm">person</span>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-gray-800 dark:text-white" x-text="selectedChat.contact_name || selectedChat.phone_number"></h4>
+                                    <p class="text-[10px] text-gray-400" x-text="'+' + selectedChat.phone_number"></p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button type="button" @click="toggleAiForChat()"
+                                    :class="selectedChat.ai_enabled ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15' : 'bg-gray-100 text-gray-500'"
+                                    class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all">
+                                    <span class="material-symbols-outlined text-sm">smart_toy</span>
+                                    <span x-text="selectedChat.ai_enabled ? 'IA Activa' : 'IA Silenciada'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {{-- Lista de burbujas de mensajes --}}
+                        <div class="flex-1 overflow-y-auto p-4 space-y-3" id="chatMessagesContainer">
+                            <template x-for="msg in activeMessages" :key="msg.id">
+                                <div class="flex flex-col" :class="msg.direction === 'outbound' ? 'items-end' : 'items-start'">
+                                    <div class="max-w-[75%] rounded-2xl px-4 py-2.5 shadow-sm text-xs"
+                                        :class="msg.direction === 'outbound' 
+                                            ? 'bg-brand-500 text-white rounded-br-none' 
+                                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-100 dark:border-gray-700 rounded-bl-none'">
+                                        
+                                        <p class="whitespace-pre-wrap" x-text="msg.message"></p>
                                     </div>
-
-                                    {{-- Modo QR --}}
-                                    <div x-show="pairingMode === 'qr'" class="animate-fadeIn">
-                                        <template x-if="qrBase64">
-                                            <div class="p-2 bg-white rounded-2xl shadow-sm border border-gray-100 dark:bg-gray-900 dark:border-gray-700 mx-auto transition-all">
-                                                <img :src="qrBase64" class="w-48 h-48 rounded-xl object-contain mx-auto" alt="WhatsApp QR Code">
-                                                <p class="text-[10px] text-center text-gray-400 font-bold uppercase tracking-widest mt-2 mb-1">Escanea este código</p>
-                                            </div>
+                                    <div class="flex items-center gap-1.5 mt-1 text-[9px] text-gray-400 px-1">
+                                        <span x-text="formatDate(msg.created_at)"></span>
+                                        <template x-if="msg.sender_type === 'ai_bot'">
+                                            <span class="px-1 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/40 text-[8px] font-bold">IA Bot</span>
                                         </template>
-                                        <template x-if="!qrBase64">
-                                            <div class="py-12 text-center">
-                                                <span class="material-symbols-outlined text-4xl text-gray-200 animate-pulse">qr_code_2</span>
-                                                <p class="text-[10px] text-gray-400 uppercase mt-2">Esperando código QR...</p>
-                                            </div>
-                                        </template>
-                                    </div>
-
-                                    {{-- Modo Código de Teléfono --}}
-                                    <div x-show="pairingMode === 'code'" class="animate-fadeIn space-y-4">
-                                        <div class="space-y-1.5">
-                                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Tu número de WhatsApp</label>
-                                            <div class="flex gap-2">
-                                                <input type="text" x-model="pairingPhone" placeholder="Ej: 50499999999"
-                                                    class="flex-1 rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm font-medium transition-all focus:border-brand-500 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-900">
-                                                <button @click="requestPairingCode()" :disabled="!pairingPhone || isRequestingCode"
-                                                    class="rounded-2xl bg-brand-600 px-4 py-3 text-white hover:bg-brand-700 disabled:opacity-50 transition-all">
-                                                    <span class="material-symbols-outlined text-sm" x-show="!isRequestingCode">vpn_key</span>
-                                                    <span class="material-symbols-outlined text-sm animate-spin" x-show="isRequestingCode">progress_activity</span>
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <template x-if="generatedPairingCode">
-                                            <div class="p-4 bg-emerald-50 dark:bg-emerald-500/10 rounded-2xl border border-emerald-100 dark:border-emerald-500/20 text-center animate-bounceIn">
-                                                <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-black uppercase tracking-widest mb-3">Tu Código de Vinculación</p>
-                                                <div class="flex justify-center gap-2">
-                                                    <template x-for="char in generatedPairingCode.split('')">
-                                                        <span class="w-8 h-10 flex items-center justify-center bg-white dark:bg-gray-800 rounded-lg shadow-sm text-lg font-black text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/30" x-text="char"></span>
-                                                    </template>
-                                                </div>
-                                                <p class="text-[9px] text-gray-400 mt-4 leading-tight italic">Ingresa este código en tu WhatsApp móvil:<br>Dispositivos vinculados > Vincular con número de teléfono</p>
-                                                
-                                                <button @click="cancelPairing()" 
-                                                    class="mt-4 w-full py-2 px-4 rounded-xl border border-red-200 text-red-600 text-[10px] font-bold uppercase tracking-widest hover:bg-red-50 transition-all">
-                                                    Cancelar y volver a QR
-                                                </button>
-                                            </div>
+                                        <template x-if="msg.sender_type === 'human_agent'">
+                                            <span class="px-1 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 text-[8px] font-bold">Asesor</span>
                                         </template>
                                     </div>
                                 </div>
                             </template>
                         </div>
-                    </div>
 
-                    <div class="mt-6 rounded-2xl bg-gray-50 dark:bg-gray-900/50 p-4 text-xs text-gray-500 dark:text-gray-400 space-y-1.5"
-                        x-show="!qrBase64 && qrStatus !== 'connected' && pairingMode === 'qr'">
-                        <p class="font-bold uppercase tracking-wider text-gray-400 text-[10px]">Instrucciones</p>
-                        <p>1. Inicia el servicio Node.js ejecutando <code
-                                class="bg-gray-200 dark:bg-gray-800 px-1 py-0.5 rounded text-gray-700 dark:text-gray-300 font-mono">npm
-                                run bot</code>.</p>
-                        <p>2. El QR aparecerá en esta pantalla automáticamente.</p>
-                        <p>3. Escanéalo con WhatsApp → Dispositivos Vinculados.</p>
+                        {{-- Input para responder como asesor --}}
+                        <div class="p-3 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-800">
+                            <form @submit.prevent="sendReply()" class="flex items-center gap-2">
+                                <input type="text" x-model="replyText" placeholder="Escribe un mensaje como asesor humano..."
+                                    class="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white">
+                                <button type="submit" :disabled="!replyText.trim() || sendingReply"
+                                    class="inline-flex items-center justify-center p-2 rounded-xl bg-brand-500 text-white hover:bg-brand-600 transition-all disabled:opacity-50">
+                                    <span class="material-symbols-outlined text-base">send</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
+                </template>
+
+                <template x-if="!selectedChat">
+                    <div class="flex flex-col items-center justify-center h-full text-center p-8">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 dark:text-gray-600 mb-2">forum</span>
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                            Selecciona una conversación de la lista
+                        </p>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         PESTAÑA 3: PLANTILLAS & SPINTAX ANTI-BANEO
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="activeTab === 'templates'" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {{-- Formulario de Crear Plantilla --}}
+            <div class="lg:col-span-5 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 p-6 shadow-sm">
+                <div class="mb-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
+                        Crear / Editar Plantilla Spintax
+                    </h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        Usa sintaxis <code class="text-brand-500 font-mono font-bold">{opcion1|opcion2}</code> para generar miles de combinaciones.
+                    </p>
                 </div>
 
-                {{-- Estado Canal B (API Oficial) --}}
-                <div
-                    class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <span class="material-symbols-outlined text-blue-500">hub</span>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Canal B — API
-                            Oficial</h3>
+                <form action="{{ route('whatsapp.templates.store') }}" method="POST" class="space-y-4">
+                    @csrf
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Título de la Plantilla</label>
+                        <input type="text" name="title" required placeholder="Ej: Recordatorio Cobro Suave"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 dark:text-white">
                     </div>
 
-                    <div class="flex items-center justify-between">
-                        <div class="space-y-0.5">
-                            <p class="text-xs font-bold text-gray-700 dark:text-gray-300">Estado API</p>
-                            <p class="text-[10px] text-gray-400">Webhook de Meta configurado</p>
-                        </div>
-                        <span
-                            class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold
-                            {{ $setting->official_phone_number_id ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400' }}">
-                            <span
-                                class="h-1.5 w-1.5 rounded-full {{ $setting->official_phone_number_id ? 'bg-blue-500' : 'bg-gray-400' }}"></span>
-                            {{ $setting->official_phone_number_id ? 'Configurado' : 'Sin configurar' }}
-                        </span>
-                    </div>
-                </div>
-
-                {{-- Prueba de Conexión --}}
-                <div
-                    class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all hover:shadow-md">
-                    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <span class="material-symbols-outlined text-emerald-500">send</span>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Prueba de
-                            Conexión</h3>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Categoría</label>
+                        <select name="category" required class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                            <option value="payment_reminder">Recordatorio de Pago / Cobranza</option>
+                            <option value="contract">Renovación de Contrato</option>
+                            <option value="welcome">Bienvenida / Saludo</option>
+                            <option value="marketing">Campaña / Promoción</option>
+                            <option value="general">Mensaje General</option>
+                        </select>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Número de
-                                WhatsApp</label>
-                            <input type="text" x-model="testPhone" placeholder="Ej: 50499999999"
-                                class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm font-medium transition-all focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/5 dark:border-gray-700 dark:bg-gray-900">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold uppercase text-gray-500">Contenido con Spintax</label>
+                            <span class="text-[10px] text-gray-400 font-mono">Variables: {cliente}, {monto}, {fecha}, {placa}</span>
                         </div>
+                        <textarea name="content" x-model="sampleSpintax" rows="6" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-3 text-xs font-mono focus:ring-brand-500 dark:text-white"></textarea>
+                    </div>
 
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Mensaje de
-                                Prueba (Opcional)</label>
-                            <textarea x-model="testMessage" placeholder="Escribe aquí el mensaje que quieres probar..." rows="3"
-                                class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-sm font-medium transition-all focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/5 dark:border-gray-700 dark:bg-gray-900 resize-none"></textarea>
-                        </div>
-
-                        <button type="button" @click="sendTest()"
-                            :disabled="isSendingTest || qrStatus !== 'connected' || !testPhone"
-                            class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed">
-                            <span class="material-symbols-outlined text-sm" x-show="!isSendingTest">bolt</span>
-                            <span class="material-symbols-outlined text-sm animate-spin"
-                                x-show="isSendingTest">progress_activity</span>
-                            <span x-text="isSendingTest ? 'Enviando...' : 'Enviar Mensaje de Prueba'"></span>
+                    <div class="flex items-center justify-between pt-2">
+                        <button type="button" @click="testSpintaxPreview()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold transition-all">
+                            <span class="material-symbols-outlined text-sm">visibility</span>
+                            Probar Variaciones
                         </button>
-
-                        <p class="text-[9px] text-center text-gray-400 italic">Se enviará un mensaje informativo para
-                            validar el Canal A.</p>
-                    </div>
-                </div>
-
-                {{-- Configuración de Manual PDF único para Clientes --}}
-                <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all hover:shadow-md">
-                    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <span class="material-symbols-outlined text-rose-500">picture_as_pdf</span>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Manual PDF para Clientes</h3>
-                    </div>
-
-                    <form action="{{ route('whatsapp.upload-manual') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
-                        @csrf
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Archivo PDF (Único y Reemplazable)</label>
-                            <input type="file" name="manual_pdf" accept="application/pdf" required
-                                class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 px-4 py-3 text-xs font-medium transition-all file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-700 hover:file:bg-rose-100 dark:border-gray-700 dark:bg-gray-900 dark:file:bg-rose-500/10 dark:file:text-rose-400">
-                        </div>
-
-                        <div class="flex items-center justify-between text-[10px] text-gray-400">
-                            <span>Carpeta: <code class="font-mono text-rose-500">public/manualbot</code></span>
-                            <span>Estado: <strong class="text-emerald-600 dark:text-emerald-400">{{ \Illuminate\Support\Facades\File::exists(public_path('manualbot/Manual_Plataforma_GPS.pdf')) ? 'Configurado' : 'No existe' }}</strong></span>
-                        </div>
 
                         <button type="submit"
-                            class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-6 py-3 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-rose-500/20 hover:bg-rose-700 transition-all active:scale-95">
-                            <span class="material-symbols-outlined text-sm">upload_file</span>
-                            Subir y Reemplazar Manual
+                            class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white uppercase tracking-wider hover:bg-brand-600 transition-all">
+                            Guardar Plantilla
                         </button>
+                    </div>
+                </form>
 
-                        <p class="text-[9px] text-center text-gray-400 italic">Este archivo se enviará automáticamente por WhatsApp junto con las credenciales.</p>
-                    </form>
+                {{-- Visualizador de Variaciones en Vivo --}}
+                <div x-show="generatedVariants.length > 0" class="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800 space-y-2">
+                    <p class="text-[10px] font-black uppercase tracking-wider text-brand-500">
+                        Variaciones Únicas Generadas para Anti-Baneo:
+                    </p>
+                    <div class="space-y-2">
+                        <template x-for="(variant, idx) in generatedVariants" :key="idx">
+                            <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/80 border border-gray-100 dark:border-gray-700 text-[11px] font-mono text-gray-700 dark:text-gray-300">
+                                <span class="font-bold text-brand-500" x-text="'#' + (idx + 1) + ': '"></span>
+                                <span x-text="variant"></span>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
 
-            {{-- ── Panel Derecho: Credenciales + Toggles ───────────────────── --}}
-            <div class="xl:col-span-2 space-y-6">
+            {{-- Lista de Plantillas Guardadas --}}
+            <div class="lg:col-span-7 space-y-4">
+                <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 p-6 shadow-sm">
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight mb-4">
+                        Plantillas Activas en el Sistema
+                    </h3>
 
-                {{-- Credenciales API Oficial --}}
-                <div
-                    class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:p-8">
-                    <div class="flex items-center gap-3 mb-8 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <span class="material-symbols-outlined text-brand-500">key</span>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Credenciales
-                            API Oficial (Canal B)</h3>
-                    </div>
-
-                    <form action="{{ route('whatsapp.credentials.update') }}" method="POST" class="space-y-5">
-                        @csrf
-                        @method('PUT')
-
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Phone Number
-                                ID</label>
-                            <div class="relative">
-                                <span
-                                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">smartphone</span>
-                                <input type="text" name="official_phone_number_id"
-                                    value="{{ $setting->official_phone_number_id }}" placeholder="ej. 123456789012345"
-                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
-                            </div>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Access
-                                Token</label>
-                            <div class="relative">
-                                <span
-                                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">lock</span>
-                                <input type="password" name="official_access_token"
-                                    value="{{ $setting->official_access_token }}" placeholder="EAAxxxxx..."
-                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium font-mono transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
-                            </div>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Verify Token
-                                (para Webhook)</label>
-                            <div class="relative">
-                                <span
-                                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">verified</span>
-                                <input type="text" name="official_verify_token"
-                                    value="{{ $setting->official_verify_token }}"
-                                    placeholder="tu-token-secreto-personalizado"
-                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
-                            </div>
-                            <p class="px-1 text-[10px] text-gray-400">URL de Webhook a registrar en Meta: <span
-                                    class="font-mono font-bold text-brand-500">{{ route('api.bot.webhook.message') }}</span>
-                            </p>
-                        </div>
-
-                        <div class="space-y-1.5">
-                            <label class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Destinatario / Grupo de Cobros (WhatsApp)</label>
-                            <div class="relative">
-                                <span
-                                    class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">group</span>
-                                <input type="text" name="whatsapp_cobros_destination"
-                                    value="{{ app_setting('whatsapp_cobros_destination') }}"
-                                    placeholder="Ej: 50499999999 o 120363024888123456@g.us"
-                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
-                            </div>
-                            <p class="px-1 text-[10px] text-gray-400">JID de grupo o número personal (con código de país) para recibir los reportes de cobro diarios. Se omite el envío directo individual al cliente.</p>
-                        </div>
-
-                        <div class="flex justify-end pt-2">
-                            <button type="submit"
-                                class="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-6 py-3 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-brand-500/20 hover:bg-brand-700 transition-all active:scale-95">
-                                <span class="material-symbols-outlined text-sm">save</span>
-                                Guardar Credenciales
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                {{-- Panel de Control: Toggles de Automatización --}}
-                <div
-                    class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:p-8">
-                    <div class="flex items-center gap-3 mb-8 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <span class="material-symbols-outlined text-brand-500">tune</span>
-                        <div>
-                            <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Panel de
-                                Control de Automatizaciones</h3>
-                            <p class="text-[10px] text-gray-400 mt-0.5">Activa o desactiva funciones del bot sin afectar la
-                                recepción de mensajes.</p>
-                        </div>
-                    </div>
-
-                    <div class="space-y-4">
-                        @php
-                            $toggles = [
-                                'toggle_payment_reminders' => [
-                                    'label' => 'Recordatorios de Pago',
-                                    'description' => 'Envía avisos automáticos de vencimiento por Canal A (QR).',
-                                    'icon' => 'notifications_active',
-                                    'color' => 'emerald',
-                                ],
-                                'toggle_promise_reminders' => [
-                                    'label' => 'Seguimiento Promesas de Pago',
-                                    'description' => 'Recuerda al cliente en la fecha acordada de pago.',
-                                    'icon' => 'event_note',
-                                    'color' => 'amber',
-                                ],
-                                'toggle_contract_reminders' => [
-                                    'label' => 'Recordatorios de Contratos',
-                                    'description' =>
-                                        'Avisa pagos próximos (3 días antes) y vencidos de planes contratados.',
-                                    'icon' => 'receipt_long',
-                                    'color' => 'rose',
-                                ],
-                                'toggle_postventa_checkin' => [
-                                    'label' => 'Check-in Post-Venta',
-                                    'description' => 'Envía mensajes de satisfacción después de la instalación.',
-                                    'icon' => 'thumb_up',
-                                    'color' => 'blue',
-                                ],
-                                'toggle_auto_menu_response' => [
-                                    'label' => 'Respuesta Automática con Menú',
-                                    'description' =>
-                                        'El bot responde con opciones de menú (Canal B). Si está apagado, los mensajes van al Inbox para atención humana.',
-                                    'icon' => 'smart_toy',
-                                    'color' => 'purple',
-                                ],
-                            ];
-                        @endphp
-
-                        @foreach ($toggles as $key => $toggle)
-                            <div
-                                class="flex items-center justify-between p-4 rounded-2xl bg-gray-50/50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-800 transition-all hover:border-gray-200 dark:hover:border-gray-700">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                        class="flex h-10 w-10 items-center justify-center rounded-xl bg-{{ $toggle['color'] }}-100 dark:bg-{{ $toggle['color'] }}-500/10">
-                                        <span
-                                            class="material-symbols-outlined text-{{ $toggle['color'] }}-500 text-lg">{{ $toggle['icon'] }}</span>
+                    <div class="space-y-3">
+                        @forelse ($templates as $tmpl)
+                            <div class="p-4 rounded-xl border border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700 transition-all bg-white dark:bg-gray-800/40">
+                                <div class="flex items-start justify-between gap-4 mb-2">
+                                    <div>
+                                        <h4 class="text-xs font-bold text-gray-800 dark:text-white">{{ $tmpl->title }}</h4>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 uppercase">
+                                            {{ $tmpl->category }}
+                                        </span>
                                     </div>
-                                    <div class="space-y-0.5">
-                                        <p class="text-xs font-bold text-gray-800 dark:text-gray-200">
-                                            {{ $toggle['label'] }}</p>
-                                        <p class="text-[10px] text-gray-400 leading-tight max-w-xs">
-                                            {{ $toggle['description'] }}</p>
+                                    <div class="flex items-center gap-1">
+                                        <form action="{{ route('whatsapp.templates.destroy', $tmpl) }}" method="POST" onsubmit="return confirm('¿Eliminar esta plantilla?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-1 rounded text-gray-400 hover:text-red-600 transition-all">
+                                                <span class="material-symbols-outlined text-base">delete</span>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
-                                <label class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center">
-                                    <input type="checkbox" class="sr-only peer"
-                                        @change="saveToggle('{{ $key }}', $event.target.checked)"
-                                        {{ $setting->{$key} ? 'checked' : '' }}>
-                                    <div
-                                        class="block h-6 w-11 rounded-full transition-colors duration-150 ease-linear peer-checked:bg-brand-500 bg-gray-200 dark:bg-white/10">
-                                    </div>
-                                    <div
-                                        class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ease-linear peer-checked:translate-x-full">
-                                    </div>
-                                </label>
+                                <p class="text-xs font-mono text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/60 p-2.5 rounded-lg whitespace-pre-wrap">
+                                    {{ $tmpl->content }}
+                                </p>
                             </div>
-                        @endforeach
-                    </div>
-                </div>
-
-                {{-- Historial de Envíos --}}
-                <div class="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 transition-all">
-                    <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-100 dark:border-gray-700">
-                        <div class="flex items-center gap-3">
-                            <span class="material-symbols-outlined text-purple-500">history</span>
-                            <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Historial de Envíos Recientes</h3>
-                        </div>
-                        <button @click="fetchLogs()" class="text-[10px] font-bold uppercase text-brand-500 hover:underline">Refrescar</button>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left">
-                            <thead>
-                                <tr class="text-[10px] font-black uppercase tracking-widest text-gray-400 border-b border-gray-50 dark:border-gray-700">
-                                    <th class="pb-3 px-2">Destino</th>
-                                    <th class="pb-3 px-2">Tipo</th>
-                                    <th class="pb-3 px-2">Estado</th>
-                                    <th class="pb-3 px-2 text-right">Fecha</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-50 dark:divide-gray-700">
-                                <template x-for="log in logs" :key="log.id">
-                                    <tr class="group hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-colors">
-                                        <td class="py-3 px-2">
-                                            <p class="text-xs font-bold text-gray-700 dark:text-gray-200" x-text="log.phone"></p>
-                                            <template x-if="log.status === 'failed' && log.error_message">
-                                                <p class="text-[9px] text-red-500 font-medium wrap-break-word mt-1 leading-tight"><span class="font-bold">Error:</span> <span x-text="log.error_message"></span></p>
-                                            </template>
-                                        </td>
-                                        <td class="py-3 px-2">
-                                            <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400" x-text="log.type"></span>
-                                        </td>
-                                        <td class="py-3 px-2">
-                                            <div class="flex items-center gap-1.5">
-                                                <span :class="log.status === 'sent' ? 'bg-emerald-500' : 'bg-red-500'" class="h-1.5 w-1.5 rounded-full"></span>
-                                                <span class="text-[10px] font-bold uppercase" :class="log.status === 'sent' ? 'text-emerald-600' : 'text-red-600'" x-text="log.status === 'sent' ? 'Enviado' : 'Fallido'"></span>
-                                            </div>
-                                        </td>
-                                        <td class="py-3 px-2 text-right">
-                                            <p class="text-[10px] text-gray-400 font-medium" x-text="new Date(log.created_at).toLocaleString()"></p>
-                                        </td>
-                                    </tr>
-                                </template>
-                                <template x-if="logs.length === 0">
-                                    <tr>
-                                        <td colspan="4" class="py-8 text-center text-xs text-gray-400 italic">No hay envíos registrados recientemente.</td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
+                        @empty
+                            <div class="p-8 text-center text-xs text-gray-400 font-medium">
+                                No hay plantillas configuradas todavía.
+                            </div>
+                        @endforelse
                     </div>
                 </div>
             </div>
         </div>
     </div>
-@endsection
 
-@push('scripts')
-    <script>
-        function whatsappConfig() {
-            return {
-                qrStatus: '{{ $setting->qr_connection_status }}',
-                qrBase64: null,
-                lastConnected: '{{ $setting->qr_last_connected_at?->diffForHumans() ?? 'Nunca conectado' }}',
-                testPhone: '',
-                testMessage: '',
-                isSendingTest: false,
-                logs: [],
-                countdown: 5,
-                pairingMode: 'qr',
-                pairingPhone: '',
-                generatedPairingCode: null,
-                isRequestingCode: false,
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         PESTAÑA 4: CONFIGURACIÓN DE IA
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="activeTab === 'ai'" class="space-y-6">
+        <div class="max-w-3xl rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 p-6 shadow-sm">
+            <div class="mb-6 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
+                        Configuración del Agente IA (Chatbot de Atención)
+                    </h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        Responde de forma natural a los clientes que te escriben, evitando respuestas robóticas y bloqueos
+                    </p>
+                </div>
+                <span class="material-symbols-outlined text-2xl text-brand-500">smart_toy</span>
+            </div>
 
-                get qrStatusLabel() {
-                    const labels = {
-                        connected: 'Conectado',
-                        connecting: 'Conectando...',
-                        disconnected: 'Desconectado',
-                    };
-                    return labels[this.qrStatus] ?? 'Desconocido';
-                },
+            <form action="{{ route('whatsapp.ai-settings.update') }}" method="POST" class="space-y-5">
+                @csrf
+                
+                <div class="flex items-center justify-between p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700">
+                    <div>
+                        <h4 class="text-xs font-bold text-gray-800 dark:text-white uppercase">Activar Agente de IA</h4>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400">Si está apagado, el sistema utilizará el Live Chat con operadores humanos o mensajes de bienvenida.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="whatsapp_ai_enabled" value="1" {{ $aiConfig['enabled'] ? 'checked' : '' }} class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                    </label>
+                </div>
 
-                // Polling cada 5 segundos para actualizar el estado del QR (más rápido para el QR)
-                init() {
-                    this.fetchQrStatus();
-                    this.fetchLogs();
-                    
-                    // Lógica del contador regresivo
-                    setInterval(() => {
-                        // Si está conectado o vinculando, pausamos el contador
-                        if (this.qrStatus === 'connected' || this.generatedPairingCode) return;
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Proveedor de IA</label>
+                        <select name="whatsapp_ai_provider" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                            <option value="openai" {{ $aiConfig['provider'] === 'openai' ? 'selected' : '' }}>OpenAI (ChatGPT 4o-mini)</option>
+                            <option value="gemini" {{ $aiConfig['provider'] === 'gemini' ? 'selected' : '' }}>Google Gemini (1.5 Flash)</option>
+                            <option value="none" {{ $aiConfig['provider'] === 'none' ? 'selected' : '' }}>Ninguno (Solo Humano / Respuestas Estáticas)</option>
+                        </select>
+                    </div>
 
-                        if (this.countdown > 1) {
-                            this.countdown--;
-                        } else {
-                            this.countdown = 5;
-                            this.fetchQrStatus();
-                            this.fetchLogs();
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Modelo</label>
+                        <input type="text" name="whatsapp_ai_model" value="{{ $aiConfig['model'] }}" placeholder="gpt-4o-mini"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold uppercase text-gray-500">API Key Secreta</label>
+                    <input type="password" name="whatsapp_ai_api_key" value="{{ $aiConfig['api_key'] ? '••••••••••••••••••••••••' : '' }}" placeholder="sk-..."
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold uppercase text-gray-500">Instrucciones del Sistema (System Prompt)</label>
+                    <textarea name="whatsapp_ai_system_prompt" rows="5" placeholder="Define cómo debe responder la IA, tono, precios y horario..."
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-3 text-xs focus:ring-brand-500 dark:text-white">{{ $aiConfig['system_prompt'] }}</textarea>
+                </div>
+
+                <div class="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 text-xs text-blue-800 dark:text-blue-300 flex items-start gap-3">
+                    <span class="material-symbols-outlined text-lg flex-shrink-0">shield</span>
+                    <p>
+                        <strong>Blindaje Anti-Baneo Integrado:</strong> El sistema calcula automáticamente un retardo de digitación proporcional al largo de la respuesta (2 a 5 segundos) y detecta bucles para no responder más de 4 mensajes continuos sin atención humana.
+                    </p>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white uppercase tracking-wider hover:bg-brand-600 transition-all">
+                        Guardar Configuración IA
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         PESTAÑA 5: AJUSTES GLOBALES & API OFICIAL (CANAL B)
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="activeTab === 'settings'" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {{-- Automatizaciones y recordatorios --}}
+            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 p-6 shadow-sm space-y-4">
+                <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
+                    Automatizaciones Activas
+                </h3>
+                <div class="divide-y divide-gray-100 dark:divide-gray-800">
+                    <div class="py-3 flex items-center justify-between">
+                        <div>
+                            <h5 class="text-xs font-bold text-gray-800 dark:text-white">Recordatorios de Pago</h5>
+                            <p class="text-[11px] text-gray-400">Envío automático antes y en fecha de cobro.</p>
+                        </div>
+                        <input type="checkbox" @change="toggleSetting('toggle_payment_reminders', $event.target.checked)"
+                            {{ $setting->toggle_payment_reminders ? 'checked' : '' }} class="rounded text-brand-500 focus:ring-brand-500">
+                    </div>
+
+                    <div class="py-3 flex items-center justify-between">
+                        <div>
+                            <h5 class="text-xs font-bold text-gray-800 dark:text-white">Renovación de Contratos</h5>
+                            <p class="text-[11px] text-gray-400">Avisos 15 días antes de vencer contratos anuales.</p>
+                        </div>
+                        <input type="checkbox" @change="toggleSetting('toggle_contract_reminders', $event.target.checked)"
+                            {{ $setting->toggle_contract_reminders ? 'checked' : '' }} class="rounded text-brand-500 focus:ring-brand-500">
+                    </div>
+
+                    <div class="py-3 flex items-center justify-between">
+                        <div>
+                            <h5 class="text-xs font-bold text-gray-800 dark:text-white">Auto-Respuesta de Menú</h5>
+                            <p class="text-[11px] text-gray-400">Responde menú inicial si la IA está apagada.</p>
+                        </div>
+                        <input type="checkbox" @change="toggleSetting('toggle_auto_menu_response', $event.target.checked)"
+                            {{ $setting->toggle_auto_menu_response ? 'checked' : '' }} class="rounded text-brand-500 focus:ring-brand-500">
+                    </div>
+                </div>
+            </div>
+
+            {{-- Envío de Prueba Manual --}}
+            <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 p-6 shadow-sm space-y-4">
+                <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">
+                    Envío de Prueba Inmediato
+                </h3>
+                <form @submit.prevent="sendTest()" class="space-y-3">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Número de Destino</label>
+                        <input type="text" x-model="testPhone" placeholder="50499887766" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Mensaje de Prueba</label>
+                        <textarea x-model="testMsg" rows="3" placeholder="Mensaje..."
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-3 text-xs focus:ring-brand-500 dark:text-white"></textarea>
+                    </div>
+                    <button type="submit" :disabled="sendingTest"
+                        class="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white uppercase tracking-wider hover:bg-brand-600 transition-all disabled:opacity-50">
+                        <span class="material-symbols-outlined text-sm">send</span>
+                        Despachar Prueba
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         MODAL: VINCULAR NUEVA CUENTA
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="openNewAccountModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen p-4 bg-gray-900/60 backdrop-blur-sm">
+            <div class="w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-100 dark:border-gray-700" @click.away="openNewAccountModal = false">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <h3 class="text-sm font-bold text-gray-800 dark:text-white uppercase">Vincular Nueva Cuenta</h3>
+                    <button @click="openNewAccountModal = false" class="text-gray-400 hover:text-gray-600">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                <form action="{{ route('whatsapp.accounts.store') }}" method="POST" class="mt-4 space-y-4">
+                    @csrf
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Nombre Identificador</label>
+                        <input type="text" name="name" required placeholder="Ej: Cobranzas Línea 2, Soporte GPS"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Tipo de Conexión</label>
+                        <select name="type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                            <option value="qr_baileys">WhatsApp Web QR / Pairing Code (Baileys)</option>
+                            <option value="official_meta">API Oficial Meta (WhatsApp Cloud)</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Límite Diario Seguro (Anti-Baneo)</label>
+                        <input type="number" name="daily_limit" value="100" min="10" max="1000"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" name="is_default" value="1" id="is_default_check" class="rounded text-brand-500">
+                        <label for="is_default_check" class="text-xs text-gray-700 dark:text-gray-300 font-medium">Línea Principal para envíos de notificaciones</label>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="openNewAccountModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100 transition-all">Cancelar</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-500 text-xs font-bold text-white uppercase tracking-wider hover:bg-brand-600 transition-all">Crear Cuenta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         MODAL: ESCANEAR QR / PAIRING CODE
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="openQrModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen p-4 bg-gray-900/60 backdrop-blur-sm">
+            <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-100 dark:border-gray-700 text-center" @click.away="closeQrModal()">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700 mb-4">
+                    <h3 class="text-xs font-bold text-gray-800 dark:text-white uppercase" x-text="'Vincular: ' + activeQrAccountName"></h3>
+                    <button @click="closeQrModal()" class="text-gray-400 hover:text-gray-600">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-col items-center justify-center py-4">
+                    <template x-if="activeQrImage">
+                        <img :src="activeQrImage" alt="QR Code" class="w-64 h-64 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-2 bg-white">
+                    </template>
+
+                    <template x-if="!activeQrImage && !activePairingCode">
+                        <div class="w-64 h-64 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center p-4">
+                            <span class="material-symbols-outlined text-3xl text-gray-300 animate-spin mb-2">sync</span>
+                            <p class="text-xs text-gray-400 font-medium">Generando código QR desde WhatsApp...</p>
+                        </div>
+                    </template>
+
+                    <template x-if="activePairingCode">
+                        <div class="w-64 p-6 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
+                            <p class="text-[10px] uppercase font-bold text-gray-400 mb-2">Código de Vinculación:</p>
+                            <span class="font-mono text-2xl font-black text-brand-500 tracking-widest" x-text="activePairingCode"></span>
+                        </div>
+                    </template>
+                </div>
+
+                <p class="text-[11px] text-gray-400 mt-2">
+                    Abre WhatsApp en tu teléfono > Dispositivos vinculados > Vincular un dispositivo.
+                </p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function crmccModule() {
+    return {
+        activeTab: 'accounts',
+        openNewAccountModal: false,
+        openQrModal: false,
+        activeQrAccountName: '',
+        activeQrImage: null,
+        activePairingCode: null,
+        activeQrInterval: null,
+
+        // Live Chat CRM state
+        searchChat: '',
+        selectedChatId: null,
+        selectedChat: null,
+        activeMessages: [],
+        replyText: '',
+        sendingReply: false,
+
+        // Spintax Preview
+        sampleSpintax: '{Hola|Buen día|Hola qué tal} {cliente}, {le recordamos que|queremos avisarle que} su servicio de rastreo GPS con placa {placa} tiene cuota pendiente de {monto}. {Quedamos a su orden.|Cualquier duda nos avisa.|Saludos cordiales.}',
+        generatedVariants: [],
+
+        // Test send
+        testPhone: '',
+        testMsg: '',
+        sendingTest: false,
+
+        showQrModal(name, startUrl, statusUrl, pairingUrl) {
+            this.activeQrAccountName = name;
+            this.activeQrImage = null;
+            this.activePairingCode = null;
+            this.openQrModal = true;
+
+            // Iniciar sesión
+            fetch(startUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.qr) this.activeQrImage = d.qr;
+                });
+
+            // Polling de QR
+            this.activeQrInterval = setInterval(() => {
+                fetch(statusUrl)
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d.qr) this.activeQrImage = d.qr;
+                        if (d.status === 'connected') {
+                            this.closeQrModal();
+                            window.location.reload();
                         }
-                    }, 1000);
-                },
-
-                async fetchLogs() {
-                    try {
-                        const res = await fetch('{{ route('whatsapp.logs') }}');
-                        this.logs = await res.json();
-                    } catch (e) {
-                        console.error('Error fetching logs:', e);
-                    }
-                },
-
-                async fetchQrStatus() {
-                    try {
-                        const res = await fetch('{{ route('whatsapp.qr-status') }}');
-                        const data = await res.json();
-                        this.qrStatus = data.status;
-                        this.qrBase64 = data.qr_base64;
-                        this.lastConnected = data.last_connected ?? 'Nunca conectado';
-                    } catch (e) {
-                        // Silencioso en caso de error de red
-                    }
-                },
-
-                async saveToggle(toggleKey, value) {
-                    try {
-                        await fetch('{{ route('whatsapp.toggle') }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            },
-                            body: JSON.stringify({
-                                toggle: toggleKey,
-                                value: value
-                            }),
-                        });
-                    } catch (e) {
-                        console.error('Error al guardar toggle:', e);
-                    }
-                },
-
-                async sendTest() {
-                    if (!this.testPhone) return;
-                    this.isSendingTest = true;
-                    try {
-                        const res = await fetch('{{ route('whatsapp.test-message') }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            },
-                            body: JSON.stringify({
-                                phone: this.testPhone,
-                                message: this.testMessage
-                            }),
-                        });
-                        const data = await res.json();
-                        
-                        if (data.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: '¡Encolado!',
-                                text: data.message,
-                                timer: 3000,
-                                showConfirmButton: false,
-                                toast: true,
-                                position: 'top-end'
-                            });
-                            this.testPhone = '';
-                            this.testMessage = '';
-                            setTimeout(() => this.fetchLogs(), 2000);
-                        } else {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error',
-                                text: data.message
-                            });
-                        }
-                    } catch (e) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error de Red',
-                            text: 'No se pudo conectar con el servidor.'
-                        });
-                    } finally {
-                        this.isSendingTest = false;
-                    }
-                },
-
-                async logout() {
-                    const result = await Swal.fire({
-                        title: '¿Cerrar Sesión?',
-                        text: "Esto desconectará el bot y tendrás que escanear el QR de nuevo.",
-                        icon: 'warning',
-                        showCancelButton: true,
-                        confirmButtonColor: '#d33',
-                        cancelButtonColor: '#3085d6',
-                        confirmButtonText: 'Sí, desconectar',
-                        cancelButtonText: 'Cancelar'
                     });
+            }, 3000);
+        },
 
-                    if (result.isConfirmed) {
-                        try {
-                            const res = await fetch('{{ route('whatsapp.logout') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                }
-                            });
-                            const data = await res.json();
-                            if (data.success) {
-                                Swal.fire('¡Desconectado!', data.message, 'success');
-                                this.qrStatus = 'disconnected';
-                                this.qrBase64 = null;
-                            } else {
-                                Swal.fire('Error', data.message, 'error');
-                            }
-                        } catch (e) {
-                            Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
-                        }
-                    }
-                },
+        closeQrModal() {
+            this.openQrModal = false;
+            if (this.activeQrInterval) {
+                clearInterval(this.activeQrInterval);
+                this.activeQrInterval = null;
+            }
+        },
 
-                async requestPairingCode() {
-                    if (!this.pairingPhone) return;
-                    this.isRequestingCode = true;
-                    this.generatedPairingCode = null;
-                    
-                    try {
-                        const res = await fetch('{{ route('whatsapp.pairing-code') }}', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                            },
-                            body: JSON.stringify({ phone: this.pairingPhone }),
-                        });
-                        const data = await res.json();
-                        
-                        if (data.success && data.code) {
-                            this.generatedPairingCode = data.code;
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Código Generado',
-                                text: 'Ahora ingrésalo en tu WhatsApp móvil.',
-                                timer: 3000,
-                                toast: true,
-                                position: 'top-end',
-                                showConfirmButton: false
-                            });
-                        } else {
-                            Swal.fire('Error', data.error || 'No se pudo generar el código.', 'error');
-                        }
-                    } catch (e) {
-                        Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
-                    } finally {
-                        this.isRequestingCode = false;
-                    }
-                },
+        logoutAccount(logoutUrl) {
+            if (!confirm('¿Deseas cerrar sesión en esta línea de WhatsApp?')) return;
+            fetch(logoutUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' } })
+                .then(() => window.location.reload());
+        },
 
-                async cancelPairing() {
-                    try {
-                        const response = await axios.post('{{ route('whatsapp.cancel-pairing') }}');
-                        
-                        if (response.data.success) {
-                            this.generatedPairingCode = null;
-                            this.pairingPhone = '';
-                            Swal.fire({
-                                icon: 'info',
-                                title: 'Vinculación Cancelada',
-                                text: 'Se ha restaurado el modo Código QR.',
-                                timer: 2000,
-                                toast: true,
-                                position: 'top-end',
-                                showConfirmButton: false
-                            });
-                            this.fetchQrStatus();
-                        }
-                    } catch (e) {
-                        console.error('Error al cancelar:', e);
-                        Swal.fire('Error', 'No se pudo cancelar el proceso.', 'error');
-                    }
+        loadChat(chatId) {
+            this.selectedChatId = chatId;
+            fetch(`/whatsapp/chats/${chatId}/messages`)
+                .then(r => r.json())
+                .then(d => {
+                    this.selectedChat = d.chat;
+                    this.activeMessages = d.messages;
+                    this.$nextTick(() => {
+                        const el = document.getElementById('chatMessagesContainer');
+                        if (el) el.scrollTop = el.scrollHeight;
+                    });
+                });
+        },
+
+        sendReply() {
+            if (!this.replyText.trim() || !this.selectedChatId) return;
+            this.sendingReply = true;
+
+            fetch(`/whatsapp/chats/${this.selectedChatId}/reply`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
-            };
+                body: JSON.stringify({ message: this.replyText })
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.replyText = '';
+                this.sendingReply = false;
+                this.loadChat(this.selectedChatId);
+            })
+            .catch(() => { this.sendingReply = false; });
+        },
+
+        toggleAiForChat() {
+            if (!this.selectedChatId) return;
+            fetch(`/whatsapp/chats/${this.selectedChatId}/toggle-ai`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.selectedChat.ai_enabled = d.ai_enabled;
+            });
+        },
+
+        testSpintaxPreview() {
+            fetch('{{ route('whatsapp.templates.preview') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ content: this.sampleSpintax })
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.generatedVariants = d.variants || [];
+            });
+        },
+
+        sendTest() {
+            this.sendingTest = true;
+            fetch('{{ route('whatsapp.test-message') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ phone: this.testPhone, message: this.testMsg })
+            })
+            .then(r => r.json())
+            .then(d => {
+                alert(d.message);
+                this.sendingTest = false;
+            })
+            .catch(() => { this.sendingTest = false; });
+        },
+
+        toggleSetting(toggle, value) {
+            fetch('{{ route('whatsapp.toggle') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ toggle, value })
+            });
+        },
+
+        formatDate(isoString) {
+            if (!isoString) return '';
+            const d = new Date(isoString);
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
-    </script>
-@endpush
+    };
+}
+</script>
+@endsection

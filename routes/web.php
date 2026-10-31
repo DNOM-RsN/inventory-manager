@@ -457,6 +457,28 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/pairing-code', [WhatsappController::class, 'requestPairingCode'])->name('pairing-code');
         Route::post('/cancel-pairing', [WhatsappController::class, 'cancelPairingCode'])->name('cancel-pairing');
         Route::post('/upload-manual', [WhatsappController::class, 'uploadManual'])->name('upload-manual');
+
+        // ─── CRMCC Multi-Sesión & Cuentas ──────────────────────────────────
+        Route::post('/accounts', [WhatsappController::class, 'storeAccount'])->name('accounts.store');
+        Route::delete('/accounts/{account}', [WhatsappController::class, 'destroyAccount'])->name('accounts.destroy');
+        Route::post('/accounts/{account}/start', [WhatsappController::class, 'startAccountSession'])->name('accounts.start');
+        Route::get('/accounts/{account}/status', [WhatsappController::class, 'getAccountStatus'])->name('accounts.status');
+        Route::post('/accounts/{account}/pairing-code', [WhatsappController::class, 'requestAccountPairingCode'])->name('accounts.pairing-code');
+        Route::post('/accounts/{account}/logout', [WhatsappController::class, 'logoutAccount'])->name('accounts.logout');
+
+        // ─── CRMCC Plantillas Spintax ─────────────────────────────────────
+        Route::post('/templates', [WhatsappController::class, 'storeTemplate'])->name('templates.store');
+        Route::put('/templates/{template}', [WhatsappController::class, 'updateTemplate'])->name('templates.update');
+        Route::delete('/templates/{template}', [WhatsappController::class, 'destroyTemplate'])->name('templates.destroy');
+        Route::post('/templates/preview', [WhatsappController::class, 'previewTemplate'])->name('templates.preview');
+
+        // ─── CRMCC Configuración de IA ────────────────────────────────────
+        Route::post('/ai-settings', [WhatsappController::class, 'updateAiSettings'])->name('ai-settings.update');
+
+        // ─── CRMCC Bandeja de Entrada / Live Chat CRM ─────────────────────
+        Route::get('/chats/{chat}/messages', [WhatsappController::class, 'getChatMessages'])->name('chats.messages');
+        Route::post('/chats/{chat}/reply', [WhatsappController::class, 'sendChatReply'])->name('chats.reply');
+        Route::post('/chats/{chat}/toggle-ai', [WhatsappController::class, 'toggleChatAi'])->name('chats.toggle-ai');
     });
 
 });

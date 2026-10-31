@@ -4,28 +4,66 @@ namespace App\Http\Controllers;
 
 use App\Jobs\SendWhatsappMessageJob;
 use App\Models\AppSetting;
+use App\Models\WhatsappAccount;
+use App\Models\WhatsappChat;
 use App\Models\WhatsappLog;
 use App\Models\WhatsappSetting;
+use App\Models\WhatsappTemplate;
+use App\Services\SpintaxParserService;
+use App\Services\WhatsappDispatcherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class WhatsappController extends Controller
 {
     /**
-     * Muestra el módulo de configuración del Bot de WhatsApp.
+     * Muestra el módulo principal del CRM Conecta (WhatsApp Multi-Sesión & IA).
      */
     public function index(): View
     {
         $setting = WhatsappSetting::instance();
 
+        // Si no existen cuentas, migramos o creamos la cuenta por defecto
+        if (WhatsappAccount::count() === 0) {
+            WhatsappAccount::create([
+                'name' => 'Línea Principal (Default)',
+                'session_id' => 'default',
+                'type' => 'qr_baileys',
+                'status' => $setting->qr_connection_status ?? 'disconnected',
+                'daily_limit' => 120,
+                'is_active' => true,
+                'is_default' => true,
+            ]);
+        }
+
+        $accounts = WhatsappAccount::orderBy('is_default', 'desc')->orderBy('name')->get();
+        $templates = WhatsappTemplate::orderBy('title')->get();
+        $chats = WhatsappChat::with(['account', 'client'])
+            ->orderBy('last_message_at', 'desc')
+            ->take(40)
+            ->get();
+
+        $aiConfig = [
+            'enabled' => (bool) (app_setting('whatsapp_ai_enabled') ?? config('services.whatsapp_ai.enabled', false)),
+            'provider' => app_setting('whatsapp_ai_provider') ?? config('services.whatsapp_ai.provider', 'openai'),
+            'api_key' => app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key', ''),
+            'model' => app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gpt-4o-mini'),
+            'system_prompt' => app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt', ''),
+        ];
+
         return view('pages.whatsapp.index', [
-            'title' => 'Configuración WhatsApp',
+            'title' => 'CRM Conecta WhatsApp',
             'setting' => $setting,
+            'accounts' => $accounts,
+            'templates' => $templates,
+            'chats' => $chats,
+            'aiConfig' => $aiConfig,
         ]);
     }
 
@@ -79,7 +117,6 @@ class WhatsappController extends Controller
 
     /**
      * Recibe el estado de conexión actualizado desde el microservicio Node.js.
-     * Protegido por el middleware BotApiToken.
      */
     public function updateQrStatus(Request $request): JsonResponse
     {
@@ -106,14 +143,10 @@ class WhatsappController extends Controller
             'message' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        // Limpiamos el número
         $phone = preg_replace('/\D/', '', $validated['phone']);
-
-        // Usamos el mensaje del usuario o uno por defecto
-        $message = $validated['message'] ?: "🚀 *Prueba de Conexión Exitosa*\n\nEste es un mensaje de prueba enviado desde tu sistema de Inventario/CRM.\n\n✅ *Estado:* Operativo\n📅 *Fecha:* ".now()->format('d/m/Y H:i');
+        $message = $validated['message'] ?: "🚀 *Prueba CRM Conecta Exitosa*\n\nEste es un mensaje de prueba enviado desde tu sistema de Inventario/CRM.\n\n✅ *Estado:* Operativo\n📅 *Fecha:* ".now()->format('d/m/Y H:i');
 
         try {
-            // Despachamos el Job con tipo 'test'
             SendWhatsappMessageJob::dispatch($phone, $message, 'test');
 
             return response()->json([
@@ -128,55 +161,340 @@ class WhatsappController extends Controller
         }
     }
 
-    /**
-     * Cierra la sesión activa en el microservicio.
-     */
+    // ─── GESTIÓN DE CUENTAS MULTI-SESIÓN ─────────────────────────────────────
+
+    public function storeAccount(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'in:qr_baileys,official_meta'],
+            'daily_limit' => ['required', 'integer', 'min:10', 'max:1000'],
+            'is_default' => ['nullable', 'boolean'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $sessionId = 'sess_'.Str::lower(Str::random(10));
+
+        if (! empty($validated['is_default'])) {
+            WhatsappAccount::where('is_default', true)->update(['is_default' => false]);
+        }
+
+        WhatsappAccount::create([
+            'name' => $validated['name'],
+            'session_id' => $sessionId,
+            'type' => $validated['type'],
+            'daily_limit' => $validated['daily_limit'],
+            'is_default' => ! empty($validated['is_default']),
+            'notes' => $validated['notes'] ?? null,
+            'status' => 'disconnected',
+        ]);
+
+        return redirect()->route('whatsapp.index')
+            ->with('success', "Cuenta '{$validated['name']}' creada exitosamente.");
+    }
+
+    public function destroyAccount(WhatsappAccount $account): RedirectResponse
+    {
+        $botUrl = config('services.bot.url', 'http://localhost:3000');
+        $botToken = trim((string) config('services.bot.api_token'));
+
+        // Intentar desconectar en el microservicio
+        try {
+            Http::withToken($botToken)->timeout(4)->post("{$botUrl}/api/sessions/{$account->session_id}/logout");
+        } catch (\Throwable $e) {
+        }
+
+        $account->delete();
+
+        return redirect()->route('whatsapp.index')
+            ->with('success', 'Cuenta eliminada correctamente.');
+    }
+
+    public function startAccountSession(WhatsappAccount $account): JsonResponse
+    {
+        $botUrl = config('services.bot.url', 'http://localhost:3000');
+        $botToken = trim((string) config('services.bot.api_token'));
+
+        try {
+            $response = Http::withToken($botToken)
+                ->timeout(10)
+                ->post("{$botUrl}/api/sessions/{$account->session_id}/start");
+
+            return response()->json($response->json(), $response->status());
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'Error al contactar microservicio: '.$e->getMessage()], 500);
+        }
+    }
+
+    public function getAccountStatus(WhatsappAccount $account): JsonResponse
+    {
+        $botUrl = config('services.bot.url', 'http://localhost:3000');
+        $botToken = trim((string) config('services.bot.api_token'));
+
+        try {
+            $response = Http::withToken($botToken)
+                ->timeout(4)
+                ->get("{$botUrl}/api/sessions/{$account->session_id}/status");
+
+            if ($response->successful()) {
+                $status = $response->json('status', 'disconnected');
+                $phone = $response->json('phone');
+
+                if ($status !== $account->status || ($phone && $phone !== $account->phone_number)) {
+                    $account->update([
+                        'status' => $status,
+                        'phone_number' => $phone ?? $account->phone_number,
+                        'last_connected_at' => $status === 'connected' ? now() : $account->last_connected_at,
+                    ]);
+                }
+
+                return response()->json($response->json());
+            }
+
+            return response()->json([
+                'status' => $account->status,
+                'qr' => null,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => $account->status,
+                'qr' => null,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function requestAccountPairingCode(Request $request, WhatsappAccount $account): JsonResponse
+    {
+        $request->validate(['phone' => 'required|string']);
+
+        $botUrl = config('services.bot.url', 'http://localhost:3000');
+        $botToken = trim((string) config('services.bot.api_token'));
+
+        try {
+            $response = Http::withToken($botToken)
+                ->timeout(20)
+                ->post("{$botUrl}/api/sessions/{$account->session_id}/pairing-code", [
+                    'phone' => $request->phone,
+                ]);
+
+            return response()->json($response->json(), $response->status());
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    public function logoutAccount(WhatsappAccount $account): JsonResponse
+    {
+        $botUrl = config('services.bot.url', 'http://localhost:3000');
+        $botToken = trim((string) config('services.bot.api_token'));
+
+        try {
+            $response = Http::withToken($botToken)
+                ->timeout(8)
+                ->post("{$botUrl}/api/sessions/{$account->session_id}/logout");
+
+            $account->update(['status' => 'disconnected']);
+
+            return response()->json($response->json(), $response->status());
+        } catch (\Throwable $e) {
+            $account->update(['status' => 'disconnected']);
+
+            return response()->json(['success' => true]);
+        }
+    }
+
+    // ─── GESTIÓN DE PLANTILLAS SPINTAX ───────────────────────────────────────
+
+    public function storeTemplate(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'in:payment_reminder,contract,welcome,general,marketing'],
+            'content' => ['required', 'string', 'max:2500'],
+        ]);
+
+        $spintax = app(SpintaxParserService::class);
+        $variables = $spintax->extractVariables($validated['content']);
+
+        WhatsappTemplate::create([
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'content' => $validated['content'],
+            'variables' => $variables,
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('whatsapp.index')
+            ->with('success', "Plantilla '{$validated['title']}' creada correctamente.");
+    }
+
+    public function updateTemplate(Request $request, WhatsappTemplate $template): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'in:payment_reminder,contract,welcome,general,marketing'],
+            'content' => ['required', 'string', 'max:2500'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $spintax = app(SpintaxParserService::class);
+        $variables = $spintax->extractVariables($validated['content']);
+
+        $template->update([
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'content' => $validated['content'],
+            'variables' => $variables,
+            'is_active' => $request->has('is_active'),
+        ]);
+
+        return redirect()->route('whatsapp.index')
+            ->with('success', "Plantilla '{$template->title}' actualizada correctamente.");
+    }
+
+    public function destroyTemplate(WhatsappTemplate $template): RedirectResponse
+    {
+        $template->delete();
+
+        return redirect()->route('whatsapp.index')
+            ->with('success', 'Plantilla eliminada correctamente.');
+    }
+
+    public function previewTemplate(Request $request, SpintaxParserService $spintax): JsonResponse
+    {
+        $request->validate([
+            'content' => 'required|string',
+        ]);
+
+        $mockVariables = [
+            'cliente' => 'Darwin Martínez',
+            'fecha' => now()->format('d/m/Y'),
+            'monto' => 'L. 850.00',
+            'placa' => 'HAB-1234',
+            'dispositivo' => 'FMC130',
+        ];
+
+        $variants = $spintax->generateVariants($request->content, 4, $mockVariables);
+
+        return response()->json([
+            'success' => true,
+            'variants' => $variants,
+        ]);
+    }
+
+    // ─── CONFIGURACIÓN DE IA ─────────────────────────────────────────────────
+
+    public function updateAiSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'whatsapp_ai_enabled' => ['nullable', 'boolean'],
+            'whatsapp_ai_provider' => ['required', 'in:openai,gemini,none'],
+            'whatsapp_ai_api_key' => ['nullable', 'string', 'max:255'],
+            'whatsapp_ai_model' => ['nullable', 'string', 'max:100'],
+            'whatsapp_ai_system_prompt' => ['nullable', 'string', 'max:3000'],
+        ]);
+
+        AppSetting::updateOrCreate(
+            ['key' => 'whatsapp_ai_enabled'],
+            ['value' => ! empty($validated['whatsapp_ai_enabled']) ? '1' : '0']
+        );
+        AppSetting::updateOrCreate(
+            ['key' => 'whatsapp_ai_provider'],
+            ['value' => $validated['whatsapp_ai_provider']]
+        );
+        if (! empty($validated['whatsapp_ai_api_key'])) {
+            AppSetting::updateOrCreate(
+                ['key' => 'whatsapp_ai_api_key'],
+                ['value' => $validated['whatsapp_ai_api_key']]
+            );
+        }
+        AppSetting::updateOrCreate(
+            ['key' => 'whatsapp_ai_model'],
+            ['value' => $validated['whatsapp_ai_model'] ?: 'gpt-4o-mini']
+        );
+        AppSetting::updateOrCreate(
+            ['key' => 'whatsapp_ai_system_prompt'],
+            ['value' => $validated['whatsapp_ai_system_prompt'] ?: '']
+        );
+
+        Cache::forget('app_settings');
+
+        return redirect()->route('whatsapp.index')
+            ->with('success', 'Configuración de Inteligencia Artificial guardada exitosamente.');
+    }
+
+    // ─── LIVE CHAT CRM ───────────────────────────────────────────────────────
+
+    public function getChatMessages(WhatsappChat $chat): JsonResponse
+    {
+        $chat->update(['unread_count' => 0]);
+
+        $messages = $chat->messages()
+            ->orderBy('created_at', 'asc')
+            ->take(50)
+            ->get();
+
+        return response()->json([
+            'chat' => $chat->load(['client', 'account']),
+            'messages' => $messages,
+        ]);
+    }
+
+    public function sendChatReply(Request $request, WhatsappChat $chat, WhatsappDispatcherService $dispatcher): JsonResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $result = $dispatcher->sendTextMessage(
+            phone: $chat->phone_number,
+            rawText: $validated['message'],
+            preferredAccountId: $chat->whatsapp_account_id,
+            senderType: 'human_agent'
+        );
+
+        return response()->json($result);
+    }
+
+    public function toggleChatAi(WhatsappChat $chat): JsonResponse
+    {
+        $chat->update([
+            'ai_enabled' => ! $chat->ai_enabled,
+            'requires_human_attention' => false,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'ai_enabled' => $chat->ai_enabled,
+        ]);
+    }
+
+    // ─── COMPATIBILIDAD CON SISTEMA PREVIO ───────────────────────────────────
+
     public function logout(): JsonResponse
     {
         $botUrl = config('services.bot.url', 'http://localhost:3000').'/api/bot/logout';
         $botToken = trim((string) config('services.bot.api_token'));
 
         try {
-            $response = Http::withToken($botToken)
-                ->timeout(5)
-                ->post($botUrl);
+            $response = Http::withToken($botToken)->timeout(5)->post($botUrl);
+            WhatsappSetting::instance()->update(['qr_connection_status' => 'disconnected']);
 
-            if ($response->successful()) {
-                // Forzamos actualización local
-                WhatsappSetting::instance()->update(['qr_connection_status' => 'disconnected']);
-
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Sesión cerrada correctamente.',
-                ]);
-            }
-
-            return response()->json([
-                'success' => false,
-                'message' => 'El servidor del bot no pudo procesar el cierre de sesión.',
-            ], 400);
+            return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Error de conexión con el bot: '.$e->getMessage(),
-            ], 500);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 
-    /**
-     * Solicita un código de vinculación por número de teléfono al bot.
-     */
     public function requestPairingCode(Request $request): JsonResponse
     {
         $request->validate(['phone' => 'required|string']);
-
         $botUrl = config('services.bot.url', 'http://localhost:3000').'/api/bot/pairing-code';
         $botToken = trim((string) config('services.bot.api_token'));
 
         try {
-            $response = Http::withToken($botToken)
-                ->timeout(20)
-                ->post($botUrl, ['phone' => $request->phone]);
+            $response = Http::withToken($botToken)->timeout(20)->post($botUrl, ['phone' => $request->phone]);
 
             return response()->json($response->json(), $response->status());
         } catch (\Exception $e) {
@@ -184,17 +502,13 @@ class WhatsappController extends Controller
         }
     }
 
-    /**
-     * Cancela el proceso de vinculación y vuelve a modo QR.
-     */
     public function cancelPairingCode(): JsonResponse
     {
         $botUrl = config('services.bot.url', 'http://localhost:3000').'/api/bot/cancel-pairing';
         $botToken = trim((string) config('services.bot.api_token'));
 
         try {
-            $response = Http::withToken($botToken)
-                ->post($botUrl);
+            $response = Http::withToken($botToken)->post($botUrl);
 
             return response()->json($response->json(), $response->status());
         } catch (\Exception $e) {
@@ -202,9 +516,6 @@ class WhatsappController extends Controller
         }
     }
 
-    /**
-     * Retorna los últimos logs de envío.
-     */
     public function getLogs(): JsonResponse
     {
         $logs = WhatsappLog::orderBy('created_at', 'desc')->limit(10)->get();
@@ -212,53 +523,26 @@ class WhatsappController extends Controller
         return response()->json($logs);
     }
 
-    /**
-     * Retorna el estado actual de la conexión QR (para polling de la UI)
-     * e incluye el string Base64 del código QR si el bot lo ha generado.
-     */
     public function getQrStatus(): JsonResponse
     {
-        $setting = WhatsappSetting::instance();
-
-        $status = $setting->qr_connection_status;
-        $qrData = null;
-
-        // Si no está conectado, intentamos traer la imagen del QR viva desde el microservicio
-        if ($status !== 'connected') {
-            try {
-                $botPort = env('BOT_PORT', 3000);
-                // Como ambos corren en localhost, apuntamos directo
-                $response = Http::timeout(2)->get("http://127.0.0.1:{$botPort}/api/bot/status");
-
-                if ($response->successful()) {
-                    $qrData = $response->json('qr');
-
-                    // Opcional: auto-sincronizar estado si el microservicio difiere
-                    $nodeStatus = $response->json('status');
-                    if ($nodeStatus && $nodeStatus !== $status) {
-                        $status = $nodeStatus;
-                    }
-                }
-            } catch (\Exception $e) {
-                // Silencioso. El microservicio probablemente está apagado.
-                $status = 'disconnected';
-            }
+        $defaultAccount = WhatsappAccount::where('is_default', true)->first() ?? WhatsappAccount::first();
+        if ($defaultAccount) {
+            return $this->getAccountStatus($defaultAccount);
         }
 
+        $setting = WhatsappSetting::instance();
+
         return response()->json([
-            'status' => $status,
-            'qr_base64' => $qrData,
+            'status' => $setting->qr_connection_status,
+            'qr_base64' => null,
             'last_connected' => $setting->qr_last_connected_at?->diffForHumans() ?? 'Nunca',
         ]);
     }
 
-    /**
-     * Sube y reemplaza el manual PDF único para enviar a los clientes.
-     */
     public function uploadManual(Request $request): RedirectResponse
     {
         $request->validate([
-            'manual_pdf' => ['required', 'file', 'mimes:pdf', 'max:10240'], // max 10MB
+            'manual_pdf' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ]);
 
         $dir = public_path('manualbot');

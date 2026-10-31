@@ -80,6 +80,8 @@ diff.txt
 
 whatsapp-microservice/node_modules/
 whatsapp-microservice/auth_info_baileys/
+whatsapp-microservice/auth_sessions/
+*.sql
 
 # User uploads
 /public/archivos_tickets/

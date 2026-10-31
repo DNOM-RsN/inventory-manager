@@ -5,8 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\CrmStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\WhatsappController;
+use App\Jobs\ProcessIncomingWhatsappMessageJob;
 use App\Models\Client;
 use App\Models\Payment;
+use App\Models\WhatsappAccount;
+use App\Models\WhatsappChat;
+use App\Models\WhatsappMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -16,88 +20,184 @@ class BotWebhookController extends Controller
 {
     /**
      * Recibe mensajes de texto entrantes desde el microservicio Node.js (Canal A/B).
-     * El microservicio llama este endpoint cada vez que un cliente responde.
      */
     public function receiveMessage(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'phone' => ['required', 'string'],
             'message' => ['required', 'string'],
-            'channel' => ['nullable', 'in:qr,official'],
+            'session_id' => ['nullable', 'string'],
+            'contact_name' => ['nullable', 'string'],
+            'channel' => ['nullable', 'string'],
         ]);
 
         Log::channel('daily')->info('WhatsApp Mensaje Entrante', $validated);
 
-        // Buscar cliente por número de WhatsApp
-        $client = Client::where('whatsapp_number', $validated['phone'])->first();
-
-        // Si el mensaje contiene la respuesta del menú de pagos, procesarlo
-        if ($client && $this->isPaymentMenuResponse($validated['message'])) {
-            // El bot guía al cliente a subir el comprobante — no hay acción automática aquí,
-            // el comprobante llegará por receiveMedia()
-            return response()->json(['action' => 'await_media', 'client_id' => $client?->id]);
+        // 1. Identificar cuenta de WhatsApp
+        $account = null;
+        if (! empty($validated['session_id'])) {
+            $account = WhatsappAccount::where('session_id', $validated['session_id'])->first();
+        }
+        if (! $account) {
+            $account = WhatsappAccount::where('is_default', true)->first() ?? WhatsappAccount::first();
         }
 
-        return response()->json(['action' => 'received', 'client_id' => $client?->id]);
+        // 2. Buscar cliente en CRM
+        $cleanPhone = preg_replace('/\D/', '', $validated['phone']);
+        $client = Client::where('whatsapp_number', $validated['phone'])
+            ->orWhere('whatsapp_number', $cleanPhone)
+            ->orWhere('phone', $validated['phone'])
+            ->orWhere('phone', $cleanPhone)
+            ->first();
+
+        // 3. Registrar o actualizar el Chat
+        $chat = WhatsappChat::firstOrCreate(
+            [
+                'whatsapp_account_id' => $account?->id,
+                'phone_number' => $cleanPhone,
+            ],
+            [
+                'client_id' => $client?->id,
+                'contact_name' => $validated['contact_name'] ?? $client?->name,
+                'status' => 'open',
+                'ai_enabled' => true,
+            ]
+        );
+
+        $chat->increment('unread_count');
+        $chat->update([
+            'last_message' => $validated['message'],
+            'last_message_at' => now(),
+            'client_id' => $client?->id ?? $chat->client_id,
+        ]);
+
+        // 4. Guardar mensaje entrante
+        WhatsappMessage::create([
+            'whatsapp_chat_id' => $chat->id,
+            'whatsapp_account_id' => $account?->id,
+            'direction' => 'inbound',
+            'sender_type' => 'client',
+            'message' => $validated['message'],
+            'status' => 'delivered',
+        ]);
+
+        // 5. Si es flujo de menú de pagos, guiar a comprobante
+        if ($client && $this->isPaymentMenuResponse($validated['message'])) {
+            return response()->json(['action' => 'await_media', 'client_id' => $client->id]);
+        }
+
+        // 6. Despachar Job para IA / Auto-Respuesta / Human-Delay
+        ProcessIncomingWhatsappMessageJob::dispatch($chat->id, $validated['message'])
+            ->delay(now()->addSeconds(rand(2, 4)));
+
+        return response()->json([
+            'action' => 'received',
+            'chat_id' => $chat->id,
+            'client_id' => $client?->id,
+        ]);
     }
 
     /**
      * Recibe una imagen/comprobante de pago enviado por el cliente.
-     * El microservicio Node.js descarga la foto y la envía aquí en base64 o como URL.
      */
     public function receiveMedia(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'phone' => ['required', 'string'],
+            'session_id' => ['nullable', 'string'],
             'media_url' => ['nullable', 'url'],
             'media_b64' => ['nullable', 'string'],
             'media_type' => ['nullable', 'string'],
+            'contact_name' => ['nullable', 'string'],
         ]);
 
         Log::channel('daily')->info('WhatsApp Comprobante Recibido', ['phone' => $validated['phone']]);
 
-        $client = Client::where('whatsapp_number', $validated['phone'])->first();
+        $cleanPhone = preg_replace('/\D/', '', $validated['phone']);
+        $client = Client::where('whatsapp_number', $validated['phone'])
+            ->orWhere('whatsapp_number', $cleanPhone)
+            ->orWhere('phone', $validated['phone'])
+            ->orWhere('phone', $cleanPhone)
+            ->first();
 
-        if (! $client) {
-            return response()->json(['action' => 'client_not_found'], 200);
+        $account = null;
+        if (! empty($validated['session_id'])) {
+            $account = WhatsappAccount::where('session_id', $validated['session_id'])->first();
         }
 
         // Guardar el comprobante en storage
         $path = null;
         if (! empty($validated['media_b64'])) {
             $decoded = base64_decode($validated['media_b64']);
-            $filename = 'comprobantes/'.$client->id.'_'.now()->timestamp.'.jpg';
+            $filename = 'comprobantes/'.($client?->id ?? 'anon').'_'.now()->timestamp.'.jpg';
             Storage::disk('public')->put($filename, $decoded);
             $path = $filename;
         }
 
-        // Crear el registro de pago pendiente de validación
-        $payment = Payment::create([
-            'client_id' => $client->id,
-            'status' => 'comprobante_recibido',
-            'voucher_path' => $path,
-        ]);
+        if ($client) {
+            $payment = Payment::create([
+                'client_id' => $client->id,
+                'status' => 'comprobante_recibido',
+                'voucher_path' => $path,
+            ]);
 
-        // Cambiar el estado del cliente a "comprobante_recibido"
-        $client->changeStatus(CrmStatus::ComprobanteRecibido, null, 'Comprobante recibido vía WhatsApp');
+            $client->changeStatus(CrmStatus::ComprobanteRecibido, null, 'Comprobante recibido vía WhatsApp');
+        }
+
+        // Registrar en el chat
+        $chat = WhatsappChat::firstOrCreate(
+            [
+                'whatsapp_account_id' => $account?->id,
+                'phone_number' => $cleanPhone,
+            ],
+            [
+                'client_id' => $client?->id,
+                'contact_name' => $validated['contact_name'] ?? $client?->name,
+                'status' => 'open',
+            ]
+        );
+
+        WhatsappMessage::create([
+            'whatsapp_chat_id' => $chat->id,
+            'whatsapp_account_id' => $account?->id,
+            'direction' => 'inbound',
+            'sender_type' => 'client',
+            'message' => '[Imagen / Comprobante]',
+            'media_type' => 'image',
+            'media_url' => $path,
+            'status' => 'delivered',
+        ]);
 
         return response()->json([
             'action' => 'voucher_saved',
-            'payment_id' => $payment->id,
-            'client_id' => $client->id,
+            'client_id' => $client?->id,
         ]);
     }
 
     /**
-     * El microservicio actualiza el estado de la conexión QR.
-     * Delegamos al WhatsappController para mantener DRY.
+     * Actualiza el estado de conexión del bot y de la sesión específica.
      */
     public function updateStatus(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'status' => ['required', 'string'],
+            'session_id' => ['nullable', 'string'],
+            'phone' => ['nullable', 'string'],
+        ]);
+
+        if (! empty($validated['session_id'])) {
+            $account = WhatsappAccount::where('session_id', $validated['session_id'])->first();
+            if ($account) {
+                $account->update([
+                    'status' => $validated['status'],
+                    'phone_number' => $validated['phone'] ?? $account->phone_number,
+                    'last_connected_at' => $validated['status'] === 'connected' ? now() : $account->last_connected_at,
+                ]);
+            }
+        }
+
         return app(WhatsappController::class)->updateQrStatus($request);
     }
-
-    // ─── Helpers Privados ──────────────────────────────────────────────────────
 
     /**
      * Detecta si el mensaje es una respuesta al menú de pagos del bot.
