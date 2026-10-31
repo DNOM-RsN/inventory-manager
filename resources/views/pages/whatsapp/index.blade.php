@@ -63,12 +63,11 @@
                 class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
                 <span class="material-symbols-outlined text-base">chat</span>
                 Bandeja CRM (Live Chat)
-                @php $totalUnread = $chats->sum('unread_count'); @endphp
-                @if($totalUnread > 0)
-                    <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-red-500 text-white animate-pulse">
-                        {{ $totalUnread }}
+                <template x-if="totalUnreadCount > 0">
+                    <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-red-500 text-white animate-pulse"
+                        x-text="totalUnreadCount">
                     </span>
-                @endif
+                </template>
             </button>
 
             <button type="button" @click="activeTab = 'templates'"
@@ -257,47 +256,47 @@
                 </div>
 
                 <div class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
-                    @forelse ($chats as $chat)
-                        <div @click="loadChat({{ $chat->id }})"
-                            :class="selectedChatId === {{ $chat->id }} ? 'bg-brand-50/60 dark:bg-brand-500/10' : 'hover:bg-gray-50 dark:hover:bg-gray-800/40'"
+                    <template x-for="chat in filteredChats" :key="chat.id">
+                        <div @click="loadChat(chat.id)"
+                            :class="selectedChatId === chat.id ? 'bg-brand-50/60 dark:bg-brand-500/10' : 'hover:bg-gray-50 dark:hover:bg-gray-800/40'"
                             class="p-4 cursor-pointer transition-all flex items-start justify-between gap-3">
                             <div class="flex items-start gap-3 overflow-hidden">
-                                <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400 flex items-center justify-center flex-shrink-0 font-bold text-xs uppercase">
-                                    {{ substr($chat->contact_name ?? $chat->client?->name ?? 'W', 0, 2) }}
+                                <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400 flex items-center justify-center flex-shrink-0 font-bold text-xs uppercase"
+                                    x-text="getInitials(chat)">
                                 </div>
                                 <div class="truncate">
                                     <div class="flex items-center gap-1.5">
-                                        <h5 class="text-xs font-bold text-gray-800 dark:text-white truncate">
-                                            {{ $chat->contact_name ?? $chat->client?->name ?? $chat->phone_number }}
+                                        <h5 class="text-xs font-bold text-gray-800 dark:text-white truncate"
+                                            x-text="chat.contact_name || (chat.client ? chat.client.name : null) || chat.phone_number">
                                         </h5>
-                                        @if($chat->requires_human_attention)
+                                        <template x-if="chat.requires_human_attention">
                                             <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
                                                 Atención Humana
                                             </span>
-                                        @endif
+                                        </template>
                                     </div>
-                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                                        {{ $chat->last_message ?? 'Sin mensajes recientes' }}
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5"
+                                        x-text="chat.last_message || 'Sin mensajes recientes'">
                                     </p>
                                 </div>
                             </div>
 
                             <div class="text-right flex-shrink-0">
-                                <span class="text-[10px] text-gray-400 font-medium">
-                                    {{ $chat->last_message_at?->diffForHumans(null, true, true) ?? '' }}
+                                <span class="text-[10px] text-gray-400 font-medium"
+                                    x-text="formatRelativeTime(chat.last_message_at)">
                                 </span>
-                                @if($chat->unread_count > 0)
-                                    <span class="block mt-1 px-1.5 py-0.2 text-[9px] font-bold rounded-full bg-brand-500 text-white text-center">
-                                        {{ $chat->unread_count }}
+                                <template x-if="chat.unread_count > 0">
+                                    <span class="block mt-1 px-1.5 py-0.2 text-[9px] font-bold rounded-full bg-brand-500 text-white text-center"
+                                        x-text="chat.unread_count">
                                     </span>
-                                @endif
+                                </template>
                             </div>
                         </div>
-                    @empty
-                        <div class="p-8 text-center text-xs text-gray-400 font-medium">
-                            No hay conversaciones registradas aún.
-                        </div>
-                    @endforelse
+                    </template>
+
+                    <div x-show="filteredChats.length === 0" class="p-8 text-center text-xs text-gray-400 font-medium">
+                        No hay conversaciones registradas aún.
+                    </div>
                 </div>
             </div>
 
@@ -312,7 +311,7 @@
                                     <span class="material-symbols-outlined text-sm">person</span>
                                 </div>
                                 <div>
-                                    <h4 class="text-xs font-bold text-gray-800 dark:text-white" x-text="selectedChat.contact_name || selectedChat.phone_number"></h4>
+                                    <h4 class="text-xs font-bold text-gray-800 dark:text-white" x-text="selectedChat.contact_name || (selectedChat.client ? selectedChat.client.name : null) || selectedChat.phone_number"></h4>
                                     <p class="text-[10px] text-gray-400" x-text="'+' + selectedChat.phone_number"></p>
                                 </div>
                             </div>
@@ -345,6 +344,9 @@
                                         </template>
                                         <template x-if="msg.sender_type === 'human_agent'">
                                             <span class="px-1 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 text-[8px] font-bold">Asesor</span>
+                                        </template>
+                                        <template x-if="msg.sender_type === 'system_template'">
+                                            <span class="px-1 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 text-[8px] font-bold">Plantilla</span>
                                         </template>
                                     </div>
                                 </div>
@@ -729,7 +731,7 @@
 <script>
 function crmccModule() {
     return {
-        activeTab: 'accounts',
+        activeTab: new URLSearchParams(window.location.search).get('tab') || 'accounts',
         openNewAccountModal: false,
         openQrModal: false,
         activeQrAccountName: '',
@@ -738,21 +740,59 @@ function crmccModule() {
         activeQrInterval: null,
 
         // Live Chat CRM state
+        chatsList: @json($chats),
         searchChat: '',
         selectedChatId: null,
         selectedChat: null,
         activeMessages: [],
         replyText: '',
         sendingReply: false,
+        liveChatInterval: null,
 
-        // Spintax Preview
-        sampleSpintax: '{Hola|Buen día|Hola qué tal} {cliente}, {le recordamos que|queremos avisarle que} su servicio de rastreo GPS con placa {placa} tiene cuota pendiente de {monto}. {Quedamos a su orden.|Cualquier duda nos avisa.|Saludos cordiales.}',
-        generatedVariants: [],
+        // Computed getters
+        get filteredChats() {
+            if (!this.searchChat.trim()) return this.chatsList;
+            const q = this.searchChat.toLowerCase();
+            return this.chatsList.filter(c => {
+                const name = (c.contact_name || (c.client && c.client.name) || '').toLowerCase();
+                const phone = (c.phone_number || '').toLowerCase();
+                return name.includes(q) || phone.includes(q);
+            });
+        },
 
-        // Test send
-        testPhone: '',
-        testMsg: '',
-        sendingTest: false,
+        get totalUnreadCount() {
+            return this.chatsList.reduce((acc, c) => acc + (parseInt(c.unread_count) || 0), 0);
+        },
+
+        init() {
+            // Iniciar sondeo en vivo del chat cada 3 segundos
+            this.startLiveChatPolling();
+
+            // Si hay conversaciones y ninguna seleccionada, seleccionar la primera
+            if (this.chatsList.length > 0 && !this.selectedChatId) {
+                this.loadChat(this.chatsList[0].id);
+            }
+        },
+
+        startLiveChatPolling() {
+            this.liveChatInterval = setInterval(() => {
+                this.pollChatsList();
+            }, 3000);
+        },
+
+        pollChatsList() {
+            fetch('{{ route('whatsapp.chats.list') }}')
+                .then(r => r.json())
+                .then(data => {
+                    if (Array.isArray(data)) {
+                        this.chatsList = data;
+                        if (this.selectedChatId) {
+                            this.silentRefreshMessages(this.selectedChatId);
+                        }
+                    }
+                })
+                .catch(() => {});
+        },
 
         showQrModal(name, startUrl, statusUrl, pairingUrl) {
             this.activeQrAccountName = name;
@@ -797,29 +837,56 @@ function crmccModule() {
 
         loadChat(chatId) {
             this.selectedChatId = chatId;
-            fetch(`/whatsapp/chats/${chatId}/messages`)
+            const url = `{{ url('whatsapp/chats') }}/${chatId}/messages`;
+            fetch(url)
                 .then(r => r.json())
                 .then(d => {
                     this.selectedChat = d.chat;
-                    this.activeMessages = d.messages;
+                    this.activeMessages = d.messages || [];
+                    const localChat = this.chatsList.find(c => c.id === chatId);
+                    if (localChat) localChat.unread_count = 0;
                     this.$nextTick(() => {
                         const el = document.getElementById('chatMessagesContainer');
                         if (el) el.scrollTop = el.scrollHeight;
                     });
-                });
+                })
+                .catch(err => console.error('Error al cargar chat:', err));
+        },
+
+        silentRefreshMessages(chatId) {
+            if (this.selectedChatId !== chatId) return;
+            const url = `{{ url('whatsapp/chats') }}/${chatId}/messages`;
+            fetch(url)
+                .then(r => r.json())
+                .then(d => {
+                    if (this.selectedChatId === chatId && d.messages) {
+                        const hadDifferentCount = d.messages.length !== this.activeMessages.length;
+                        this.selectedChat = d.chat;
+                        this.activeMessages = d.messages;
+                        if (hadDifferentCount) {
+                            this.$nextTick(() => {
+                                const el = document.getElementById('chatMessagesContainer');
+                                if (el) el.scrollTop = el.scrollHeight;
+                            });
+                        }
+                    }
+                })
+                .catch(() => {});
         },
 
         sendReply() {
             if (!this.replyText.trim() || !this.selectedChatId) return;
             this.sendingReply = true;
+            const text = this.replyText;
+            const url = `{{ url('whatsapp/chats') }}/${this.selectedChatId}/reply`;
 
-            fetch(`/whatsapp/chats/${this.selectedChatId}/reply`, {
+            fetch(url, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
-                body: JSON.stringify({ message: this.replyText })
+                body: JSON.stringify({ message: text })
             })
             .then(r => r.json())
             .then(d => {
@@ -832,13 +899,16 @@ function crmccModule() {
 
         toggleAiForChat() {
             if (!this.selectedChatId) return;
-            fetch(`/whatsapp/chats/${this.selectedChatId}/toggle-ai`, {
+            const url = `{{ url('whatsapp/chats') }}/${this.selectedChatId}/toggle-ai`;
+            fetch(url, {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
             })
             .then(r => r.json())
             .then(d => {
-                this.selectedChat.ai_enabled = d.ai_enabled;
+                if (this.selectedChat) this.selectedChat.ai_enabled = d.ai_enabled;
+                const local = this.chatsList.find(c => c.id === this.selectedChatId);
+                if (local) local.ai_enabled = d.ai_enabled;
             });
         },
 
@@ -884,6 +954,22 @@ function crmccModule() {
                 },
                 body: JSON.stringify({ toggle, value })
             });
+        },
+
+        getInitials(chat) {
+            const name = chat.contact_name || (chat.client ? chat.client.name : null) || chat.phone_number || 'WA';
+            return name.trim().substring(0, 2).toUpperCase();
+        },
+
+        formatRelativeTime(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            const now = new Date();
+            const diffSec = Math.floor((now - date) / 1000);
+            if (diffSec < 60) return 'Ahora';
+            if (diffSec < 3600) return `${Math.floor(diffSec / 60)} min`;
+            if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} h`;
+            return date.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
         },
 
         formatDate(isoString) {

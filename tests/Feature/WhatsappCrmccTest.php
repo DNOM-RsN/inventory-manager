@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Models\WhatsappAccount;
+use App\Models\WhatsappChat;
+use App\Models\WhatsappMessage;
 use App\Models\WhatsappTemplate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -98,4 +100,53 @@ test('inbound bot webhook records incoming message and updates chat', function (
         'sender_type' => 'client',
         'message' => 'Hola, necesito información sobre el GPS',
     ]);
+});
+
+test('can retrieve chats list and messages via ajax', function () {
+    $user = User::factory()->create();
+    $chat = WhatsappChat::create([
+        'phone_number' => '50499887766',
+        'contact_name' => 'Roberto Gómez',
+        'unread_count' => 3,
+        'last_message' => 'Hola, necesito soporte',
+        'last_message_at' => now(),
+        'ai_enabled' => true,
+    ]);
+
+    WhatsappMessage::create([
+        'whatsapp_chat_id' => $chat->id,
+        'direction' => 'inbound',
+        'sender_type' => 'client',
+        'message' => 'Hola, necesito soporte',
+    ]);
+
+    // Test list
+    $listResponse = $this->actingAs($user)->getJson(route('whatsapp.chats.list'));
+    $listResponse->assertOk()
+        ->assertJsonCount(1);
+
+    // Test messages
+    $messagesResponse = $this->actingAs($user)->getJson(route('whatsapp.chats.messages', $chat));
+    $messagesResponse->assertOk()
+        ->assertJsonStructure(['chat', 'messages'])
+        ->assertJsonPath('messages.0.message', 'Hola, necesito soporte');
+
+    // Unread count should be reset to 0
+    expect($chat->fresh()->unread_count)->toBe(0);
+});
+
+test('can toggle ai enabled for a chat', function () {
+    $user = User::factory()->create();
+    $chat = WhatsappChat::create([
+        'phone_number' => '50499887766',
+        'contact_name' => 'Roberto Gómez',
+        'unread_count' => 0,
+        'ai_enabled' => true,
+    ]);
+
+    $response = $this->actingAs($user)->postJson(route('whatsapp.chats.toggle-ai', $chat));
+    $response->assertOk()
+        ->assertJson(['success' => true, 'ai_enabled' => false]);
+
+    expect($chat->fresh()->ai_enabled)->toBeFalse();
 });

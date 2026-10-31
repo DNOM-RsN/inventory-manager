@@ -426,6 +426,16 @@ class WhatsappController extends Controller
 
     // ─── LIVE CHAT CRM ───────────────────────────────────────────────────────
 
+    public function getChatsList(): JsonResponse
+    {
+        $chats = WhatsappChat::with(['account', 'client'])
+            ->orderBy('last_message_at', 'desc')
+            ->take(50)
+            ->get();
+
+        return response()->json($chats);
+    }
+
     public function getChatMessages(WhatsappChat $chat): JsonResponse
     {
         $chat->update(['unread_count' => 0]);

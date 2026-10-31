@@ -476,6 +476,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/ai-settings', [WhatsappController::class, 'updateAiSettings'])->name('ai-settings.update');
 
         // ─── CRMCC Bandeja de Entrada / Live Chat CRM ─────────────────────
+        Route::get('/chats/list', [WhatsappController::class, 'getChatsList'])->name('chats.list');
         Route::get('/chats/{chat}/messages', [WhatsappController::class, 'getChatMessages'])->name('chats.messages');
         Route::post('/chats/{chat}/reply', [WhatsappController::class, 'sendChatReply'])->name('chats.reply');
         Route::post('/chats/{chat}/toggle-ai', [WhatsappController::class, 'toggleChatAi'])->name('chats.toggle-ai');
