@@ -170,7 +170,7 @@ class WhatsappController extends Controller
         ]);
 
         $phone = preg_replace('/\D/', '', $validated['phone']);
-        $message = $validated['message'] ?: "🚀 *Prueba CRM Conecta Exitosa*\n\nEste es un mensaje de prueba enviado desde tu sistema de Inventario/CRM.\n\n✅ *Estado:* Operativo\n📅 *Fecha:* ".now()->format('d/m/Y H:i');
+        $message = $validated['message'] ?: "*Prueba CRM Conecta Exitosa*\n\nEste es un mensaje de prueba enviado desde el sistema de Monitoreo GPS / CRM.\n\n*Estado:* Operativo\n*Fecha:* ".now()->format('d/m/Y H:i');
 
         try {
             SendWhatsappMessageJob::dispatch($phone, $message, 'test');
@@ -699,7 +699,7 @@ class WhatsappController extends Controller
         $hours1 = (int) ($validated['hours_step1'] ?? 24);
         $hours2 = (int) ($validated['hours_step2'] ?? 48);
 
-        $defaultMsg1 = ! empty($validated['message_step1']) ? $validated['message_step1'] : '{Hola|Buen día} {cliente}, {un gusto saludarte de nuevo|espero te encuentres muy bien}. {Te escribo para saber si pudiste revisar la información|Quería consultarte si tienes alguna duda sobre el plan de rastreo GPS} que conversamos previamente. {Con gusto te puedo aclarar cualquier detalle o coordinar una prueba.|Quedo a tu total disposición.} 🤝';
+        $defaultMsg1 = ! empty($validated['message_step1']) ? $validated['message_step1'] : '{Hola|Buen día} {cliente}, {un gusto saludarte de nuevo|espero te encuentres muy bien}. {Te escribo para saber si pudiste revisar la información|Quería consultarte si tienes alguna duda sobre el plan de rastreo GPS} que conversamos previamente. {Con gusto te puedo aclarar cualquier detalle o coordinar una prueba.|Quedo a tu total disposición.}';
 
         $defaultMsg2 = ! empty($validated['message_step2']) ? $validated['message_step2'] : '{Hola|Estimado/a} {cliente}, {te saludo nuevamente|un placer saludarte}. {Solo pasaba a recordarte que los cupos promocionales con descuento que vimos están por finalizar.|Queremos asegurarnos de que no pierdas el precio especial reservado para tu vehículo.} {¿Te gustaría que dejemos programada tu instalación esta semana?|¿Procedemos con la activación de tu servicio?}';
 
