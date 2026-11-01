@@ -512,6 +512,18 @@ class WhatsappController extends Controller
         ]);
     }
 
+    public function toggleChatStatus(WhatsappChat $chat): JsonResponse
+    {
+        $newStatus = $chat->status === 'closed' ? 'open' : 'closed';
+        $chat->update(['status' => $newStatus]);
+
+        return response()->json([
+            'success' => true,
+            'status' => $newStatus,
+            'message' => $newStatus === 'closed' ? 'Conversación marcada como cerrada.' : 'Conversación reabierta.',
+        ]);
+    }
+
     // ─── CRMCC REGISTRO Y GESTIÓN DE CLIENTES EN CHAT ────────────────────────
 
     public function createAndAssignClient(Request $request, WhatsappChat $chat): JsonResponse

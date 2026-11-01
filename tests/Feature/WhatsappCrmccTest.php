@@ -371,3 +371,35 @@ test('saving gps credentials requires username and password', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['platform_username', 'platform_password']);
 });
+
+test('can toggle chat status between open and closed', function () {
+    $user = User::factory()->create();
+    $chat = WhatsappChat::create([
+        'phone_number' => '50499887711',
+        'contact_name' => 'Darwin Ordoñez',
+        'status' => 'open',
+    ]);
+
+    $response = $this->actingAs($user)
+        ->postJson(route('whatsapp.chats.toggle-status', $chat));
+
+    $response->assertOk()
+        ->assertJson([
+            'success' => true,
+            'status' => 'closed',
+        ]);
+
+    expect($chat->fresh()->status)->toBe('closed');
+
+    // Toggle back to open
+    $response2 = $this->actingAs($user)
+        ->postJson(route('whatsapp.chats.toggle-status', $chat));
+
+    $response2->assertOk()
+        ->assertJson([
+            'success' => true,
+            'status' => 'open',
+        ]);
+
+    expect($chat->fresh()->status)->toBe('open');
+});

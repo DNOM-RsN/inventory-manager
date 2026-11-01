@@ -256,20 +256,23 @@
          PESTAÑA 2: BANDEJA DE ENTRADA (LIVE CHAT CRM)
     ══════════════════════════════════════════════════════════════════════════ --}}
     <div x-show="activeTab === 'inbox'" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[650px] rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 overflow-hidden shadow-sm">
+        <div class="flex flex-col lg:flex-row h-[760px] rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-[#0c1017] overflow-hidden shadow-sm">
             
-            {{-- Columna Izquierda: Lista de Conversaciones --}}
-            <div class="lg:col-span-4 border-r border-gray-100 dark:border-gray-800 flex flex-col h-full">
-                <div class="p-4 border-b border-gray-100 dark:border-gray-800">
-                    <input type="text" x-model="searchChat" placeholder="Buscar cliente o teléfono..."
-                        class="w-full rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white">
+            {{-- Columna 1: Lista de Conversaciones --}}
+            <div class="w-full lg:w-80 flex-shrink-0 border-r border-gray-100 dark:border-gray-800/80 flex flex-col h-full bg-white dark:bg-[#111827]">
+                <div class="p-3.5 border-b border-gray-100 dark:border-gray-800">
+                    <div class="relative">
+                        <span class="material-symbols-outlined absolute left-3 top-2.5 text-xs text-gray-400">search</span>
+                        <input type="text" x-model="searchChat" placeholder="Buscar cliente o teléfono..."
+                            class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white">
+                    </div>
                 </div>
 
-                <div class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+                <div class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800/60">
                     <template x-for="chat in filteredChats" :key="chat.id">
                         <div @click="loadChat(chat.id)"
                             :class="selectedChatId === chat.id ? 'bg-brand-50/60 dark:bg-brand-500/10' : 'hover:bg-gray-50 dark:hover:bg-gray-800/40'"
-                            class="p-4 cursor-pointer transition-all flex items-start justify-between gap-3">
+                            class="p-3.5 cursor-pointer transition-all flex items-start justify-between gap-3">
                             <div class="flex items-start gap-3 overflow-hidden">
                                 <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400 flex items-center justify-center flex-shrink-0 font-bold text-xs uppercase"
                                     x-text="getInitials(chat)">
@@ -310,141 +313,139 @@
                 </div>
             </div>
 
-            {{-- Columna Derecha: Vista del Chat Interactivo --}}
-            <div class="lg:col-span-8 flex flex-col h-full bg-gray-50/50 dark:bg-gray-900/40">
+            {{-- Columna 2: Vista del Chat Interactivo Central (Diseño estilo CRM empresarial) --}}
+            <div class="flex-1 flex flex-col h-full min-w-0 bg-gray-50/50 dark:bg-[#0b1019]">
                 <template x-if="selectedChat">
                     <div class="flex flex-col h-full">
-                        {{-- Cabecera del chat seleccionado --}}
-                        <div class="p-3.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-800 flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-full bg-brand-500 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-                                    <span class="material-symbols-outlined text-base">person</span>
+                        {{-- Cabecera superior del chat --}}
+                        <div class="p-3 px-4 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-[#111827] flex items-center justify-between gap-3">
+                            {{-- Izquierda: Nombre en negrita mayúscula y estado --}}
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-black shadow-xs flex-shrink-0 uppercase"
+                                    x-text="getInitials(selectedChat)">
                                 </div>
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <h4 class="text-xs font-bold text-gray-800 dark:text-white" x-text="selectedChat.contact_name || (selectedChat.client ? selectedChat.client.name : null) || selectedChat.phone_number"></h4>
-                                        <template x-if="selectedChat.client">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                                                Cliente BD
-                                            </span>
-                                        </template>
-                                        <template x-if="!selectedChat.client">
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                                                No registrado
-                                            </span>
+                                <div class="truncate">
+                                    <h4 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight truncate"
+                                        x-text="selectedChat.contact_name || (selectedChat.client ? selectedChat.client.name : null) || selectedChat.phone_number"></h4>
+                                    <div class="flex items-center gap-2 text-[11px] text-gray-400 font-mono">
+                                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        <span x-text="'+' + selectedChat.phone_number"></span>
+                                        <template x-if="selectedChat.status === 'closed'">
+                                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-500 uppercase">Resuelto</span>
                                         </template>
                                     </div>
-                                    <p class="text-[10px] text-gray-400 font-mono" x-text="'+' + selectedChat.phone_number"></p>
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2 flex-wrap">
-                                {{-- Si ya es cliente: selector de estado CRM y ficha --}}
-                                <template x-if="selectedChat.client">
-                                    <div class="flex items-center gap-1.5">
-                                        <select @change="updateCrmStatus($event.target.value)" :value="selectedChat.client.crm_status"
-                                            title="Estado en el embudo CRM"
-                                            class="rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 text-[11px] font-bold py-1.5 px-2.5 text-gray-700 dark:text-gray-200 focus:ring-brand-500">
-                                            <option value="prospecto">Prospecto</option>
-                                            <option value="promesa_pago">Promesa de Pago</option>
-                                            <option value="pago_pendiente">Pago Pendiente</option>
-                                            <option value="comprobante_recibido">Comprobante Recibido</option>
-                                            <option value="proceso_creacion">En Creación</option>
-                                            <option value="entregado">Entregado / Activo</option>
-                                            <option value="seguimiento_postventa">Post-Venta</option>
-                                            <option value="no_interesado">No Interesado</option>
-                                        </select>
-                                        <button type="button" @click="openEditClientModal()"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs font-bold transition-all shadow-xs"
-                                            title="Ver / Editar datos completos del cliente">
-                                            <span class="material-symbols-outlined text-sm">badge</span>
-                                            <span class="hidden sm:inline">Ficha</span>
-                                        </button>
+                            {{-- Derecha: Asesor, Búsqueda, Alarma, Llamar, Cerrar y Toggle Panel Info --}}
+                            <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                                {{-- Dropdown Asesor Asignado --}}
+                                <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs">
+                                    <div class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+                                        {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
                                     </div>
-                                </template>
+                                    <span class="text-gray-700 dark:text-gray-300 font-medium truncate max-w-[100px]">{{ auth()->user()->name ?? 'Asesor' }}</span>
+                                </div>
 
-                                {{-- Si NO está registrado: Botón para añadirlo a BD --}}
-                                <template x-if="!selectedChat.client">
-                                    <button type="button" @click="openRegisterClientModal()"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all shadow-xs">
-                                        <span class="material-symbols-outlined text-sm">person_add</span>
-                                        <span>+ Registrar Cliente en BD</span>
-                                    </button>
-                                </template>
+                                {{-- Botón Búsqueda en Chat --}}
+                                <button type="button" @click="showSearchInChat = !showSearchInChat"
+                                    class="p-2 rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
+                                    title="Buscar en esta conversación">
+                                    <span class="material-symbols-outlined text-base">search</span>
+                                </button>
 
-                                {{-- Botón de Seguimientos con Badge --}}
+                                {{-- Botón Seguimientos / Alarma --}}
                                 <button type="button" @click="openFollowupsDrawer = true"
-                                    :class="chatFollowups.filter(f => f.status === 'pending').length > 0 ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border-amber-300 dark:border-amber-700' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-transparent'"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
-                                    <span class="material-symbols-outlined text-sm">event_repeat</span>
-                                    <span>Seguimientos</span>
+                                    :class="chatFollowups.filter(f => f.status === 'pending').length > 0 ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'"
+                                    class="p-2 rounded-xl transition-all relative"
+                                    title="Seguimientos programados">
+                                    <span class="material-symbols-outlined text-base">history_toggle_off</span>
                                     <template x-if="chatFollowups.filter(f => f.status === 'pending').length > 0">
-                                        <span class="px-1.5 py-0.2 text-[9px] font-black rounded-full bg-amber-500 text-white"
-                                            x-text="chatFollowups.filter(f => f.status === 'pending').length"></span>
+                                        <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500"></span>
                                     </template>
                                 </button>
 
                                 {{-- Switch IA Activa / Silenciada --}}
                                 <button type="button" @click="toggleAiForChat()"
-                                    :class="selectedChat.ai_enabled ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15' : 'bg-gray-100 text-gray-500'"
-                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all">
-                                    <span class="material-symbols-outlined text-sm">smart_toy</span>
-                                    <span x-text="selectedChat.ai_enabled ? 'IA Activa' : 'IA Silenciada'"></span>
+                                    :class="selectedChat.ai_enabled ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/15' : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'"
+                                    class="p-2 rounded-xl transition-all"
+                                    :title="selectedChat.ai_enabled ? 'IA Activa en esta conversación' : 'IA Silenciada en esta conversación'">
+                                    <span class="material-symbols-outlined text-base">smart_toy</span>
+                                </button>
+
+                                {{-- Botón Cerrar / Resolver conversación (idéntico a la imagen) --}}
+                                <button type="button" @click="toggleChatStatus()"
+                                    :class="selectedChat.status === 'closed' ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40'"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs">
+                                    <span class="material-symbols-outlined text-sm" x-text="selectedChat.status === 'closed' ? 'lock_open' : 'check_circle'"></span>
+                                    <span x-text="selectedChat.status === 'closed' ? 'Reabrir' : 'Cerrar'"></span>
+                                </button>
+
+                                {{-- Botón Toggle Información de Contacto (Sidebar Derecho) --}}
+                                <button type="button" @click="showContactInfo = !showContactInfo"
+                                    :class="showContactInfo ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/20 dark:text-brand-400' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'"
+                                    class="p-2 rounded-xl transition-all"
+                                    title="Información de contacto">
+                                    <span class="material-symbols-outlined text-base">contact_page</span>
                                 </button>
                             </div>
                         </div>
 
-                        {{-- Banner de Seguimiento Próximo Si Existe --}}
-                        <template x-if="chatFollowups.filter(f => f.status === 'pending').length > 0">
-                            <div class="bg-amber-50/80 dark:bg-amber-500/10 border-b border-amber-200/60 dark:border-amber-500/20 px-4 py-2 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200">
-                                <div class="flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-amber-600 text-base animate-pulse">alarm</span>
-                                    <span class="font-bold">Seguimiento programado:</span>
-                                    <span x-text="formatDate(chatFollowups.filter(f => f.status === 'pending')[0].scheduled_at) + ' (' + (chatFollowups.filter(f => f.status === 'pending')[0].notes || 'Paso ' + chatFollowups.filter(f => f.status === 'pending')[0].step_number) + ')'"></span>
-                                </div>
-                                <button type="button" @click="openFollowupsDrawer = true" class="text-xs font-bold text-amber-700 dark:text-amber-300 underline hover:no-underline">
-                                    Gestionar
-                                </button>
-                            </div>
-                        </template>
+                        {{-- Barra de búsqueda interna en mensajes si está activa --}}
+                        <div x-show="showSearchInChat" class="p-2 px-4 bg-gray-100 dark:bg-gray-800/90 border-b border-gray-200 dark:border-gray-700 flex items-center gap-2" style="display: none;">
+                            <span class="material-symbols-outlined text-sm text-gray-400">search</span>
+                            <input type="text" x-model="searchMessageText" placeholder="Filtrar palabras en esta conversación..."
+                                class="flex-1 px-3 py-1 rounded-lg text-xs bg-white dark:bg-gray-700 border-none dark:text-white focus:ring-0">
+                            <button type="button" @click="searchMessageText = ''; showSearchInChat = false;" class="text-xs text-gray-400 hover:text-gray-600">Cerrar</button>
+                        </div>
 
-                        {{-- Lista de burbujas de mensajes --}}
-                        <div class="flex-1 overflow-y-auto p-4 space-y-3" id="chatMessagesContainer">
-                            <template x-for="msg in activeMessages" :key="msg.id">
-                                <div class="flex flex-col" :class="msg.direction === 'outbound' ? 'items-end' : 'items-start'">
-                                    <div class="max-w-[75%] rounded-2xl px-4 py-2.5 shadow-sm text-xs"
-                                        :class="msg.direction === 'outbound' 
-                                            ? 'bg-brand-500 text-white rounded-br-none' 
-                                            : 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-100 dark:border-gray-700 rounded-bl-none'">
-                                        
-                                        <p class="whitespace-pre-wrap" x-text="msg.message"></p>
-                                    </div>
-                                    <div class="flex items-center gap-1.5 mt-1 text-[9px] text-gray-400 px-1">
-                                        <span x-text="formatDate(msg.created_at)"></span>
-                                        <template x-if="msg.sender_type === 'ai_bot'">
-                                            <span class="px-1 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/40 text-[8px] font-bold">IA Bot</span>
-                                        </template>
-                                        <template x-if="msg.sender_type === 'human_agent'">
-                                            <span class="px-1 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 text-[8px] font-bold">Asesor</span>
-                                        </template>
-                                        <template x-if="msg.sender_type === 'system_template'">
-                                            <span class="px-1 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 text-[8px] font-bold">Plantilla</span>
-                                        </template>
-                                        <template x-if="msg.sender_type === 'followup_bot'">
-                                            <span class="px-1 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 text-[8px] font-bold">Seguimiento</span>
-                                        </template>
+                        {{-- Feed de mensajes (Burbuja azul oscura / navy idéntica a la imagen de referencia) --}}
+                        <div class="flex-1 overflow-y-auto p-4 space-y-4" id="chatMessagesContainer">
+                            <template x-for="(msg, idx) in filteredMessages" :key="msg.id">
+                                <div>
+                                    {{-- Separador de fecha central tipo pill --}}
+                                    <template x-if="idx === 0 || shouldShowDateSeparator(msg, filteredMessages[idx - 1])">
+                                        <div class="flex justify-center my-3">
+                                            <span class="px-3 py-1 rounded-full bg-gray-200 dark:bg-gray-800/90 text-gray-600 dark:text-gray-400 text-[10px] font-medium border border-gray-300 dark:border-gray-700/60"
+                                                x-text="formatDatePill(msg.created_at)"></span>
+                                        </div>
+                                    </template>
+
+                                    <div class="flex flex-col" :class="msg.direction === 'outbound' ? 'items-end' : 'items-start'">
+                                        {{-- Burbuja de mensaje --}}
+                                        <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 shadow-md text-[13px] leading-relaxed transition-all"
+                                            :class="msg.direction === 'outbound' 
+                                                ? 'bg-[#1e293b] dark:bg-[#1e2d42] text-white border border-blue-900/40 rounded-br-none' 
+                                                : 'bg-white dark:bg-[#151b26] text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-800 rounded-bl-none'">
+                                            
+                                            <p class="whitespace-pre-wrap font-normal" x-text="msg.message"></p>
+
+                                            {{-- Pie de burbuja: Hora y Doble Checkmark Azul --}}
+                                            <div class="flex items-center justify-end gap-1.5 mt-2 pt-1 border-t border-white/10 dark:border-white/5 text-[10px] text-gray-400">
+                                                <span x-text="formatDate(msg.created_at)"></span>
+                                                <template x-if="msg.sender_type === 'ai_bot'">
+                                                    <span class="px-1 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/40 text-[8px] font-bold uppercase">IA Bot</span>
+                                                </template>
+                                                <template x-if="msg.sender_type === 'human_agent'">
+                                                    <span class="px-1 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 text-[8px] font-bold uppercase">Asesor</span>
+                                                </template>
+                                                <template x-if="msg.direction === 'outbound'">
+                                                    <span class="material-symbols-outlined text-[15px] text-sky-400 font-bold ml-0.5" title="Entregado">done_all</span>
+                                                </template>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </template>
                         </div>
 
-                        {{-- Barra de Promociones y Acciones Rápidas de Seguimiento --}}
-                        <div class="px-3 py-2 bg-gray-50/90 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
+                        {{-- Barra de Acciones Rápidas (Plantillas, Credenciales, Promociones, Seguimientos) --}}
+                        <div class="px-3 py-2 bg-gray-50/90 dark:bg-[#111827] border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 {{-- Menú de Plantillas y Promociones --}}
                                 <div class="relative" x-data="{ openPromoDropdown: false }">
                                     <button type="button" @click="openPromoDropdown = !openPromoDropdown"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-all shadow-2xs">
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-all shadow-2xs">
                                         <span class="material-symbols-outlined text-sm text-brand-500">description</span>
                                         <span>Plantillas</span>
                                         <span class="material-symbols-outlined text-xs">arrow_drop_down</span>
@@ -481,7 +482,7 @@
                                     </div>
                                 </div>
 
-                                {{-- Envío de Credenciales de Plataforma GPS --}}
+                                {{-- Botón de Credenciales de Plataforma GPS --}}
                                 <button type="button" @click="openCredentialsModalForChat()"
                                     title="Completar y enviar credenciales de acceso a la plataforma GPS"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-[11px] font-bold hover:opacity-90 transition-all">
@@ -520,7 +521,7 @@
 
                                 <button type="button" @click="openNewFollowupModal()"
                                     title="Programar recordatorio o interacción personalizada"
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold hover:bg-gray-200 transition-all">
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs font-bold hover:bg-gray-200 transition-all">
                                     <span class="material-symbols-outlined text-sm">alarm_add</span>
                                     <span>Programar</span>
                                 </button>
@@ -528,13 +529,13 @@
                         </div>
 
                         {{-- Input para responder como asesor (Enter envía, Shift+Enter agrega una línea) --}}
-                        <div class="p-3 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-800">
+                        <div class="p-3 bg-white dark:bg-[#111827] border-t border-gray-100 dark:border-gray-800">
                             <form @submit.prevent="sendReply()" class="flex items-end gap-2">
                                 <textarea x-model="replyText" x-ref="replyBox" rows="1"
                                     @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); sendReply(); }"
                                     @input="autoGrowReply()"
                                     placeholder="Escribe un mensaje o inserta una plantilla... (Shift+Enter para nueva línea)"
-                                    class="flex-1 resize-none max-h-48 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white"></textarea>
+                                    class="flex-1 resize-none max-h-48 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 px-4 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white"></textarea>
                                 <button type="submit" :disabled="!replyText.trim() || sendingReply"
                                     class="inline-flex items-center justify-center p-2 rounded-xl bg-brand-500 text-white hover:bg-brand-600 transition-all disabled:opacity-50">
                                     <span class="material-symbols-outlined text-base">send</span>
@@ -553,6 +554,209 @@
                     </div>
                 </template>
             </div>
+
+            {{-- Columna 3: Información de Contacto (Sidebar Derecho idéntico a la imagen) --}}
+            <div x-show="showContactInfo"
+                class="w-full lg:w-80 flex-shrink-0 border-l border-gray-100 dark:border-gray-800/80 flex flex-col h-full bg-white dark:bg-[#151b26] overflow-y-auto">
+                <template x-if="selectedChat">
+                    <div class="flex flex-col h-full">
+                        {{-- Cabecera del Panel --}}
+                        <div class="p-3.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200">
+                                <span class="material-symbols-outlined text-base text-gray-400">contact_page</span>
+                                <span>Información de contacto</span>
+                            </div>
+                            <button type="button" @click="showContactInfo = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                                <span class="material-symbols-outlined text-base">close</span>
+                            </button>
+                        </div>
+
+                        {{-- Ficha resumida del contacto con Avatar Naranja --}}
+                        <div class="p-5 border-b border-gray-100 dark:border-gray-800 text-center flex flex-col items-center">
+                            {{-- Avatar redondo naranja como en la foto --}}
+                            <div class="w-16 h-16 rounded-full bg-orange-600 text-white flex items-center justify-center text-xl font-black shadow-md uppercase mb-3"
+                                x-text="getInitials(selectedChat)">
+                            </div>
+                            <h4 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight"
+                                x-text="selectedChat.contact_name || (selectedChat.client ? selectedChat.client.name : null) || selectedChat.phone_number"></h4>
+                            <p class="text-xs text-gray-400 font-mono mt-0.5"
+                                x-text="'ID: ' + (selectedChat.client ? (selectedChat.client.tax_id || selectedChat.client.id) : selectedChat.phone_number) + ' HN'"></p>
+
+                            {{-- Canales activos (WhatsApp, Web) --}}
+                            <div class="flex items-center justify-between w-full mt-4 pt-3 border-t border-gray-100 dark:border-gray-800/80 text-xs">
+                                <div class="flex items-center gap-1.5">
+                                    {{-- Icono WhatsApp --}}
+                                    <div class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs" title="Canal WhatsApp">
+                                        <span class="material-symbols-outlined text-sm">chat</span>
+                                    </div>
+                                    {{-- Icono Plataforma / Web --}}
+                                    <div class="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs" title="Plataforma GPS">
+                                        <span class="material-symbols-outlined text-sm">devices</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Canales</span>
+                            </div>
+                        </div>
+
+                        {{-- Sección: Campos de contacto --}}
+                        <div class="p-4 space-y-4 flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-black uppercase text-gray-400 tracking-wider">Campos de contacto</span>
+                                <button type="button" @click="selectedChat.client ? openEditClientModal() : openRegisterClientModal()"
+                                    class="text-xs font-bold text-blue-500 hover:text-blue-600 hover:underline">
+                                    Gestionar
+                                </button>
+                            </div>
+
+                            {{-- Campo: Número de teléfono --}}
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                                    <span>Número de teléfono</span>
+                                    <span class="material-symbols-outlined text-[13px] text-gray-400">info</span>
+                                </div>
+                                <div class="flex items-center gap-2 font-mono text-xs text-gray-800 dark:text-gray-200">
+                                    <span class="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-[10px] font-bold text-gray-600 dark:text-gray-300">HN</span>
+                                    <span x-text="'+' + selectedChat.phone_number"></span>
+                                </div>
+                            </div>
+
+                            {{-- Campo: NOTA DE CLIENTE --}}
+                            <div class="space-y-1.5 pt-2 border-t border-gray-100 dark:border-gray-800/80">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-400">NOTA DE CLIENTE</span>
+                                    <template x-if="selectedChat.client && !editingSidebarNote">
+                                        <button type="button" @click="startEditSidebarNote()" class="text-[10px] text-brand-500 font-bold hover:underline">
+                                            Editar
+                                        </button>
+                                    </template>
+                                </div>
+
+                                {{-- Vista de nota existente o botón de añadir --}}
+                                <template x-if="!editingSidebarNote">
+                                    <div>
+                                        <template x-if="selectedChat.client && selectedChat.client.notes">
+                                            <p class="text-xs p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700/60 text-gray-700 dark:text-gray-300 whitespace-pre-wrap font-sans"
+                                                x-text="selectedChat.client.notes"></p>
+                                        </template>
+                                        <template x-if="!selectedChat.client || !selectedChat.client.notes">
+                                            <button type="button" @click="startEditSidebarNote()"
+                                                class="w-full text-left p-2.5 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-xs text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-all">
+                                                Añadir NOTA DE CLIENTE
+                                            </button>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                {{-- Formulario de edición rápida de nota --}}
+                                <template x-if="editingSidebarNote">
+                                    <div class="space-y-2">
+                                        <textarea x-model="sidebarNoteText" rows="3" placeholder="Escribe notas sobre los acuerdos, paquetes o pagos del cliente..."
+                                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-800 p-2.5 text-xs focus:ring-brand-500 dark:text-white"></textarea>
+                                        <div class="flex justify-end gap-1.5">
+                                            <button type="button" @click="editingSidebarNote = false" class="px-2.5 py-1 rounded-lg text-xs text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">Cancelar</button>
+                                            <button type="button" @click="saveSidebarNote()" :disabled="savingSidebarNote"
+                                                class="px-3 py-1 rounded-lg bg-brand-500 text-white text-xs font-bold hover:bg-brand-600 transition-all disabled:opacity-50">
+                                                <span x-text="savingSidebarNote ? 'Guardando...' : 'Guardar'"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            {{-- Campo: País / Ubicación --}}
+                            <div class="space-y-1 pt-2 border-t border-gray-100 dark:border-gray-800/80">
+                                <div class="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                                    <span>País</span>
+                                    <span class="material-symbols-outlined text-[13px] text-gray-400">info</span>
+                                </div>
+                                <div class="text-xs text-gray-800 dark:text-gray-200 font-medium"
+                                    x-text="(selectedChat.client && selectedChat.client.address) ? selectedChat.client.address : 'HN Honduras'">
+                                </div>
+                            </div>
+
+                            {{-- Campos adicionales plegables --}}
+                            <div class="pt-2 border-t border-gray-100 dark:border-gray-800/80 space-y-3" x-data="{ openExtraFields: true }">
+                                <button type="button" @click="openExtraFields = !openExtraFields"
+                                    class="w-full flex items-center justify-between text-[11px] font-black uppercase text-gray-400 tracking-wider">
+                                    <span>Detalles del CRM</span>
+                                    <span class="material-symbols-outlined text-sm transition-transform" :class="openExtraFields ? 'rotate-180' : ''">expand_more</span>
+                                </button>
+
+                                <div x-show="openExtraFields" class="space-y-2.5 text-xs">
+                                    {{-- Estado CRM --}}
+                                    <div>
+                                        <span class="block text-[10px] text-gray-400 font-bold uppercase mb-1">Estado en Embudo</span>
+                                        <template x-if="selectedChat.client">
+                                            <select @change="updateCrmStatus($event.target.value)" :value="selectedChat.client.crm_status"
+                                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 text-xs py-1.5 px-2 text-gray-700 dark:text-gray-200">
+                                                <option value="prospecto">Prospecto</option>
+                                                <option value="promesa_pago">Promesa de Pago</option>
+                                                <option value="pago_pendiente">Pago Pendiente</option>
+                                                <option value="comprobante_recibido">Comprobante Recibido</option>
+                                                <option value="proceso_creacion">En Creación</option>
+                                                <option value="entregado">Entregado / Activo</option>
+                                                <option value="seguimiento_postventa">Post-Venta</option>
+                                                <option value="no_interesado">No Interesado</option>
+                                            </select>
+                                        </template>
+                                        <template x-if="!selectedChat.client">
+                                            <div class="flex items-center justify-between p-2 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700">
+                                                <span class="text-gray-400 text-xs">No registrado</span>
+                                                <button type="button" @click="openRegisterClientModal()" class="text-xs font-bold text-emerald-600 hover:underline">+ Registrar</button>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                    {{-- Tipo de Cliente --}}
+                                    <template x-if="selectedChat.client">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-gray-400">Tipo:</span>
+                                            <span class="font-bold text-gray-700 dark:text-gray-300 capitalize"
+                                                x-text="selectedChat.client.client_type"></span>
+                                        </div>
+                                    </template>
+
+                                    {{-- RTN / DNI --}}
+                                    <template x-if="selectedChat.client && selectedChat.client.tax_id">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-gray-400">RTN / DNI:</span>
+                                            <span class="font-mono text-gray-700 dark:text-gray-300" x-text="selectedChat.client.tax_id"></span>
+                                        </div>
+                                    </template>
+
+                                    {{-- Email --}}
+                                    <template x-if="selectedChat.client && selectedChat.client.email">
+                                        <div class="flex items-center justify-between truncate">
+                                            <span class="text-gray-400">Correo:</span>
+                                            <span class="text-gray-700 dark:text-gray-300 truncate max-w-[150px]" x-text="selectedChat.client.email"></span>
+                                        </div>
+                                    </template>
+
+                                    {{-- Credenciales GPS si existen --}}
+                                    <template x-if="selectedChat.client && selectedChat.client.platform_username">
+                                        <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700 space-y-1">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[10px] font-bold uppercase text-gray-400">Credenciales GPS</span>
+                                                <button type="button" @click="openCredentialsModalForChat()" class="text-[10px] text-brand-500 font-bold hover:underline">Enviar</button>
+                                            </div>
+                                            <div class="flex justify-between text-[11px]">
+                                                <span class="text-gray-400">Usuario:</span>
+                                                <span class="font-mono font-bold text-gray-700 dark:text-gray-200" x-text="selectedChat.client.platform_username"></span>
+                                            </div>
+                                            <div class="flex justify-between text-[11px]">
+                                                <span class="text-gray-400">Contraseña:</span>
+                                                <span class="font-mono text-gray-700 dark:text-gray-200" x-text="selectedChat.client.platform_password ? '••••••••' : 'No asignada'"></span>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
         </div>
     </div>
 
@@ -1562,6 +1766,12 @@ function crmccModule() {
         replyText: '',
         sendingReply: false,
         liveChatInterval: null,
+        showContactInfo: true,
+        showSearchInChat: false,
+        searchMessageText: '',
+        editingSidebarNote: false,
+        sidebarNoteText: '',
+        savingSidebarNote: false,
 
         // CRM Ficha de Cliente & Promociones & Seguimientos
         promotionsList: @json($promotions),
@@ -1618,6 +1828,12 @@ function crmccModule() {
 
         get credentialsPreview() {
             return this.fillCredentialsTemplate(this.credentialsTemplate, this.credentialsForm);
+        },
+
+        get filteredMessages() {
+            if (!this.searchMessageText.trim()) return this.activeMessages;
+            const q = this.searchMessageText.toLowerCase();
+            return this.activeMessages.filter(m => (m.message || '').toLowerCase().includes(q));
         },
 
         // Spintax & Test State
@@ -1817,6 +2033,76 @@ function crmccModule() {
                 const local = this.chatsList.find(c => c.id === this.selectedChatId);
                 if (local) local.ai_enabled = d.ai_enabled;
             });
+        },
+
+        toggleChatStatus() {
+            if (!this.selectedChatId) return;
+            fetch(`{{ url('whatsapp/chats') }}/${this.selectedChatId}/toggle-status`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    if (this.selectedChat) this.selectedChat.status = d.status;
+                    const item = this.chatsList.find(c => c.id === this.selectedChatId);
+                    if (item) item.status = d.status;
+                }
+            });
+        },
+
+        shouldShowDateSeparator(curr, prev) {
+            if (!curr) return false;
+            if (!prev) return true;
+            return new Date(curr.created_at).toDateString() !== new Date(prev.created_at).toDateString();
+        },
+
+        formatDatePill(isoString) {
+            if (!isoString) return '';
+            const d = new Date(isoString);
+            const now = new Date();
+            if (d.toDateString() === now.toDateString()) return 'Hoy';
+            const yesterday = new Date();
+            yesterday.setDate(now.getDate() - 1);
+            if (d.toDateString() === yesterday.toDateString()) return 'Ayer';
+            return d.toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' });
+        },
+
+        startEditSidebarNote() {
+            this.sidebarNoteText = (this.selectedChat && this.selectedChat.client) ? (this.selectedChat.client.notes || '') : '';
+            this.editingSidebarNote = true;
+        },
+
+        saveSidebarNote() {
+            if (!this.selectedChat || !this.selectedChat.client) {
+                this.openRegisterClientModal();
+                return;
+            }
+            this.savingSidebarNote = true;
+            fetch(`{{ url('whatsapp/clients') }}/${this.selectedChat.client.id}/update`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    name: this.selectedChat.client.name,
+                    client_type: this.selectedChat.client.client_type || 'personal',
+                    notes: this.sidebarNoteText
+                })
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.savingSidebarNote = false;
+                if (d.success) {
+                    this.selectedChat.client.notes = this.sidebarNoteText;
+                    this.editingSidebarNote = false;
+                } else {
+                    alert(d.message || 'Error al guardar nota');
+                }
+            })
+            .catch(() => { this.savingSidebarNote = false; });
         },
 
         // ─── CREDENCIALES DE PLATAFORMA GPS ───────────────────────────────────

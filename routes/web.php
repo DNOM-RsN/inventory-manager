@@ -480,6 +480,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/chats/{chat}/messages', [WhatsappController::class, 'getChatMessages'])->name('chats.messages');
         Route::post('/chats/{chat}/reply', [WhatsappController::class, 'sendChatReply'])->name('chats.reply');
         Route::post('/chats/{chat}/toggle-ai', [WhatsappController::class, 'toggleChatAi'])->name('chats.toggle-ai');
+        Route::post('/chats/{chat}/toggle-status', [WhatsappController::class, 'toggleChatStatus'])->name('chats.toggle-status');
 
         // ─── CRMCC Ficha de Clientes & Seguimientos en Chat ───────────────
         Route::post('/chats/{chat}/create-client', [WhatsappController::class, 'createAndAssignClient'])->name('chats.create-client');
