@@ -80,7 +80,7 @@ class WhatsappAiService
                 'requires_human_attention' => true,
             ]);
 
-            $handoffTemplate = '{Hola|Estimado/a}, {hemos notificado a|te transferimos con} un asesor humano. {En breve|En un momento} se comunicará contigo personalmente. 👤';
+            $handoffTemplate = '{Hola|Estimado/a}, {hemos notificado a|te transferimos con} un asesor humano. {En breve|En un momento} se comunicará contigo personalmente.';
             $handoffMessage = $this->spintaxParser->parse($handoffTemplate);
 
             return [

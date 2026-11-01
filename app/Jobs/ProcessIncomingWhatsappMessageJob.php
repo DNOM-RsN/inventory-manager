@@ -56,7 +56,7 @@ class ProcessIncomingWhatsappMessageJob implements ShouldQueue
         if ($result['action'] === 'ai_disabled') {
             $setting = WhatsappSetting::instance();
             if ($setting->toggle_auto_menu_response && $chat->messages()->count() <= 2) {
-                $welcomeTemplate = '{Hola|Buen día|Hola qué tal} {cliente}, {gracias por escribirnos|un gusto saludarte}. {En un momento|En breve} un asesor de nuestro equipo te atenderá. ⏳';
+                $welcomeTemplate = '{Hola|Buen día|Hola qué tal} {cliente}, {gracias por escribirnos|un gusto saludarte}. {En un momento|En breve} un asesor de nuestro equipo te atenderá.';
                 $dispatcher->sendTextMessage(
                     phone: $chat->phone_number,
                     rawText: $welcomeTemplate,

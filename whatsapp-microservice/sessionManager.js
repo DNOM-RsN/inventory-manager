@@ -248,7 +248,7 @@ export class SessionManager {
                 }, delay);
 
             } else if (connection === 'open') {
-                console.log(`✅ [SESSION ${sessionId}] ¡CONEXIÓN ESTABLECIDA EXITOSAMENTE CON WHATSAPP!`);
+                console.log(`[SESSION ${sessionId}] ¡CONEXIÓN ESTABLECIDA EXITOSAMENTE CON WHATSAPP!`);
                 sessionData.status = 'connected';
                 sessionData.qr = null;
                 sessionData.isPairingMode = false;
