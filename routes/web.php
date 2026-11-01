@@ -486,6 +486,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/chats/{chat}/assign-client', [WhatsappController::class, 'assignExistingClient'])->name('chats.assign-client');
         Route::post('/clients/{client}/crm-status', [WhatsappController::class, 'updateClientCrmStatus'])->name('clients.crm-status');
         Route::post('/clients/{client}/update', [WhatsappController::class, 'updateClient'])->name('clients.update-data');
+        Route::post('/clients/{client}/credentials', [WhatsappController::class, 'saveClientCredentials'])->name('clients.credentials');
         Route::post('/chats/{chat}/followups', [WhatsappController::class, 'scheduleFollowup'])->name('chats.followup.store');
         Route::post('/chats/{chat}/quick-double-followup', [WhatsappController::class, 'scheduleDoubleFollowup'])->name('chats.followup.double');
         Route::delete('/followups/{followup}', [WhatsappController::class, 'cancelFollowup'])->name('followups.cancel');

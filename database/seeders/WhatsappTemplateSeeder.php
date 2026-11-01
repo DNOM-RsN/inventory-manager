@@ -56,6 +56,11 @@ class WhatsappTemplateSeeder extends Seeder
                 'category' => 'marketing',
                 'content' => '{Hola|Estimado/a} {cliente}, {te saludo nuevamente|un placer saludarte}. {Solo pasaba a recordarte que los cupos promocionales con descuento que vimos están por finalizar.|Queremos asegurarnos de que no pierdas el precio especial reservado para tu vehículo.} {¿Te gustaría que dejemos programada tu instalación esta semana?|¿Procedemos con la activación de tu servicio?}',
             ],
+            [
+                'title' => WhatsappTemplate::CREDENTIALS_TITLE,
+                'category' => 'welcome',
+                'content' => WhatsappTemplate::defaultCredentialsContent(),
+            ],
         ];
 
         foreach ($templates as $data) {

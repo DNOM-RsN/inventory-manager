@@ -314,3 +314,60 @@ test('process followups command cancels scheduled message if client replied afte
     expect($followup->fresh()->status)->toBe('cancelled')
         ->and($followup->fresh()->notes)->toContain('Cancelado automáticamente');
 });
+
+test('index page exposes credentials template without emojis', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get(route('whatsapp.index'));
+
+    $response->assertOk();
+    $response->assertSee('Enviar Credenciales', false);
+
+    $content = WhatsappTemplate::defaultCredentialsContent();
+    expect($content)->toContain('{usuario}')
+        ->toContain('{contrasena}')
+        ->toContain('{acceso_pc}')
+        ->toContain('{directo_movil}')
+        ->and(preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', $content))->toBe(0);
+});
+
+test('can save gps platform credentials and direct links in client record', function () {
+    $user = User::factory()->create();
+    $client = Client::create([
+        'name' => 'Flota Pérez',
+        'client_type' => 'empresarial',
+        'phone' => '50499112233',
+        'whatsapp_number' => '50499112233',
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($user)->postJson(route('whatsapp.clients.credentials', $client), [
+        'platform_username' => 'flotaperez',
+        'platform_password' => 'Abc12345',
+        'platform_direct_pc_link' => 'https://gps.example.com/direct/pc/xyz',
+        'platform_direct_mobile_link' => 'https://gps.example.com/direct/m/xyz',
+    ]);
+
+    $response->assertOk()
+        ->assertJson(['success' => true])
+        ->assertJsonPath('client.platform_username', 'flotaperez');
+
+    $client->refresh();
+    expect($client->platform_password)->toBe('Abc12345')
+        ->and($client->platform_direct_pc_link)->toBe('https://gps.example.com/direct/pc/xyz')
+        ->and($client->platform_direct_mobile_link)->toBe('https://gps.example.com/direct/m/xyz');
+});
+
+test('saving gps credentials requires username and password', function () {
+    $user = User::factory()->create();
+    $client = Client::create([
+        'name' => 'Sin Datos',
+        'client_type' => 'personal',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('whatsapp.clients.credentials', $client), [])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['platform_username', 'platform_password']);
+});

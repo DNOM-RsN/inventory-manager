@@ -68,6 +68,16 @@ class WhatsappController extends Controller
             ->take(30)
             ->get();
 
+        $credentialsTemplate = $templates->firstWhere('title', WhatsappTemplate::CREDENTIALS_TITLE)?->content
+            ?? WhatsappTemplate::defaultCredentialsContent();
+
+        $platformDefaults = [
+            'company' => app_setting('platform_default_company', 'fleet.fcg'),
+            'platform' => app_setting('platform_default_name', 'GPS Control'),
+            'pc_url' => app_setting('platform_default_pc_url', ''),
+            'mobile_url' => app_setting('platform_default_mobile_url', ''),
+        ];
+
         return view('pages.whatsapp.index', [
             'title' => 'CRM Conecta WhatsApp',
             'setting' => $setting,
@@ -78,6 +88,8 @@ class WhatsappController extends Controller
             'crmStatuses' => $crmStatuses,
             'promotions' => $promotions,
             'followups' => $followups,
+            'credentialsTemplate' => $credentialsTemplate,
+            'platformDefaults' => $platformDefaults,
         ]);
     }
 
@@ -615,6 +627,27 @@ class WhatsappController extends Controller
             'success' => true,
             'client' => $client,
             'message' => "Datos de '{$client->name}' actualizados correctamente en la base de datos.",
+        ]);
+    }
+
+    /**
+     * Guarda las credenciales de plataforma GPS y los accesos directos en la ficha del cliente.
+     */
+    public function saveClientCredentials(Request $request, Client $client): JsonResponse
+    {
+        $validated = $request->validate([
+            'platform_username' => ['required', 'string', 'max:255'],
+            'platform_password' => ['required', 'string', 'max:255'],
+            'platform_direct_pc_link' => ['nullable', 'string', 'max:2000'],
+            'platform_direct_mobile_link' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $client->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'client' => $client->fresh(),
+            'message' => "Credenciales guardadas en la ficha de '{$client->name}'.",
         ]);
     }
 

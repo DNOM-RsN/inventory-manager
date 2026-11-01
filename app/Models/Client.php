@@ -29,6 +29,8 @@ class Client extends Model
         'platform_username',
         'platform_password',
         'platform_code',
+        'platform_direct_pc_link',
+        'platform_direct_mobile_link',
     ];
 
     protected function casts(): array

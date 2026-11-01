@@ -345,14 +345,14 @@
                                         <select @change="updateCrmStatus($event.target.value)" :value="selectedChat.client.crm_status"
                                             title="Estado en el embudo CRM"
                                             class="rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 text-[11px] font-bold py-1.5 px-2.5 text-gray-700 dark:text-gray-200 focus:ring-brand-500">
-                                            <option value="prospecto">📌 Prospecto</option>
-                                            <option value="promesa_pago">🤝 Promesa de Pago</option>
-                                            <option value="pago_pendiente">⏳ Pago Pendiente</option>
-                                            <option value="comprobante_recibido">📄 Comprobante Recibido</option>
-                                            <option value="proceso_creacion">⚙️ En Creación</option>
-                                            <option value="entregado">✅ Entregado / Activo</option>
-                                            <option value="seguimiento_postventa">⭐ Post-Venta</option>
-                                            <option value="no_interesado">❌ No Interesado</option>
+                                            <option value="prospecto">Prospecto</option>
+                                            <option value="promesa_pago">Promesa de Pago</option>
+                                            <option value="pago_pendiente">Pago Pendiente</option>
+                                            <option value="comprobante_recibido">Comprobante Recibido</option>
+                                            <option value="proceso_creacion">En Creación</option>
+                                            <option value="entregado">Entregado / Activo</option>
+                                            <option value="seguimiento_postventa">Post-Venta</option>
+                                            <option value="no_interesado">No Interesado</option>
                                         </select>
                                         <button type="button" @click="openEditClientModal()"
                                             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs font-bold transition-all shadow-xs"
@@ -441,19 +441,22 @@
                         {{-- Barra de Promociones y Acciones Rápidas de Seguimiento --}}
                         <div class="px-3 py-2 bg-gray-50/90 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                {{-- Menú de Promociones --}}
+                                {{-- Menú de Plantillas y Promociones --}}
                                 <div class="relative" x-data="{ openPromoDropdown: false }">
                                     <button type="button" @click="openPromoDropdown = !openPromoDropdown"
                                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-all shadow-2xs">
-                                        <span class="material-symbols-outlined text-sm text-brand-500">local_offer</span>
-                                        <span>Promociones</span>
+                                        <span class="material-symbols-outlined text-sm text-brand-500">description</span>
+                                        <span>Plantillas</span>
                                         <span class="material-symbols-outlined text-xs">arrow_drop_down</span>
                                     </button>
 
                                     <div x-show="openPromoDropdown" @click.away="openPromoDropdown = false" x-transition
-                                        class="absolute bottom-full mb-1 left-0 w-80 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl p-2 z-50 space-y-1" style="display: none;">
-                                        <div class="p-1 text-[10px] font-black uppercase text-gray-400 tracking-wider">Catálogo de Ofertas Activas</div>
-                                        <template x-for="promo in promotionsList" :key="promo.id">
+                                        class="absolute bottom-full mb-1 left-0 w-80 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl p-2 z-50 space-y-1" style="display: none;">
+                                        <div class="flex items-center gap-1 p-1 text-[10px] font-black uppercase text-gray-400 tracking-wider">
+                                            <span class="material-symbols-outlined text-xs">local_offer</span>
+                                            Promociones Activas
+                                        </div>
+                                        <template x-for="promo in promotionsList" :key="'p' + promo.id">
                                             <button type="button" @click="insertTemplateText(promo.content); openPromoDropdown = false;"
                                                 class="w-full text-left p-2 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-500/10 text-xs text-gray-700 dark:text-gray-200 transition-all flex flex-col">
                                                 <span class="font-bold text-brand-600 dark:text-brand-400" x-text="promo.title"></span>
@@ -463,23 +466,46 @@
                                         <div x-show="promotionsList.length === 0" class="p-3 text-center text-xs text-gray-400">
                                             No hay promociones registradas aún.
                                         </div>
+
+                                        <div class="flex items-center gap-1 p-1 pt-2 mt-1 border-t border-gray-100 dark:border-gray-700 text-[10px] font-black uppercase text-gray-400 tracking-wider">
+                                            <span class="material-symbols-outlined text-xs">article</span>
+                                            Plantillas Generales
+                                        </div>
+                                        <template x-for="tmpl in generalTemplates" :key="'t' + tmpl.id">
+                                            <button type="button" @click="useTemplate(tmpl); openPromoDropdown = false;"
+                                                class="w-full text-left p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700/60 text-xs text-gray-700 dark:text-gray-200 transition-all flex flex-col">
+                                                <span class="font-bold text-gray-800 dark:text-white" x-text="tmpl.title"></span>
+                                                <span class="text-[10px] text-gray-400 truncate mt-0.5" x-text="tmpl.content.slice(0, 55) + '...'"></span>
+                                            </button>
+                                        </template>
                                     </div>
                                 </div>
+
+                                {{-- Envío de Credenciales de Plataforma GPS --}}
+                                <button type="button" @click="openCredentialsModalForChat()"
+                                    title="Completar y enviar credenciales de acceso a la plataforma GPS"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-[11px] font-bold hover:opacity-90 transition-all">
+                                    <span class="material-symbols-outlined text-sm">key</span>
+                                    <span>Enviar Credenciales</span>
+                                </button>
 
                                 {{-- Botones Rápidos 1-Clic de Promociones --}}
                                 <button type="button" @click="insertQuickPromo('anual')"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-[11px] font-bold hover:bg-brand-100 transition-all">
-                                    <span>🔥 GPS Anual (-20%)</span>
+                                    <span class="material-symbols-outlined text-sm">sell</span>
+                                    <span>GPS Anual (-20%)</span>
                                 </button>
 
                                 <button type="button" @click="insertQuickPromo('2x1')"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 text-[11px] font-bold hover:bg-purple-100 transition-all">
-                                    <span>🚗 Promo 2x1</span>
+                                    <span class="material-symbols-outlined text-sm">directions_car</span>
+                                    <span>Promo 2x1</span>
                                 </button>
 
                                 <button type="button" @click="insertQuickPromo('demo')"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 text-[11px] font-bold hover:bg-emerald-100 transition-all">
-                                    <span>📍 Demo en Vivo</span>
+                                    <span class="material-symbols-outlined text-sm">location_on</span>
+                                    <span>Demo en Vivo</span>
                                 </button>
                             </div>
 
@@ -489,7 +515,7 @@
                                     title="Programa 2 interacciones automáticas para un prospecto interesado (Paso 1 en 24h y Paso 2 en 48h)"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-500/20 transition-all border border-amber-200 dark:border-amber-800">
                                     <span class="material-symbols-outlined text-sm">schedule_send</span>
-                                    <span>🚀 2x Seguimiento (24h/48h)</span>
+                                    <span>2x Seguimiento (24h/48h)</span>
                                 </button>
 
                                 <button type="button" @click="openNewFollowupModal()"
@@ -501,11 +527,14 @@
                             </div>
                         </div>
 
-                        {{-- Input para responder como asesor --}}
+                        {{-- Input para responder como asesor (Enter envía, Shift+Enter agrega una línea) --}}
                         <div class="p-3 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-800">
-                            <form @submit.prevent="sendReply()" class="flex items-center gap-2">
-                                <input type="text" x-model="replyText" placeholder="Escribe un mensaje o inserta una promoción..."
-                                    class="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white">
+                            <form @submit.prevent="sendReply()" class="flex items-end gap-2">
+                                <textarea x-model="replyText" x-ref="replyBox" rows="1"
+                                    @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); sendReply(); }"
+                                    @input="autoGrowReply()"
+                                    placeholder="Escribe un mensaje o inserta una plantilla... (Shift+Enter para nueva línea)"
+                                    class="flex-1 resize-none max-h-48 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white"></textarea>
                                 <button type="submit" :disabled="!replyText.trim() || sendingReply"
                                     class="inline-flex items-center justify-center p-2 rounded-xl bg-brand-500 text-white hover:bg-brand-600 transition-all disabled:opacity-50">
                                     <span class="material-symbols-outlined text-base">send</span>
@@ -796,15 +825,15 @@
                                 <td class="p-3.5">
                                     @if($followup->status === 'pending')
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-                                            ⏳ Pendiente
+                                            <span class="material-symbols-outlined text-[11px] mr-0.5">schedule</span> Pendiente
                                         </span>
                                     @elseif($followup->status === 'sent')
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                                            ✅ Enviado
+                                            <span class="material-symbols-outlined text-[11px] mr-0.5">check_circle</span> Enviado
                                         </span>
                                     @elseif($followup->status === 'cancelled')
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                                            ❌ Cancelado
+                                            <span class="material-symbols-outlined text-[11px] mr-0.5">cancel</span> Cancelado
                                         </span>
                                     @endif
                                 </td>
@@ -1109,8 +1138,8 @@
                         <div class="space-y-1">
                             <label class="block text-[11px] font-bold uppercase text-gray-500">Tipo de Cliente</label>
                             <select x-model="clientForm.client_type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
-                                <option value="personal">👤 Personal / Particular</option>
-                                <option value="empresarial">🏢 Empresarial / Corporativo</option>
+                                <option value="personal">Personal / Particular</option>
+                                <option value="empresarial">Empresarial / Corporativo</option>
                             </select>
                         </div>
 
@@ -1141,14 +1170,14 @@
                         <div class="space-y-1 sm:col-span-2">
                             <label class="block text-[11px] font-bold uppercase text-gray-500">Estado en Embudo CRM</label>
                             <select x-model="clientForm.crm_status" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-bold focus:ring-brand-500 dark:text-white">
-                                <option value="prospecto">📌 Prospecto (Interesado)</option>
-                                <option value="promesa_pago">🤝 Promesa de Pago</option>
-                                <option value="pago_pendiente">⏳ Pago Pendiente</option>
-                                <option value="comprobante_recibido">📄 Comprobante Recibido</option>
-                                <option value="proceso_creacion">⚙️ En Creación de Cuenta</option>
-                                <option value="entregado">✅ Entregado / Activo</option>
-                                <option value="seguimiento_postventa">⭐ Post-Venta</option>
-                                <option value="no_interesado">❌ No Interesado</option>
+                                <option value="prospecto">Prospecto (Interesado)</option>
+                                <option value="promesa_pago">Promesa de Pago</option>
+                                <option value="pago_pendiente">Pago Pendiente</option>
+                                <option value="comprobante_recibido">Comprobante Recibido</option>
+                                <option value="proceso_creacion">En Creación de Cuenta</option>
+                                <option value="entregado">Entregado / Activo</option>
+                                <option value="seguimiento_postventa">Post-Venta</option>
+                                <option value="no_interesado">No Interesado</option>
                             </select>
                         </div>
 
@@ -1211,11 +1240,11 @@
                         <div class="space-y-1">
                             <label class="block text-[11px] font-bold uppercase text-gray-500">Tipo de Interacción</label>
                             <select x-model="followupForm.type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
-                                <option value="interest_followup">🎯 Prospecto Interesado (Check-in)</option>
-                                <option value="closing_offer">🔥 Oferta de Cierre Comercial</option>
-                                <option value="payment_reminder">💳 Recordatorio de Pago</option>
-                                <option value="post_sale">⭐ Fidelización Post-Venta</option>
-                                <option value="custom">💬 Personalizado</option>
+                                <option value="interest_followup">Prospecto Interesado (Check-in)</option>
+                                <option value="closing_offer">Oferta de Cierre Comercial</option>
+                                <option value="payment_reminder">Recordatorio de Pago</option>
+                                <option value="post_sale">Fidelización Post-Venta</option>
+                                <option value="custom">Personalizado</option>
                             </select>
                         </div>
                     </div>
@@ -1331,7 +1360,7 @@
                                         'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15': f.status === 'sent',
                                         'bg-gray-100 text-gray-500': f.status === 'cancelled'
                                     }"
-                                    x-text="f.status === 'pending' ? '⏳ Pendiente' : (f.status === 'sent' ? '✅ Enviado' : '❌ Cancelado')"></span>
+                                    x-text="f.status === 'pending' ? 'Pendiente' : (f.status === 'sent' ? 'Enviado' : 'Cancelado')"></span>
                             </div>
 
                             <p class="text-xs text-gray-600 dark:text-gray-300 font-mono bg-white dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700 whitespace-pre-wrap" x-text="f.message"></p>
@@ -1368,6 +1397,145 @@
                     </button>
                     <button type="button" @click="openFollowupsDrawer = false" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100">Cerrar</button>
                 </div>
+            </div>
+        </div>
+    </div>
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         MODAL: ENVIAR CREDENCIALES DE PLATAFORMA GPS
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="openCredentialsModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen p-4 bg-gray-900/60 backdrop-blur-sm">
+            <div class="w-full max-w-4xl rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-100 dark:border-gray-700" @click.away="openCredentialsModal = false">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-lg">key</span>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800 dark:text-white uppercase">Enviar Credenciales de Plataforma GPS</h3>
+                            <p class="text-[11px] text-gray-400">
+                                Para: <strong class="text-gray-700 dark:text-gray-200" x-text="selectedChat ? (selectedChat.contact_name || selectedChat.phone_number) : ''"></strong>
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="openCredentialsModal = false" class="text-gray-400 hover:text-gray-600">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                <form @submit.prevent="applyCredentials()" class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {{-- Columna de datos --}}
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="space-y-1 sm:col-span-2">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">person</span> Nombre del Cliente
+                                </label>
+                                <input type="text" x-model="credentialsForm.cliente" placeholder="Estimado Cliente"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">domain</span> Compañía
+                                </label>
+                                <input type="text" x-model="credentialsForm.compania" required
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">language</span> Plataforma
+                                </label>
+                                <input type="text" x-model="credentialsForm.plataforma" required
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">badge</span> Usuario *
+                                </label>
+                                <input type="text" x-model="credentialsForm.usuario" required
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">lock</span> Contraseña *
+                                </label>
+                                <input type="text" x-model="credentialsForm.contrasena" required
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">computer</span> Acceso PC
+                                </label>
+                                <input type="text" x-model="credentialsForm.acceso_pc" placeholder="https://..."
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">smartphone</span> Acceso Móvil
+                                </label>
+                                <input type="text" x-model="credentialsForm.acceso_movil" placeholder="https://..."
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-700/40 border border-gray-100 dark:border-gray-700 space-y-2">
+                            <div class="flex items-center gap-1 text-[11px] font-black uppercase text-gray-500 tracking-wider">
+                                <span class="material-symbols-outlined text-sm">bolt</span> Accesos Directos (sin inicio de sesión)
+                            </div>
+                            <p class="text-[10px] text-gray-400">Genéralos en la plataforma GPS y pégalos aquí.</p>
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">desktop_windows</span> Directo PC
+                                </label>
+                                <input type="text" x-model="credentialsForm.directo_pc" placeholder="Enlace de acceso directo para PC"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="flex items-center gap-1 text-[11px] font-bold uppercase text-gray-500">
+                                    <span class="material-symbols-outlined text-sm">phone_iphone</span> Directo Móvil
+                                </label>
+                                <input type="text" x-model="credentialsForm.directo_movil" placeholder="Enlace de acceso directo para móvil"
+                                    class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-mono focus:ring-brand-500 dark:text-white">
+                            </div>
+                        </div>
+
+                        <label class="flex items-start gap-2 p-2.5 rounded-xl border"
+                            :class="selectedChat && selectedChat.client ? 'bg-emerald-50/60 dark:bg-emerald-500/10 border-emerald-100 dark:border-emerald-500/20 cursor-pointer' : 'bg-gray-50 dark:bg-gray-700/30 border-gray-100 dark:border-gray-700 opacity-70'">
+                            <input type="checkbox" x-model="credentialsForm.save_to_client" :disabled="!(selectedChat && selectedChat.client)" class="mt-0.5 rounded text-brand-500">
+                            <span class="text-xs text-gray-700 dark:text-gray-300">
+                                <span class="flex items-center gap-1 font-bold">
+                                    <span class="material-symbols-outlined text-sm">save</span> Guardar en la ficha del cliente
+                                </span>
+                                <span class="block text-[10px] text-gray-400 mt-0.5"
+                                    x-text="selectedChat && selectedChat.client ? 'Usuario, contraseña y accesos directos quedarán registrados para reenviarlos después.' : 'Registra primero al contacto como cliente en BD para poder guardar sus accesos.'"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    {{-- Columna de vista previa --}}
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-1 mb-1.5 text-[11px] font-black uppercase text-gray-500 tracking-wider">
+                            <span class="material-symbols-outlined text-sm">visibility</span> Vista previa del mensaje
+                        </div>
+                        <div class="flex-1 min-h-[300px] max-h-[460px] overflow-y-auto p-3 rounded-xl bg-emerald-50/40 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-200 whitespace-pre-wrap leading-relaxed"
+                            x-text="credentialsPreview"></div>
+
+                        <div class="flex justify-end gap-2 pt-4">
+                            <button type="button" @click="openCredentialsModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100 transition-all">Cancelar</button>
+                            <button type="submit" :disabled="savingCredentials"
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-500 text-xs font-bold text-white uppercase tracking-wider hover:bg-brand-600 transition-all disabled:opacity-50">
+                                <span class="material-symbols-outlined text-sm">edit_note</span>
+                                <span x-text="savingCredentials ? 'Guardando...' : 'Insertar en el chat'"></span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -1423,6 +1591,34 @@ function crmccModule() {
             is_automated: true
         },
         openFollowupsDrawer: false,
+
+        // Plantillas generales & Credenciales de Plataforma GPS
+        templatesList: @json($templates),
+        credentialsTemplate: @json($credentialsTemplate),
+        credentialsTemplateTitle: @json(\App\Models\WhatsappTemplate::CREDENTIALS_TITLE),
+        platformDefaults: @json($platformDefaults),
+        openCredentialsModal: false,
+        savingCredentials: false,
+        credentialsForm: {
+            cliente: '',
+            compania: '',
+            usuario: '',
+            contrasena: '',
+            plataforma: '',
+            acceso_pc: '',
+            acceso_movil: '',
+            directo_pc: '',
+            directo_movil: '',
+            save_to_client: false
+        },
+
+        get generalTemplates() {
+            return this.templatesList.filter(t => t.category !== 'marketing');
+        },
+
+        get credentialsPreview() {
+            return this.fillCredentialsTemplate(this.credentialsTemplate, this.credentialsForm);
+        },
 
         // Spintax & Test State
         sampleSpintax: '{Hola|Buenos días|Saludos} {cliente}, te recordamos que tu cuota de {monto} vence el {fecha}.',
@@ -1578,6 +1774,7 @@ function crmccModule() {
             .then(d => {
                 this.replyText = '';
                 this.sendingReply = false;
+                this.autoGrowReply();
                 this.loadChat(this.selectedChatId);
             })
             .catch(() => { this.sendingReply = false; });
@@ -1595,6 +1792,118 @@ function crmccModule() {
                 if (this.selectedChat) this.selectedChat.ai_enabled = d.ai_enabled;
                 const local = this.chatsList.find(c => c.id === this.selectedChatId);
                 if (local) local.ai_enabled = d.ai_enabled;
+            });
+        },
+
+        // ─── CREDENCIALES DE PLATAFORMA GPS ───────────────────────────────────
+        autoGrowReply() {
+            this.$nextTick(() => {
+                const el = this.$refs.replyBox;
+                if (!el) return;
+                el.style.height = 'auto';
+                el.style.height = Math.min(el.scrollHeight, 192) + 'px';
+            });
+        },
+
+        setReplyText(text) {
+            this.replyText = text;
+            this.autoGrowReply();
+            this.$nextTick(() => this.$refs.replyBox && this.$refs.replyBox.focus());
+        },
+
+        useTemplate(tmpl) {
+            if (tmpl.title === this.credentialsTemplateTitle) {
+                this.credentialsTemplate = tmpl.content;
+                this.openCredentialsModalForChat();
+                return;
+            }
+            this.insertTemplateText(tmpl.content);
+        },
+
+        openCredentialsModalForChat() {
+            if (!this.selectedChat) return;
+            const client = this.selectedChat.client || {};
+            const fullName = client.name || this.selectedChat.contact_name || '';
+
+            this.credentialsForm = {
+                cliente: fullName || 'Estimado Cliente',
+                compania: this.platformDefaults.company || '',
+                usuario: client.platform_username || '',
+                contrasena: client.platform_password || '',
+                plataforma: this.platformDefaults.platform || '',
+                acceso_pc: this.platformDefaults.pc_url || '',
+                acceso_movil: this.platformDefaults.mobile_url || '',
+                directo_pc: client.platform_direct_pc_link || '',
+                directo_movil: client.platform_direct_mobile_link || '',
+                save_to_client: !!client.id
+            };
+            this.openCredentialsModal = true;
+        },
+
+        fillCredentialsTemplate(content, form) {
+            const values = {
+                cliente: form.cliente || 'Estimado Cliente',
+                compania: form.compania || '',
+                usuario: form.usuario || '',
+                contrasena: form.contrasena || '',
+                password: form.contrasena || '',
+                plataforma: form.plataforma || '',
+                url: form.plataforma || '',
+                acceso_pc: form.acceso_pc || '',
+                acceso_movil: form.acceso_movil || '',
+                directo_pc: form.directo_pc || '',
+                directo_movil: form.directo_movil || ''
+            };
+            return (content || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (match, key) => {
+                const k = key.toLowerCase();
+                return Object.prototype.hasOwnProperty.call(values, k) ? values[k] : match;
+            });
+        },
+
+        applyCredentials() {
+            if (!this.credentialsForm.usuario.trim() || !this.credentialsForm.contrasena.trim()) {
+                alert('Ingresa el usuario y la contraseña de la plataforma.');
+                return;
+            }
+
+            const message = this.credentialsPreview;
+            const client = this.selectedChat ? this.selectedChat.client : null;
+
+            if (!this.credentialsForm.save_to_client || !client) {
+                this.setReplyText(message);
+                this.openCredentialsModal = false;
+                return;
+            }
+
+            this.savingCredentials = true;
+            fetch(`{{ url('whatsapp/clients') }}/${client.id}/credentials`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    platform_username: this.credentialsForm.usuario,
+                    platform_password: this.credentialsForm.contrasena,
+                    platform_direct_pc_link: this.credentialsForm.directo_pc || null,
+                    platform_direct_mobile_link: this.credentialsForm.directo_movil || null
+                })
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.savingCredentials = false;
+                if (d.success) {
+                    this.selectedChat.client = d.client;
+                    this.setReplyText(message);
+                    this.openCredentialsModal = false;
+                } else {
+                    alert(d.message || 'No se pudieron guardar las credenciales.');
+                }
+            })
+            .catch(() => {
+                this.savingCredentials = false;
+                alert('Ocurrió un error al guardar las credenciales.');
             });
         },
 
@@ -1703,7 +2012,7 @@ function crmccModule() {
             let parsed = text.replace(/{cliente}/g, firstName)
                              .replace(/{nombre}/g, firstName)
                              .replace(/{fecha}/g, new Date().toLocaleDateString());
-            this.replyText = parsed;
+            this.setReplyText(parsed);
         },
 
         insertQuickPromo(type) {
@@ -1711,12 +2020,13 @@ function crmccModule() {
             const firstName = name.trim().split(' ')[0] || 'Estimado(a)';
 
             if (type === 'anual') {
-                this.replyText = `🎉 ¡Hola ${firstName}! Te comento que hoy tenemos activa la SÚPER PROMO ANUAL: 12 meses de monitoreo GPS en vivo con apagado de motor remoto y plataforma premium con un 20% de descuento. ¿Te gustaría apartar tu cupo hoy mismo?`;
+                this.replyText = `¡Hola ${firstName}! Te comento que hoy tenemos activa la SÚPER PROMO ANUAL: 12 meses de monitoreo GPS en vivo con apagado de motor remoto y plataforma premium con un 20% de descuento. ¿Te gustaría apartar tu cupo hoy mismo?`;
             } else if (type === '2x1') {
-                this.replyText = `🚗 ¡Hola ${firstName}! Aprovecha nuestra campaña 2x1 en instalación de GPS para tus vehículos este mes. Proteges 2 unidades por el precio de 1 con acceso total a la app móvil. ¿Deseas que coordinemos con un técnico?`;
+                this.replyText = `¡Hola ${firstName}! Aprovecha nuestra campaña 2x1 en instalación de GPS para tus vehículos este mes. Proteges 2 unidades por el precio de 1 con acceso total a la app móvil. ¿Deseas que coordinemos con un técnico?`;
             } else if (type === 'demo') {
-                this.replyText = `📍 ¡Hola ${firstName}! Con gusto te puedo enviar un acceso demo interactivo en vivo de 5 minutos a la plataforma para que pruebes el rastreo en tiempo real, alertas de velocidad y apagado preventivo. ¿Te gustaría probarlo ahora?`;
+                this.replyText = `¡Hola ${firstName}! Con gusto te puedo enviar un acceso demo interactivo en vivo de 5 minutos a la plataforma para que pruebes el rastreo en tiempo real, alertas de velocidad y apagado preventivo. ¿Te gustaría probarlo ahora?`;
             }
+            this.setReplyText(this.replyText);
         },
 
         // ─── MOTOR DE SEGUIMIENTOS CRM (INTERACCIÓN 2X) ────────────────────────
