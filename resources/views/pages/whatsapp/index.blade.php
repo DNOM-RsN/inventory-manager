@@ -48,19 +48,9 @@
     {{-- Navegación por Pestañas --}}
     <div class="border-b border-gray-200 dark:border-gray-800">
         <nav class="-mb-px flex space-x-6 overflow-x-auto" aria-label="Tabs">
-            <button type="button" @click="activeTab = 'accounts'"
-                :class="activeTab === 'accounts' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
-                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
-                <span class="material-symbols-outlined text-base">perm_phone_msg</span>
-                Cuentas & Multi-Sesión
-                <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                    {{ $accounts->count() }}
-                </span>
-            </button>
-
             <button type="button" @click="activeTab = 'inbox'"
-                :class="activeTab === 'inbox' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
-                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                :class="activeTab === 'inbox' ? 'border-brand-500 text-brand-500 dark:text-brand-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300 font-medium'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm tracking-tight transition-all">
                 <span class="material-symbols-outlined text-base">chat</span>
                 Bandeja CRM (Live Chat)
                 <template x-if="totalUnreadCount > 0">
@@ -68,6 +58,16 @@
                         x-text="totalUnreadCount">
                     </span>
                 </template>
+            </button>
+
+            <button type="button" @click="activeTab = 'accounts'"
+                :class="activeTab === 'accounts' ? 'border-brand-500 text-brand-500 dark:text-brand-400 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300 font-medium'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">perm_phone_msg</span>
+                Cuentas & Multi-Sesión
+                <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                    {{ $accounts->count() }}
+                </span>
             </button>
 
             <button type="button" @click="activeTab = 'templates'"
@@ -754,9 +754,15 @@
                         </div>
                     </div>
                 </template>
+
+                <template x-if="!selectedChat">
+                    <div class="flex flex-col items-center justify-center h-full text-center p-6 text-gray-400">
+                        <span class="material-symbols-outlined text-3xl mb-2 text-gray-300 dark:text-gray-600">contact_page</span>
+                        <p class="text-xs font-bold uppercase tracking-wider">Sin contacto</p>
+                        <p class="text-[11px] text-gray-400 mt-1">Selecciona una conversación</p>
+                    </div>
+                </template>
             </div>
-        </div>
-    </div>
         </div>
     </div>
 
@@ -1749,7 +1755,7 @@
 <script>
 function crmccModule() {
     return {
-        activeTab: new URLSearchParams(window.location.search).get('tab') || 'accounts',
+        activeTab: new URLSearchParams(window.location.search).get('tab') || 'inbox',
         openNewAccountModal: false,
         openQrModal: false,
         activeQrAccountName: '',

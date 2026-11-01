@@ -336,8 +336,8 @@ test('can save gps platform credentials and direct links in client record', func
     $client = Client::create([
         'name' => 'Flota Pérez',
         'client_type' => 'empresarial',
-        'phone' => '50499112233',
-        'whatsapp_number' => '50499112233',
+        'phone' => '50494730199',
+        'whatsapp_number' => '50494730199',
         'is_active' => true,
     ]);
 
