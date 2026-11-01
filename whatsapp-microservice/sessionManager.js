@@ -409,15 +409,17 @@ export class SessionManager {
         return true;
     }
 
-    async sendTextMessage(sessionId, phone, message) {
+    async sendTextMessage(sessionId, phone, message, options = {}) {
         const session = this.sessions.get(sessionId);
         if (!session || !session.sock || session.status !== 'connected') {
             throw new Error(`Sesión [${sessionId}] no conectada o no inicializada`);
         }
 
         const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
+        const isImmediate = options.immediate === true || options.skipTyping === true;
+        const shouldVerify = options.verifyExists !== false && !isImmediate;
 
-        if (!jid.endsWith('@g.us')) {
+        if (shouldVerify && !jid.endsWith('@g.us')) {
             const result = await session.sock.onWhatsApp(jid);
             if (!result || result.length === 0 || !result[0].exists) {
                 const notFoundErr = new Error('El número no está registrado en WhatsApp');
@@ -426,6 +428,15 @@ export class SessionManager {
             }
         }
 
+        if (isImmediate) {
+            // Despacho instantáneo para asesores humanos (Live Chat manual)
+            session.sock.sendPresenceUpdate('composing', jid).catch(() => {});
+            const sentMsg = await session.sock.sendMessage(jid, { text: message });
+            session.sock.sendPresenceUpdate('paused', jid).catch(() => {});
+            return sentMsg;
+        }
+
+        // Simulación de digitación anti-baneo para bots automáticos y envíos masivos
         await session.sock.sendPresenceUpdate('composing', jid);
         const typingDuration = Math.min(Math.max(message.length * 40, 2000), 4500);
         await new Promise((resolve) => setTimeout(resolve, typingDuration));

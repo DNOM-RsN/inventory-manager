@@ -1757,10 +1757,31 @@ function crmccModule() {
         },
 
         sendReply() {
-            if (!this.replyText.trim() || !this.selectedChatId) return;
-            this.sendingReply = true;
+            if (!this.replyText.trim() || !this.selectedChatId || this.sendingReply) return;
             const text = this.replyText;
-            const url = `{{ url('whatsapp/chats') }}/${this.selectedChatId}/reply`;
+            const chatId = this.selectedChatId;
+
+            // Limpieza inmediata del campo y actualización optimista de la conversación
+            this.replyText = '';
+            this.autoGrowReply();
+            this.sendingReply = true;
+
+            const tempMessage = {
+                id: 'temp_' + Date.now(),
+                whatsapp_chat_id: chatId,
+                direction: 'outbound',
+                sender_type: 'human_agent',
+                message: text,
+                created_at: new Date().toISOString()
+            };
+            this.activeMessages.push(tempMessage);
+
+            this.$nextTick(() => {
+                const el = document.getElementById('chatMessagesContainer');
+                if (el) el.scrollTop = el.scrollHeight;
+            });
+
+            const url = `{{ url('whatsapp/chats') }}/${chatId}/reply`;
 
             fetch(url, {
                 method: 'POST',
@@ -1772,12 +1793,15 @@ function crmccModule() {
             })
             .then(r => r.json())
             .then(d => {
-                this.replyText = '';
                 this.sendingReply = false;
-                this.autoGrowReply();
-                this.loadChat(this.selectedChatId);
+                if (!d.success) {
+                    alert('Aviso: ' + (d.error || 'No se pudo entregar el mensaje en WhatsApp'));
+                }
+                this.loadChat(chatId);
             })
-            .catch(() => { this.sendingReply = false; });
+            .catch(() => {
+                this.sendingReply = false;
+            });
         },
 
         toggleAiForChat() {

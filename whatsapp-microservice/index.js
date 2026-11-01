@@ -136,14 +136,18 @@ app.post('/api/sessions/:id/logout', authMiddleware, async (req, res) => {
 // Enviar mensaje de texto desde una sesión específica
 app.post('/api/sessions/:id/send', authMiddleware, async (req, res) => {
     const sessionId = req.params.id;
-    const { phone, message } = req.body;
+    const { phone, message, immediate, skipTyping, verifyExists } = req.body;
 
     if (!phone || !message) {
         return res.status(400).json({ error: 'Faltan parámetros obligatorios (phone, message)' });
     }
 
     try {
-        await sessionManager.sendTextMessage(sessionId, phone, message);
+        await sessionManager.sendTextMessage(sessionId, phone, message, {
+            immediate: immediate === true || immediate === 'true' || immediate === 1,
+            skipTyping: skipTyping === true || skipTyping === 'true' || skipTyping === 1,
+            verifyExists: verifyExists !== false && verifyExists !== 'false' && verifyExists !== 0,
+        });
         res.json({ success: true, message: 'Mensaje enviado correctamente' });
     } catch (err) {
         const statusCode = err.statusCode || 500;
@@ -184,11 +188,15 @@ app.get('/api/bot/status', async (req, res) => {
 });
 
 app.post('/api/bot/send', authMiddleware, async (req, res) => {
-    const { phone, message, session_id } = req.body;
+    const { phone, message, session_id, immediate, skipTyping, verifyExists } = req.body;
     const targetSession = session_id || DEFAULT_SESSION;
 
     try {
-        await sessionManager.sendTextMessage(targetSession, phone, message);
+        await sessionManager.sendTextMessage(targetSession, phone, message, {
+            immediate: immediate === true || immediate === 'true' || immediate === 1,
+            skipTyping: skipTyping === true || skipTyping === 'true' || skipTyping === 1,
+            verifyExists: verifyExists !== false && verifyExists !== 'false' && verifyExists !== 0,
+        });
         res.json({ success: true, message: 'Mensaje enviado correctamente' });
     } catch (err) {
         res.status(err.statusCode || 500).json({ error: err.message });

@@ -49,13 +49,17 @@ class WhatsappDispatcherService
         string $rawText,
         array $variables = [],
         ?int $preferredAccountId = null,
-        string $senderType = 'system_template'
+        string $senderType = 'system_template',
+        ?bool $immediate = null
     ): array {
         // 1. Limpieza de número
         $cleanPhone = preg_replace('/\D/', '', $phone);
         if (str_starts_with($cleanPhone, '52') && strlen($cleanPhone) === 12) {
             $cleanPhone = '521'.substr($cleanPhone, 2);
         }
+
+        // Si es un asesor humano enviando manualmente desde el Live Chat, despacho instantáneo sin esperas
+        $isImmediate = $immediate ?? ($senderType === 'human_agent');
 
         // 2. Parsear Spintax y variables dinámicas
         $finalMessage = $this->spintaxParser->parse($rawText, $variables);
@@ -87,7 +91,7 @@ class WhatsappDispatcherService
         if ($account->type === 'official_meta') {
             $result = $this->sendViaMetaApi($account, $cleanPhone, $finalMessage);
         } else {
-            $result = $this->sendViaBaileysMicroservice($account, $cleanPhone, $finalMessage);
+            $result = $this->sendViaBaileysMicroservice($account, $cleanPhone, $finalMessage, $isImmediate);
         }
 
         // 6. Guardar mensaje en BD
@@ -120,20 +124,32 @@ class WhatsappDispatcherService
     /**
      * Envía a través del microservicio Baileys.
      */
-    protected function sendViaBaileysMicroservice(WhatsappAccount $account, string $phone, string $message): array
-    {
+    protected function sendViaBaileysMicroservice(
+        WhatsappAccount $account,
+        string $phone,
+        string $message,
+        bool $immediate = false
+    ): array {
         $botUrl = config('services.bot.url', 'http://localhost:3000');
         $botToken = trim((string) config('services.bot.api_token'));
 
         $endpoint = "{$botUrl}/api/sessions/{$account->session_id}/send";
 
+        $payload = [
+            'phone' => $phone,
+            'message' => $message,
+        ];
+
+        if ($immediate) {
+            $payload['immediate'] = true;
+            $payload['skipTyping'] = true;
+            $payload['verifyExists'] = false;
+        }
+
         try {
             $response = Http::withToken($botToken)
-                ->timeout(15)
-                ->post($endpoint, [
-                    'phone' => $phone,
-                    'message' => $message,
-                ]);
+                ->timeout(12)
+                ->post($endpoint, $payload);
 
             if ($response->successful()) {
                 return ['success' => true];
