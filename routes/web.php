@@ -480,6 +480,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/chats/{chat}/messages', [WhatsappController::class, 'getChatMessages'])->name('chats.messages');
         Route::post('/chats/{chat}/reply', [WhatsappController::class, 'sendChatReply'])->name('chats.reply');
         Route::post('/chats/{chat}/toggle-ai', [WhatsappController::class, 'toggleChatAi'])->name('chats.toggle-ai');
+
+        // ─── CRMCC Ficha de Clientes & Seguimientos en Chat ───────────────
+        Route::post('/chats/{chat}/create-client', [WhatsappController::class, 'createAndAssignClient'])->name('chats.create-client');
+        Route::post('/chats/{chat}/assign-client', [WhatsappController::class, 'assignExistingClient'])->name('chats.assign-client');
+        Route::post('/clients/{client}/crm-status', [WhatsappController::class, 'updateClientCrmStatus'])->name('clients.crm-status');
+        Route::post('/clients/{client}/update', [WhatsappController::class, 'updateClient'])->name('clients.update-data');
+        Route::post('/chats/{chat}/followups', [WhatsappController::class, 'scheduleFollowup'])->name('chats.followup.store');
+        Route::post('/chats/{chat}/quick-double-followup', [WhatsappController::class, 'scheduleDoubleFollowup'])->name('chats.followup.double');
+        Route::delete('/followups/{followup}', [WhatsappController::class, 'cancelFollowup'])->name('followups.cancel');
+        Route::post('/followups/{followup}/send-now', [WhatsappController::class, 'sendFollowupNow'])->name('followups.send-now');
     });
 
 });

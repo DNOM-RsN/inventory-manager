@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\CrmStatus;
 use App\Jobs\SendWhatsappMessageJob;
 use App\Models\AppSetting;
+use App\Models\Client;
 use App\Models\WhatsappAccount;
 use App\Models\WhatsappChat;
+use App\Models\WhatsappFollowup;
 use App\Models\WhatsappLog;
 use App\Models\WhatsappSetting;
 use App\Models\WhatsappTemplate;
 use App\Services\SpintaxParserService;
 use App\Services\WhatsappDispatcherService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +61,13 @@ class WhatsappController extends Controller
             'system_prompt' => app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt', ''),
         ];
 
+        $crmStatuses = CrmStatus::cases();
+        $promotions = $templates->where('category', 'marketing')->values();
+        $followups = WhatsappFollowup::with(['chat', 'client'])
+            ->orderBy('scheduled_at', 'desc')
+            ->take(30)
+            ->get();
+
         return view('pages.whatsapp.index', [
             'title' => 'CRM Conecta WhatsApp',
             'setting' => $setting,
@@ -64,6 +75,9 @@ class WhatsappController extends Controller
             'templates' => $templates,
             'chats' => $chats,
             'aiConfig' => $aiConfig,
+            'crmStatuses' => $crmStatuses,
+            'promotions' => $promotions,
+            'followups' => $followups,
         ]);
     }
 
@@ -441,13 +455,19 @@ class WhatsappController extends Controller
         $chat->update(['unread_count' => 0]);
 
         $messages = $chat->messages()
-            ->orderBy('created_at', 'asc')
-            ->take(50)
+            ->orderBy('id', 'asc')
+            ->take(100)
+            ->get();
+
+        $followups = $chat->followups()
+            ->whereIn('status', ['pending', 'sent'])
+            ->orderBy('scheduled_at', 'asc')
             ->get();
 
         return response()->json([
             'chat' => $chat->load(['client', 'account']),
             'messages' => $messages,
+            'followups' => $followups,
         ]);
     }
 
@@ -478,6 +498,259 @@ class WhatsappController extends Controller
             'success' => true,
             'ai_enabled' => $chat->ai_enabled,
         ]);
+    }
+
+    // ─── CRMCC REGISTRO Y GESTIÓN DE CLIENTES EN CHAT ────────────────────────
+
+    public function createAndAssignClient(Request $request, WhatsappChat $chat): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'client_type' => ['required', 'in:personal,empresarial'],
+            'tax_id' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'whatsapp_number' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'crm_status' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $status = CrmStatus::tryFrom($validated['crm_status'] ?? '') ?? CrmStatus::Prospecto;
+
+        $client = Client::create([
+            'name' => $validated['name'],
+            'client_type' => $validated['client_type'],
+            'tax_id' => $validated['tax_id'] ?? null,
+            'phone' => $validated['phone'] ?? $chat->phone_number,
+            'whatsapp_number' => $validated['whatsapp_number'] ?? $chat->phone_number,
+            'email' => $validated['email'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'crm_status' => $status,
+            'notes' => $validated['notes'] ?? null,
+            'is_active' => true,
+        ]);
+
+        $chat->update([
+            'client_id' => $client->id,
+            'contact_name' => $client->name,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'client' => $client,
+            'chat' => $chat->load(['client', 'account']),
+            'message' => "Cliente '{$client->name}' registrado y vinculado exitosamente en el CRM.",
+        ]);
+    }
+
+    public function assignExistingClient(Request $request, WhatsappChat $chat): JsonResponse
+    {
+        $validated = $request->validate([
+            'client_id' => ['required', 'exists:clients,id'],
+        ]);
+
+        $client = Client::findOrFail($validated['client_id']);
+
+        $chat->update([
+            'client_id' => $client->id,
+            'contact_name' => $client->name,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'client' => $client,
+            'chat' => $chat->load(['client', 'account']),
+            'message' => "Cliente '{$client->name}' vinculado exitosamente.",
+        ]);
+    }
+
+    public function updateClientCrmStatus(Request $request, Client $client): JsonResponse
+    {
+        $validated = $request->validate([
+            'crm_status' => ['required', 'string'],
+        ]);
+
+        $status = CrmStatus::tryFrom($validated['crm_status']);
+        if (! $status) {
+            return response()->json(['error' => 'Estado de CRM inválido'], 422);
+        }
+
+        $client->update(['crm_status' => $status]);
+
+        return response()->json([
+            'success' => true,
+            'crm_status' => $status->value,
+            'label' => $status->label(),
+            'message' => "Estado de cliente actualizado a '{$status->label()}'.",
+        ]);
+    }
+
+    public function updateClient(Request $request, Client $client): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'client_type' => ['required', 'in:personal,empresarial'],
+            'tax_id' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'whatsapp_number' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'crm_status' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if (! empty($validated['crm_status'])) {
+            $validated['crm_status'] = CrmStatus::tryFrom($validated['crm_status']) ?? $client->crm_status;
+        }
+
+        $client->update($validated);
+
+        // Actualizar el nombre del contacto en los chats asociados
+        WhatsappChat::where('client_id', $client->id)->update([
+            'contact_name' => $client->name,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'client' => $client,
+            'message' => "Datos de '{$client->name}' actualizados correctamente en la base de datos.",
+        ]);
+    }
+
+    // ─── CRMCC SEGUIMIENTOS PROGRAMADOS & DOBLE INTERACCIÓN ──────────────────
+
+    public function scheduleFollowup(Request $request, WhatsappChat $chat): JsonResponse
+    {
+        $validated = $request->validate([
+            'scheduled_at' => ['required', 'date'],
+            'message' => ['required', 'string', 'max:2000'],
+            'type' => ['nullable', 'string', 'max:50'],
+            'step_number' => ['nullable', 'integer', 'min:1', 'max:10'],
+            'is_automated' => ['nullable', 'boolean'],
+        ]);
+
+        $followup = WhatsappFollowup::create([
+            'whatsapp_chat_id' => $chat->id,
+            'client_id' => $chat->client_id,
+            'whatsapp_account_id' => $chat->whatsapp_account_id,
+            'created_by' => auth()->id(),
+            'scheduled_at' => Carbon::parse($validated['scheduled_at']),
+            'message' => $validated['message'],
+            'step_number' => $validated['step_number'] ?? 1,
+            'type' => $validated['type'] ?? 'interest_followup',
+            'is_automated' => $request->boolean('is_automated', true),
+            'status' => 'pending',
+        ]);
+
+        if ($chat->client) {
+            $chat->client->update(['last_followup_at' => now()]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'followup' => $followup,
+            'message' => 'Seguimiento programado correctamente.',
+        ]);
+    }
+
+    public function scheduleDoubleFollowup(Request $request, WhatsappChat $chat): JsonResponse
+    {
+        $validated = $request->validate([
+            'hours_step1' => ['nullable', 'integer', 'min:1', 'max:168'],
+            'hours_step2' => ['nullable', 'integer', 'min:2', 'max:336'],
+            'message_step1' => ['nullable', 'string', 'max:2000'],
+            'message_step2' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $hours1 = (int) ($validated['hours_step1'] ?? 24);
+        $hours2 = (int) ($validated['hours_step2'] ?? 48);
+
+        $defaultMsg1 = ! empty($validated['message_step1']) ? $validated['message_step1'] : '{Hola|Buen día} {cliente}, {un gusto saludarte de nuevo|espero te encuentres muy bien}. {Te escribo para saber si pudiste revisar la información|Quería consultarte si tienes alguna duda sobre el plan de rastreo GPS} que conversamos previamente. {Con gusto te puedo aclarar cualquier detalle o coordinar una prueba.|Quedo a tu total disposición.} 🤝';
+
+        $defaultMsg2 = ! empty($validated['message_step2']) ? $validated['message_step2'] : '{Hola|Estimado/a} {cliente}, {te saludo nuevamente|un placer saludarte}. {Solo pasaba a recordarte que los cupos promocionales con descuento que vimos están por finalizar.|Queremos asegurarnos de que no pierdas el precio especial reservado para tu vehículo.} {¿Te gustaría que dejemos programada tu instalación esta semana?|¿Procedemos con la activación de tu servicio?}';
+
+        $f1 = WhatsappFollowup::create([
+            'whatsapp_chat_id' => $chat->id,
+            'client_id' => $chat->client_id,
+            'whatsapp_account_id' => $chat->whatsapp_account_id,
+            'created_by' => auth()->id(),
+            'scheduled_at' => now()->addHours($hours1),
+            'message' => $defaultMsg1,
+            'step_number' => 1,
+            'type' => 'interest_followup',
+            'is_automated' => true,
+            'status' => 'pending',
+            'notes' => "Paso 1 de secuencia doble (+{$hours1}h)",
+        ]);
+
+        $f2 = WhatsappFollowup::create([
+            'whatsapp_chat_id' => $chat->id,
+            'client_id' => $chat->client_id,
+            'whatsapp_account_id' => $chat->whatsapp_account_id,
+            'created_by' => auth()->id(),
+            'scheduled_at' => now()->addHours($hours2),
+            'message' => $defaultMsg2,
+            'step_number' => 2,
+            'type' => 'interest_followup',
+            'is_automated' => true,
+            'status' => 'pending',
+            'notes' => "Paso 2 de secuencia doble (+{$hours2}h)",
+        ]);
+
+        if ($chat->client) {
+            $chat->client->update(['last_followup_at' => now()]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'followups' => [$f1, $f2],
+            'message' => 'Secuencia de doble interacción programada exitosamente (Paso 1 en 24h y Paso 2 en 48h).',
+        ]);
+    }
+
+    public function cancelFollowup(WhatsappFollowup $followup): JsonResponse
+    {
+        $followup->update(['status' => 'cancelled']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Seguimiento cancelado exitosamente.',
+        ]);
+    }
+
+    public function sendFollowupNow(WhatsappFollowup $followup, WhatsappDispatcherService $dispatcher): JsonResponse
+    {
+        $chat = $followup->chat;
+        if (! $chat) {
+            return response()->json(['error' => 'Chat no encontrado'], 404);
+        }
+
+        $clientName = $followup->client?->name ?? $chat->contact_name ?? 'Cliente';
+        $result = $dispatcher->sendTextMessage(
+            phone: $chat->phone_number,
+            rawText: $followup->message,
+            variables: ['cliente' => $clientName, 'fecha' => now()->format('d/m/Y')],
+            preferredAccountId: $followup->whatsapp_account_id ?? $chat->whatsapp_account_id,
+            senderType: 'followup_bot'
+        );
+
+        if (! empty($result['success'])) {
+            $followup->update([
+                'status' => 'sent',
+                'sent_at' => now(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Seguimiento enviado exitosamente.',
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'No se pudo enviar el seguimiento: '.($result['error'] ?? 'Error desconocido'),
+        ], 500);
     }
 
     // ─── COMPATIBILIDAD CON SISTEMA PREVIO ───────────────────────────────────

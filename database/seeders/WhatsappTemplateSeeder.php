@@ -36,6 +36,26 @@ class WhatsappTemplateSeeder extends Seeder
                 'category' => 'general',
                 'content' => '{Hola|Buen día} {cliente}, {gracias por escribirnos|hemos recibido tu mensaje}. En este momento {nuestras oficinas se encuentran cerradas|nuestro equipo está fuera de horario de atención}. {Te responderemos con gusto a primera hora del siguiente día hábil.|Un asesor revisará tu solicitud lo más pronto posible.} ¡{Que tengas un excelente día|Saludos cordiales}! ⏳',
             ],
+            [
+                'title' => 'Promoción GPS Anual con Descuento',
+                'category' => 'marketing',
+                'content' => '{¡Hola|Buen día|Hola qué tal} {cliente}! 🔥 {Queremos contarte que tenemos|Aprovecha hoy nuestra} *Promoción Exclusiva*: Adquiere tu dispositivo GPS vehicular con *20% de descuento* en tu suscripción anual. {Incluye instalación, garantía total y plataforma en vivo.|Protege tu inversión con apagado de motor remoto y alertas 24/7.} {¿Te gustaría que te reservemos esta promoción para tu vehículo?|¿Te gustaría agendar tu instalación?}',
+            ],
+            [
+                'title' => 'Oferta 2x1 en Rastreo Vehicular',
+                'category' => 'marketing',
+                'content' => '{Hola|Estimado/a} {cliente}, {esperamos que estés teniendo un excelente día|un gusto saludarte}. 🚗✨ {Tenemos activa la súper promo 2x1|Queremos premiarte con nuestra promo 2x1}: En la instalación de tu segundo GPS, {te regalamos los primeros 2 meses de plataforma|recibes descuento especial de flotilla}. {¿Te gustaría conocer los detalles para tus vehículos?|¿Cuántos vehículos deseas proteger hoy?}',
+            ],
+            [
+                'title' => 'Seguimiento Paso 1: Interés y Consultas (24h)',
+                'category' => 'marketing',
+                'content' => '{Hola|Buen día} {cliente}, {un gusto saludarte de nuevo|espero te encuentres muy bien}. {Te escribo para saber si pudiste revisar la información|Quería consultarte si tienes alguna duda sobre el plan de rastreo GPS} que conversamos previamente. {Con gusto te puedo aclarar cualquier detalle o coordinar una prueba.|Quedo a tu total disposición.} 🤝',
+            ],
+            [
+                'title' => 'Seguimiento Paso 2: Cierre y Reserva (48h)',
+                'category' => 'marketing',
+                'content' => '{Hola|Estimado/a} {cliente}, {te saludo nuevamente|un placer saludarte}. {Solo pasaba a recordarte que los cupos promocionales con descuento que vimos están por finalizar.|Queremos asegurarnos de que no pierdas el precio especial reservado para tu vehículo.} {¿Te gustaría que dejemos programada tu instalación esta semana?|¿Procedemos con la activación de tu servicio?}',
+            ],
         ];
 
         foreach ($templates as $data) {

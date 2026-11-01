@@ -80,6 +80,16 @@
                 </span>
             </button>
 
+            <button type="button" @click="activeTab = 'followups'"
+                :class="activeTab === 'followups' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
+                class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
+                <span class="material-symbols-outlined text-base">event_repeat</span>
+                Seguimientos CRM
+                <span class="px-2 py-0.5 text-[10px] rounded-full font-black bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                    {{ $followups->where('status', 'pending')->count() }}
+                </span>
+            </button>
+
             <button type="button" @click="activeTab = 'ai'"
                 :class="activeTab === 'ai' ? 'border-brand-500 text-brand-500 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:border-gray-300'"
                 class="inline-flex items-center gap-2 py-4 px-1 border-b-2 text-sm font-medium tracking-tight transition-all">
@@ -305,26 +315,98 @@
                 <template x-if="selectedChat">
                     <div class="flex flex-col h-full">
                         {{-- Cabecera del chat seleccionado --}}
-                        <div class="p-4 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-800 flex items-center justify-between">
+                        <div class="p-3.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-800 flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center text-xs font-bold">
-                                    <span class="material-symbols-outlined text-sm">person</span>
+                                <div class="w-9 h-9 rounded-full bg-brand-500 text-white flex items-center justify-center text-xs font-bold shadow-xs">
+                                    <span class="material-symbols-outlined text-base">person</span>
                                 </div>
                                 <div>
-                                    <h4 class="text-xs font-bold text-gray-800 dark:text-white" x-text="selectedChat.contact_name || (selectedChat.client ? selectedChat.client.name : null) || selectedChat.phone_number"></h4>
-                                    <p class="text-[10px] text-gray-400" x-text="'+' + selectedChat.phone_number"></p>
+                                    <div class="flex items-center gap-2">
+                                        <h4 class="text-xs font-bold text-gray-800 dark:text-white" x-text="selectedChat.contact_name || (selectedChat.client ? selectedChat.client.name : null) || selectedChat.phone_number"></h4>
+                                        <template x-if="selectedChat.client">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                                Cliente BD
+                                            </span>
+                                        </template>
+                                        <template x-if="!selectedChat.client">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                                                No registrado
+                                            </span>
+                                        </template>
+                                    </div>
+                                    <p class="text-[10px] text-gray-400 font-mono" x-text="'+' + selectedChat.phone_number"></p>
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                {{-- Si ya es cliente: selector de estado CRM y ficha --}}
+                                <template x-if="selectedChat.client">
+                                    <div class="flex items-center gap-1.5">
+                                        <select @change="updateCrmStatus($event.target.value)" :value="selectedChat.client.crm_status"
+                                            title="Estado en el embudo CRM"
+                                            class="rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 text-[11px] font-bold py-1.5 px-2.5 text-gray-700 dark:text-gray-200 focus:ring-brand-500">
+                                            <option value="prospecto">📌 Prospecto</option>
+                                            <option value="promesa_pago">🤝 Promesa de Pago</option>
+                                            <option value="pago_pendiente">⏳ Pago Pendiente</option>
+                                            <option value="comprobante_recibido">📄 Comprobante Recibido</option>
+                                            <option value="proceso_creacion">⚙️ En Creación</option>
+                                            <option value="entregado">✅ Entregado / Activo</option>
+                                            <option value="seguimiento_postventa">⭐ Post-Venta</option>
+                                            <option value="no_interesado">❌ No Interesado</option>
+                                        </select>
+                                        <button type="button" @click="openEditClientModal()"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-xs font-bold transition-all shadow-xs"
+                                            title="Ver / Editar datos completos del cliente">
+                                            <span class="material-symbols-outlined text-sm">badge</span>
+                                            <span class="hidden sm:inline">Ficha</span>
+                                        </button>
+                                    </div>
+                                </template>
+
+                                {{-- Si NO está registrado: Botón para añadirlo a BD --}}
+                                <template x-if="!selectedChat.client">
+                                    <button type="button" @click="openRegisterClientModal()"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-all shadow-xs">
+                                        <span class="material-symbols-outlined text-sm">person_add</span>
+                                        <span>+ Registrar Cliente en BD</span>
+                                    </button>
+                                </template>
+
+                                {{-- Botón de Seguimientos con Badge --}}
+                                <button type="button" @click="openFollowupsDrawer = true"
+                                    :class="chatFollowups.filter(f => f.status === 'pending').length > 0 ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border-amber-300 dark:border-amber-700' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-transparent'"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all">
+                                    <span class="material-symbols-outlined text-sm">event_repeat</span>
+                                    <span>Seguimientos</span>
+                                    <template x-if="chatFollowups.filter(f => f.status === 'pending').length > 0">
+                                        <span class="px-1.5 py-0.2 text-[9px] font-black rounded-full bg-amber-500 text-white"
+                                            x-text="chatFollowups.filter(f => f.status === 'pending').length"></span>
+                                    </template>
+                                </button>
+
+                                {{-- Switch IA Activa / Silenciada --}}
                                 <button type="button" @click="toggleAiForChat()"
                                     :class="selectedChat.ai_enabled ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15' : 'bg-gray-100 text-gray-500'"
-                                    class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold transition-all">
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all">
                                     <span class="material-symbols-outlined text-sm">smart_toy</span>
                                     <span x-text="selectedChat.ai_enabled ? 'IA Activa' : 'IA Silenciada'"></span>
                                 </button>
                             </div>
                         </div>
+
+                        {{-- Banner de Seguimiento Próximo Si Existe --}}
+                        <template x-if="chatFollowups.filter(f => f.status === 'pending').length > 0">
+                            <div class="bg-amber-50/80 dark:bg-amber-500/10 border-b border-amber-200/60 dark:border-amber-500/20 px-4 py-2 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-amber-600 text-base animate-pulse">alarm</span>
+                                    <span class="font-bold">Seguimiento programado:</span>
+                                    <span x-text="formatDate(chatFollowups.filter(f => f.status === 'pending')[0].scheduled_at) + ' (' + (chatFollowups.filter(f => f.status === 'pending')[0].notes || 'Paso ' + chatFollowups.filter(f => f.status === 'pending')[0].step_number) + ')'"></span>
+                                </div>
+                                <button type="button" @click="openFollowupsDrawer = true" class="text-xs font-bold text-amber-700 dark:text-amber-300 underline hover:no-underline">
+                                    Gestionar
+                                </button>
+                            </div>
+                        </template>
 
                         {{-- Lista de burbujas de mensajes --}}
                         <div class="flex-1 overflow-y-auto p-4 space-y-3" id="chatMessagesContainer">
@@ -348,15 +430,81 @@
                                         <template x-if="msg.sender_type === 'system_template'">
                                             <span class="px-1 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 text-[8px] font-bold">Plantilla</span>
                                         </template>
+                                        <template x-if="msg.sender_type === 'followup_bot'">
+                                            <span class="px-1 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/40 text-[8px] font-bold">Seguimiento</span>
+                                        </template>
                                     </div>
                                 </div>
                             </template>
                         </div>
 
+                        {{-- Barra de Promociones y Acciones Rápidas de Seguimiento --}}
+                        <div class="px-3 py-2 bg-gray-50/90 dark:bg-gray-800/90 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                {{-- Menú de Promociones --}}
+                                <div class="relative" x-data="{ openPromoDropdown: false }">
+                                    <button type="button" @click="openPromoDropdown = !openPromoDropdown"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 transition-all shadow-2xs">
+                                        <span class="material-symbols-outlined text-sm text-brand-500">local_offer</span>
+                                        <span>Promociones</span>
+                                        <span class="material-symbols-outlined text-xs">arrow_drop_down</span>
+                                    </button>
+
+                                    <div x-show="openPromoDropdown" @click.away="openPromoDropdown = false" x-transition
+                                        class="absolute bottom-full mb-1 left-0 w-80 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl p-2 z-50 space-y-1" style="display: none;">
+                                        <div class="p-1 text-[10px] font-black uppercase text-gray-400 tracking-wider">Catálogo de Ofertas Activas</div>
+                                        <template x-for="promo in promotionsList" :key="promo.id">
+                                            <button type="button" @click="insertTemplateText(promo.content); openPromoDropdown = false;"
+                                                class="w-full text-left p-2 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-500/10 text-xs text-gray-700 dark:text-gray-200 transition-all flex flex-col">
+                                                <span class="font-bold text-brand-600 dark:text-brand-400" x-text="promo.title"></span>
+                                                <span class="text-[10px] text-gray-400 truncate mt-0.5" x-text="promo.content.slice(0, 55) + '...'"></span>
+                                            </button>
+                                        </template>
+                                        <div x-show="promotionsList.length === 0" class="p-3 text-center text-xs text-gray-400">
+                                            No hay promociones registradas aún.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Botones Rápidos 1-Clic de Promociones --}}
+                                <button type="button" @click="insertQuickPromo('anual')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 text-[11px] font-bold hover:bg-brand-100 transition-all">
+                                    <span>🔥 GPS Anual (-20%)</span>
+                                </button>
+
+                                <button type="button" @click="insertQuickPromo('2x1')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 text-[11px] font-bold hover:bg-purple-100 transition-all">
+                                    <span>🚗 Promo 2x1</span>
+                                </button>
+
+                                <button type="button" @click="insertQuickPromo('demo')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 text-[11px] font-bold hover:bg-emerald-100 transition-all">
+                                    <span>📍 Demo en Vivo</span>
+                                </button>
+                            </div>
+
+                            {{-- Botones de Seguimiento CRM --}}
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" @click="triggerQuickDoubleFollowup()"
+                                    title="Programa 2 interacciones automáticas para un prospecto interesado (Paso 1 en 24h y Paso 2 en 48h)"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-500/20 transition-all border border-amber-200 dark:border-amber-800">
+                                    <span class="material-symbols-outlined text-sm">schedule_send</span>
+                                    <span>🚀 2x Seguimiento (24h/48h)</span>
+                                </button>
+
+                                <button type="button" @click="openNewFollowupModal()"
+                                    title="Programar recordatorio o interacción personalizada"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold hover:bg-gray-200 transition-all">
+                                    <span class="material-symbols-outlined text-sm">alarm_add</span>
+                                    <span>Programar</span>
+                                </button>
+                            </div>
+                        </div>
+
                         {{-- Input para responder como asesor --}}
                         <div class="p-3 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-800">
                             <form @submit.prevent="sendReply()" class="flex items-center gap-2">
-                                <input type="text" x-model="replyText" placeholder="Escribe un mensaje como asesor humano..."
+                                <input type="text" x-model="replyText" placeholder="Escribe un mensaje o inserta una promoción..."
                                     class="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-700 px-4 py-2 text-xs focus:ring-brand-500 focus:border-brand-500 dark:text-white">
                                 <button type="submit" :disabled="!replyText.trim() || sendingReply"
                                     class="inline-flex items-center justify-center p-2 rounded-xl bg-brand-500 text-white hover:bg-brand-600 transition-all disabled:opacity-50">
@@ -491,6 +639,208 @@
                         @endforelse
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         PESTAÑA: SEGUIMIENTOS CRM (INTERACCIONES & PROSPECTOS INTERESADOS)
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="activeTab === 'followups'" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h3 class="text-base font-bold text-gray-800 dark:text-white/90">
+                    Seguimientos CRM & Secuencias de Doble Interacción
+                </h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">
+                    Gestiona interacciones automáticas para prospectos interesados (Paso 1: 24h, Paso 2: 48h) y recordatorios comerciales
+                </p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="activeTab = 'inbox'"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300 text-xs font-bold hover:bg-brand-100 transition-all">
+                    <span class="material-symbols-outlined text-sm">chat</span>
+                    <span>Ir a Bandeja Live Chat</span>
+                </button>
+            </div>
+        </div>
+
+        {{-- Tarjetas KPI de Seguimientos --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-400">Pendientes</span>
+                    <h4 class="text-2xl font-black text-amber-500 mt-0.5">{{ $followups->where('status', 'pending')->count() }}</h4>
+                    <p class="text-[10px] text-gray-400 mt-1">Por despachar automáticamente</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400 flex items-center justify-center">
+                    <span class="material-symbols-outlined">schedule</span>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-400">Enviados</span>
+                    <h4 class="text-2xl font-black text-emerald-500 mt-0.5">{{ $followups->where('status', 'sent')->count() }}</h4>
+                    <p class="text-[10px] text-gray-400 mt-1">Interacciones completadas</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400 flex items-center justify-center">
+                    <span class="material-symbols-outlined">check_circle</span>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-400">Cancelados / Resp.</span>
+                    <h4 class="text-2xl font-black text-gray-500 mt-0.5">{{ $followups->where('status', 'cancelled')->count() }}</h4>
+                    <p class="text-[10px] text-gray-400 mt-1">Evitó spam al responder el cliente</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400 flex items-center justify-center">
+                    <span class="material-symbols-outlined">cancel</span>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-400">Total Programados</span>
+                    <h4 class="text-2xl font-black text-brand-500 mt-0.5">{{ $followups->count() }}</h4>
+                    <p class="text-[10px] text-gray-400 mt-1">Secuencias registradas</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400 flex items-center justify-center">
+                    <span class="material-symbols-outlined">event_repeat</span>
+                </div>
+            </div>
+        </div>
+
+        {{-- Tabla de Seguimientos --}}
+        <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                <h4 class="text-xs font-bold text-gray-800 dark:text-white uppercase tracking-wider">
+                    Cronograma de Seguimientos Recientes
+                </h4>
+                <span class="text-[10px] text-gray-400 font-mono">Motor de Despacho: Cada 1 min por cron</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/40 text-[10px] font-black uppercase tracking-wider text-gray-400">
+                            <th class="p-3.5">Cliente / Chat</th>
+                            <th class="p-3.5">Secuencia</th>
+                            <th class="p-3.5">Mensaje Programado</th>
+                            <th class="p-3.5">Fecha y Hora</th>
+                            <th class="p-3.5">Despacho</th>
+                            <th class="p-3.5">Estado</th>
+                            <th class="p-3.5 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800 text-gray-700 dark:text-gray-300">
+                        @forelse ($followups as $followup)
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition-all">
+                                <td class="p-3.5">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-7 h-7 rounded-full bg-brand-100 text-brand-600 dark:bg-brand-500/20 dark:text-brand-300 flex items-center justify-center text-[10px] font-bold">
+                                            {{ strtoupper(substr($followup->client?->name ?? $followup->chat?->contact_name ?? 'C', 0, 2)) }}
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-gray-800 dark:text-white">
+                                                {{ $followup->client?->name ?? $followup->chat?->contact_name ?? 'Sin nombre' }}
+                                            </div>
+                                            <div class="text-[10px] text-gray-400 font-mono">
+                                                +{{ $followup->chat?->phone_number }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="p-3.5">
+                                    @if($followup->step_number === 1)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                            Paso 1 (24h)
+                                        </span>
+                                    @elseif($followup->step_number === 2)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                                            Paso 2 (48h)
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                                            Paso {{ $followup->step_number }}
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="p-3.5 max-w-xs">
+                                    <p class="truncate font-mono text-[11px] text-gray-600 dark:text-gray-400" title="{{ $followup->message }}">
+                                        {{ $followup->message }}
+                                    </p>
+                                </td>
+                                <td class="p-3.5 whitespace-nowrap">
+                                    <div class="font-medium text-gray-800 dark:text-white">
+                                        {{ $followup->scheduled_at->format('d/m/Y H:i') }}
+                                    </div>
+                                    <div class="text-[10px] text-gray-400">
+                                        {{ $followup->scheduled_at->diffForHumans() }}
+                                    </div>
+                                </td>
+                                <td class="p-3.5">
+                                    @if($followup->is_automated)
+                                        <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                            <span class="material-symbols-outlined text-xs">smart_toy</span>
+                                            Automático
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500">
+                                            <span class="material-symbols-outlined text-xs">person</span>
+                                            Manual
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="p-3.5">
+                                    @if($followup->status === 'pending')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                            ⏳ Pendiente
+                                        </span>
+                                    @elseif($followup->status === 'sent')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                            ✅ Enviado
+                                        </span>
+                                    @elseif($followup->status === 'cancelled')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
+                                            ❌ Cancelado
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="p-3.5 text-right whitespace-nowrap">
+                                    <div class="flex items-center justify-end gap-1.5">
+                                        @if($followup->status === 'pending')
+                                            <button type="button" @click="sendFollowupNow({{ $followup->id }})"
+                                                title="Enviar ahora mismo este mensaje"
+                                                class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-bold transition-all">
+                                                Enviar Ya
+                                            </button>
+                                            <button type="button" @click="cancelFollowup({{ $followup->id }})"
+                                                title="Cancelar seguimiento"
+                                                class="px-2 py-1 rounded-lg bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400 hover:bg-red-100 text-[11px] font-bold transition-all">
+                                                Cancelar
+                                            </button>
+                                        @endif
+                                        @if($followup->whatsapp_chat_id)
+                                            <button type="button" @click="activeTab = 'inbox'; loadChat({{ $followup->whatsapp_chat_id }})"
+                                                title="Abrir chat en Live Chat"
+                                                class="p-1 rounded-lg text-gray-400 hover:text-brand-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all">
+                                                <span class="material-symbols-outlined text-base">chat</span>
+                                            </button>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-xs text-gray-400">
+                                    No hay seguimientos registrados todavía. Programa una secuencia desde el Live Chat.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -726,6 +1076,302 @@
         </div>
     </div>
 
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         MODAL: REGISTRAR / EDITAR CLIENTE EN BASE DE DATOS (CRM)
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="openClientModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen p-4 bg-gray-900/60 backdrop-blur-sm">
+            <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-100 dark:border-gray-700" @click.away="openClientModal = false">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-lg">person_add</span>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800 dark:text-white uppercase"
+                                x-text="isEditingClient ? 'Ficha de Cliente (Editar en BD)' : 'Registrar Cliente en Base de Datos'"></h3>
+                            <p class="text-[11px] text-gray-400">Guarda el contacto en la tabla clients del CRM</p>
+                        </div>
+                    </div>
+                    <button @click="openClientModal = false" class="text-gray-400 hover:text-gray-600">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                <form @submit.prevent="saveClient()" class="mt-4 space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1 sm:col-span-2">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Nombre Completo o Razón Social *</label>
+                            <input type="text" x-model="clientForm.name" required placeholder="Ej: Inversiones Martinez S. de R.L."
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Tipo de Cliente</label>
+                            <select x-model="clientForm.client_type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                                <option value="personal">👤 Personal / Particular</option>
+                                <option value="empresarial">🏢 Empresarial / Corporativo</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">RTN / DNI / Identidad</label>
+                            <input type="text" x-model="clientForm.tax_id" placeholder="0801-1990-12345"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Teléfono Principal</label>
+                            <input type="text" x-model="clientForm.phone" placeholder="9988-7766"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Número WhatsApp</label>
+                            <input type="text" x-model="clientForm.whatsapp_number" placeholder="50499887766"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1 sm:col-span-2">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Correo Electrónico</label>
+                            <input type="email" x-model="clientForm.email" placeholder="cliente@ejemplo.com"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1 sm:col-span-2">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Estado en Embudo CRM</label>
+                            <select x-model="clientForm.crm_status" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs font-bold focus:ring-brand-500 dark:text-white">
+                                <option value="prospecto">📌 Prospecto (Interesado)</option>
+                                <option value="promesa_pago">🤝 Promesa de Pago</option>
+                                <option value="pago_pendiente">⏳ Pago Pendiente</option>
+                                <option value="comprobante_recibido">📄 Comprobante Recibido</option>
+                                <option value="proceso_creacion">⚙️ En Creación de Cuenta</option>
+                                <option value="entregado">✅ Entregado / Activo</option>
+                                <option value="seguimiento_postventa">⭐ Post-Venta</option>
+                                <option value="no_interesado">❌ No Interesado</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1 sm:col-span-2">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Dirección / Ubicación</label>
+                            <input type="text" x-model="clientForm.address" placeholder="Col. Kennedy, Tegucigalpa"
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1 sm:col-span-2">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Notas de la Conversación / Interés</label>
+                            <textarea x-model="clientForm.notes" rows="2" placeholder="Vehículo Toyota Hilux 2022, busca corte de motor y monitoreo para 2 unidades..."
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-2.5 text-xs focus:ring-brand-500 dark:text-white"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <button type="button" @click="openClientModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100 transition-all">Cancelar</button>
+                        <button type="submit" :disabled="savingClient" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white uppercase tracking-wider hover:bg-emerald-700 transition-all disabled:opacity-50">
+                            <span class="material-symbols-outlined text-sm">save</span>
+                            <span x-text="savingClient ? 'Guardando...' : (isEditingClient ? 'Actualizar Cliente' : 'Guardar en Base de Datos')"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         MODAL: PROGRAMAR SEGUIMIENTO / INTERACCIÓN
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="openFollowupModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen p-4 bg-gray-900/60 backdrop-blur-sm">
+            <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-100 dark:border-gray-700" @click.away="openFollowupModal = false">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-lg">alarm_add</span>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800 dark:text-white uppercase">Programar Seguimiento CRM</h3>
+                            <p class="text-[11px] text-gray-400">
+                                Para: <strong class="text-gray-700 dark:text-gray-200" x-text="selectedChat ? (selectedChat.contact_name || selectedChat.phone_number) : ''"></strong>
+                            </p>
+                        </div>
+                    </div>
+                    <button @click="openFollowupModal = false" class="text-gray-400 hover:text-gray-600">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                <form @submit.prevent="saveFollowup()" class="mt-4 space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Fecha y Hora de Envío *</label>
+                            <input type="datetime-local" x-model="followupForm.scheduled_at" required
+                                class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Tipo de Interacción</label>
+                            <select x-model="followupForm.type" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                                <option value="interest_followup">🎯 Prospecto Interesado (Check-in)</option>
+                                <option value="closing_offer">🔥 Oferta de Cierre Comercial</option>
+                                <option value="payment_reminder">💳 Recordatorio de Pago</option>
+                                <option value="post_sale">⭐ Fidelización Post-Venta</option>
+                                <option value="custom">💬 Personalizado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {{-- Plantillas rápidas de seguimiento --}}
+                    <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-700/50 space-y-1.5">
+                        <span class="text-[10px] font-black uppercase text-gray-400 tracking-wider">Cargar Mensaje Pre-diseñado:</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" @click="followupForm.message = 'Hola {cliente}, ¿cómo estás? Te escribo para saber si tuviste oportunidad de chequear la propuesta de GPS que te envié. ¿Tienes alguna pregunta que pueda aclararte?'; followupForm.notes = 'Paso 1: Check-in amistoso 24h';"
+                                class="px-2 py-1 rounded-lg bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-[10px] font-bold text-gray-700 dark:text-gray-300 hover:bg-brand-50 transition-all">
+                                + Paso 1 (24h Check-in)
+                            </button>
+                            <button type="button" @click="followupForm.message = '¡Hola {cliente}! Solo quería avisarte que hoy vence la promoción especial de instalación con descuento para tus unidades. ¿Deseas que te reserve la tarifa antes del cierre?'; followupForm.notes = 'Paso 2: Cierre de urgencia 48h';"
+                                class="px-2 py-1 rounded-lg bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-[10px] font-bold text-gray-700 dark:text-gray-300 hover:bg-brand-50 transition-all">
+                                + Paso 2 (48h Oferta)
+                            </button>
+                            <button type="button" @click="followupForm.message = 'Estimado {cliente}, un cordial saludo. Le recordamos cordialmente que su pago de mensualidad GPS vence pronto. Agradecemos su puntualidad para mantener su servicio activo.';"
+                                class="px-2 py-1 rounded-lg bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-[10px] font-bold text-gray-700 dark:text-gray-300 hover:bg-brand-50 transition-all">
+                                + Recordatorio Cobro
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[11px] font-bold uppercase text-gray-500">Mensaje a Enviar *</label>
+                            <span class="text-[10px] text-gray-400 font-mono">Usa {cliente} para personalizar</span>
+                        </div>
+                        <textarea x-model="followupForm.message" rows="3" required
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-2.5 text-xs focus:ring-brand-500 dark:text-white"></textarea>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-bold uppercase text-gray-500">Notas Internas</label>
+                        <input type="text" x-model="followupForm.notes" placeholder="Ej: Llamar si no responde a este mensaje"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-3 py-2 text-xs focus:ring-brand-500 dark:text-white">
+                    </div>
+
+                    <div class="flex items-center gap-2 p-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20">
+                        <input type="checkbox" x-model="followupForm.is_automated" id="auto_send_check" class="rounded text-brand-500">
+                        <label for="auto_send_check" class="text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+                            <strong>Envío 100% Automático:</strong> El cron del servidor lo enviará a la hora exacta (si el cliente ya respondió, se omite para evitar spam).
+                        </label>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <button type="button" @click="openFollowupModal = false" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100 transition-all">Cancelar</button>
+                        <button type="submit" :disabled="savingFollowup" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-xs font-bold text-white uppercase tracking-wider hover:bg-amber-600 transition-all disabled:opacity-50">
+                            <span class="material-symbols-outlined text-sm">schedule_send</span>
+                            <span x-text="savingFollowup ? 'Programando...' : 'Programar Seguimiento'"></span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- ══════════════════════════════════════════════════════════════════════════
+         DRAWER / MODAL: GESTIÓN DE SEGUIMIENTOS DEL CONTACTO ACTUAL
+    ══════════════════════════════════════════════════════════════════════════ --}}
+    <div x-show="openFollowupsDrawer" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen p-4 bg-gray-900/60 backdrop-blur-sm">
+            <div class="w-full max-w-xl rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-100 dark:border-gray-700" @click.away="openFollowupsDrawer = false">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300 flex items-center justify-center">
+                            <span class="material-symbols-outlined text-lg">event_repeat</span>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800 dark:text-white uppercase">
+                                Seguimientos de: <span x-text="selectedChat ? (selectedChat.contact_name || selectedChat.phone_number) : ''"></span>
+                            </h3>
+                            <p class="text-[11px] text-gray-400">Secuencia de interacción para prospectos interesados</p>
+                        </div>
+                    </div>
+                    <button @click="openFollowupsDrawer = false" class="text-gray-400 hover:text-gray-600">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+
+                {{-- Banner 1-Clic para Secuencia Doble 24h / 48h --}}
+                <div class="mt-4 p-4 rounded-xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-transparent border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                            <span class="material-symbols-outlined text-base">bolt</span>
+                            <span>Secuencia Doble Automatizada (24h y 48h)</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                            Programa en 1 clic: Paso 1 (Check-in en 24h) + Paso 2 (Cierre de oferta en 48h).
+                        </p>
+                    </div>
+                    <button type="button" @click="triggerQuickDoubleFollowup(); openFollowupsDrawer = false;"
+                        class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition-all flex items-center gap-1 flex-shrink-0 shadow-xs">
+                        <span class="material-symbols-outlined text-sm">rocket_launch</span>
+                        <span>Activar 2x</span>
+                    </button>
+                </div>
+
+                {{-- Lista de Seguimientos del Chat --}}
+                <div class="mt-4 space-y-3 max-h-80 overflow-y-auto">
+                    <template x-for="f in chatFollowups" :key="f.id">
+                        <div class="p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/40 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase"
+                                        :class="f.step_number === 1 ? 'bg-amber-100 text-amber-700' : 'bg-purple-100 text-purple-700'"
+                                        x-text="'Paso ' + f.step_number"></span>
+                                    <span class="text-xs font-bold text-gray-800 dark:text-white" x-text="f.notes || f.type"></span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase"
+                                    :class="{
+                                        'bg-amber-50 text-amber-600 dark:bg-amber-500/15': f.status === 'pending',
+                                        'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15': f.status === 'sent',
+                                        'bg-gray-100 text-gray-500': f.status === 'cancelled'
+                                    }"
+                                    x-text="f.status === 'pending' ? '⏳ Pendiente' : (f.status === 'sent' ? '✅ Enviado' : '❌ Cancelado')"></span>
+                            </div>
+
+                            <p class="text-xs text-gray-600 dark:text-gray-300 font-mono bg-white dark:bg-gray-800 p-2 rounded-lg border border-gray-100 dark:border-gray-700 whitespace-pre-wrap" x-text="f.message"></p>
+
+                            <div class="flex items-center justify-between text-[11px] text-gray-400 pt-1">
+                                <div class="flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-xs">alarm</span>
+                                    <span x-text="'Programado: ' + new Date(f.scheduled_at).toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })"></span>
+                                </div>
+                                <div class="flex items-center gap-1.5" x-show="f.status === 'pending'">
+                                    <button type="button" @click="sendFollowupNow(f.id)"
+                                        class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 text-[10px] font-bold hover:bg-emerald-100">
+                                        Enviar Ya
+                                    </button>
+                                    <button type="button" @click="cancelFollowup(f.id)"
+                                        class="px-2 py-1 rounded-lg bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400 text-[10px] font-bold hover:bg-red-100">
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div x-show="chatFollowups.length === 0" class="p-6 text-center text-xs text-gray-400">
+                        No hay seguimientos activos para esta conversación.
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-4 mt-4 border-t border-gray-100 dark:border-gray-700">
+                    <button type="button" @click="openFollowupModal = true; openFollowupsDrawer = false;"
+                        class="inline-flex items-center gap-1 text-xs font-bold text-brand-500 hover:text-brand-600">
+                        <span class="material-symbols-outlined text-sm">add_alarm</span>
+                        <span>+ Programar Seguimiento Personalizado</span>
+                    </button>
+                    <button type="button" @click="openFollowupsDrawer = false" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script>
@@ -748,6 +1394,42 @@ function crmccModule() {
         replyText: '',
         sendingReply: false,
         liveChatInterval: null,
+
+        // CRM Ficha de Cliente & Promociones & Seguimientos
+        promotionsList: @json($promotions),
+        chatFollowups: [],
+        openClientModal: false,
+        isEditingClient: false,
+        savingClient: false,
+        clientForm: {
+            id: null,
+            name: '',
+            client_type: 'personal',
+            tax_id: '',
+            phone: '',
+            whatsapp_number: '',
+            email: '',
+            address: '',
+            crm_status: 'prospecto',
+            notes: ''
+        },
+        openFollowupModal: false,
+        savingFollowup: false,
+        followupForm: {
+            scheduled_at: '',
+            type: 'interest_followup',
+            message: '',
+            notes: '',
+            is_automated: true
+        },
+        openFollowupsDrawer: false,
+
+        // Spintax & Test State
+        sampleSpintax: '{Hola|Buenos días|Saludos} {cliente}, te recordamos que tu cuota de {monto} vence el {fecha}.',
+        generatedVariants: [],
+        testPhone: '',
+        testMsg: 'Mensaje de prueba con Spintax: {Hola|Qué tal|Saludos} desde el sistema de Monitoreo GPS.',
+        sendingTest: false,
 
         // Computed getters
         get filteredChats() {
@@ -843,6 +1525,7 @@ function crmccModule() {
                 .then(d => {
                     this.selectedChat = d.chat;
                     this.activeMessages = d.messages || [];
+                    this.chatFollowups = d.followups || [];
                     const localChat = this.chatsList.find(c => c.id === chatId);
                     if (localChat) localChat.unread_count = 0;
                     this.$nextTick(() => {
@@ -863,6 +1546,9 @@ function crmccModule() {
                         const hadDifferentCount = d.messages.length !== this.activeMessages.length;
                         this.selectedChat = d.chat;
                         this.activeMessages = d.messages;
+                        if (d.followups) {
+                            this.chatFollowups = d.followups;
+                        }
                         if (hadDifferentCount) {
                             this.$nextTick(() => {
                                 const el = document.getElementById('chatMessagesContainer');
@@ -909,6 +1595,238 @@ function crmccModule() {
                 if (this.selectedChat) this.selectedChat.ai_enabled = d.ai_enabled;
                 const local = this.chatsList.find(c => c.id === this.selectedChatId);
                 if (local) local.ai_enabled = d.ai_enabled;
+            });
+        },
+
+        // ─── CRM FICHA DE CLIENTE ─────────────────────────────────────────────
+        openRegisterClientModal() {
+            if (!this.selectedChat) return;
+            this.isEditingClient = false;
+            this.clientForm = {
+                id: null,
+                name: this.selectedChat.contact_name || '',
+                client_type: 'personal',
+                tax_id: '',
+                phone: this.selectedChat.phone_number,
+                whatsapp_number: this.selectedChat.phone_number,
+                email: '',
+                address: '',
+                crm_status: 'prospecto',
+                notes: ''
+            };
+            this.openClientModal = true;
+        },
+
+        openEditClientModal() {
+            if (!this.selectedChat || !this.selectedChat.client) return;
+            const c = this.selectedChat.client;
+            this.isEditingClient = true;
+            this.clientForm = {
+                id: c.id,
+                name: c.name || '',
+                client_type: c.client_type || 'personal',
+                tax_id: c.tax_id || '',
+                phone: c.phone || this.selectedChat.phone_number,
+                whatsapp_number: c.whatsapp_number || this.selectedChat.phone_number,
+                email: c.email || '',
+                address: c.address || '',
+                crm_status: c.crm_status || 'prospecto',
+                notes: c.notes || ''
+            };
+            this.openClientModal = true;
+        },
+
+        saveClient() {
+            if (!this.clientForm.name.trim()) {
+                alert('Por favor ingresa el nombre del cliente');
+                return;
+            }
+            this.savingClient = true;
+
+            const url = this.isEditingClient 
+                ? `{{ url('whatsapp/clients') }}/${this.clientForm.id}/update`
+                : `{{ url('whatsapp/chats') }}/${this.selectedChatId}/create-client`;
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify(this.clientForm)
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.savingClient = false;
+                if (d.success) {
+                    this.selectedChat.client = d.client;
+                    this.selectedChat.contact_name = d.client.name;
+                    const cInList = this.chatsList.find(c => c.id === this.selectedChatId);
+                    if (cInList) {
+                        cInList.client = d.client;
+                        cInList.contact_name = d.client.name;
+                    }
+                    this.openClientModal = false;
+                } else {
+                    alert(d.message || 'Error al guardar cliente');
+                }
+            })
+            .catch(err => {
+                this.savingClient = false;
+                alert('Ocurrió un error al procesar la solicitud');
+            });
+        },
+
+        updateCrmStatus(val) {
+            if (!this.selectedChat || !this.selectedChat.client) return;
+            const clientId = this.selectedChat.client.id;
+            fetch(`{{ url('whatsapp/clients') }}/${clientId}/crm-status`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ crm_status: val })
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    this.selectedChat.client.crm_status = val;
+                }
+            });
+        },
+
+        // ─── BOTONES DE PROMOCIÓN & PLANTILLAS RÁPIDAS ─────────────────────────
+        insertTemplateText(text) {
+            const name = this.selectedChat ? (this.selectedChat.contact_name || (this.selectedChat.client ? this.selectedChat.client.name : '')) : '';
+            const firstName = name.trim().split(' ')[0] || 'Estimado';
+            let parsed = text.replace(/{cliente}/g, firstName)
+                             .replace(/{nombre}/g, firstName)
+                             .replace(/{fecha}/g, new Date().toLocaleDateString());
+            this.replyText = parsed;
+        },
+
+        insertQuickPromo(type) {
+            const name = this.selectedChat ? (this.selectedChat.contact_name || (this.selectedChat.client ? this.selectedChat.client.name : '')) : '';
+            const firstName = name.trim().split(' ')[0] || 'Estimado(a)';
+
+            if (type === 'anual') {
+                this.replyText = `🎉 ¡Hola ${firstName}! Te comento que hoy tenemos activa la SÚPER PROMO ANUAL: 12 meses de monitoreo GPS en vivo con apagado de motor remoto y plataforma premium con un 20% de descuento. ¿Te gustaría apartar tu cupo hoy mismo?`;
+            } else if (type === '2x1') {
+                this.replyText = `🚗 ¡Hola ${firstName}! Aprovecha nuestra campaña 2x1 en instalación de GPS para tus vehículos este mes. Proteges 2 unidades por el precio de 1 con acceso total a la app móvil. ¿Deseas que coordinemos con un técnico?`;
+            } else if (type === 'demo') {
+                this.replyText = `📍 ¡Hola ${firstName}! Con gusto te puedo enviar un acceso demo interactivo en vivo de 5 minutos a la plataforma para que pruebes el rastreo en tiempo real, alertas de velocidad y apagado preventivo. ¿Te gustaría probarlo ahora?`;
+            }
+        },
+
+        // ─── MOTOR DE SEGUIMIENTOS CRM (INTERACCIÓN 2X) ────────────────────────
+        openNewFollowupModal() {
+            if (!this.selectedChat) return;
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(10, 0, 0, 0);
+            const pad = (n) => String(n).padStart(2, '0');
+            const defaultDate = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T${pad(tomorrow.getHours())}:${pad(tomorrow.getMinutes())}`;
+
+            const name = this.selectedChat.contact_name || (this.selectedChat.client ? this.selectedChat.client.name : 'Estimado');
+            const firstName = name.trim().split(' ')[0] || 'Estimado';
+
+            this.followupForm = {
+                scheduled_at: defaultDate,
+                type: 'interest_followup',
+                message: `Hola ${firstName}, un gusto saludarte nuevamente. Quería consultarte si lograste revisar la información del GPS que te compartí o si tienes alguna duda sobre la cobertura y los planes. ¡Quedo atento a tus comentarios!`,
+                notes: 'Interesado en monitoreo vehicular',
+                is_automated: true
+            };
+            this.openFollowupModal = true;
+        },
+
+        saveFollowup() {
+            if (!this.followupForm.scheduled_at || !this.followupForm.message.trim()) {
+                alert('Por favor completa la fecha y el mensaje del seguimiento');
+                return;
+            }
+            this.savingFollowup = true;
+            fetch(`{{ url('whatsapp/chats') }}/${this.selectedChatId}/followups`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify(this.followupForm)
+            })
+            .then(r => r.json())
+            .then(d => {
+                this.savingFollowup = false;
+                if (d.success) {
+                    this.chatFollowups.push(d.followup);
+                    this.openFollowupModal = false;
+                } else {
+                    alert(d.message || 'Error al programar');
+                }
+            })
+            .catch(() => { this.savingFollowup = false; });
+        },
+
+        triggerQuickDoubleFollowup() {
+            if (!this.selectedChatId) return;
+            if (!confirm('¿Deseas programar la secuencia de doble interacción (Paso 1 en 24h y Paso 2 en 48h) para este prospecto interesado?')) return;
+
+            fetch(`{{ url('whatsapp/chats') }}/${this.selectedChatId}/quick-double-followup`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    this.chatFollowups = [...this.chatFollowups, ...(d.followups || [])];
+                    alert(d.message);
+                } else {
+                    alert(d.message || 'Error al programar');
+                }
+            })
+            .catch(() => alert('Error al procesar la secuencia'));
+        },
+
+        cancelFollowup(id) {
+            if (!confirm('¿Seguro que deseas cancelar este seguimiento?')) return;
+            fetch(`{{ url('whatsapp/followups') }}/${id}`, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    const f = this.chatFollowups.find(x => x.id === id);
+                    if (f) f.status = 'cancelled';
+                }
+            });
+        },
+
+        sendFollowupNow(id) {
+            if (!confirm('¿Deseas enviar este mensaje de seguimiento inmediatamente al cliente por WhatsApp?')) return;
+            fetch(`{{ url('whatsapp/followups') }}/${id}/send-now`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    const f = this.chatFollowups.find(x => x.id === id);
+                    if (f) {
+                        f.status = 'sent';
+                        f.sent_at = new Date().toISOString();
+                    }
+                    if (this.selectedChatId) {
+                        this.loadChat(this.selectedChatId);
+                    }
+                    alert(d.message);
+                } else {
+                    alert(d.message || 'Error al enviar');
+                }
             });
         },
 

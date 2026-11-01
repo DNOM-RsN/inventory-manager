@@ -62,4 +62,12 @@ class WhatsappChat extends Model
     {
         return $this->hasMany(WhatsappMessage::class);
     }
+
+    /**
+     * Seguimientos programados para este chat.
+     */
+    public function followups(): HasMany
+    {
+        return $this->hasMany(WhatsappFollowup::class, 'whatsapp_chat_id')->orderBy('scheduled_at', 'asc');
+    }
 }
