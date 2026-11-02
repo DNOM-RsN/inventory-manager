@@ -21,10 +21,25 @@ export class SessionManager {
     constructor(laravelClient) {
         this.laravelClient = laravelClient;
         this.sessions = new Map();
+        this.messageStore = new Map();
+        this.maxStoredMessages = 2500;
 
         if (!fs.existsSync(SESSIONS_BASE_DIR)) {
             fs.mkdirSync(SESSIONS_BASE_DIR, { recursive: true });
         }
+    }
+
+    storeMessage(messageId, messageContent) {
+        if (!messageId || !messageContent) return;
+        if (this.messageStore.size >= this.maxStoredMessages) {
+            const firstKey = this.messageStore.keys().next().value;
+            this.messageStore.delete(firstKey);
+        }
+        this.messageStore.set(messageId, messageContent);
+    }
+
+    getMessage(messageId) {
+        return this.messageStore.get(messageId) || undefined;
     }
 
     getSessionDir(sessionId) {
@@ -196,6 +211,13 @@ export class SessionManager {
             logger: pino({ level: 'silent' }),
             connectTimeoutMs: 60_000,
             defaultQueryTimeoutMs: 0,
+            getMessage: async (key) => {
+                if (key?.id) {
+                    const cached = this.getMessage(key.id);
+                    if (cached) return cached;
+                }
+                return undefined;
+            },
         });
 
         sessionData.sock = sock;
@@ -286,6 +308,12 @@ export class SessionManager {
         });
 
         sock.ev.on('messages.upsert', async ({ messages, type }) => {
+            for (const m of messages) {
+                if (m?.key?.id && m?.message) {
+                    this.storeMessage(m.key.id, m.message);
+                }
+            }
+
             if (type !== 'notify') return;
 
             const msg = messages[0];
@@ -433,6 +461,9 @@ export class SessionManager {
             session.sock.sendPresenceUpdate('composing', jid).catch(() => {});
             const sentMsg = await session.sock.sendMessage(jid, { text: message });
             session.sock.sendPresenceUpdate('paused', jid).catch(() => {});
+            if (sentMsg?.key?.id && sentMsg?.message) {
+                this.storeMessage(sentMsg.key.id, sentMsg.message);
+            }
             return sentMsg;
         }
 
@@ -443,6 +474,9 @@ export class SessionManager {
         await session.sock.sendPresenceUpdate('paused', jid);
 
         const sentMsg = await session.sock.sendMessage(jid, { text: message });
+        if (sentMsg?.key?.id && sentMsg?.message) {
+            this.storeMessage(sentMsg.key.id, sentMsg.message);
+        }
         return sentMsg;
     }
 
@@ -475,6 +509,9 @@ export class SessionManager {
             fileName: fileName,
             caption: message || '',
         });
+        if (sentDoc?.key?.id && sentDoc?.message) {
+            this.storeMessage(sentDoc.key.id, sentDoc.message);
+        }
 
         return sentDoc;
     }
