@@ -210,7 +210,11 @@ export class SessionManager {
             printQRInTerminal: false,
             logger: pino({ level: 'silent' }),
             connectTimeoutMs: 60_000,
-            defaultQueryTimeoutMs: 0,
+            defaultQueryTimeoutMs: 60_000,
+            keepAliveIntervalMs: 25_000,
+            markOnlineOnConnect: true,
+            syncFullHistory: false,
+            generateHighQualityLinkPreview: false,
             getMessage: async (key) => {
                 if (key?.id) {
                     const cached = this.getMessage(key.id);
@@ -445,7 +449,7 @@ export class SessionManager {
 
         const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
         const isImmediate = options.immediate === true || options.skipTyping === true;
-        const shouldVerify = options.verifyExists !== false && !isImmediate;
+        const shouldVerify = options.verifyExists === true;
 
         if (shouldVerify && !jid.endsWith('@g.us')) {
             const result = await session.sock.onWhatsApp(jid);
@@ -467,11 +471,11 @@ export class SessionManager {
             return sentMsg;
         }
 
-        // Simulación de digitación anti-baneo para bots automáticos y envíos masivos
-        await session.sock.sendPresenceUpdate('composing', jid);
-        const typingDuration = Math.min(Math.max(message.length * 40, 2000), 4500);
+        // Simulación de digitación ultra-ligera (500ms a 1.2s) para no demorar la entrega
+        session.sock.sendPresenceUpdate('composing', jid).catch(() => {});
+        const typingDuration = Math.min(Math.max(message.length * 15, 500), 1200);
         await new Promise((resolve) => setTimeout(resolve, typingDuration));
-        await session.sock.sendPresenceUpdate('paused', jid);
+        session.sock.sendPresenceUpdate('paused', jid).catch(() => {});
 
         const sentMsg = await session.sock.sendMessage(jid, { text: message });
         if (sentMsg?.key?.id && sentMsg?.message) {
@@ -497,10 +501,10 @@ export class SessionManager {
             }
         }
 
-        await session.sock.sendPresenceUpdate('composing', jid);
-        const attachDuration = Math.floor(Math.random() * 2000) + 2500;
+        session.sock.sendPresenceUpdate('composing', jid).catch(() => {});
+        const attachDuration = Math.floor(Math.random() * 400) + 400;
         await new Promise((resolve) => setTimeout(resolve, attachDuration));
-        await session.sock.sendPresenceUpdate('paused', jid);
+        session.sock.sendPresenceUpdate('paused', jid).catch(() => {});
 
         const buffer = Buffer.from(fileContentBase64, 'base64');
         const sentDoc = await session.sock.sendMessage(jid, {

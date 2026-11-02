@@ -58,8 +58,8 @@ class WhatsappDispatcherService
             $cleanPhone = '521'.substr($cleanPhone, 2);
         }
 
-        // Si es un asesor humano enviando manualmente desde el Live Chat, despacho instantáneo sin esperas
-        $isImmediate = $immediate ?? ($senderType === 'human_agent');
+        // Despacho instantáneo para Live Chat, plantillas, credenciales y pruebas manuales
+        $isImmediate = $immediate ?? in_array($senderType, ['human_agent', 'system_template', 'test']);
 
         // 2. Parsear Spintax y variables dinámicas
         $finalMessage = $this->spintaxParser->parse($rawText, $variables);
