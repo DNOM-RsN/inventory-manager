@@ -38,7 +38,7 @@ return [
     // Token secreto para autenticar el microservicio del bot de WhatsApp
     'bot' => [
         'api_token' => env('BOT_API_TOKEN'),
-        'url' => env('BOT_MICROSERVICE_URL', 'http://localhost:3000'),
+        'url' => env('BOT_MICROSERVICE_URL', 'http://127.0.0.1:3000'),
     ],
 
     // Configuración del Agente de Inteligencia Artificial para WhatsApp CRM

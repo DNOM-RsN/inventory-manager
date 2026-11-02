@@ -130,7 +130,7 @@ class WhatsappDispatcherService
         string $message,
         bool $immediate = false
     ): array {
-        $botUrl = config('services.bot.url', 'http://localhost:3000');
+        $botUrl = config('services.bot.url', 'http://127.0.0.1:3000');
         $botToken = trim((string) config('services.bot.api_token'));
 
         $endpoint = "{$botUrl}/api/sessions/{$account->session_id}/send";

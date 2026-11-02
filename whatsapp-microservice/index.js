@@ -236,8 +236,8 @@ app.post('/api/bot/pairing-code', authMiddleware, async (req, res) => {
 });
 
 const FINAL_PORT = process.env.PORT || PORT || 3000;
-app.listen(FINAL_PORT, () => {
-    console.log(` [CRMCC] Microservicio Node.js multi-sesión escuchando en el puerto ${FINAL_PORT}`);
+app.listen(FINAL_PORT, '0.0.0.0', () => {
+    console.log(` [CRMCC] Microservicio Node.js multi-sesión escuchando en el puerto ${FINAL_PORT} (0.0.0.0)`);
 });
 
 export default app;
