@@ -116,6 +116,59 @@ export class SessionManager {
         return rawId;
     }
 
+    getLidForPhone(sessionId, phone) {
+        if (!phone) return null;
+        const cleanPhone = String(phone).replace(/\D/g, '');
+        const session = this.sessions.get(sessionId);
+        if (session?.lidMap) {
+            for (const [lid, ph] of Object.entries(session.lidMap)) {
+                if (ph === cleanPhone) return lid;
+            }
+        }
+        const diskMap = this.loadLidMappings(sessionId);
+        for (const [lid, ph] of Object.entries(diskMap)) {
+            if (ph === cleanPhone) {
+                if (session && !session.lidMap) session.lidMap = {};
+                if (session) session.lidMap[lid] = ph;
+                return lid;
+            }
+        }
+        return null;
+    }
+
+    async resolveDestinationJid(session, phone) {
+        if (!phone) return null;
+        if (phone.includes('@')) return phone;
+        const cleanPhone = String(phone).replace(/\D/g, '');
+
+        // 1. Si ya tenemos el LID registrado (WhatsApp Business / iOS)
+        const mappedLid = this.getLidForPhone(session.sessionId, cleanPhone);
+        if (mappedLid) {
+            console.log(`[JID_RESOLVER][${session.sessionId}] Destino LID resuelto: ${mappedLid}@lid para teléfono ${cleanPhone}`);
+            return `${mappedLid}@lid`;
+        }
+
+        // 2. Si no tenemos LID pero el socket está conectado, consultar onWhatsApp para obtener su LID oficial
+        if (session.sock) {
+            try {
+                const results = await session.sock.onWhatsApp(cleanPhone);
+                if (results && results.length > 0 && results[0].exists) {
+                    if (results[0].lid) {
+                        const lidNumber = results[0].lid.split('@')[0];
+                        this.saveLidMapping(session.sessionId, lidNumber, cleanPhone);
+                        console.log(`[JID_RESOLVER][${session.sessionId}] Obtenido nuevo LID ${lidNumber}@lid para ${cleanPhone}`);
+                        return results[0].lid;
+                    }
+                    if (results[0].jid) {
+                        return results[0].jid;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        return `${cleanPhone}@s.whatsapp.net`;
+    }
+
     getSession(sessionId) {
         return this.sessions.get(sessionId) || null;
     }
@@ -447,11 +500,12 @@ export class SessionManager {
             throw new Error(`Sesión [${sessionId}] no conectada o no inicializada`);
         }
 
-        const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
+        const jid = await this.resolveDestinationJid(session, phone);
+        console.log(`[SEND_TEXT][${sessionId}] Despachando a JID: ${jid} (Destinatario original: ${phone})`);
         const isImmediate = options.immediate === true || options.skipTyping === true;
         const shouldVerify = options.verifyExists === true;
 
-        if (shouldVerify && !jid.endsWith('@g.us')) {
+        if (shouldVerify && !jid.endsWith('@g.us') && !jid.endsWith('@lid')) {
             const result = await session.sock.onWhatsApp(jid);
             if (!result || result.length === 0 || !result[0].exists) {
                 const notFoundErr = new Error('El número no está registrado en WhatsApp');
@@ -490,9 +544,10 @@ export class SessionManager {
             throw new Error(`Sesión [${sessionId}] no conectada o no inicializada`);
         }
 
-        const jid = phone.includes('@') ? phone : `${phone}@s.whatsapp.net`;
+        const jid = await this.resolveDestinationJid(session, phone);
+        console.log(`[SEND_DOC][${sessionId}] Despachando documento a JID: ${jid} (Destinatario original: ${phone})`);
 
-        if (!jid.endsWith('@g.us')) {
+        if (!jid.endsWith('@g.us') && !jid.endsWith('@lid')) {
             const result = await session.sock.onWhatsApp(jid);
             if (!result || result.length === 0 || !result[0].exists) {
                 const notFoundErr = new Error('El número no está registrado en WhatsApp');
