@@ -12,6 +12,7 @@ use App\Models\WhatsappTemplate;
 use App\Services\WhatsappAiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -381,6 +382,7 @@ test('can toggle chat status between open and closed', function () {
         'phone_number' => '50499887711',
         'contact_name' => 'Darwin Ordoñez',
         'status' => 'open',
+
     ]);
 
     $response = $this->actingAs($user)
@@ -507,4 +509,61 @@ test('ai service builds enriched system prompt with client and knowledge base co
         ->toContain('carlos123')
         ->toContain('=== REGLAS OBLIGATORIAS ===')
         ->toContain('NUNCA inventes informacion');
+});
+
+test('can configure openrouter as whatsapp ai provider', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->post(route('whatsapp.ai-settings.update'), [
+            'whatsapp_ai_enabled' => '1',
+            'whatsapp_ai_provider' => 'openrouter',
+            'whatsapp_ai_model' => 'deepseek/deepseek-chat',
+            'whatsapp_ai_api_key' => 'sk-or-v1-mockkey12345',
+            'whatsapp_ai_system_prompt' => 'Eres un asistente cordial.',
+        ]);
+
+    $response->assertRedirect(route('whatsapp.index'));
+    expect(app_setting('whatsapp_ai_enabled'))->toBe('1')
+        ->and(app_setting('whatsapp_ai_provider'))->toBe('openrouter')
+        ->and(app_setting('whatsapp_ai_model'))->toBe('deepseek/deepseek-chat')
+        ->and(app_setting('whatsapp_ai_api_key'))->toBe('sk-or-v1-mockkey12345');
+
+    $aiService = app(WhatsappAiService::class);
+    expect($aiService->isEnabled())->toBeTrue();
+});
+
+test('whatsapp ai service can generate response via openrouter', function () {
+    Http::fake([
+        'openrouter.ai/api/v1/chat/completions' => Http::response([
+            'id' => 'gen-12345',
+            'choices' => [
+                [
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => 'Hola, te saluda FuelCheck. El paquete en SPS es de L.840.',
+                    ],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_enabled'], ['value' => '1']);
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_provider'], ['value' => 'openrouter']);
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_model'], ['value' => 'deepseek/deepseek-chat']);
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_api_key'], ['value' => 'sk-or-v1-test']);
+    Cache::forget('app_settings');
+
+    $chat = WhatsappChat::create([
+        'phone_number' => '50499887711',
+        'contact_name' => 'Cliente Prueba',
+        'status' => 'open',
+        'ai_enabled' => true,
+    ]);
+
+    $aiService = app(WhatsappAiService::class);
+    $result = $aiService->processMessage($chat, '¿Cuánto cuesta en San Pedro Sula?');
+
+    expect($result['action'])->toBe('ai_generated')
+        ->and($result['response'])->toBe('Hola, te saluda FuelCheck. El paquete en SPS es de L.840.');
 });

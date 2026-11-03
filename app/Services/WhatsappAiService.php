@@ -135,6 +135,7 @@ class WhatsappAiService
             $response = match ($provider) {
                 'gemini' => $this->callGemini($chat, $incomingText),
                 'ollama' => $this->callOllama($chat, $incomingText),
+                'openrouter' => $this->callOpenRouter($chat, $incomingText),
                 default => $this->callOpenAi($chat, $incomingText),
             };
 
@@ -398,5 +399,41 @@ class WhatsappAiService
         }
 
         return trim($response->json('candidates.0.content.parts.0.text', ''));
+    }
+
+    /**
+     * Llamada a OpenRouter (acceso unificado a DeepSeek, Llama 3, Claude, GPT, etc.).
+     */
+    protected function callOpenRouter(WhatsappChat $chat, string $incomingText): string
+    {
+        $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
+        $model = app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'deepseek/deepseek-chat');
+
+        $systemContent = $this->buildSystemPrompt($chat);
+
+        $messages = [
+            ['role' => 'system', 'content' => $systemContent],
+            ...$this->getHistoryMessages($chat),
+            ['role' => 'user', 'content' => $incomingText],
+        ];
+
+        $response = Http::withToken($apiKey)
+            ->withHeaders([
+                'HTTP-Referer' => config('app.url', 'http://localhost'),
+                'X-Title' => config('app.name', 'FuelCheck WhatsApp CRM'),
+            ])
+            ->timeout(25)
+            ->post('https://openrouter.ai/api/v1/chat/completions', [
+                'model' => $model,
+                'messages' => $messages,
+                'temperature' => self::TEMPERATURE,
+                'max_tokens' => 200,
+            ]);
+
+        if ($response->failed()) {
+            throw new \RuntimeException('OpenRouter API Error: '.$response->body());
+        }
+
+        return trim($response->json('choices.0.message.content', ''));
     }
 }
