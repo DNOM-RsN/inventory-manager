@@ -59,6 +59,7 @@ class WhatsappController extends Controller
             'api_key' => app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key', ''),
             'model' => app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gpt-4o-mini'),
             'system_prompt' => app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt', ''),
+            'knowledge_base' => app_setting('whatsapp_ai_knowledge_base') ?? config('services.whatsapp_ai.knowledge_base', ''),
             'ollama_url' => app_setting('whatsapp_ai_ollama_url') ?? config('services.whatsapp_ai.ollama_url', 'http://127.0.0.1:11434'),
         ];
 
@@ -420,6 +421,7 @@ class WhatsappController extends Controller
             'whatsapp_ai_api_key' => ['nullable', 'string', 'max:255'],
             'whatsapp_ai_model' => ['nullable', 'string', 'max:100'],
             'whatsapp_ai_system_prompt' => ['nullable', 'string', 'max:3000'],
+            'whatsapp_ai_knowledge_base' => ['nullable', 'string', 'max:5000'],
             'whatsapp_ai_ollama_url' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -441,10 +443,18 @@ class WhatsappController extends Controller
             ['key' => 'whatsapp_ai_model'],
             ['value' => $validated['whatsapp_ai_model'] ?: 'gpt-4o-mini']
         );
-        AppSetting::updateOrCreate(
-            ['key' => 'whatsapp_ai_system_prompt'],
-            ['value' => $validated['whatsapp_ai_system_prompt'] ?: '']
-        );
+        if (array_key_exists('whatsapp_ai_system_prompt', $validated)) {
+            AppSetting::updateOrCreate(
+                ['key' => 'whatsapp_ai_system_prompt'],
+                ['value' => $validated['whatsapp_ai_system_prompt'] ?: '']
+            );
+        }
+        if (array_key_exists('whatsapp_ai_knowledge_base', $validated)) {
+            AppSetting::updateOrCreate(
+                ['key' => 'whatsapp_ai_knowledge_base'],
+                ['value' => $validated['whatsapp_ai_knowledge_base'] ?: '']
+            );
+        }
         if (array_key_exists('whatsapp_ai_ollama_url', $validated)) {
             AppSetting::updateOrCreate(
                 ['key' => 'whatsapp_ai_ollama_url'],

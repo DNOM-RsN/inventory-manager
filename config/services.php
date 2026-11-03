@@ -49,6 +49,7 @@ return [
         'model' => env('WHATSAPP_AI_MODEL', 'gpt-4o-mini'),
         'ollama_url' => env('WHATSAPP_AI_OLLAMA_URL', 'http://127.0.0.1:11434'),
         'system_prompt' => env('WHATSAPP_AI_SYSTEM_PROMPT', 'Eres un asistente virtual amable, conciso y profesional del área de atención al cliente y soporte de la empresa.'),
+        'knowledge_base' => env('WHATSAPP_AI_KNOWLEDGE_BASE', ''),
     ],
 
 ];

@@ -1195,8 +1195,35 @@
 
                 <div class="space-y-1">
                     <label class="block text-xs font-bold uppercase text-gray-500">Instrucciones del Sistema (System Prompt)</label>
-                    <textarea name="whatsapp_ai_system_prompt" rows="5" placeholder="Define cómo debe responder la IA, tono, precios y horario..."
+                    <textarea name="whatsapp_ai_system_prompt" rows="4" placeholder="Define cómo debe responder la IA, tono y estilo de comunicación..."
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-3 text-xs focus:ring-brand-500 dark:text-white">{{ $aiConfig['system_prompt'] }}</textarea>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        Define el rol y tono del bot. Ejemplo: &quot;Eres un asesor de atencion al cliente cordial y directo de la empresa.&quot;
+                    </p>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold uppercase text-gray-500">Base de Conocimiento (Knowledge Base &amp; Anti-Alucinaciones)</label>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 dark:text-brand-400">
+                            <span class="material-symbols-outlined text-xs">verified</span> Datos verificados
+                        </span>
+                    </div>
+                    <textarea name="whatsapp_ai_knowledge_base" rows="6" placeholder="Escribe aqui los datos oficiales de la empresa para que la IA no invente respuestas:&#10;- Planes y Precios: Plan Basico L.250/mes, Plan Full L.400/mes...&#10;- Horario de atencion: Lunes a Viernes de 8:00 AM a 5:00 PM...&#10;- Direccion y Sucursales: Boulevard Morazan, Tegucigalpa...&#10;- Servicios: Monitoreo GPS 24/7, apagado de motor remoto, alertas de velocidad..."
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 p-3 text-xs font-mono focus:ring-brand-500 dark:text-white leading-relaxed">{{ $aiConfig['knowledge_base'] }}</textarea>
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        La IA respondera basandose estrictamente en esta informacion. Si un cliente pregunta algo no listado, el bot indicara que un asesor lo contactara en vez de dar datos falsos.
+                    </p>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/40 text-purple-900 dark:text-purple-300 text-xs flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-lg flex-shrink-0 text-purple-600 dark:text-purple-400">neurology</span>
+                    <div>
+                        <strong class="font-bold">Inyeccion Inteligente de Contexto en Tiempo Real:</strong>
+                        <p class="mt-0.5 text-[11px] text-purple-800/80 dark:text-purple-300/80 leading-normal">
+                            Al recibir un mensaje, el sistema inyecta automaticamente el nombre del cliente, estado en el CRM, contratos activos y usuario de plataforma para que las respuestas sean personalizadas y precisas con temperatura factual (0.3).
+                        </p>
+                    </div>
                 </div>
 
                 <div class="p-4 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 text-xs text-blue-800 dark:text-blue-300 flex items-start gap-3">

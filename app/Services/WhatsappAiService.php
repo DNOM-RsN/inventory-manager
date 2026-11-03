@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsappAiService
 {
+    /** Cantidad de mensajes recientes a incluir como historial de contexto. */
+    protected const HISTORY_LIMIT = 8;
+
+    /** Temperatura conservadora para respuestas factuales (evita alucinaciones). */
+    protected const TEMPERATURE = 0.3;
+
     public function __construct(
         protected SpintaxParserService $spintaxParser
     ) {}
@@ -152,6 +158,136 @@ class WhatsappAiService
     }
 
     /**
+     * Construye el system prompt enriquecido con contexto del negocio y del cliente.
+     *
+     * Estructura:
+     * 1. Instrucciones personalizadas del usuario (system prompt de la UI).
+     * 2. Base de conocimiento de la empresa (servicios, precios, horarios, FAQ).
+     * 3. Contexto del cliente actual (nombre, estado, contrato, plataforma).
+     * 4. Reglas anti-alucinación y formato WhatsApp.
+     *
+     * @return string System prompt completo listo para enviar al proveedor de IA.
+     */
+    protected function buildSystemPrompt(WhatsappChat $chat): string
+    {
+        $userPrompt = app_setting('whatsapp_ai_system_prompt')
+            ?? config('services.whatsapp_ai.system_prompt', '');
+
+        $knowledgeBase = app_setting('whatsapp_ai_knowledge_base')
+            ?? config('services.whatsapp_ai.knowledge_base', '');
+
+        $sections = [];
+
+        // 1. Instrucciones personalizadas del usuario
+        if (! empty(trim($userPrompt))) {
+            $sections[] = "=== INSTRUCCIONES DEL NEGOCIO ===\n{$userPrompt}";
+        }
+
+        // 2. Base de conocimiento (servicios, precios, FAQ)
+        if (! empty(trim($knowledgeBase))) {
+            $sections[] = "=== BASE DE CONOCIMIENTO ===\nLa siguiente informacion es VERIFICADA y REAL de la empresa. Usa SOLO esta informacion para responder:\n{$knowledgeBase}";
+        }
+
+        // 3. Contexto del cliente actual
+        $clientContext = $this->buildClientContext($chat);
+        if (! empty($clientContext)) {
+            $sections[] = "=== CONTEXTO DEL CLIENTE ACTUAL ===\n{$clientContext}";
+        }
+
+        // 4. Reglas estrictas anti-alucinación y formato WhatsApp
+        $sections[] = "=== REGLAS OBLIGATORIAS ===\n"
+            ."- Respuestas cortas, concretas y directas (maximo 2 a 3 oraciones por mensaje).\n"
+            ."- Tono amable, profesional y empatico.\n"
+            ."- NUNCA inventes informacion que no este en tu contexto o base de conocimiento.\n"
+            ."- NUNCA inventes precios, horarios, direcciones, numeros de telefono ni servicios.\n"
+            ."- Si el cliente pregunta algo que NO conoces con certeza, responde exactamente: \"Permiteme verificar esa informacion con nuestro equipo. Un asesor te contactara en breve.\"\n"
+            ."- Si el usuario solicita hablar con una persona o asesor humano, invitalo a escribir la palabra ASESOR.\n"
+            ."- No repitas saludos si ya hay historial de conversacion.\n"
+            .'- Usa el nombre del cliente cuando lo conozcas para personalizar las respuestas.';
+
+        return implode("\n\n", $sections);
+    }
+
+    /**
+     * Construye el bloque de contexto del cliente a partir de la base de datos.
+     *
+     * @return string Texto con datos del cliente o cadena vacia si no hay cliente vinculado.
+     */
+    protected function buildClientContext(WhatsappChat $chat): string
+    {
+        $chat->loadMissing(['client.contracts.contractType']);
+
+        $client = $chat->client;
+
+        if (! $client) {
+            $contactName = $chat->contact_name;
+
+            return $contactName
+                ? "Nombre del contacto: {$contactName} (cliente no registrado en el sistema)."
+                : 'Cliente no identificado en el sistema.';
+        }
+
+        $lines = [];
+        $lines[] = "Nombre: {$client->name}";
+
+        if ($client->crm_status) {
+            $lines[] = "Estado CRM: {$client->crm_status->value}";
+        }
+
+        if ($client->client_type) {
+            $lines[] = "Tipo: {$client->client_type}";
+        }
+
+        if ($client->platform_username) {
+            $lines[] = "Plataforma: Usuario={$client->platform_username}";
+        }
+
+        // Contratos activos
+        $activeContracts = $client->contracts
+            ->where('status', 'active');
+
+        if ($activeContracts->isNotEmpty()) {
+            $contractLines = [];
+            foreach ($activeContracts as $contract) {
+                $typeName = $contract->contractType?->name ?? 'Plan sin tipo';
+                $amount = $contract->amount ? number_format($contract->amount, 2) : 'N/A';
+                $nextPayment = $contract->next_payment_date?->format('d/m/Y') ?? 'N/A';
+                $contractLines[] = "  - {$typeName}: L.{$amount}/mes, proximo pago: {$nextPayment}";
+            }
+            $lines[] = "Contratos activos:\n".implode("\n", $contractLines);
+        }
+
+        if ($client->notes) {
+            $lines[] = "Notas internas: {$client->notes}";
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Obtiene los mensajes recientes del historial como array de roles/contenido.
+     *
+     * @param  string  $assistantRole  Nombre del rol del asistente según el proveedor ('assistant' o 'model').
+     * @return array<int, array{role: string, content: string}>
+     */
+    protected function getHistoryMessages(WhatsappChat $chat, string $assistantRole = 'assistant'): array
+    {
+        $history = $chat->messages()
+            ->latest('id')
+            ->take(self::HISTORY_LIMIT)
+            ->get()
+            ->reverse();
+
+        $messages = [];
+        foreach ($history as $msg) {
+            $role = ($msg->sender_type === 'client') ? 'user' : $assistantRole;
+            $messages[] = ['role' => $role, 'content' => $msg->message];
+        }
+
+        return $messages;
+    }
+
+    /**
      * Llamada a Ollama local (por ejemplo llama3.2:3b o qwen2.5-coder:3b).
      */
     protected function callOllama(WhatsappChat $chat, string $incomingText): string
@@ -160,23 +296,14 @@ class WhatsappAiService
             ?? config('services.whatsapp_ai.ollama_url', 'http://127.0.0.1:11434');
         $model = app_setting('whatsapp_ai_model')
             ?? config('services.whatsapp_ai.model', 'llama3.2:3b');
-        $systemPrompt = app_setting('whatsapp_ai_system_prompt')
-            ?? config('services.whatsapp_ai.system_prompt', '');
 
-        $systemContent = $systemPrompt."\nInstrucciones clave para WhatsApp:\n- Respuestas cortas, concretas y directas (máximo 2 a 3 oraciones).\n- Si el usuario solicita hablar con una persona o asesor humano, invítalo a escribir 'ASESOR'.\n- Tono amable y profesional.";
+        $systemContent = $this->buildSystemPrompt($chat);
 
         $messages = [
             ['role' => 'system', 'content' => $systemContent],
+            ...$this->getHistoryMessages($chat),
+            ['role' => 'user', 'content' => $incomingText],
         ];
-
-        // Historial reciente de contexto (últimos 4 mensajes)
-        $history = $chat->messages()->latest('id')->take(4)->get()->reverse();
-        foreach ($history as $msg) {
-            $role = ($msg->sender_type === 'client') ? 'user' : 'assistant';
-            $messages[] = ['role' => $role, 'content' => $msg->message];
-        }
-
-        $messages[] = ['role' => 'user', 'content' => $incomingText];
 
         $endpoint = rtrim($baseUrl, '/').'/api/chat';
 
@@ -185,7 +312,7 @@ class WhatsappAiService
             'messages' => $messages,
             'stream' => false,
             'options' => [
-                'temperature' => 0.7,
+                'temperature' => self::TEMPERATURE,
                 'num_predict' => 200,
             ],
         ]);
@@ -204,27 +331,21 @@ class WhatsappAiService
     {
         $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
         $model = app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gpt-4o-mini');
-        $systemPrompt = app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt');
+
+        $systemContent = $this->buildSystemPrompt($chat);
 
         $messages = [
-            ['role' => 'system', 'content' => $systemPrompt."\nInstrucciones para WhatsApp:\n- Respuestas cortas (máximo 2 a 3 oraciones).\n- Tono profesional, cálido y empático.\n- Si te preguntan algo fuera de tu alcance o insisten en hablar con una persona, invítalos a escribir 'ASESOR'."],
+            ['role' => 'system', 'content' => $systemContent],
+            ...$this->getHistoryMessages($chat),
+            ['role' => 'user', 'content' => $incomingText],
         ];
-
-        // Añadir los últimos 4 mensajes como historial de contexto
-        $history = $chat->messages()->latest('id')->take(4)->get()->reverse();
-        foreach ($history as $msg) {
-            $role = ($msg->sender_type === 'client') ? 'user' : 'assistant';
-            $messages[] = ['role' => $role, 'content' => $msg->message];
-        }
-
-        $messages[] = ['role' => 'user', 'content' => $incomingText];
 
         $response = Http::withToken($apiKey)
             ->timeout(15)
             ->post('https://api.openai.com/v1/chat/completions', [
                 'model' => $model,
                 'messages' => $messages,
-                'temperature' => 0.7,
+                'temperature' => self::TEMPERATURE,
                 'max_tokens' => 200,
             ]);
 
@@ -242,10 +363,11 @@ class WhatsappAiService
     {
         $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
         $model = app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gemini-1.5-flash');
-        $systemPrompt = app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt');
+
+        $systemContent = $this->buildSystemPrompt($chat);
 
         $contents = [];
-        $history = $chat->messages()->latest('id')->take(4)->get()->reverse();
+        $history = $chat->messages()->latest('id')->take(self::HISTORY_LIMIT)->get()->reverse();
         foreach ($history as $msg) {
             $role = ($msg->sender_type === 'client') ? 'user' : 'model';
             $contents[] = [
@@ -262,9 +384,13 @@ class WhatsappAiService
 
         $response = Http::timeout(15)->post($url, [
             'systemInstruction' => [
-                'parts' => [['text' => $systemPrompt."\nRespuestas breves para WhatsApp (máximo 3 oraciones)."]],
+                'parts' => [['text' => $systemContent]],
             ],
             'contents' => $contents,
+            'generationConfig' => [
+                'temperature' => self::TEMPERATURE,
+                'maxOutputTokens' => 200,
+            ],
         ]);
 
         if ($response->failed()) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\CrmStatus;
+use App\Models\AppSetting;
 use App\Models\Client;
 use App\Models\User;
 use App\Models\WhatsappAccount;
@@ -10,6 +11,7 @@ use App\Models\WhatsappMessage;
 use App\Models\WhatsappTemplate;
 use App\Services\WhatsappAiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
 
@@ -442,4 +444,67 @@ test('can configure ollama as whatsapp ai provider without api key', function ()
 
     $aiService = app(WhatsappAiService::class);
     expect($aiService->isEnabled())->toBeTrue();
+});
+
+test('can configure whatsapp ai knowledge base', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->post(route('whatsapp.ai-settings.update'), [
+            'whatsapp_ai_enabled' => '1',
+            'whatsapp_ai_provider' => 'ollama',
+            'whatsapp_ai_model' => 'llama3.2:3b',
+            'whatsapp_ai_ollama_url' => 'http://127.0.0.1:11434',
+            'whatsapp_ai_system_prompt' => 'Eres un asistente cordial.',
+            'whatsapp_ai_knowledge_base' => "Planes:\n- Plan Basico: L.250\n- Plan Full: L.400",
+        ]);
+
+    $response->assertRedirect(route('whatsapp.index'));
+    expect(app_setting('whatsapp_ai_knowledge_base'))->toContain('Plan Basico: L.250');
+});
+
+test('ai service builds enriched system prompt with client and knowledge base context', function () {
+    $client = Client::create([
+        'name' => 'Carlos Mendoza',
+        'client_type' => 'empresa',
+        'phone' => '50499887766',
+        'crm_status' => CrmStatus::Entregado,
+        'platform_username' => 'carlos123',
+        'is_active' => true,
+    ]);
+
+    $chat = WhatsappChat::create([
+        'client_id' => $client->id,
+        'phone_number' => '50499887766',
+        'contact_name' => 'Carlos Mendoza',
+        'status' => 'open',
+    ]);
+
+    AppSetting::updateOrCreate(
+        ['key' => 'whatsapp_ai_system_prompt'],
+        ['value' => 'Instruccion personalizada de soporte.']
+    );
+    AppSetting::updateOrCreate(
+        ['key' => 'whatsapp_ai_knowledge_base'],
+        ['value' => 'Horario: 8am a 5pm de lunes a viernes.']
+    );
+    Cache::forget('app_settings');
+
+    $aiService = app(WhatsappAiService::class);
+    $reflection = new ReflectionClass($aiService);
+    $method = $reflection->getMethod('buildSystemPrompt');
+    $method->setAccessible(true);
+
+    $prompt = $method->invoke($aiService, $chat);
+
+    expect($prompt)
+        ->toContain('=== INSTRUCCIONES DEL NEGOCIO ===')
+        ->toContain('Instruccion personalizada de soporte.')
+        ->toContain('=== BASE DE CONOCIMIENTO ===')
+        ->toContain('Horario: 8am a 5pm de lunes a viernes.')
+        ->toContain('=== CONTEXTO DEL CLIENTE ACTUAL ===')
+        ->toContain('Carlos Mendoza')
+        ->toContain('carlos123')
+        ->toContain('=== REGLAS OBLIGATORIAS ===')
+        ->toContain('NUNCA inventes informacion');
 });
