@@ -122,6 +122,41 @@ class WhatsappDispatcherService
     }
 
     /**
+     * Envía el estado de presencia ('composing' o 'paused') a un chat de WhatsApp.
+     */
+    public function sendChatPresence(string $phone, string $presence = 'composing', ?int $preferredAccountId = null): bool
+    {
+        $cleanPhone = preg_replace('/\D/', '', $phone);
+        if (str_starts_with($cleanPhone, '52') && strlen($cleanPhone) === 12) {
+            $cleanPhone = '521'.substr($cleanPhone, 2);
+        }
+
+        $account = $this->selectOptimalAccount($preferredAccountId);
+        if (! $account || $account->type !== 'qr_baileys') {
+            return false;
+        }
+
+        $botUrl = config('services.bot.url', 'http://127.0.0.1:3000');
+        $botToken = trim((string) config('services.bot.api_token'));
+        $endpoint = "{$botUrl}/api/sessions/{$account->session_id}/presence";
+
+        try {
+            $response = Http::withToken($botToken)
+                ->timeout(3)
+                ->post($endpoint, [
+                    'phone' => $cleanPhone,
+                    'presence' => in_array($presence, ['composing', 'paused']) ? $presence : 'composing',
+                ]);
+
+            return $response->successful();
+        } catch (\Throwable $e) {
+            Log::warning('[WHATSAPP_PRESENCE] Error enviando presencia a microservicio: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
      * Envía a través del microservicio Baileys.
      */
     protected function sendViaBaileysMicroservice(

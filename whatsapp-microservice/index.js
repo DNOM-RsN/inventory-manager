@@ -173,6 +173,23 @@ app.post('/api/sessions/:id/send-document', authMiddleware, async (req, res) => 
     }
 });
 
+// Actualizar presencia (composing / paused) hacia un destinatario
+app.post('/api/sessions/:id/presence', authMiddleware, async (req, res) => {
+    const sessionId = req.params.id;
+    const { phone, presence } = req.body;
+
+    if (!phone) {
+        return res.status(400).json({ error: 'Falta el parámetro obligatorio: phone' });
+    }
+
+    try {
+        const success = await sessionManager.sendPresence(sessionId, phone, presence || 'composing');
+        res.json({ success, presence: presence || 'composing' });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
 // ─── ENDPOINTS LEGACY DE COMPATIBILIDAD (/api/bot/...) ───────────────────────
 const DEFAULT_SESSION = 'default';
 

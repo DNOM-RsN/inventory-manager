@@ -499,6 +499,23 @@ class WhatsappController extends Controller
         return response()->json($result);
     }
 
+    public function sendChatTyping(Request $request, WhatsappChat $chat, WhatsappDispatcherService $dispatcher): JsonResponse
+    {
+        $validated = $request->validate([
+            'presence' => ['nullable', 'string', 'in:composing,paused'],
+        ]);
+
+        $presence = $validated['presence'] ?? 'composing';
+
+        $success = $dispatcher->sendChatPresence(
+            phone: $chat->phone_number,
+            presence: $presence,
+            preferredAccountId: $chat->whatsapp_account_id
+        );
+
+        return response()->json(['success' => $success]);
+    }
+
     public function toggleChatAi(WhatsappChat $chat): JsonResponse
     {
         $chat->update([

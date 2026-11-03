@@ -34,6 +34,10 @@ class ProcessIncomingWhatsappMessageJob implements ShouldQueue
             return;
         }
 
+        if ($chat->ai_enabled) {
+            $dispatcher->sendChatPresence($chat->phone_number, 'composing', $chat->whatsapp_account_id);
+        }
+
         $result = $aiService->processMessage($chat, $this->incomingText);
 
         if (! empty($result['response'])) {

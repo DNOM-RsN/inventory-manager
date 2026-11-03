@@ -403,3 +403,20 @@ test('can toggle chat status between open and closed', function () {
 
     expect($chat->fresh()->status)->toBe('open');
 });
+
+test('can send typing presence for chat', function () {
+    $user = User::factory()->create();
+    $chat = WhatsappChat::create([
+        'phone_number' => '50499887711',
+        'contact_name' => 'Darwin Ordoñez',
+        'status' => 'open',
+    ]);
+
+    $response = $this->actingAs($user)
+        ->postJson(route('whatsapp.chats.typing', $chat), [
+            'presence' => 'composing',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonStructure(['success']);
+});

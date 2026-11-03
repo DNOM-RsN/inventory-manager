@@ -555,7 +555,7 @@
                             <form @submit.prevent="sendReply()" class="flex items-end gap-2.5">
                                 <textarea x-model="replyText" x-ref="replyBox" rows="1"
                                     @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); sendReply(); }"
-                                    @input="autoGrowReply()"
+                                    @input="onTypingReply()"
                                     placeholder="Escribe un mensaje o inserta una plantilla... (Shift+Enter para nueva línea)"
                                     class="flex-1 resize-none max-h-48 rounded-xl border border-gray-200 dark:border-gray-700 dark:bg-gray-800 px-4 py-2.5 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:text-white leading-relaxed"></textarea>
                                 <button type="submit" :disabled="!replyText.trim() || sendingReply"
@@ -1797,6 +1797,8 @@ function crmccModule() {
         activeMessages: [],
         replyText: '',
         sendingReply: false,
+        typingTimeout: null,
+        lastTypingSentAt: 0,
         liveChatInterval: null,
         showContactInfo: true,
         showSearchInChat: false,
@@ -1962,6 +1964,13 @@ function crmccModule() {
         },
 
         loadChat(chatId) {
+            if (this.selectedChatId && this.selectedChatId !== chatId && this.lastTypingSentAt > 0) {
+                this.sendTypingPresence(this.selectedChatId, 'paused');
+                if (this.typingTimeout) {
+                    clearTimeout(this.typingTimeout);
+                }
+                this.lastTypingSentAt = 0;
+            }
             this.selectedChatId = chatId;
             const url = `{{ url('whatsapp/chats') }}/${chatId}/messages`;
             fetch(url)
@@ -2008,6 +2017,12 @@ function crmccModule() {
             if (!this.replyText.trim() || !this.selectedChatId || this.sendingReply) return;
             const text = this.replyText;
             const chatId = this.selectedChatId;
+
+            if (this.typingTimeout) {
+                clearTimeout(this.typingTimeout);
+            }
+            this.lastTypingSentAt = 0;
+            this.sendTypingPresence(chatId, 'paused');
 
             // Limpieza inmediata del campo y actualización optimista de la conversación
             this.replyText = '';
@@ -2178,9 +2193,45 @@ function crmccModule() {
             });
         },
 
+        onTypingReply() {
+            this.autoGrowReply();
+            if (!this.selectedChatId) return;
+
+            const now = Date.now();
+            // Notificar a WhatsApp cada 3.5 segundos que el asesor está redactando
+            if (now - this.lastTypingSentAt > 3500) {
+                this.sendTypingPresence(this.selectedChatId, 'composing');
+                this.lastTypingSentAt = now;
+            }
+
+            // Si el asesor deja de tipear por 4 segundos, pausar presencia en WhatsApp
+            if (this.typingTimeout) {
+                clearTimeout(this.typingTimeout);
+            }
+            this.typingTimeout = setTimeout(() => {
+                if (this.selectedChatId) {
+                    this.sendTypingPresence(this.selectedChatId, 'paused');
+                }
+                this.lastTypingSentAt = 0;
+            }, 4000);
+        },
+
+        sendTypingPresence(chatId, presence = 'composing') {
+            if (!chatId) return;
+            const url = `{{ url('whatsapp/chats') }}/${chatId}/typing`;
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({ presence })
+            }).catch(() => {});
+        },
+
         setReplyText(text) {
             this.replyText = text;
-            this.autoGrowReply();
+            this.onTypingReply();
             this.$nextTick(() => this.$refs.replyBox && this.$refs.replyBox.focus());
         },
 

@@ -479,6 +479,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/chats/list', [WhatsappController::class, 'getChatsList'])->name('chats.list');
         Route::get('/chats/{chat}/messages', [WhatsappController::class, 'getChatMessages'])->name('chats.messages');
         Route::post('/chats/{chat}/reply', [WhatsappController::class, 'sendChatReply'])->name('chats.reply');
+        Route::post('/chats/{chat}/typing', [WhatsappController::class, 'sendChatTyping'])->name('chats.typing');
         Route::post('/chats/{chat}/toggle-ai', [WhatsappController::class, 'toggleChatAi'])->name('chats.toggle-ai');
         Route::post('/chats/{chat}/toggle-status', [WhatsappController::class, 'toggleChatStatus'])->name('chats.toggle-status');
 

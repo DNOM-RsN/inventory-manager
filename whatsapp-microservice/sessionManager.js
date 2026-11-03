@@ -591,6 +591,29 @@ export class SessionManager {
         return sentDoc;
     }
 
+    async sendPresence(sessionId, phone, presence = 'composing') {
+        const session = this.sessions.get(sessionId);
+        if (!session || !session.sock || session.status !== 'connected') {
+            return false;
+        }
+
+        const jid = await this.resolveDestinationJid(session, phone);
+        if (!jid) return false;
+
+        const validPresence = ['composing', 'paused', 'recording', 'available', 'unavailable'].includes(presence)
+            ? presence
+            : 'composing';
+
+        console.log(`[PRESENCE][${sessionId}] Actualizando presencia '${validPresence}' para JID: ${jid}`);
+        try {
+            await session.sock.sendPresenceUpdate(validPresence, jid);
+            return true;
+        } catch (err) {
+            console.error(`[PRESENCE][${sessionId}] Error enviando presencia a ${jid}:`, err.message);
+            return false;
+        }
+    }
+
     async notifyStatus(sessionId, status, qr = null, phone = null) {
         try {
             await this.laravelClient.post('/status', {
