@@ -136,6 +136,7 @@ class WhatsappAiService
                 'gemini' => $this->callGemini($chat, $incomingText),
                 'ollama' => $this->callOllama($chat, $incomingText),
                 'openrouter' => $this->callOpenRouter($chat, $incomingText),
+                'joingonka' => $this->callJoinGonka($chat, $incomingText),
                 default => $this->callOpenAi($chat, $incomingText),
             };
 
@@ -432,6 +433,38 @@ class WhatsappAiService
 
         if ($response->failed()) {
             throw new \RuntimeException('OpenRouter API Error: '.$response->body());
+        }
+
+        return trim($response->json('choices.0.message.content', ''));
+    }
+
+    /**
+     * Llamada a JoinGonka Gateway (gate.joingonka.ai - red descentralizada de IA).
+     */
+    protected function callJoinGonka(WhatsappChat $chat, string $incomingText): string
+    {
+        $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
+        $model = app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'zai-org/GLM-5.3-Flash');
+
+        $systemContent = $this->buildSystemPrompt($chat);
+
+        $messages = [
+            ['role' => 'system', 'content' => $systemContent],
+            ...$this->getHistoryMessages($chat),
+            ['role' => 'user', 'content' => $incomingText],
+        ];
+
+        $response = Http::withToken($apiKey)
+            ->timeout(25)
+            ->post('https://gate.joingonka.ai/v1/chat/completions', [
+                'model' => $model,
+                'messages' => $messages,
+                'temperature' => self::TEMPERATURE,
+                'max_tokens' => 200,
+            ]);
+
+        if ($response->failed()) {
+            throw new \RuntimeException('JoinGonka API Error: '.$response->body());
         }
 
         return trim($response->json('choices.0.message.content', ''));

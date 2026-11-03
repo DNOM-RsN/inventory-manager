@@ -44,7 +44,7 @@ return [
     // Configuración del Agente de Inteligencia Artificial para WhatsApp CRM
     'whatsapp_ai' => [
         'enabled' => env('WHATSAPP_AI_ENABLED', false),
-        'provider' => env('WHATSAPP_AI_PROVIDER', 'openai'), // openai, gemini, ollama, openrouter, none
+        'provider' => env('WHATSAPP_AI_PROVIDER', 'openai'), // openai, gemini, ollama, openrouter, joingonka, none
         'api_key' => env('WHATSAPP_AI_API_KEY'),
         'model' => env('WHATSAPP_AI_MODEL', 'gpt-4o-mini'),
         'ollama_url' => env('WHATSAPP_AI_OLLAMA_URL', 'http://127.0.0.1:11434'),

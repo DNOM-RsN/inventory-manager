@@ -567,3 +567,60 @@ test('whatsapp ai service can generate response via openrouter', function () {
     expect($result['action'])->toBe('ai_generated')
         ->and($result['response'])->toBe('Hola, te saluda FuelCheck. El paquete en SPS es de L.840.');
 });
+
+test('can configure joingonka as whatsapp ai provider', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->post(route('whatsapp.ai-settings.update'), [
+            'whatsapp_ai_enabled' => '1',
+            'whatsapp_ai_provider' => 'joingonka',
+            'whatsapp_ai_model' => 'zai-org/GLM-5.3-Flash',
+            'whatsapp_ai_api_key' => 'gnk-testkey12345',
+            'whatsapp_ai_system_prompt' => 'Eres un asistente cordial.',
+        ]);
+
+    $response->assertRedirect(route('whatsapp.index'));
+    expect(app_setting('whatsapp_ai_enabled'))->toBe('1')
+        ->and(app_setting('whatsapp_ai_provider'))->toBe('joingonka')
+        ->and(app_setting('whatsapp_ai_model'))->toBe('zai-org/GLM-5.3-Flash')
+        ->and(app_setting('whatsapp_ai_api_key'))->toBe('gnk-testkey12345');
+
+    $aiService = app(WhatsappAiService::class);
+    expect($aiService->isEnabled())->toBeTrue();
+});
+
+test('whatsapp ai service can generate response via joingonka gateway', function () {
+    Http::fake([
+        'gate.joingonka.ai/v1/chat/completions' => Http::response([
+            'id' => 'gnk-12345',
+            'choices' => [
+                [
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => 'Hola, te saluda FuelCheck. Monitoreo GPS 24/7.',
+                    ],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_enabled'], ['value' => '1']);
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_provider'], ['value' => 'joingonka']);
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_model'], ['value' => 'zai-org/GLM-5.3-Flash']);
+    AppSetting::updateOrCreate(['key' => 'whatsapp_ai_api_key'], ['value' => 'gnk-test']);
+    Cache::forget('app_settings');
+
+    $chat = WhatsappChat::create([
+        'phone_number' => '50499887711',
+        'contact_name' => 'Cliente Gonka',
+        'status' => 'open',
+        'ai_enabled' => true,
+    ]);
+
+    $aiService = app(WhatsappAiService::class);
+    $result = $aiService->processMessage($chat, '¿Qué incluye el servicio?');
+
+    expect($result['action'])->toBe('ai_generated')
+        ->and($result['response'])->toBe('Hola, te saluda FuelCheck. Monitoreo GPS 24/7.');
+});

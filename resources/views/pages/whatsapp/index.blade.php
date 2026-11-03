@@ -1133,13 +1133,15 @@
                     updateModelPlaceholder() {
                         const m = this.$refs.modelInput;
                         if (!m) return;
-                        if (this.provider === 'ollama' && (!m.value || m.value === 'gpt-4o-mini' || m.value === 'gemini-1.5-flash' || m.value.includes('deepseek'))) {
+                        if (this.provider === 'ollama' && (!m.value || m.value === 'gpt-4o-mini' || m.value === 'gemini-1.5-flash' || m.value.includes('deepseek') || m.value.includes('zai-org'))) {
                             m.value = 'llama3.2:3b';
-                        } else if (this.provider === 'openrouter' && (!m.value || m.value === 'gpt-4o-mini' || m.value === 'llama3.2:3b' || m.value === 'gemini-1.5-flash')) {
+                        } else if (this.provider === 'joingonka' && (!m.value || m.value === 'gpt-4o-mini' || m.value === 'llama3.2:3b' || m.value === 'gemini-1.5-flash' || m.value.includes('deepseek'))) {
+                            m.value = 'zai-org/GLM-5.3-Flash';
+                        } else if (this.provider === 'openrouter' && (!m.value || m.value === 'gpt-4o-mini' || m.value === 'llama3.2:3b' || m.value === 'gemini-1.5-flash' || m.value.includes('zai-org'))) {
                             m.value = 'deepseek/deepseek-chat';
-                        } else if (this.provider === 'openai' && (!m.value || m.value === 'llama3.2:3b' || m.value.includes('deepseek'))) {
+                        } else if (this.provider === 'openai' && (!m.value || m.value === 'llama3.2:3b' || m.value.includes('deepseek') || m.value.includes('zai-org'))) {
                             m.value = 'gpt-4o-mini';
-                        } else if (this.provider === 'gemini' && (!m.value || m.value === 'llama3.2:3b' || m.value.includes('deepseek'))) {
+                        } else if (this.provider === 'gemini' && (!m.value || m.value === 'llama3.2:3b' || m.value.includes('deepseek') || m.value.includes('zai-org'))) {
                             m.value = 'gemini-1.5-flash';
                         }
                     }
@@ -1161,6 +1163,7 @@
                     <div class="space-y-1">
                         <label class="block text-xs font-bold uppercase text-gray-500">Proveedor de IA</label>
                         <select name="whatsapp_ai_provider" x-model="provider" @change="updateModelPlaceholder()" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                            <option value="joingonka" {{ $aiConfig['provider'] === 'joingonka' ? 'selected' : '' }}>JoinGonka Gateway (gate.joingonka.ai)</option>
                             <option value="openrouter" {{ $aiConfig['provider'] === 'openrouter' ? 'selected' : '' }}>OpenRouter (DeepSeek, Llama 3, Claude, GPT-4)</option>
                             <option value="ollama" {{ $aiConfig['provider'] === 'ollama' ? 'selected' : '' }}>Ollama (Local / Gratuito sin costo de API)</option>
                             <option value="openai" {{ $aiConfig['provider'] === 'openai' ? 'selected' : '' }}>OpenAI (ChatGPT 4o-mini)</option>
@@ -1171,7 +1174,7 @@
 
                     <div class="space-y-1">
                         <label class="block text-xs font-bold uppercase text-gray-500">Modelo</label>
-                        <input type="text" name="whatsapp_ai_model" x-ref="modelInput" value="{{ $aiConfig['model'] }}" placeholder="deepseek/deepseek-chat, llama3.2:3b o gpt-4o-mini"
+                        <input type="text" name="whatsapp_ai_model" x-ref="modelInput" value="{{ $aiConfig['model'] }}" placeholder="zai-org/GLM-5.3-Flash, deepseek/deepseek-chat o llama3.2:3b"
                             class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white font-mono">
                     </div>
                 </div>
@@ -1187,8 +1190,18 @@
 
                 <div x-show="provider !== 'ollama' && provider !== 'none'" class="space-y-1">
                     <label class="block text-xs font-bold uppercase text-gray-500">API Key Secreta</label>
-                    <input type="password" name="whatsapp_ai_api_key" value="{{ $aiConfig['api_key'] ? '••••••••••••••••••••••••' : '' }}" placeholder="sk-or-v1-... o sk-..."
+                    <input type="password" name="whatsapp_ai_api_key" value="{{ $aiConfig['api_key'] ? '••••••••••••••••••••••••' : '' }}" placeholder="gnk-... o sk-..."
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                </div>
+
+                <div x-show="provider === 'joingonka'" class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 text-amber-900 dark:text-amber-300 text-xs flex items-start gap-2.5">
+                    <span class="material-symbols-outlined text-lg flex-shrink-0 text-amber-600 dark:text-amber-400">lan</span>
+                    <div>
+                        <p class="font-bold">JoinGonka Gateway: Red descentralizada de GPUs para modelos de alto rendimiento</p>
+                        <p class="mt-0.5 text-[11px] text-amber-800/80 dark:text-amber-300/80 leading-normal">
+                            Obtén tu API Key en <a href="https://gate.joingonka.ai/keys" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-900">gate.joingonka.ai/keys</a>. Modelos recomendados: <code class="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 py-0.5 rounded">zai-org/GLM-5.3-Flash</code>, <code class="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 py-0.5 rounded">deepseek-ai/DeepSeek-V4-Flash-0731</code> o <code class="font-mono bg-amber-100 dark:bg-amber-900/40 px-1 py-0.5 rounded">MiniMaxAI/MiniMax-M2.7</code>.
+                        </p>
+                    </div>
                 </div>
 
                 <div x-show="provider === 'openrouter'" class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/40 text-indigo-900 dark:text-indigo-300 text-xs flex items-start gap-2.5">

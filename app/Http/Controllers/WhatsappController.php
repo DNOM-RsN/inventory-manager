@@ -417,7 +417,7 @@ class WhatsappController extends Controller
     {
         $validated = $request->validate([
             'whatsapp_ai_enabled' => ['nullable', 'boolean'],
-            'whatsapp_ai_provider' => ['required', 'in:openai,gemini,ollama,openrouter,none'],
+            'whatsapp_ai_provider' => ['required', 'in:openai,gemini,ollama,openrouter,joingonka,none'],
             'whatsapp_ai_api_key' => ['nullable', 'string', 'max:255'],
             'whatsapp_ai_model' => ['nullable', 'string', 'max:100'],
             'whatsapp_ai_system_prompt' => ['nullable', 'string', 'max:3000'],
