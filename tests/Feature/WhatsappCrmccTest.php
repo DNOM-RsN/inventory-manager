@@ -8,6 +8,7 @@ use App\Models\WhatsappChat;
 use App\Models\WhatsappFollowup;
 use App\Models\WhatsappMessage;
 use App\Models\WhatsappTemplate;
+use App\Services\WhatsappAiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -419,4 +420,26 @@ test('can send typing presence for chat', function () {
 
     $response->assertOk()
         ->assertJsonStructure(['success']);
+});
+
+test('can configure ollama as whatsapp ai provider without api key', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->post(route('whatsapp.ai-settings.update'), [
+            'whatsapp_ai_enabled' => '1',
+            'whatsapp_ai_provider' => 'ollama',
+            'whatsapp_ai_model' => 'llama3.2:3b',
+            'whatsapp_ai_ollama_url' => 'http://127.0.0.1:11434',
+            'whatsapp_ai_system_prompt' => 'Eres un asistente cordial.',
+        ]);
+
+    $response->assertRedirect(route('whatsapp.index'));
+    expect(app_setting('whatsapp_ai_enabled'))->toBe('1')
+        ->and(app_setting('whatsapp_ai_provider'))->toBe('ollama')
+        ->and(app_setting('whatsapp_ai_model'))->toBe('llama3.2:3b')
+        ->and(app_setting('whatsapp_ai_ollama_url'))->toBe('http://127.0.0.1:11434');
+
+    $aiService = app(WhatsappAiService::class);
+    expect($aiService->isEnabled())->toBeTrue();
 });

@@ -59,6 +59,7 @@ class WhatsappController extends Controller
             'api_key' => app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key', ''),
             'model' => app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gpt-4o-mini'),
             'system_prompt' => app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt', ''),
+            'ollama_url' => app_setting('whatsapp_ai_ollama_url') ?? config('services.whatsapp_ai.ollama_url', 'http://127.0.0.1:11434'),
         ];
 
         $crmStatuses = CrmStatus::cases();
@@ -415,10 +416,11 @@ class WhatsappController extends Controller
     {
         $validated = $request->validate([
             'whatsapp_ai_enabled' => ['nullable', 'boolean'],
-            'whatsapp_ai_provider' => ['required', 'in:openai,gemini,none'],
+            'whatsapp_ai_provider' => ['required', 'in:openai,gemini,ollama,none'],
             'whatsapp_ai_api_key' => ['nullable', 'string', 'max:255'],
             'whatsapp_ai_model' => ['nullable', 'string', 'max:100'],
             'whatsapp_ai_system_prompt' => ['nullable', 'string', 'max:3000'],
+            'whatsapp_ai_ollama_url' => ['nullable', 'string', 'max:255'],
         ]);
 
         AppSetting::updateOrCreate(
@@ -443,6 +445,12 @@ class WhatsappController extends Controller
             ['key' => 'whatsapp_ai_system_prompt'],
             ['value' => $validated['whatsapp_ai_system_prompt'] ?: '']
         );
+        if (array_key_exists('whatsapp_ai_ollama_url', $validated)) {
+            AppSetting::updateOrCreate(
+                ['key' => 'whatsapp_ai_ollama_url'],
+                ['value' => $validated['whatsapp_ai_ollama_url'] ?: 'http://127.0.0.1:11434']
+            );
+        }
 
         Cache::forget('app_settings');
 

@@ -1127,7 +1127,21 @@
                 <span class="material-symbols-outlined text-2xl text-brand-500">smart_toy</span>
             </div>
 
-            <form action="{{ route('whatsapp.ai-settings.update') }}" method="POST" class="space-y-5">
+            <form action="{{ route('whatsapp.ai-settings.update') }}" method="POST" class="space-y-5"
+                x-data="{ 
+                    provider: '{{ $aiConfig['provider'] }}',
+                    updateModelPlaceholder() {
+                        const m = this.$refs.modelInput;
+                        if (!m) return;
+                        if (this.provider === 'ollama' && (!m.value || m.value === 'gpt-4o-mini' || m.value === 'gemini-1.5-flash')) {
+                            m.value = 'llama3.2:3b';
+                        } else if (this.provider === 'openai' && (!m.value || m.value === 'llama3.2:3b')) {
+                            m.value = 'gpt-4o-mini';
+                        } else if (this.provider === 'gemini' && (!m.value || m.value === 'llama3.2:3b')) {
+                            m.value = 'gemini-1.5-flash';
+                        }
+                    }
+                }">
                 @csrf
                 
                 <div class="flex items-center justify-between p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700">
@@ -1144,7 +1158,8 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="space-y-1">
                         <label class="block text-xs font-bold uppercase text-gray-500">Proveedor de IA</label>
-                        <select name="whatsapp_ai_provider" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                        <select name="whatsapp_ai_provider" x-model="provider" @change="updateModelPlaceholder()" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                            <option value="ollama" {{ $aiConfig['provider'] === 'ollama' ? 'selected' : '' }}>Ollama (Local / Gratuito sin costo de API)</option>
                             <option value="openai" {{ $aiConfig['provider'] === 'openai' ? 'selected' : '' }}>OpenAI (ChatGPT 4o-mini)</option>
                             <option value="gemini" {{ $aiConfig['provider'] === 'gemini' ? 'selected' : '' }}>Google Gemini (1.5 Flash)</option>
                             <option value="none" {{ $aiConfig['provider'] === 'none' ? 'selected' : '' }}>Ninguno (Solo Humano / Respuestas Estáticas)</option>
@@ -1153,15 +1168,29 @@
 
                     <div class="space-y-1">
                         <label class="block text-xs font-bold uppercase text-gray-500">Modelo</label>
-                        <input type="text" name="whatsapp_ai_model" value="{{ $aiConfig['model'] }}" placeholder="gpt-4o-mini"
-                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                        <input type="text" name="whatsapp_ai_model" x-ref="modelInput" value="{{ $aiConfig['model'] }}" placeholder="llama3.2:3b o gpt-4o-mini"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white font-mono">
                     </div>
                 </div>
 
-                <div class="space-y-1">
+                <div x-show="provider === 'ollama'" class="space-y-1">
+                    <label class="block text-xs font-bold uppercase text-gray-500">URL del Servidor Ollama Local</label>
+                    <input type="text" name="whatsapp_ai_ollama_url" value="{{ $aiConfig['ollama_url'] ?? 'http://127.0.0.1:11434' }}" placeholder="http://127.0.0.1:11434"
+                        class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white font-mono">
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        Ollama detectado en el puerto 11434. Modelos disponibles en tu equipo: <code class="font-bold text-brand-600 dark:text-brand-400">llama3.2:3b</code>, <code class="font-bold text-brand-600 dark:text-brand-400">qwen2.5-coder:3b</code>.
+                    </p>
+                </div>
+
+                <div x-show="provider !== 'ollama' && provider !== 'none'" class="space-y-1">
                     <label class="block text-xs font-bold uppercase text-gray-500">API Key Secreta</label>
                     <input type="password" name="whatsapp_ai_api_key" value="{{ $aiConfig['api_key'] ? '••••••••••••••••••••••••' : '' }}" placeholder="sk-..."
                         class="w-full rounded-xl border border-gray-200 dark:border-gray-600 dark:bg-gray-700 px-4 py-2.5 text-xs focus:ring-brand-500 dark:text-white">
+                </div>
+
+                <div x-show="provider === 'ollama'" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-lg flex-shrink-0">check_circle</span>
+                    <span>Ollama se ejecuta de forma local en tu máquina: 100% privado, sin límite de tokens y sin requerir API Key.</span>
                 </div>
 
                 <div class="space-y-1">

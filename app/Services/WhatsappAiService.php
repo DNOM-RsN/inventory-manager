@@ -13,14 +13,24 @@ class WhatsappAiService
     ) {}
 
     /**
-     * Determina si la IA está activa y tiene credenciales configuradas.
+     * Determina si la IA está activa y tiene credenciales o servidor local configurado.
      */
     public function isEnabled(): bool
     {
-        $enabled = config('services.whatsapp_ai.enabled', false);
-        $apiKey = config('services.whatsapp_ai.api_key');
+        $enabled = (bool) (app_setting('whatsapp_ai_enabled') ?? config('services.whatsapp_ai.enabled', false));
+        $provider = app_setting('whatsapp_ai_provider') ?? config('services.whatsapp_ai.provider', 'openai');
 
-        return $enabled && ! empty($apiKey);
+        if (! $enabled || $provider === 'none') {
+            return false;
+        }
+
+        if ($provider === 'ollama') {
+            return true;
+        }
+
+        $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
+
+        return ! empty($apiKey);
     }
 
     /**
@@ -113,11 +123,12 @@ class WhatsappAiService
         }
 
         // 4. Llamar al proveedor de IA configurado
-        $provider = config('services.whatsapp_ai.provider', 'openai');
+        $provider = app_setting('whatsapp_ai_provider') ?? config('services.whatsapp_ai.provider', 'openai');
 
         try {
             $response = match ($provider) {
                 'gemini' => $this->callGemini($chat, $incomingText),
+                'ollama' => $this->callOllama($chat, $incomingText),
                 default => $this->callOpenAi($chat, $incomingText),
             };
 
@@ -141,13 +152,59 @@ class WhatsappAiService
     }
 
     /**
+     * Llamada a Ollama local (por ejemplo llama3.2:3b o qwen2.5-coder:3b).
+     */
+    protected function callOllama(WhatsappChat $chat, string $incomingText): string
+    {
+        $baseUrl = app_setting('whatsapp_ai_ollama_url')
+            ?? config('services.whatsapp_ai.ollama_url', 'http://127.0.0.1:11434');
+        $model = app_setting('whatsapp_ai_model')
+            ?? config('services.whatsapp_ai.model', 'llama3.2:3b');
+        $systemPrompt = app_setting('whatsapp_ai_system_prompt')
+            ?? config('services.whatsapp_ai.system_prompt', '');
+
+        $systemContent = $systemPrompt."\nInstrucciones clave para WhatsApp:\n- Respuestas cortas, concretas y directas (máximo 2 a 3 oraciones).\n- Si el usuario solicita hablar con una persona o asesor humano, invítalo a escribir 'ASESOR'.\n- Tono amable y profesional.";
+
+        $messages = [
+            ['role' => 'system', 'content' => $systemContent],
+        ];
+
+        // Historial reciente de contexto (últimos 4 mensajes)
+        $history = $chat->messages()->latest('id')->take(4)->get()->reverse();
+        foreach ($history as $msg) {
+            $role = ($msg->sender_type === 'client') ? 'user' : 'assistant';
+            $messages[] = ['role' => $role, 'content' => $msg->message];
+        }
+
+        $messages[] = ['role' => 'user', 'content' => $incomingText];
+
+        $endpoint = rtrim($baseUrl, '/').'/api/chat';
+
+        $response = Http::timeout(45)->post($endpoint, [
+            'model' => $model,
+            'messages' => $messages,
+            'stream' => false,
+            'options' => [
+                'temperature' => 0.7,
+                'num_predict' => 200,
+            ],
+        ]);
+
+        if ($response->failed()) {
+            throw new \RuntimeException('Ollama API Error: '.$response->body());
+        }
+
+        return trim($response->json('message.content', ''));
+    }
+
+    /**
      * Llamada a OpenAI (por defecto gpt-4o-mini).
      */
     protected function callOpenAi(WhatsappChat $chat, string $incomingText): string
     {
-        $apiKey = config('services.whatsapp_ai.api_key');
-        $model = config('services.whatsapp_ai.model', 'gpt-4o-mini');
-        $systemPrompt = config('services.whatsapp_ai.system_prompt');
+        $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
+        $model = app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gpt-4o-mini');
+        $systemPrompt = app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt');
 
         $messages = [
             ['role' => 'system', 'content' => $systemPrompt."\nInstrucciones para WhatsApp:\n- Respuestas cortas (máximo 2 a 3 oraciones).\n- Tono profesional, cálido y empático.\n- Si te preguntan algo fuera de tu alcance o insisten en hablar con una persona, invítalos a escribir 'ASESOR'."],
@@ -183,9 +240,9 @@ class WhatsappAiService
      */
     protected function callGemini(WhatsappChat $chat, string $incomingText): string
     {
-        $apiKey = config('services.whatsapp_ai.api_key');
-        $model = config('services.whatsapp_ai.model', 'gemini-1.5-flash');
-        $systemPrompt = config('services.whatsapp_ai.system_prompt');
+        $apiKey = app_setting('whatsapp_ai_api_key') ?? config('services.whatsapp_ai.api_key');
+        $model = app_setting('whatsapp_ai_model') ?? config('services.whatsapp_ai.model', 'gemini-1.5-flash');
+        $systemPrompt = app_setting('whatsapp_ai_system_prompt') ?? config('services.whatsapp_ai.system_prompt');
 
         $contents = [];
         $history = $chat->messages()->latest('id')->take(4)->get()->reverse();
