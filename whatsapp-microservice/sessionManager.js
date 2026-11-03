@@ -67,8 +67,8 @@ export class SessionManager {
 
     saveLidMapping(sessionId, lid, phone) {
         if (!lid || !phone) return;
-        const cleanLid = String(lid).replace(/[^0-9]/g, '');
-        const cleanPhone = String(phone).replace(/[^0-9]/g, '');
+        const cleanLid = String(lid).split('@')[0].split(':')[0].replace(/\D/g, '');
+        const cleanPhone = String(phone).split('@')[0].split(':')[0].replace(/\D/g, '');
         if (!cleanLid || !cleanPhone || cleanLid === cleanPhone) return;
 
         const session = this.sessions.get(sessionId);
@@ -88,25 +88,35 @@ export class SessionManager {
     resolveSenderPhone(sessionData, msg) {
         const remoteJid = msg.key?.remoteJid || '';
         if (remoteJid.endsWith('@s.whatsapp.net')) {
-            return remoteJid.split('@')[0];
+            return remoteJid.split('@')[0].split(':')[0].replace(/\D/g, '');
         }
 
-        const rawId = remoteJid.split('@')[0];
+        const rawId = remoteJid.split('@')[0].split(':')[0].replace(/\D/g, '');
 
-        // 1. Revisar si key.participant o alternate viene con @s.whatsapp.net
-        const alt = msg.key?.participant || msg.key?.remoteJidAlt || msg.key?.senderPn;
-        if (alt && alt.includes('@s.whatsapp.net')) {
-            const resolved = alt.split('@')[0];
-            this.saveLidMapping(sessionData.sessionId, rawId, resolved);
-            return resolved;
+        // 1. Revisar si key trae senderPn, participantPn o remoteJidAlt con el número real
+        const candidates = [
+            msg.key?.senderPn,
+            msg.key?.participantPn,
+            msg.key?.remoteJidAlt,
+            msg.key?.participant
+        ];
+
+        for (const cand of candidates) {
+            if (!cand) continue;
+            const clean = String(cand).split('@')[0].split(':')[0].replace(/\D/g, '');
+            if (clean && clean !== rawId && clean.length >= 8) {
+                this.saveLidMapping(sessionData.sessionId, rawId, clean);
+                console.log(`[LID_MAP][${sessionData.sessionId}] Resuelto de msg.key: LID ${rawId} -> Teléfono ${clean}`);
+                return clean;
+            }
         }
 
-        // 2. Revisar mapa de LIDs guardado
+        // 2. Revisar mapa de LIDs guardado en memoria
         if (sessionData.lidMap && sessionData.lidMap[rawId]) {
             return sessionData.lidMap[rawId];
         }
 
-        // Fallback a mapa en disco
+        // 3. Fallback a mapa en disco
         const diskMap = this.loadLidMappings(sessionData.sessionId);
         if (diskMap && diskMap[rawId]) {
             if (sessionData.lidMap) sessionData.lidMap[rawId] = diskMap[rawId];
@@ -371,57 +381,63 @@ export class SessionManager {
                 }
             }
 
-            if (type !== 'notify') return;
+            for (const msg of messages) {
+                if (!msg?.message || msg.key?.fromMe) continue;
 
-            const msg = messages[0];
-            if (!msg.message || msg.key.fromMe) return;
+                const remoteJid = msg.key.remoteJid;
+                // Ignorar mensajes de grupos para evitar spam y loops de IA
+                if (remoteJid && remoteJid.endsWith('@g.us')) continue;
 
-            const remoteJid = msg.key.remoteJid;
-            // Ignorar mensajes de grupos para evitar spam y loops de IA
-            if (remoteJid.endsWith('@g.us')) return;
+                const phone = this.resolveSenderPhone(sessionData, msg);
+                const senderName = msg.pushName || null;
 
-            const phone = this.resolveSenderPhone(sessionData, msg);
-            const senderName = msg.pushName || null;
+                // Desempaquetar contenido de mensajes especiales (efímeros, ver una vez, etc.)
+                const actualMsg = msg.message.ephemeralMessage?.message || 
+                                  msg.message.viewOnceMessage?.message || 
+                                  msg.message.viewOnceMessageV2?.message || 
+                                  msg.message.documentWithCaptionMessage?.message || 
+                                  msg.message;
 
-            // 1. Mensaje de imagen
-            const isImage = msg.message.imageMessage || msg.message.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
-            if (isImage) {
-                try {
-                    const buffer = await downloadMediaMessage(
-                        msg,
-                        'buffer',
-                        {},
-                        { logger: pino({ level: 'silent' }), reuploadRequest: sock.updateMediaMessage }
-                    );
+                // 1. Mensaje de imagen
+                const isImage = actualMsg.imageMessage || actualMsg.extendedTextMessage?.contextInfo?.quotedMessage?.imageMessage;
+                if (isImage) {
+                    try {
+                        const buffer = await downloadMediaMessage(
+                            msg,
+                            'buffer',
+                            {},
+                            { logger: pino({ level: 'silent' }), reuploadRequest: sock.updateMediaMessage }
+                        );
 
-                    await this.laravelClient.post('/media', {
-                        session_id: sessionId,
-                        phone,
-                        contact_name: senderName,
-                        media_b64: buffer.toString('base64'),
-                        media_type: 'image/jpeg',
-                        channel: 'qr_baileys',
-                    });
-                } catch (err) {
-                    console.error(`[MEDIA] Error descargando imagen en sesión [${sessionId}]:`, err.message);
+                        await this.laravelClient.post('/media', {
+                            session_id: sessionId,
+                            phone,
+                            contact_name: senderName,
+                            media_b64: buffer.toString('base64'),
+                            media_type: 'image/jpeg',
+                            channel: 'qr_baileys',
+                        });
+                    } catch (err) {
+                        console.error(`[MEDIA] Error descargando imagen en sesión [${sessionId}]:`, err.message);
+                    }
+                    continue;
                 }
-                return;
-            }
 
-            // 2. Mensaje de texto
-            const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
-            if (text) {
-                console.log(`[RECIBIDO][${sessionId}] De ${phone} (JID: ${remoteJid}): ${text}`);
-                try {
-                    await this.laravelClient.post('/message', {
-                        session_id: sessionId,
-                        phone,
-                        contact_name: senderName,
-                        message: text,
-                        channel: 'qr_baileys',
-                    });
-                } catch (err) {
-                    console.error(`[WEBHOOK] Error enviando mensaje a Laravel desde [${sessionId}]:`, err.message);
+                // 2. Mensaje de texto
+                const text = actualMsg.conversation || actualMsg.extendedTextMessage?.text;
+                if (text) {
+                    console.log(`[RECIBIDO][${sessionId}] De ${phone} (JID: ${remoteJid}): ${text}`);
+                    try {
+                        await this.laravelClient.post('/message', {
+                            session_id: sessionId,
+                            phone,
+                            contact_name: senderName,
+                            message: text,
+                            channel: 'qr_baileys',
+                        });
+                    } catch (err) {
+                        console.error(`[WEBHOOK] Error enviando mensaje a Laravel desde [${sessionId}]:`, err.message);
+                    }
                 }
             }
         });

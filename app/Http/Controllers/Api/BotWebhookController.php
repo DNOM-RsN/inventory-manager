@@ -50,19 +50,34 @@ class BotWebhookController extends Controller
             ->orWhere('phone', $cleanPhone)
             ->first();
 
-        // 3. Registrar o actualizar el Chat
-        $chat = WhatsappChat::firstOrCreate(
-            [
-                'whatsapp_account_id' => $account?->id,
-                'phone_number' => $cleanPhone,
-            ],
-            [
-                'client_id' => $client?->id,
-                'contact_name' => $validated['contact_name'] ?? $client?->name,
-                'status' => 'open',
-                'ai_enabled' => true,
-            ]
-        );
+        if (! $client && ! empty($validated['contact_name'])) {
+            $client = Client::where('name', $validated['contact_name'])
+                ->orWhere('name', 'like', '%'.$validated['contact_name'].'%')
+                ->first();
+        }
+
+        // 3. Registrar o actualizar el Chat (reusar chat del cliente si ya existe para evitar chats duplicados por LID)
+        $chat = null;
+        if ($client) {
+            $chat = WhatsappChat::where('whatsapp_account_id', $account?->id)
+                ->where('client_id', $client->id)
+                ->first();
+        }
+
+        if (! $chat) {
+            $chat = WhatsappChat::firstOrCreate(
+                [
+                    'whatsapp_account_id' => $account?->id,
+                    'phone_number' => $cleanPhone,
+                ],
+                [
+                    'client_id' => $client?->id,
+                    'contact_name' => $validated['contact_name'] ?? $client?->name,
+                    'status' => 'open',
+                    'ai_enabled' => true,
+                ]
+            );
+        }
 
         $chat->increment('unread_count');
         $chat->update([
