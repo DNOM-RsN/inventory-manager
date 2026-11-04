@@ -108,6 +108,7 @@ class MenuHelper
                 'icon' => 'charts',
                 'name' => 'Reportes',
                 'subItems' => [
+                    ['name' => 'Reporte de Ventas', 'path' => '/reports/sales', 'permission' => 'reports.view'],
                     ['name' => 'Historial Instalación', 'path' => '/reports/installations', 'permission' => 'reports.view'],
                     ['name' => 'Instal. por Cliente', 'path' => '/reports/client-installations', 'permission' => 'reports.view'],
                     ['name' => 'Comisiones Técnicos', 'path' => '/reports/commissions', 'permission' => 'reports.view'],

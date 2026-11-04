@@ -48,6 +48,7 @@ use App\Http\Controllers\PwaController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SalesCrmController;
+use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SimCardBatchController;
 use App\Http\Controllers\SubscriptionController;
@@ -334,6 +335,10 @@ Route::middleware(['auth'])->group(function () {
         // Client Installations Report
         Route::get('/client-installations', [ClientInstallationReportController::class, 'index'])->name('client-installations.index');
         Route::get('/client-installations/{client}', [ClientInstallationReportController::class, 'show'])->name('client-installations.show');
+
+        // Sales Report
+        Route::get('/sales', [SalesReportController::class, 'index'])->name('sales.index');
+        Route::get('/sales/export', [SalesReportController::class, 'export'])->name('sales.export');
     });
 
     // ─── Portal del Técnico ───────────────────────────────────────────

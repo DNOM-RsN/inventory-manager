@@ -16,6 +16,9 @@
             <div class="flex justify-between items-center pb-6 border-b border-gray-100 dark:border-gray-800 mb-8">
                 <div class="flex items-center gap-3">
                     <h2 class="text-xl font-bold text-gray-800 dark:text-white">Factura</h2>
+                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border {{ $sale->sale_type_badge_classes }}">
+                        {{ $sale->sale_type_label }}
+                    </span>
                     @if($sale->isVoided())
                         <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">
                             <span class="material-symbols-outlined text-[14px]">block</span>
@@ -28,8 +31,11 @@
                         </span>
                     @endif
                 </div>
-                <span class="text-base font-medium text-gray-600 dark:text-gray-400">ID :
-                    #{{ str_pad($sale->id, 3, '0', STR_PAD_LEFT) }}</span>
+                <div class="text-right">
+                    <span class="text-base font-medium text-gray-600 dark:text-gray-400 block">ID :
+                        #{{ str_pad($sale->id, 3, '0', STR_PAD_LEFT) }}</span>
+                    <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Plan: {{ $sale->plan_name }}</span>
+                </div>
             </div>
 
             {{-- Banner de anulación --}}
@@ -89,6 +95,22 @@
                     <span>{{ $sale->created_at->addDays(15)->format('d F, Y') }}</span>
                 </div>
             </div>
+
+            {{-- Plan / Concepto de Servicio --}}
+            @if($sale->plan_name !== 'N/D' || $sale->notes)
+                <div class="mb-8 p-5 bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <span class="block text-[10px] uppercase font-bold tracking-wider text-gray-400 mb-1">Plan / Concepto Contratado</span>
+                        <span class="font-bold text-gray-900 dark:text-white text-base">{{ $sale->plan_name }}</span>
+                    </div>
+                    @if($sale->notes)
+                        <div>
+                            <span class="block text-[10px] uppercase font-bold tracking-wider text-gray-400 mb-1">Observaciones / Concepto</span>
+                            <span class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-line">{{ $sale->notes }}</span>
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- Tabla de Productos --}}
             <div class="overflow-x-auto mb-12">

@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\ClientContract;
 use App\Models\ClientInventory;
 use App\Models\ContractType;
+use App\Models\CrmExternalDevice;
 use App\Models\GpsDevice;
 use App\Models\Material;
 use App\Models\Sale;
@@ -38,15 +39,19 @@ class SaleController extends Controller implements HasMiddleware
     {
         $sales = Sale::with([
             'client.referrer',
+            'client.contracts.contractType',
+            'client.payments',
             'user',
             'items.itemable' => function (MorphTo $morphTo) {
                 $morphTo->morphWith([
                     GpsDevice::class => ['contracts.contractType'],
+                    CrmExternalDevice::class => ['contracts.contractType'],
+                    ClientContract::class => ['contractType'],
                 ]);
             },
         ])->latest()->get();
 
-        return view('pages.sales.index', compact('sales') + ['title' => 'Ventas de Equipos']);
+        return view('pages.sales.index', compact('sales') + ['title' => 'Ventas de Equipos y Servicios']);
     }
 
     public function create()
@@ -210,7 +215,21 @@ class SaleController extends Controller implements HasMiddleware
 
     public function show(Sale $sale)
     {
-        $sale->load(['items.itemable', 'client', 'commissions.user', 'voidedBy']);
+        $sale->load([
+            'client.referrer',
+            'client.contracts.contractType',
+            'client.payments',
+            'user',
+            'items.itemable' => function (MorphTo $morphTo) {
+                $morphTo->morphWith([
+                    GpsDevice::class => ['contracts.contractType'],
+                    CrmExternalDevice::class => ['contracts.contractType'],
+                    ClientContract::class => ['contractType'],
+                ]);
+            },
+            'commissions.user',
+            'voidedBy',
+        ]);
 
         return view('pages.sales.show', compact('sale') + ['title' => 'Detalle de Venta']);
     }
