@@ -66,7 +66,9 @@ class SaleItem extends Model
                 $details[] = 'SIM: '.$this->itemable->simCard->iccid;
             }
 
-            $contract = ClientContract::with('contractType')->where('gps_device_id', $this->itemable_id)->first();
+            $contract = ($this->itemable->relationLoaded('contracts') ? $this->itemable->contracts->first() : null)
+                ?? ClientContract::with('contractType')->where('gps_device_id', $this->itemable_id)->first();
+
             if ($contract && $contract->contractType) {
                 $details[] = 'Servicio: '.$contract->contractType->name;
             } else {
@@ -80,7 +82,9 @@ class SaleItem extends Model
                 $details[] = 'SIM: '.$this->itemable->sim_iccid;
             }
 
-            $contract = ClientContract::with('contractType')->where('crm_external_device_id', $this->itemable_id)->first();
+            $contract = ($this->itemable->relationLoaded('contracts') ? $this->itemable->contracts->first() : null)
+                ?? ClientContract::with('contractType')->where('crm_external_device_id', $this->itemable_id)->first();
+
             if ($contract && $contract->contractType) {
                 $details[] = 'Servicio: '.$contract->contractType->name;
             } else {

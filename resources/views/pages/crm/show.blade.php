@@ -345,22 +345,19 @@
                                 class="rounded-2xl bg-gray-50 dark:bg-gray-900/50 p-4 border border-gray-100 dark:border-gray-800 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                                 <div>
                                     <span
-                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5">🏢
-                                        Compañía</span>
+                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5"><span class="material-symbols-outlined text-[12px] align-middle text-gray-400">corporate_fare</span> Compañía</span>
                                     <span
                                         class="font-bold text-gray-700 dark:text-gray-300">{{ $client->platform_company }}</span>
                                 </div>
                                 <div>
                                     <span
-                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5">🌐
-                                        Plataforma</span>
+                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5"><span class="material-symbols-outlined text-[12px] align-middle text-gray-400">language</span> Plataforma</span>
                                     <span
                                         class="font-bold text-gray-700 dark:text-gray-300">{{ $client->platform_url }}</span>
                                 </div>
                                 <div class="col-span-2 overflow-hidden truncate" title="{{ $client->platform_pc_url }}">
                                     <span
-                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5">💻
-                                        Enlace PC</span>
+                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5"><span class="material-symbols-outlined text-[12px] align-middle text-gray-400">laptop</span> Enlace PC</span>
                                     <a href="{{ $client->platform_pc_url }}" target="_blank"
                                         class="font-bold text-brand-600 hover:underline flex items-center gap-1">
                                         {{ Str::limit($client->platform_pc_url, 30) }}
@@ -373,8 +370,7 @@
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
-                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500">👤
-                                        Usuario</label>
+                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500"><span class="material-symbols-outlined text-[14px] align-middle text-gray-400">person</span> Usuario</label>
                                     <div class="relative flex items-center">
                                         <input type="text" name="platform_username" id="platform_username"
                                             value="{{ $client->platform_username }}" required
@@ -387,8 +383,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500">🔑
-                                        Contraseña</label>
+                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500"><span class="material-symbols-outlined text-[14px] align-middle text-gray-400">key</span> Contraseña</label>
                                     <div class="relative flex items-center">
                                         <input type="text" name="platform_password" id="platform_password"
                                             value="{{ $client->platform_password }}" required
@@ -401,8 +396,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500" title="Código para registrar el dispositivo GPS (Placa o VIN)">🔢
-                                        Código Disp.</label>
+                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500" title="Código para registrar el dispositivo GPS (Placa o VIN)"><span class="material-symbols-outlined text-[14px] align-middle text-gray-400">pin</span> Código Disp.</label>
                                     <div class="relative flex items-center">
                                         <input type="text" name="platform_code" id="platform_code"
                                             x-model="contractCodes[selectedContract]" required
@@ -572,6 +566,12 @@
                                                     <div class="text-xs font-semibold text-gray-700 dark:text-gray-300">
                                                         {{ $payment->period ?: $payment->concept ?? 'Cuota de Servicio' }}
                                                     </div>
+                                                    @if ($payment->notes)
+                                                        <div class="mt-1 flex items-start gap-1 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-850 p-1.5 rounded border border-gray-150 dark:border-gray-700">
+                                                            <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">sticky_note_2</span>
+                                                            <span class="break-words">{{ $payment->notes }}</span>
+                                                        </div>
+                                                    @endif
                                                     @if ($payment->payment_method)
                                                         <div
                                                             class="text-[9px] text-gray-400 uppercase font-bold tracking-tight">

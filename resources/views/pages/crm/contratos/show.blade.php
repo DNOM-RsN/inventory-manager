@@ -214,6 +214,12 @@
                                             <div class="font-semibold text-gray-700 dark:text-gray-300">
                                                 {{ $pago->period ?: 'Pago de servicio' }}
                                             </div>
+                                            @if($pago->notes)
+                                                <div class="mt-1 flex items-start gap-1 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-1.5 rounded border border-gray-150 dark:border-gray-700">
+                                                    <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">sticky_note_2</span>
+                                                    <span class="break-words">{{ $pago->notes }}</span>
+                                                </div>
+                                            @endif
                                             @if($pago->payment_method)
                                                 <div class="text-[10px] text-gray-400 capitalize">
                                                     Método: {{ $pago->payment_method }}
