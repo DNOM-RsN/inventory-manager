@@ -72,7 +72,7 @@
                                 <div
                                     class="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-gray-100 dark:border-gray-700">
                                     @if ($material->image_path)
-                                        <img src="{{ asset('storage/' . $material->image_path) }}"
+                                        <img src="{{ media_url($material->image_path) }}"
                                             class="h-full w-full object-cover" alt="">
                                     @else
                                         <div

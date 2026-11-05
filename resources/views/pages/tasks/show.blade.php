@@ -108,7 +108,7 @@
                                             <td class="px-4 py-2 text-center text-green-600 font-bold">{{ $item->returned_quantity }}</td>
                                             <td class="px-4 py-2 text-center">
                                                 @if($item->evidence_photo_path)
-                                                    <a href="{{ asset('storage/' . $item->evidence_photo_path) }}" target="_blank" class="text-blue-500 hover:underline">
+                                                    <a href="{{ media_url($item->evidence_photo_path) }}" target="_blank" class="text-blue-500 hover:underline">
                                                         <i class="fa-solid fa-image"></i> Ver Foto
                                                     </a>
                                                 @else

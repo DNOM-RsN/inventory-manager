@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\DistributionPoint;
 use App\Models\GpsDevice;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,8 +13,12 @@ use Illuminate\Support\Str;
 
 class DistributionPointApiController extends Controller
 {
+    use AuthorizesRequests;
+
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', DistributionPoint::class);
+
         $query = DistributionPoint::authorized()->withCount('activeGpsDevices');
 
         // ── Búsqueda global ──────────────────────────────────────────
@@ -193,6 +198,8 @@ class DistributionPointApiController extends Controller
 
     public function history(Request $request, DistributionPoint $distributionPoint): JsonResponse
     {
+        $this->authorize('view', $distributionPoint);
+
         $query = $distributionPoint->drops()->with(['dropItems.distributionItem.itemable', 'returns']);
 
         // ── Búsqueda global ──────────────────────────────────────────

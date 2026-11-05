@@ -39,12 +39,39 @@
                     plans: {{ $types->toJson() }},
                     selectedPlanId: '{{ $contrato->contract_type_id }}',
                     amount: '{{ $contrato->amount }}',
+                    startDate: '{{ date('Y-m-d') }}',
+                    nextPaymentDate: '',
+                    periodStart: '{{ date('Y-m-d') }}',
+                    periodEnd: '',
+                    invoiceDate: '{{ date('Y-m-d') }}',
                     immediatePayment: false,
                     requiresInvoice: false,
+                    separateInvoiceFile: false,
+                    init() {
+                        this.recalculateDates();
+                    },
                     updatePrice() {
                         const plan = this.plans.find(p => p.id == this.selectedPlanId);
                         if (plan) {
                             this.amount = plan.price;
+                        }
+                        this.recalculateDates();
+                    },
+                    recalculateDates() {
+                        const plan = this.plans.find(p => p.id == this.selectedPlanId);
+                        const months = plan ? parseInt(plan.billing_period_months || 1, 10) : 1;
+                        if (this.startDate) {
+                            const parts = this.startDate.split('-');
+                            if (parts.length === 3) {
+                                const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                                d.setMonth(d.getMonth() + months);
+                                const y = d.getFullYear();
+                                const m = String(d.getMonth() + 1).padStart(2, '0');
+                                const day = String(d.getDate()).padStart(2, '0');
+                                this.nextPaymentDate = `${y}-${m}-${day}`;
+                                this.periodStart = this.startDate;
+                                this.periodEnd = this.nextPaymentDate;
+                            }
                         }
                     }
                 }">
@@ -68,7 +95,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
                         <!-- Amount -->
                         <div class="space-y-1.5">
                             <label for="amount" class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Monto Negociado ({{ app_setting('currency_symbol', 'L.') }})</label>
@@ -85,8 +112,18 @@
                             <label for="start_date" class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Inicio de la Renovación</label>
                             <div class="relative">
                                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">calendar_month</span>
-                                <input type="date" name="start_date" id="start_date" required value="{{ date('Y-m-d') }}"
+                                <input type="date" name="start_date" id="start_date" x-model="startDate" @change="recalculateDates()" required
                                     class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-medium transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900">
+                            </div>
+                        </div>
+
+                        <!-- Next Payment Date / Próximo Cobro -->
+                        <div class="space-y-1.5">
+                            <label for="next_payment_date" class="px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Próximo Cobro (Calculado)</label>
+                            <div class="relative">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">event_upcoming</span>
+                                <input type="date" name="next_payment_date" id="next_payment_date" x-model="nextPaymentDate"
+                                    class="w-full rounded-2xl border border-gray-200 bg-gray-50/50 pl-10 pr-4 py-3 text-sm font-bold text-brand-600 transition-all focus:border-brand-600 focus:ring-4 focus:ring-brand-600/5 dark:border-gray-700 dark:bg-gray-900 dark:text-brand-400">
                             </div>
                         </div>
                     </div>
@@ -118,11 +155,12 @@
                                 </select>
                             </div>
 
-                            <!-- Comprobante / Voucher -->
+                            <!-- Comprobante / Voucher / Factura -->
                             <div>
-                                <label class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Comprobante de Pago (Voucher)</label>
-                                <input type="file" name="voucher"
+                                <label class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                                <input type="file" name="voucher" accept="image/*,application/pdf"
                                     class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                <p class="text-[10px] text-gray-400 mt-1">Sube la foto del depósito bancario, recibo o factura emitida.</p>
                             </div>
 
                             <!-- Checkbox registrar factura fiscal -->
@@ -143,9 +181,39 @@
                                         class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
                                 </div>
                                 <div>
-                                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Archivo de Factura (PDF/Imagen)</label>
-                                    <input type="file" name="invoice_file"
-                                        class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                    <label class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Fecha de Emisión Fiscal</label>
+                                    <input type="date" name="invoice_date" x-model="invoiceDate"
+                                        class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-gray-400">Periodo Desde</label>
+                                        <input type="date" name="period_start" x-model="periodStart"
+                                            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-gray-400">Periodo Hasta</label>
+                                        <input type="date" name="period_end" x-model="periodEnd"
+                                            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="block text-xs font-bold uppercase tracking-widest text-gray-400">Archivo de Factura</label>
+                                        <label class="text-[10px] text-brand-600 dark:text-brand-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                            <input type="checkbox" x-model="separateInvoiceFile" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                            <span>¿Es un archivo por separado?</span>
+                                        </label>
+                                    </div>
+                                    <div x-show="separateInvoiceFile" x-transition>
+                                        <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                            class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                        <p class="text-[10px] text-gray-400 mt-1">Usa esto si tienes un PDF fiscal distinto al voucher bancario.</p>
+                                    </div>
+                                    <div x-show="!separateInvoiceFile" class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
+                                        <span class="material-symbols-outlined text-sm text-brand-500">check_circle</span>
+                                        <span>Se usará automáticamente la foto/comprobante adjuntado arriba.</span>
+                                    </div>
                                 </div>
                             </div>
 

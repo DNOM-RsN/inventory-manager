@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AccessoryType;
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -27,10 +28,13 @@ class AccessoryTypeController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $extension = $request->file('image')->getClientOriginalExtension();
+            $extension = $request->file('image')->getClientOriginalExtension() ?: 'jpg';
             $filename = Str::slug($request->input('name')).'.'.$extension;
-            $request->file('image')->move(public_path('images/accessory_types'), $filename);
-            $validated['image_path'] = 'images/accessory_types/'.$filename;
+            $validated['image_path'] = app(MediaService::class)->savePublicly(
+                $request->file('image'),
+                'images/accessory_types',
+                $filename
+            );
         }
 
         AccessoryType::create($validated);
@@ -55,14 +59,17 @@ class AccessoryTypeController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            if (! empty($accessoryType->image_path) && file_exists(public_path($accessoryType->image_path))) {
-                unlink(public_path($accessoryType->image_path));
+            if (! empty($accessoryType->image_path)) {
+                app(MediaService::class)->deleteIfExists($accessoryType->image_path);
             }
 
-            $extension = $request->file('image')->getClientOriginalExtension();
+            $extension = $request->file('image')->getClientOriginalExtension() ?: 'jpg';
             $filename = Str::slug($request->input('name')).'.'.$extension;
-            $request->file('image')->move(public_path('images/accessory_types'), $filename);
-            $validated['image_path'] = 'images/accessory_types/'.$filename;
+            $validated['image_path'] = app(MediaService::class)->savePublicly(
+                $request->file('image'),
+                'images/accessory_types',
+                $filename
+            );
         }
 
         $accessoryType->update($validated);
@@ -76,8 +83,8 @@ class AccessoryTypeController extends Controller
             return redirect()->route('accessory-types.index')->with('error', 'No se puede eliminar porque existen lotes o accesorios vinculados a este tipo.');
         }
 
-        if (! empty($accessoryType->image_path) && file_exists(public_path($accessoryType->image_path))) {
-            unlink(public_path($accessoryType->image_path));
+        if (! empty($accessoryType->image_path)) {
+            app(MediaService::class)->deleteIfExists($accessoryType->image_path);
         }
 
         $accessoryType->delete();

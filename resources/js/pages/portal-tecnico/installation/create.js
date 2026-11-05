@@ -79,11 +79,16 @@ const registerInstallationWizard = () => {
                 const plate = event.target.value;
                 const unit = this.clientUnits.find(u => u.document_plate === plate);
                 if (unit) {
-                    document.querySelector('input[name="document_plate"]').value = unit.document_plate || '';
-                    document.querySelector('input[name="document_type"]').value = unit.document_type || '';
-                    document.querySelector('input[name="document_brand"]').value = unit.document_brand || '';
-                    document.querySelector('input[name="document_model"]').value = unit.document_model || '';
-                    document.querySelector('input[name="document_year"]').value = unit.document_year || '';
+                    const setVal = (selector, val) => {
+                        const el = document.querySelector(selector);
+                        if (el) el.value = val || '';
+                    };
+                    setVal('input[name="document_plate"]', unit.document_plate);
+                    setVal('input[name="document_type"]', unit.document_type);
+                    setVal('input[name="document_brand"]', unit.document_brand);
+                    setVal('input[name="document_model"]', unit.document_model);
+                    setVal('input[name="document_year"]', unit.document_year);
+                    setVal('input[name="document_name_alias_text"]', unit.document_name_alias_text || ('Unidad ' + (unit.document_plate || '')));
                 }
             },
             async checkImei(event) {
@@ -168,17 +173,34 @@ const registerInstallationWizard = () => {
                             this.step++;
                         }
                     } else {
-                        if (stepNumber === 1) {
-                            console.error(data);
-                            let errMsg = 'Error en los datos guardados';
-                            if (data.message) errMsg = data.message;
-                            if (data.errors) errMsg += '\n' + Object.values(data.errors).flat().join('\n');
-                            typeof Swal !== 'undefined' ? Swal.fire({icon: 'error', title: 'Error de Validación', text: errMsg}) : alert(errMsg);
+                        console.error('Error in step ' + stepNumber + ':', data);
+                        let errMsg = data?.message || 'Error en los datos proporcionados';
+                        if (data?.errors) {
+                            const errorList = Object.values(data.errors).flat().join('\n');
+                            errMsg += '\n' + errorList;
+                        }
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error de Validación (Paso ' + stepNumber + ')',
+                                text: errMsg
+                            });
                         } else {
-                            typeof Swal !== 'undefined' ? Swal.fire({icon: 'warning', title: '¡Ups!', text: 'Al parecer sucedió algo, por favor intenta de nuevo.'}) : alert('Ups, por favor intenta de nuevo.');
+                            alert(errMsg);
                         }
                     }
-                } catch(e) { console.error(e); }
+                } catch(e) {
+                    console.error('Network / parsing error in step ' + stepNumber + ':', e);
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error de Conexión',
+                            text: 'Ocurrió un error al enviar la información o las fotos. Por favor verifica los archivos e intenta nuevamente.'
+                        });
+                    } else {
+                        alert('Error al enviar los datos. Intenta nuevamente.');
+                    }
+                }
                 finally { this.isLoading = false; }
             },
         };

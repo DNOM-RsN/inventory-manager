@@ -11,6 +11,16 @@ class StoreDistributionRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('payload_json') && is_string($this->payload_json)) {
+            $decoded = json_decode($this->payload_json, true);
+            if (is_array($decoded)) {
+                $this->merge($decoded);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -23,6 +33,9 @@ class StoreDistributionRequest extends FormRequest
             'drops' => 'nullable|array',
             'drops.*.point_id' => 'required_with:drops|exists:distribution_points,id',
             'drops.*.items' => 'required_with:drops|array|min:1',
+            'drops.*.items.*.id' => 'required',
+            'drops.*.items.*.type' => 'nullable|string',
+            'drops.*.items.*.quantity' => 'nullable|integer',
         ];
     }
 }

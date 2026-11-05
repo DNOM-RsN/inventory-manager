@@ -37,16 +37,16 @@
                         @if($r->imei_photo_path)
                         <div>
                             <p class="text-[10px] font-bold text-gray-400 mb-1">Foto IMEI</p>
-                            <a href="{{ asset($r->imei_photo_path) }}" target="_blank">
-                                <img src="{{ asset($r->imei_photo_path) }}" class="h-24 w-24 rounded-xl object-cover ring-2 ring-white dark:ring-gray-700 hover:ring-brand-500 transition-all">
+                            <a href="{{ media_url($r->imei_photo_path) }}" target="_blank">
+                                <img src="{{ media_url($r->imei_photo_path) }}" class="h-24 w-24 rounded-xl object-cover ring-2 ring-white dark:ring-gray-700 hover:ring-brand-500 transition-all">
                             </a>
                         </div>
                         @endif
                         @if($r->iccid_photo_path)
                         <div>
                             <p class="text-[10px] font-bold text-gray-400 mb-1">Foto ICCID</p>
-                            <a href="{{ asset($r->iccid_photo_path) }}" target="_blank">
-                                <img src="{{ asset($r->iccid_photo_path) }}" class="h-24 w-24 rounded-xl object-cover ring-2 ring-white dark:ring-gray-700 hover:ring-brand-500 transition-all">
+                            <a href="{{ media_url($r->iccid_photo_path) }}" target="_blank">
+                                <img src="{{ media_url($r->iccid_photo_path) }}" class="h-24 w-24 rounded-xl object-cover ring-2 ring-white dark:ring-gray-700 hover:ring-brand-500 transition-all">
                             </a>
                         </div>
                         @endif
@@ -75,27 +75,27 @@
                                 <h5 class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-400 mb-2">Evidencias del Cambio Físico</h5>
                                 <div class="flex flex-wrap gap-4">
                                     @if($r->old_imei_visible_photo)
-                                    <a href="{{ asset($r->old_imei_visible_photo) }}" target="_blank" class="block shrink-0">
+                                    <a href="{{ media_url($r->old_imei_visible_photo) }}" target="_blank" class="block shrink-0">
                                         <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">IMEI Retirado Visible</p>
-                                        <img src="{{ asset($r->old_imei_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                        <img src="{{ media_url($r->old_imei_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                     </a>
                                     @endif
                                     @if($r->new_imei_visible_photo)
-                                    <a href="{{ asset($r->new_imei_visible_photo) }}" target="_blank" class="block shrink-0">
+                                    <a href="{{ media_url($r->new_imei_visible_photo) }}" target="_blank" class="block shrink-0">
                                         <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">IMEI Nuevo Visible</p>
-                                        <img src="{{ asset($r->new_imei_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                        <img src="{{ media_url($r->new_imei_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                     </a>
                                     @endif
                                     @if($r->old_iccid_visible_photo)
-                                    <a href="{{ asset($r->old_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
+                                    <a href="{{ media_url($r->old_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
                                         <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">SIM Antiguo Retirado</p>
-                                        <img src="{{ asset($r->old_iccid_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                        <img src="{{ media_url($r->old_iccid_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                     </a>
                                     @endif
                                     @if($r->new_iccid_visible_photo)
-                                    <a href="{{ asset($r->new_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
+                                    <a href="{{ media_url($r->new_iccid_visible_photo) }}" target="_blank" class="block shrink-0">
                                         <p class="text-[10px] font-bold text-gray-500 uppercase mb-1">SIM Nuevo Instalado</p>
-                                        <img src="{{ asset($r->new_iccid_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
+                                        <img src="{{ media_url($r->new_iccid_visible_photo) }}" class="h-20 w-24 object-cover rounded-xl border border-gray-200 dark:border-gray-700 hover:ring-2 hover:ring-brand-500">
                                     </a>
                                     @endif
                                 </div>

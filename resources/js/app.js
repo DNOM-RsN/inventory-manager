@@ -3,7 +3,12 @@ import "./utils/datatable-helper";
 import { registerSW } from "virtual:pwa-register";
 
 if ("serviceWorker" in navigator) {
-    registerSW({ immediate: true });
+    registerSW({
+        immediate: true,
+        onRegisterError(error) {
+            console.debug("ServiceWorker registration skipped or failed in local environment:", error);
+        }
+    });
 }
 
 import Alpine from "alpinejs";

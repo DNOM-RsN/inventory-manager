@@ -46,6 +46,8 @@ pest_*
 check_*
 clean.txt
 diff.txt
+/bancocci*.pdf
+/storage/framework/lsp-*
 
 # Build & Cache
 # /public/build
@@ -81,6 +83,8 @@ whatsapp-microservice/auth_info_baileys/
 
 # User uploads
 /public/archivos_tickets/
+/public/images/accessory_types/
+/public/images/materials/
 
 # Scratch scripts
 /analyze_divs.py

@@ -305,9 +305,9 @@
                                             :required="saleType === 'venta' || saleType === 'servicio'"
                                             @change="updateAmount($event); isOptionSelected = true"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full appearance-none rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 pr-12 text-sm font-bold text-gray-900 dark:text-white focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all">
-                                            <option value="" data-price="">Seleccione...</option>
+                                            <option value="" data-price="" data-months="1">Seleccione...</option>
                                             @foreach ($plans as $plan)
-                                                <option value="{{ $plan->id }}" data-price="{{ $plan->price }}"
+                                                <option value="{{ $plan->id }}" data-price="{{ $plan->price }}" data-months="{{ $plan->billing_period_months ?: 1 }}"
                                                     {{ old('contract_type_id') == $plan->id ? 'selected' : '' }}>
                                                     {{ $plan->name }} ({{ $plan->billing_period_months }} Meses) —
                                                     {{ app_setting('currency_symbol', 'L.') }}
@@ -338,17 +338,28 @@
                                     </div>
                                 </div>
 
-                                <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 mt-2">
+                                <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
                                     <div>
                                         <label
-                                            class="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-600">Fecha de Inicio / Vencimiento</label>
+                                            class="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-600">Fecha de Inicio</label>
                                         <div class="relative group">
                                             <input type="text" name="start_date" x-model="startDate"
-                                                x-init="flatpickr($el, { dateFormat: 'Y-m-d', defaultDate: startDate, onChange: (d, s) => { startDate = s; } })"
+                                                x-init="startDatePicker = flatpickr($el, { dateFormat: 'Y-m-d', defaultDate: startDate, onChange: (d, s) => { startDate = s; recalculateNextPaymentDate(); } })"
                                                 :required="saleType === 'venta' || saleType === 'servicio'"
                                                 class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 text-sm font-black text-gray-700 dark:text-gray-300 focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all cursor-pointer">
                                             <span
-                                                class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600 transition-colors">calendar_today</span>
+                                                 class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600 transition-colors">calendar_today</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label
+                                            class="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-600">Día de Corte (Opcional)</label>
+                                        <div class="relative group">
+                                            <input type="number" name="billing_day" x-model="billingDay" min="1" max="31" @input="recalculateNextPaymentDate()"
+                                                placeholder="Ej. 15 (auto si vacío)"
+                                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 text-sm font-bold text-gray-700 dark:text-gray-300 focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all">
+                                            <span
+                                                class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-brand-600 transition-colors">event_repeat</span>
                                         </div>
                                     </div>
                                     <div>
@@ -356,7 +367,7 @@
                                             class="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-600">Próximo Cobro</label>
                                         <div class="relative group">
                                             <input type="text" name="next_payment_date" x-model="nextPaymentDate"
-                                                x-init="flatpickr($el, { dateFormat: 'Y-m-d', defaultDate: nextPaymentDate, onChange: (d, s) => { nextPaymentDate = s; } })"
+                                                x-init="nextPaymentPicker = flatpickr($el, { dateFormat: 'Y-m-d', defaultDate: nextPaymentDate, onChange: (d, s) => { nextPaymentDate = s; periodEnd = s; } })"
                                                 :required="saleType === 'venta' || saleType === 'servicio'"
                                                 class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-600 focus:ring-brand-500/10 dark:focus:border-brand-800 h-12 w-full rounded-xl border border-gray-200 bg-transparent px-4 py-2.5 pl-12 text-sm font-black text-gray-700 dark:text-gray-300 focus:ring-4 focus:outline-hidden dark:border-gray-700 transition-all cursor-pointer">
                                             <span
@@ -455,13 +466,13 @@
                                             </select>
                                         </div>
 
-                                        <!-- Comprobante / Voucher -->
+                                        <!-- Comprobante / Voucher / Factura -->
                                         <div>
                                             <label
-                                                class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Comprobante
-                                                de Pago (Voucher)</label>
-                                            <input type="file" name="payment_voucher"
+                                                class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                                            <input type="file" name="payment_voucher" accept="image/*,application/pdf"
                                                 class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                            <p class="text-[10px] text-gray-400 mt-1">Sube la foto del depósito bancario, recibo o factura emitida.</p>
                                         </div>
 
                                         <!-- Checkbox registrar factura fiscal -->
@@ -488,10 +499,39 @@
                                             </div>
                                             <div>
                                                 <label
-                                                    class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Archivo
-                                                    de Factura (PDF/Imagen)</label>
-                                                <input type="file" name="payment_invoice_file"
-                                                    class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                                    class="mb-1.5 block text-xs font-bold uppercase tracking-widest text-gray-400">Fecha de Emisión Fiscal</label>
+                                                <input type="date" name="invoice_date" x-model="invoiceDate"
+                                                    class="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                            </div>
+                                            <div class="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-gray-400">Periodo Desde</label>
+                                                    <input type="date" name="period_start" x-model="periodStart"
+                                                        class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                                </div>
+                                                <div>
+                                                    <label class="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-gray-400">Periodo Hasta</label>
+                                                    <input type="date" name="period_end" x-model="periodEnd"
+                                                        class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div class="flex items-center justify-between mb-1.5">
+                                                    <label class="block text-xs font-bold uppercase tracking-widest text-gray-400">Archivo de Factura</label>
+                                                    <label class="text-[10px] text-brand-600 dark:text-brand-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                                        <input type="checkbox" x-model="separateInvoiceFile" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                                        <span>¿Es un archivo por separado?</span>
+                                                    </label>
+                                                </div>
+                                                <div x-show="separateInvoiceFile" x-transition>
+                                                    <input type="file" name="payment_invoice_file" accept="image/*,application/pdf"
+                                                        class="w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                                    <p class="text-[10px] text-gray-400 mt-1">Usa esto si tienes un PDF fiscal distinto al voucher bancario.</p>
+                                                </div>
+                                                <div x-show="!separateInvoiceFile" class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
+                                                    <span class="material-symbols-outlined text-sm text-brand-500">check_circle</span>
+                                                    <span>Se usará automáticamente la foto/comprobante adjuntado arriba.</span>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -696,6 +736,19 @@
                                             :class="isLoadingPlate ? 'animate-spin' : ''"
                                             x-text="isLoadingPlate ? 'sync' : 'bolt'"></span>
                                     </button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label
+                                    class="mb-2 block text-[10px] font-black uppercase tracking-widest text-indigo-500">Alias
+                                    del Vehículo <span class="text-gray-400 font-normal lowercase">(opcional)</span></label>
+                                <div class="relative group">
+                                    <input type="text" x-model="aliasInput" name="vehicle_alias"
+                                        placeholder="Ej. Camión 01 / Reparto Norte / Hilux Gris"
+                                        class="w-full rounded-xl border border-indigo-100 bg-white px-4 py-3 pl-12 text-sm font-bold text-gray-700 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 dark:border-indigo-500/20 dark:bg-gray-950 dark:text-white">
+                                    <span
+                                        class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-indigo-200 group-focus-within:text-indigo-500 transition-colors">badge</span>
                                 </div>
                             </div>
 
@@ -1244,8 +1297,16 @@
                     amount: '{{ old('amount', '') }}',
                     immediatePayment: false,
                     requiresInvoice: false,
+                    separateInvoiceFile: false,
                     startDate: '{{ old('start_date', now()->format('Y-m-d')) }}',
                     nextPaymentDate: '{{ old('next_payment_date', now()->format('Y-m-d')) }}',
+                    selectedPlanMonths: 1,
+                    billingDay: '{{ old('billing_day', '') }}',
+                    invoiceDate: '{{ old('invoice_date', now()->format('Y-m-d')) }}',
+                    periodStart: '{{ old('period_start', now()->format('Y-m-d')) }}',
+                    periodEnd: '{{ old('period_end', now()->format('Y-m-d')) }}',
+                    startDatePicker: null,
+                    nextPaymentPicker: null,
 
                     // Comisiones
                     referredBy: '{{ old('referred_by', '') }}',
@@ -1267,6 +1328,7 @@
 
                     // Vehículo
                     plateInput: '{{ old('vehicle_plate', '') }}',
+                    aliasInput: '{{ old('vehicle_alias', '') }}',
                     modelInput: '{{ old('vehicle_model', '') }}',
                     isLoadingPlate: false,
                     plateFound: false,
@@ -1362,9 +1424,47 @@
 
                     updateAmount(event) {
                         const select = event.target;
-                        const price = select.options[select.selectedIndex].getAttribute('data-price');
+                        const opt = select.options[select.selectedIndex];
+                        const price = opt.getAttribute('data-price');
+                        const months = parseInt(opt.getAttribute('data-months') || 1, 10);
                         if (price) {
                             this.amount = price;
+                        }
+                        this.selectedPlanMonths = months;
+                        this.recalculateNextPaymentDate();
+                    },
+
+                    recalculateNextPaymentDate() {
+                        if (!this.startDate) return;
+                        try {
+                            const parts = this.startDate.split('-');
+                            if (parts.length === 3) {
+                                const year = parseInt(parts[0], 10);
+                                const month = parseInt(parts[1], 10) - 1;
+                                const day = parseInt(parts[2], 10);
+                                const d = new Date(year, month, day);
+
+                                d.setMonth(d.getMonth() + (this.selectedPlanMonths || 1));
+
+                                if (this.billingDay && parseInt(this.billingDay, 10) >= 1 && parseInt(this.billingDay, 10) <= 31) {
+                                    const targetDay = parseInt(this.billingDay, 10);
+                                    const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+                                    d.setDate(Math.min(targetDay, maxDay));
+                                }
+
+                                const y = d.getFullYear();
+                                const m = String(d.getMonth() + 1).padStart(2, '0');
+                                const dt = String(d.getDate()).padStart(2, '0');
+                                this.nextPaymentDate = `${y}-${m}-${dt}`;
+                                this.periodStart = this.startDate;
+                                this.periodEnd = this.nextPaymentDate;
+
+                                if (this.nextPaymentPicker) {
+                                    this.nextPaymentPicker.setDate(this.nextPaymentDate);
+                                }
+                            }
+                        } catch (e) {
+                            console.error(e);
                         }
                     },
 
@@ -1387,6 +1487,12 @@
 
                                 if (data.log && data.log.vehicle_model && !this.modelInput) {
                                     this.modelInput = data.log.vehicle_model;
+                                }
+
+                                if (data.gps && data.gps.vehicle_alias && !this.aliasInput) {
+                                    this.aliasInput = data.gps.vehicle_alias;
+                                } else if (data.log && data.log.vehicle_alias && !this.aliasInput) {
+                                    this.aliasInput = data.log.vehicle_alias;
                                 }
 
                                 // Autocompletar GPS

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -59,7 +60,27 @@ class InstallationDocument extends Model
         'monitoring_authorized',
         // Status
         'status',
+        // Revision Fields
+        'revision_category',
+        'revision_diagnostic',
+        'revision_solution',
+        'old_imei',
+        'new_imei',
+        'revision_evidence_photos',
     ];
+
+    /**
+     * Get the attributes that should be cast.
+     */
+    protected function casts(): array
+    {
+        return [
+            'revision_category' => 'array',
+            'revision_evidence_photos' => 'array',
+            'requires_monitoring_auth' => 'boolean',
+            'monitoring_authorized' => 'boolean',
+        ];
+    }
 
     /**
      * Get the formatted folio.
@@ -87,5 +108,19 @@ class InstallationDocument extends Model
     public function client()
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * Scope para ordenar priorizando actas en borrador y en progreso al inicio.
+     */
+    public function scopeOrderByStatusPriority(Builder $query): Builder
+    {
+        return $query->orderByRaw("CASE 
+            WHEN status IN ('draft', 'pending') THEN 1 
+            WHEN requires_monitoring_auth = 1 AND monitoring_authorized = 0 THEN 2
+            WHEN status = 'completed' THEN 3 
+            WHEN status = 'canceled' THEN 4 
+            ELSE 5 
+        END ASC");
     }
 }

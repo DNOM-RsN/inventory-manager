@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AppSetting;
 use App\Models\Brand;
 use App\Models\EquipmentModel;
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -70,13 +71,11 @@ class EquipmentModelController extends Controller
             $relativeDir = "equipos/{$brandSlug}";
             $filename = "{$modelSlug}.{$extension}";
 
-            $targetDir = public_path($relativeDir);
-            if (! file_exists($targetDir)) {
-                mkdir($targetDir, 0755, true);
-            }
-
-            $request->file('image')->move($targetDir, $filename);
-            $validated['image_path'] = "{$relativeDir}/{$filename}";
+            $validated['image_path'] = app(MediaService::class)->savePublicly(
+                $request->file('image'),
+                $relativeDir,
+                $filename
+            );
         }
 
         unset($validated['image']);
@@ -117,21 +116,19 @@ class EquipmentModelController extends Controller
         $modelSlug = Str::slug($validated['name']);
 
         if ($request->hasFile('image')) {
-            if ($equipmentModel->image_path && file_exists(public_path($equipmentModel->image_path))) {
-                unlink(public_path($equipmentModel->image_path));
+            if ($equipmentModel->image_path) {
+                app(MediaService::class)->deleteIfExists($equipmentModel->image_path);
             }
 
-            $extension = $request->file('image')->getClientOriginalExtension();
+            $extension = $request->file('image')->getClientOriginalExtension() ?: 'jpg';
             $relativeDir = "equipos/{$brandSlug}";
             $filename = "{$modelSlug}.{$extension}";
 
-            $targetDir = public_path($relativeDir);
-            if (! file_exists($targetDir)) {
-                mkdir($targetDir, 0755, true);
-            }
-
-            $request->file('image')->move($targetDir, $filename);
-            $validated['image_path'] = "{$relativeDir}/{$filename}";
+            $validated['image_path'] = app(MediaService::class)->savePublicly(
+                $request->file('image'),
+                $relativeDir,
+                $filename
+            );
         } elseif ($equipmentModel->image_path && ($equipmentModel->name !== $validated['name'] || $equipmentModel->brand_id !== (int) $validated['brand_id'])) {
             $oldPath = public_path($equipmentModel->image_path);
             if (file_exists($oldPath)) {
@@ -162,8 +159,8 @@ class EquipmentModelController extends Controller
             return response()->json(['error' => 'No se puede eliminar el modelo porque tiene dispositivos o lotes asociados.'], 422);
         }
 
-        if ($equipmentModel->image_path && file_exists(public_path($equipmentModel->image_path))) {
-            unlink(public_path($equipmentModel->image_path));
+        if ($equipmentModel->image_path) {
+            app(MediaService::class)->deleteIfExists($equipmentModel->image_path);
         }
 
         $equipmentModel->delete();

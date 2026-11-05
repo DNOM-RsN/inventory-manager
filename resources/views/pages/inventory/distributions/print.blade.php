@@ -5,15 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    @if ($globalAppLogo)
-        <link rel="icon" type="image/png" href="{{ asset($globalAppLogo) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    <link rel="icon" type="image/png" href="{{ asset('images/logo/pwa-512x512.png') }}">
 
     <title>Despacho #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -81,7 +78,8 @@
         }
 
         /* Excel-style compact tables */
-        .compact-table th, .compact-table td {
+        .compact-table th,
+        .compact-table td {
             padding: 4px 8px !important;
             font-size: 9pt !important;
             border: 1px solid #e5e7eb !important;
@@ -242,18 +240,19 @@
 
         .signature-line {
             border-top: 1px solid #111827;
-            width: 80%;
-            margin: 3rem auto 0.5rem auto;
+            width: 85%;
+            margin: 2rem auto 0.5rem auto;
         }
     </style>
 </head>
 
-<body>
+<body x-data="{ showMaterials: true, copyFilter: 'all' }">
 
     <!-- Floating Print Button -->
-    <div class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px;">
+    <div class="no-print"
+        style="position: fixed; top: 20px; right: 20px; z-index: 50; display: flex; flex-direction: column; gap: 8px;">
         <button onclick="window.print()"
-            style="background-color: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background-color 0.2s;">
+            style="background-color: #2563eb; color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: 700; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background-color 0.2s;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -263,180 +262,248 @@
             Imprimir / Guardar PDF
         </button>
 
+        <a href="{{ route('inventory.distributions.export-excel', $distribution) }}"
+            download="Despacho_{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}.xlsx"
+            style="background-color: #059669; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); text-decoration: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background-color 0.2s;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="16" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            Descargar Excel (.xlsx)
+        </a>
+
+        <!-- Selector Original / Copia -->
+        <div
+            style="background: white; border-radius: 8px; padding: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; gap: 4px; font-size: 11px; font-weight: 700;">
+            <button type="button" @click="copyFilter = 'all'"
+                :class="copyFilter === 'all' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'"
+                style="flex: 1; padding: 6px 8px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.15s;">
+                Original + Copia
+            </button>
+            <button type="button" @click="copyFilter = 'original'"
+                :class="copyFilter === 'original' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'"
+                style="padding: 6px 8px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.15s;">
+                Original
+            </button>
+            <button type="button" @click="copyFilter = 'copy'"
+                :class="copyFilter === 'copy' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'"
+                style="padding: 6px 8px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.15s;">
+                Copia
+            </button>
+        </div>
+
         <button @click="showMaterials = !showMaterials"
-            style="background-color: #10b981; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background-color 0.2s;">
+            style="background-color: #10b981; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background-color 0.2s;">
             <span x-text="showMaterials ? 'Ocultar Materiales' : 'Mostrar Materiales'"></span>
         </button>
     </div>
 
-    <div class="page flex flex-col" x-data="{ showMaterials: true }">
-        <!-- Letterhead (Membrete) -->
-        <div class="absolute top-0 left-0 w-full h-4 bg-yellow-400"></div>
+    @php
+        $manifestCopies = [
+            [
+                'type' => 'original',
+                'title' => 'ORIGINAL',
+                'badge_class' => 'bg-blue-600 text-white',
+                'signature_label' => 'Recibido Conforme (Encargado)',
+                'legend' =>
+                    '● ORIGINAL — Firmado por el encargado receptor para constancia de entrega y retorno al emisor.',
+            ],
+            [
+                'type' => 'copy',
+                'title' => 'COPIA',
+                'badge_class' => 'bg-gray-800 text-white',
+                'signature_label' => 'Recibido Conforme (Copia Receptor)',
+                'legend' => '● COPIA — Ejemplar entregado al punto receptor para su archivo y resguardo.',
+            ],
+        ];
+    @endphp
 
-        <div class="flex justify-between items-start mb-10 pt-8 border-b-2 border-yellow-400 pb-6">
-            <div class="flex items-center gap-4">
-                <!-- Logo -->
-                @if ($globalAppLogo)
-                    <div class="w-16 h-16 flex items-center justify-center">
-                        <img src="{{ asset($globalAppLogo) }}" alt="Logo"
-                            class="max-w-full max-h-full object-contain rounded-lg">
-                    </div>
-                @else
-                    <div class="w-16 h-16 bg-black rounded-lg flex items-center justify-center text-yellow-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
-                    </div>
-                @endif
+    @foreach ($manifestCopies as $copy)
+        <div class="page flex flex-col" x-show="copyFilter === 'all' || copyFilter === '{{ $copy['type'] }}'"
+            :class="{ 'no-print': copyFilter !== 'all' && copyFilter !== '{{ $copy['type'] }}' }">
+            <!-- Letterhead (Membrete) -->
+            <div class="absolute top-0 left-0 w-full h-4 bg-yellow-400"></div>
 
-                <div>
-                    <h1 class="text-3xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
-                        {{ $globalAppName ?? 'SPS FUELCHECK' }}</h1>
-                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-widest mt-1">Multiservice</h2>
-                    <div class="text-[10px] text-gray-400 mt-2 font-medium">
-                        San Pedro Sula, Honduras<br>
-                        Sistema de Gestión de Inventario
+            <div class="flex justify-between items-start mb-6 pt-4 border-b-2 border-yellow-400 pb-4">
+                <div class="flex items-center gap-4">
+                    <!-- Logo -->
+                    <div class="h-16 flex items-center justify-center">
+                        <img src="{{ asset('images/logo/pwa-512x512.png') }}" alt="Logo"
+                            class="h-14 w-auto object-contain">
+                    </div>
+
+                    <div>
+                        <h1 class="text-3xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
+                            {{ $globalAppName ?? 'SPS FUELCHECK' }}</h1>
+                        <div class="text-[10px] text-gray-400 mt-2 font-medium">
+                            San Pedro Sula, Honduras<br>
+                            Sistema de Gestión de Inventario
+                        </div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="inline-block bg-gray-50 border border-gray-200 rounded-lg p-3 text-right">
+                        <div class="flex items-center justify-end gap-2 mb-1.5">
+                            <span
+                                class="px-2.5 py-0.5 rounded text-[11px] font-black tracking-widest uppercase {{ $copy['badge_class'] }}">
+                                {{ $copy['title'] }}
+                            </span>
+                        </div>
+                        <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Guía de Despacho
+                        </div>
+                        <div class="text-3xl font-black text-black">
+                            #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
+                        <div class="text-[10px] text-gray-500 mt-1 font-medium">{{ now()->format('d/m/Y - h:i A') }}
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="text-right">
-                <div class="inline-block bg-gray-50 border border-gray-200 rounded-lg p-3 text-right">
-                    <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Guía de Despacho
+
+            <!-- Sender & Recipient -->
+            <div class="grid grid-cols-2 gap-8 mb-6">
+                <div class="box relative overflow-hidden">
+                    <div
+                        class="absolute top-0 right-0 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-500 rounded-bl">
+                        REMITENTE</div>
+                    <span class="box-title">Emitido Por</span>
+                    <div class="font-bold text-gray-900 text-sm">{{ $distribution->issuer->name }}</div>
+                    <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span class="font-semibold">ID:</span>
+                        #{{ str_pad($distribution->issuer->id, 4, '0', STR_PAD_LEFT) }}
                     </div>
-                    <div class="text-3xl font-black text-black">
-                        #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
-                    <div class="text-[10px] text-gray-500 mt-1 font-medium">{{ now()->format('d/m/Y - h:i A') }}</div>
+                    <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span class="font-semibold">Email:</span> {{ $distribution->issuer->email }}
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span class="font-semibold">Tel:</span> {{ $distribution->issuer->phone ?? '---' }}
+                    </div>
+                    <div class="text-xs font-bold text-gray-400 mt-2 uppercase tracking-wide">
+                        San Pedro Sula
+                    </div>
+                </div>
+                <div class="box relative overflow-hidden">
+                    <div
+                        class="absolute top-0 right-0 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-500 rounded-bl">
+                        DESTINATARIO</div>
+                    <span class="box-title">Cliente</span>
+                    <div class="font-bold text-gray-900 text-sm">{{ $distribution->recipient->name }}</div>
+                    {{-- <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span class="font-semibold">ID:</span>
+                        #{{ str_pad($distribution->recipient->id, 4, '0', STR_PAD_LEFT) }}
+                    </div> --}}
+                    <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span class="font-semibold">Ruta:</span> <span
+                            class="uppercase font-bold text-gray-700">{{ $distribution->type }}</span>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
+                        <span class="font-semibold">Tel:</span> {{ $distribution->recipient->phone ?? '---' }}
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Sender & Recipient -->
-        <div class="grid grid-cols-2 gap-8 mb-8">
-            <div class="box relative overflow-hidden">
-                <div
-                    class="absolute top-0 right-0 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-500 rounded-bl">
-                    REMITENTE</div>
-                <span class="box-title">Emitido Por</span>
-                <div class="font-bold text-gray-900 text-sm">{{ $distribution->issuer->name }}</div>
-                <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                    <span class="font-semibold">ID:</span>
-                    #{{ str_pad($distribution->issuer->id, 4, '0', STR_PAD_LEFT) }}
-                </div>
-                <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                    <span class="font-semibold">Email:</span> {{ $distribution->issuer->email }}
-                </div>
-                <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                    <span class="font-semibold">Tel:</span> {{ $distribution->issuer->phone ?? '---' }}
-                </div>
-                <div class="text-xs font-bold text-gray-400 mt-2 uppercase tracking-wide">
-                    San Pedro Sula
-                </div>
-            </div>
-            <div class="box relative overflow-hidden">
-                <div
-                    class="absolute top-0 right-0 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-500 rounded-bl">
-                    DESTINATARIO</div>
-                <span class="box-title">Asignado A</span>
-                <div class="font-bold text-gray-900 text-sm">{{ $distribution->recipient->name }}</div>
-                <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                    <span class="font-semibold">ID:</span>
-                    #{{ str_pad($distribution->recipient->id, 4, '0', STR_PAD_LEFT) }}
-                </div>
-                <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                    <span class="font-semibold">Ruta:</span> <span
-                        class="uppercase font-bold text-gray-700">{{ $distribution->type }}</span>
-                </div>
-                <div class="text-xs text-gray-500 mt-1 flex items-center gap-2">
-                    <span class="font-semibold">Tel:</span> {{ $distribution->recipient->phone ?? '---' }}
-                </div>
-            </div>
-        </div>
-
-
-
-        <!-- Route Details -->
-        @if ($distribution->drops->count() > 0)
-            <div class="mb-8">
-                <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Ruta de Distribución Asignada
-                </h3>
-                <div class="rounded border border-gray-200 bg-white">
-                    <table class="w-full text-sm">
-                        <thead class="bg-gray-50 text-xs text-gray-500 uppercase font-bold border-b border-gray-200">
-                            <tr>
-                                <th class="py-2 px-3 text-left">#</th>
-                                <th class="py-2 px-3 text-left">Punto de Entrega</th>
-                                <th class="py-2 px-3 text-center">GPS</th>
-                                <th x-show="showMaterials" class="py-2 px-3 text-center">Material</th>
-                                <th class="py-2 px-3 text-center">Código Validación</th>
-                                <th class="py-2 px-3 text-right">Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach ($distribution->drops as $index => $drop)
+            <!-- Route Details -->
+            @if ($distribution->drops->count() > 0)
+                <div class="mb-6">
+                    <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3">Ruta de Distribución
+                        Asignada
+                    </h3>
+                    <div class="rounded border border-gray-200 bg-white">
+                        <table class="w-full text-sm">
+                            <thead
+                                class="bg-gray-50 text-xs text-gray-500 uppercase font-bold border-b border-gray-200">
                                 <tr>
-                                    <td class="py-2 px-3 text-gray-500 font-medium w-8">{{ $index + 1 }}</td>
-                                    <td class="py-2 px-3">
-                                        <div class="font-bold text-gray-800">{{ $drop->location_name }}</div>
-                                    </td>
-                                    <td class="py-2 px-3 text-center font-bold text-blue-600">{{ $drop->gps_count }}</td>
-                                    <td x-show="showMaterials" class="py-2 px-3 text-center font-bold text-emerald-600">{{ $drop->material_count }}
-                                    </td>
-                                    <td class="py-2 px-3 text-center font-mono font-bold text-gray-900 tracking-wider">
-                                        {{ $drop->verification_code ?? '---' }}
-                                    </td>
-                                    <td class="py-2 px-3 text-right">
-                                        @if ($drop->status == 'delivered')
-                                            <span
-                                                class="text-xs font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">
-                                                ENTREGADO
-                                            </span>
-                                        @else
-                                            <div class="flex items-center justify-end gap-2">
-                                                <span
-                                                    class="text-[10px] text-gray-400 uppercase font-medium">Entregado</span>
-                                                <div class="w-4 h-4 border-2 border-gray-400 rounded bg-white"></div>
-                                            </div>
-                                        @endif
-                                    </td>
+                                    <th class="py-2 px-3 text-left">#</th>
+                                    <th class="py-2 px-3 text-left">Punto de Entrega</th>
+                                    <th class="py-2 px-3 text-center">GPS</th>
+                                    <th x-show="showMaterials" class="py-2 px-3 text-center">Material</th>
+                                    <th class="py-2 px-3 text-center">Código Validación</th>
+                                    {{-- <th class="py-2 px-3 text-right">Estado</th> --}}
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        @endif
-
-        <!-- Notes -->
-        @if ($distribution->notes)
-            <div class="mb-12">
-                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">Observaciones</h3>
-                <div class="text-sm text-gray-600 italic border-l-2 border-gray-300 pl-3">
-                    "{{ $distribution->notes }}"
-                </div>
-            </div>
-        @endif
-
-        <!-- Footer Signatures -->
-        <div class="mt-auto break-inside-avoid pt-16 pb-2">
-            <div class="flex justify-center">
-                <div class="text-center w-72">
-                    <div class="signature-line mb-3 border-t-2 border-black"></div>
-                    <div class="text-xs font-bold text-gray-900 uppercase tracking-widest">Firma Emisor (Autorizado)
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @foreach ($distribution->drops as $index => $drop)
+                                    <tr>
+                                        <td class="py-2 px-3 text-gray-500 font-medium w-8">{{ $index + 1 }}</td>
+                                        <td class="py-2 px-3">
+                                            <div class="font-bold text-gray-800">{{ $drop->location_name }}</div>
+                                        </td>
+                                        <td class="py-2 px-3 text-center font-bold text-blue-600">
+                                            {{ $drop->gps_count }}</td>
+                                        <td x-show="showMaterials"
+                                            class="py-2 px-3 text-center font-bold text-emerald-600">
+                                            {{ $drop->material_count }}
+                                        </td>
+                                        <td
+                                            class="py-2 px-3 text-center font-mono font-bold text-gray-900 tracking-wider">
+                                            {{ $drop->verification_code ?? '---' }}
+                                        </td>
+                                        {{-- <td class="py-2 px-3 text-right">
+                                            @if ($drop->status == 'delivered')
+                                                <span
+                                                    class="text-xs font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">
+                                                    ENTREGADO
+                                                </span>
+                                            @else
+                                                <div class="flex items-center justify-end gap-2">
+                                                    <span
+                                                        class="text-[10px] text-gray-400 uppercase font-medium">Entregado</span>
+                                                    <div class="w-4 h-4 border-2 border-gray-400 rounded bg-white">
+                                                    </div>
+                                                </div>
+                                            @endif
+                                        </td> --}}
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
-                    <div class="text-base font-bold text-gray-800 mt-1">{{ $distribution->issuer->name }}</div>
                 </div>
-            </div>
+            @endif
 
-            <div class="text-center px-8 mt-10">
-                <div class="text-[10px] text-gray-400">
-                    Inventory Manager Pro &bull; Documento Generado {{ now()->format('Y-m-d H:i:s') }}
+            <!-- Notes -->
+            @if ($distribution->notes)
+                <div class="mb-6">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Observaciones</h3>
+                    <div class="text-xs text-gray-600 italic border-l-2 border-gray-300 pl-3">
+                        "{{ $distribution->notes }}"
+                    </div>
+                </div>
+            @endif
+
+            <!-- Footer Signatures -->
+            <div class="mt-auto break-inside-avoid pt-6 pb-2">
+                <div class="flex justify-center">
+                    <div class="text-center w-96">
+                        <div class="signature-line mb-3 border-t-2 border-black"></div>
+                        <div class="text-xs font-bold text-gray-900 tracking-widest uppercase">
+                            {{ $copy['signature_label'] }}
+                        </div>
+                        <div class="text-base font-bold text-gray-900 mt-1">{{ $receivingContact }}</div>
+                        <div class="text-xs font-bold text-gray-700 uppercase mt-0.5">{{ $receivingCompany }}</div>
+                        @if ($receivingPhone)
+                            <div class="text-xs text-gray-500 font-semibold mt-1">
+                                Contacto: {{ $receivingPhone }}
+                            </div>
+                        @endif
+                        <div class="text-[10px] font-bold text-gray-400 mt-2 tracking-wide">
+                            {{ $copy['legend'] }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center px-8 mt-5">
+                    <div class="text-[10px] text-gray-400">
+                        Inventory Manager Pro &bull; Ejemplar {{ $copy['title'] }} &bull; Documento Generado
+                        {{ now()->format('Y-m-d H:i:s') }}
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-    </div>
+    @endforeach
 
     <!-- Sheet 2: Items Annex -->
     <div class="page flex flex-col" style="page-break-before: always; border-top-width: 0;">
@@ -444,16 +511,19 @@
             <div class="flex justify-between items-center mb-3">
                 <h3 class="text-base font-bold text-gray-900 uppercase tracking-wide">Anexo: Detalle de Encomienda</h3>
                 <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded">Total Items:
-                    <span x-show="showMaterials">{{ $items->sum('quantity') }}</span>
-                    <span x-show="!showMaterials">{{ $items->where('itemable_type', 'App\Models\GpsDevice')->sum('quantity') }}</span>
+                    <span x-show="showMaterials">{{ $totalItemsCount }}</span>
+                    <span x-show="!showMaterials">{{ $totalGpsCount }}</span>
                 </span>
             </div>
 
             <!-- Context Info Header for Sheet 2 -->
             <div class="flex gap-6 text-[10px] text-gray-500 bg-gray-50 p-2 rounded-lg border border-gray-200 mb-4">
-                <div><span class="font-bold text-gray-700 uppercase">Guía:</span> #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
-                <div><span class="font-bold text-gray-700 uppercase">Técnico:</span> {{ $distribution->recipient->name }}</div>
-                <div><span class="font-bold text-gray-700 uppercase">Fecha:</span> {{ $distribution->created_at->format('d/m/Y') }}</div>
+                <div><span class="font-bold text-gray-700 uppercase">Guía:</span>
+                    #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
+                <div><span class="font-bold text-gray-700 uppercase">Técnico:</span>
+                    {{ $distribution->recipient->name }}</div>
+                <div><span class="font-bold text-gray-700 uppercase">Fecha:</span>
+                    {{ $distribution->created_at->format('d/m/Y') }}</div>
             </div>
 
             <div class="border border-gray-200 rounded overflow-hidden">
@@ -469,22 +539,24 @@
                     </thead>
                     <tbody class="divide-y divide-gray-200">
                         @foreach ($allDropItems as $di)
-                            <tr x-show="showMaterials || '{{ $di->distributionItem->itemable_type }}' == 'App\\Models\\GpsDevice'">
+                            <tr x-show="showMaterials || {{ $di->is_gps ? 'true' : 'false' }}">
                                 <td>
-                                    <span class="font-bold uppercase {{ $di->distributionItem->itemable_type == 'App\Models\GpsDevice' ? 'text-blue-700' : 'text-emerald-700' }}">
-                                        {{ $di->distributionItem->itemable_type == 'App\Models\GpsDevice' ? 'GPS' : 'MAT' }}
+                                    <span
+                                        class="font-bold uppercase {{ $di->is_gps ? 'text-blue-700' : 'text-emerald-700' }}">
+                                        {{ $di->type_label }}
                                     </span>
                                 </td>
                                 <td>
                                     <div class="font-bold text-gray-900">
-                                        {{ $di->distributionItem->item_name_snapshot ?? ($di->distributionItem->itemable?->imei ?? $di->distributionItem->itemable?->name ?? 'N/A') }}
+                                        {{ $di->item_name }}
                                     </div>
-                                    @if ($di->distributionItem->itemable_type == 'App\Models\GpsDevice' && $di->distributionItem->itemable?->box_code)
-                                        <div class="text-[8px] uppercase font-bold text-gray-400">Box: {{ $di->distributionItem->itemable?->box_code }}</div>
+                                    @if ($di->box_code)
+                                        <div class="text-[8px] uppercase font-bold text-gray-400">Box:
+                                            {{ $di->box_code }}</div>
                                     @endif
                                 </td>
                                 <td class="text-gray-600">
-                                    {{ $di->distributionItem->item_model_snapshot ?? ($di->distributionItem->itemable?->model ?? 'N/A') }}
+                                    {{ $di->item_model }}
                                 </td>
                                 <td class="font-semibold text-gray-800 italic">
                                     {{ $di->location_name }}
@@ -500,41 +572,31 @@
         </div>
 
         <div class="mt-auto pt-4 text-center text-[9px] text-gray-400 border-t border-gray-100">
-                    Inventory Manager Pro &bull; Hoja Anexa de Detalle &bull; Generado {{ now()->format('Y-m-d H:i:s') }}
+            Inventory Manager Pro &bull; Hoja Anexa de Detalle &bull; Generado {{ now()->format('Y-m-d H:i:s') }}
         </div>
     </div>
 
     <!-- Sheet 3: Large Format (Landscape) -->
-    <div class="page page-landscape landscape-section flex flex-col bg-white" style="page-break-before: always; margin: 0 auto; padding: 10mm 15mm;">
+    <div class="page page-landscape landscape-section flex flex-col bg-white"
+        style="page-break-before: always; margin: 0 auto; padding: 10mm 15mm;">
         <!-- Logo and Header -->
         <div class="flex justify-between items-center mb-6 border-b-8 border-yellow-400 pb-4">
             <div class="flex items-center gap-6">
                 <!-- Logo -->
-                @if ($globalAppLogo)
-                    <div class="w-24 h-24 flex items-center justify-center">
-                        <img src="{{ asset($globalAppLogo) }}" alt="Logo"
-                            class="max-w-full max-h-full object-contain rounded-xl">
-                    </div>
-                @else
-                    <div class="w-24 h-24 bg-black rounded-xl flex items-center justify-center text-yellow-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
-                    </div>
-                @endif
+                <div class="h-20 flex items-center justify-center">
+                    <img src="{{ asset('images/logo/pwa-512x512.png') }}" alt="Logo"
+                        class="h-20 w-auto object-contain">
+                </div>
 
                 <div>
                     <h1 class="text-5xl font-black text-black tracking-tight uppercase" style="line-height: 1;">
                         {{ $globalAppName ?? 'SPS FUELCHECK' }}</h1>
-                    <h2 class="text-2xl font-bold text-gray-500 uppercase tracking-widest mt-1">Multiservice</h2>
                 </div>
             </div>
             <div class="text-right">
-                 <div class="text-3xl font-black text-black">
-                        Guía #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
-                 <div class="text-xl text-gray-500 mt-1 font-medium">{{ now()->format('d/m/Y') }}</div>
+                <div class="text-3xl font-black text-black">
+                    Guía #{{ str_pad($distribution->id, 6, '0', STR_PAD_LEFT) }}</div>
+                <div class="text-xl text-gray-500 mt-1 font-medium">{{ now()->format('d/m/Y') }}</div>
             </div>
         </div>
 
@@ -543,56 +605,62 @@
 
             <!-- Origen -->
             <div class="bg-gray-50 border-2 border-gray-200 rounded-2xl p-6 relative">
-                 <div class="absolute -top-5 left-6 bg-black text-white px-4 py-1.5 text-lg font-black uppercase tracking-widest rounded-lg">ORIGEN</div>
+                <div
+                    class="absolute -top-5 left-6 bg-black text-white px-4 py-1.5 text-lg font-black uppercase tracking-widest rounded-lg">
+                    ORIGEN</div>
 
-                 <div class="mt-2">
-                     <p class="text-3xl font-black text-gray-900 uppercase">SAN PEDRO SULA</p>
-                     <p class="text-xl font-bold text-gray-500 uppercase mt-1">{{ $globalAppName ?? 'SPS FUELCHECK' }}</p>
-                 </div>
+                <div class="mt-2">
+                    <p class="text-3xl font-black text-gray-900 uppercase">SAN PEDRO SULA</p>
+                    <p class="text-xl font-bold text-gray-500 uppercase mt-1">{{ $globalAppName ?? 'SPS FUELCHECK' }}
+                    </p>
+                </div>
 
-                 <div class="mt-6 pt-6 border-t-2 border-gray-200">
-                     <p class="text-lg font-bold text-gray-400 uppercase tracking-wide">Emitido Por:</p>
-                     <p class="text-2xl font-black text-gray-800 uppercase mt-1">{{ $distribution->issuer->name }}</p>
+                <div class="mt-6 pt-6 border-t-2 border-gray-200">
+                    <p class="text-lg font-bold text-gray-400 uppercase tracking-wide">Emitido Por:</p>
+                    <p class="text-2xl font-black text-gray-800 uppercase mt-1">{{ $distribution->issuer->name }}</p>
 
-                     @if($distribution->issuer->phone)
-                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-gray-600">
-                         <span class="material-symbols-outlined text-2xl">call</span>
-                         <span>{{ $distribution->issuer->phone }}</span>
-                     </div>
-                     @else
-                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-gray-600">
-                         <span class="material-symbols-outlined text-2xl">call</span>
-                         <span>TEL: No registrado</span>
-                     </div>
-                     @endif
-                 </div>
+                    @if ($distribution->issuer->phone)
+                        <div class="mt-4 flex items-center gap-3 text-xl font-bold text-gray-600">
+                            <span class="material-symbols-outlined text-2xl">call</span>
+                            <span>{{ $distribution->issuer->phone }}</span>
+                        </div>
+                    @else
+                        <div class="mt-4 flex items-center gap-3 text-xl font-bold text-gray-600">
+                            <span class="material-symbols-outlined text-2xl">call</span>
+                            <span>TEL: No registrado</span>
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <!-- Destino -->
-             <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6 relative">
-                 <div class="absolute -top-5 left-6 bg-blue-600 text-white px-4 py-1.5 text-lg font-black uppercase tracking-widest rounded-lg">DESTINO</div>
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-6 relative">
+                <div
+                    class="absolute -top-5 left-6 bg-blue-600 text-white px-4 py-1.5 text-lg font-black uppercase tracking-widest rounded-lg">
+                    DESTINO</div>
 
-                 <div class="mt-2">
-                     <p class="text-lg font-bold text-gray-400 uppercase tracking-wide">Ruta / Distribución:</p>
-                     <p class="text-3xl font-black text-gray-900 uppercase mt-1">{{ $distribution->type }}</p>
-                 </div>
+                <div class="mt-2">
+                    <p class="text-lg font-bold text-gray-400 uppercase tracking-wide">Ruta / Distribución:</p>
+                    <p class="text-3xl font-black text-gray-900 uppercase mt-1">{{ $distribution->type }}</p>
+                </div>
 
-                 <div class="mt-6 pt-6 border-t-2 border-blue-200">
-                     <p class="text-lg font-bold text-blue-400 uppercase tracking-wide">Asignado A:</p>
-                     <p class="text-2xl font-black text-blue-900 uppercase mt-1">{{ $distribution->recipient->name }}</p>
+                <div class="mt-6 pt-6 border-t-2 border-blue-200">
+                    <p class="text-lg font-bold text-blue-400 uppercase tracking-wide">Cliente:</p>
+                    <p class="text-2xl font-black text-blue-900 uppercase mt-1">{{ $distribution->recipient->name }}
+                    </p>
 
-                     @if($distribution->recipient->phone)
-                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-blue-800">
-                         <span class="material-symbols-outlined text-2xl">call</span>
-                         <span>{{ $distribution->recipient->phone }}</span>
-                     </div>
-                     @else
-                     <div class="mt-4 flex items-center gap-3 text-xl font-bold text-blue-800">
-                         <span class="material-symbols-outlined text-2xl">call</span>
-                         <span>TEL: No registrado</span>
-                     </div>
-                     @endif
-                 </div>
+                    @if ($distribution->recipient->phone)
+                        <div class="mt-4 flex items-center gap-3 text-xl font-bold text-blue-800">
+                            <span class="material-symbols-outlined text-2xl">call</span>
+                            <span>{{ $distribution->recipient->phone }}</span>
+                        </div>
+                    @else
+                        <div class="mt-4 flex items-center gap-3 text-xl font-bold text-blue-800">
+                            <span class="material-symbols-outlined text-2xl">call</span>
+                            <span>TEL: No registrado</span>
+                        </div>
+                    @endif
+                </div>
             </div>
 
         </div>

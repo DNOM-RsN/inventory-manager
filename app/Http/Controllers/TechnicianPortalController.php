@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Accessory;
 use App\Models\Client;
+use App\Models\ClientContract;
 use App\Models\ClientInventory;
 use App\Models\Commission;
+use App\Models\CrmExternalDevice;
 use App\Models\DistributionPoint;
 use App\Models\GpsDevice;
 use App\Models\InstallationDocument;
@@ -16,6 +18,7 @@ use App\Models\Task;
 use App\Models\TaskItem;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
+use App\Services\MediaService;
 use App\Services\NotificationService;
 use App\Services\TicketService;
 use Illuminate\Http\Request;
@@ -108,7 +111,11 @@ class TechnicianPortalController extends Controller
                 }
 
                 if (isset($data['evidence_photo'])) {
-                    $path = $data['evidence_photo']->store('tasks/evidence', 'public');
+                    $path = app(MediaService::class)->savePublicly(
+                        $data['evidence_photo'],
+                        'tasks/evidence',
+                        'task_'.$task->id.'_evidence_'.time().'.'.$data['evidence_photo']->extension()
+                    );
                     $taskItem->evidence_photo_path = $path;
                 }
 
@@ -251,7 +258,11 @@ class TechnicianPortalController extends Controller
     }
 
     /**
-     * Obtiene las unidades (vehículos) asociadas a un cliente.
+     * Obtiene las unidades (vehículos) asociadas a un cliente desde todas las fuentes registradas:
+     * - Documentos de Instalación previos
+     * - Dispositivos externos registrados en CRM / Ventas (crm_external_devices)
+     * - Contratos activos del cliente con GPS asignado o externo (client_contracts)
+     * - Inventario de GPS asignados al cliente (client_inventories)
      */
     public function clientUnits(Request $request)
     {
@@ -260,14 +271,159 @@ class TechnicianPortalController extends Controller
             return response()->json([]);
         }
 
-        $units = InstallationDocument::where('client_id', $clientId)
-            ->select('document_plate', 'document_brand', 'document_model', 'document_year', 'document_type')
+        $units = [];
+
+        // 1. Documentos de instalación previos del cliente
+        $docs = InstallationDocument::where('client_id', $clientId)
             ->whereNotNull('document_plate')
             ->where('document_plate', '!=', '')
-            ->distinct()
+            ->latest('id')
             ->get();
 
-        return response()->json($units);
+        foreach ($docs as $doc) {
+            $plate = strtoupper(trim($doc->document_plate));
+            if ($plate && ! isset($units[$plate])) {
+                $units[$plate] = [
+                    'document_plate' => $plate,
+                    'document_brand' => $doc->document_brand ?? '',
+                    'document_model' => $doc->document_model ?? '',
+                    'document_year' => $doc->document_year ?? '',
+                    'document_type' => $doc->document_type ?? 'Vehículo',
+                    'document_name_alias_text' => $doc->document_name_alias_text ?? $plate,
+                    'document_imei_written' => $doc->document_imei_written ?: ($doc->document_imeigps ?? ''),
+                ];
+            }
+        }
+
+        // 2. Dispositivos externos registrados en CRM / Ventas (crm_external_devices)
+        $externalDevices = CrmExternalDevice::where('client_id', $clientId)
+            ->whereNotNull('vehicle_plate')
+            ->where('vehicle_plate', '!=', '')
+            ->latest('id')
+            ->get();
+
+        foreach ($externalDevices as $ext) {
+            $plate = strtoupper(trim($ext->vehicle_plate));
+            if (! $plate) {
+                continue;
+            }
+
+            $modelRaw = trim($ext->vehicle_model ?? '');
+            $year = '';
+            $brand = '';
+            $model = $modelRaw;
+
+            if (preg_match('/\b(19\d\d|20\d\d)\b/', $modelRaw, $m)) {
+                $year = $m[1];
+                $model = trim(str_replace($year, '', $model));
+            }
+
+            $knownBrands = ['TOYOTA', 'NISSAN', 'FORD', 'HONDA', 'CHEVROLET', 'HYUNDAI', 'KIA', 'MITSUBISHI', 'MAZDA', 'ISUZU', 'SUZUKI', 'VOLKSWAGEN', 'VW', 'HINO', 'FREIGHTLINER', 'JEEP', 'MERCEDES', 'BMW', 'AUDI'];
+            foreach ($knownBrands as $kb) {
+                if (stripos($model, $kb) === 0) {
+                    $brand = ucfirst(strtolower($kb));
+                    $model = trim(substr($model, strlen($kb)));
+                    break;
+                }
+            }
+
+            if (empty($model) && ! empty($modelRaw)) {
+                $model = $modelRaw;
+            }
+
+            if (! isset($units[$plate])) {
+                $units[$plate] = [
+                    'document_plate' => $plate,
+                    'document_brand' => $brand,
+                    'document_model' => $model,
+                    'document_year' => $year,
+                    'document_type' => 'Vehículo',
+                    'document_name_alias_text' => $plate,
+                    'document_imei_written' => $ext->gps_imei ?? '',
+                ];
+            } else {
+                if (empty($units[$plate]['document_imei_written']) && ! empty($ext->gps_imei)) {
+                    $units[$plate]['document_imei_written'] = $ext->gps_imei;
+                }
+                if (empty($units[$plate]['document_model']) && ! empty($model)) {
+                    $units[$plate]['document_model'] = $model;
+                }
+                if (empty($units[$plate]['document_brand']) && ! empty($brand)) {
+                    $units[$plate]['document_brand'] = $brand;
+                }
+                if (empty($units[$plate]['document_year']) && ! empty($year)) {
+                    $units[$plate]['document_year'] = $year;
+                }
+            }
+        }
+
+        // 3. Contratos del cliente (client_contracts vinculados a gps_devices o crm_external_devices)
+        $contracts = ClientContract::where('client_id', $clientId)
+            ->with(['gpsDevice', 'externalDevice'])
+            ->latest('id')
+            ->get();
+
+        foreach ($contracts as $contract) {
+            if ($contract->gpsDevice && ! empty($contract->gpsDevice->vehicle_plate)) {
+                $plate = strtoupper(trim($contract->gpsDevice->vehicle_plate));
+                if ($plate && ! isset($units[$plate])) {
+                    $units[$plate] = [
+                        'document_plate' => $plate,
+                        'document_brand' => $contract->gpsDevice->brand ?? '',
+                        'document_model' => $contract->gpsDevice->vehicle_model ?: ($contract->gpsDevice->model ?? ''),
+                        'document_year' => '',
+                        'document_type' => 'Vehículo',
+                        'document_name_alias_text' => $contract->gpsDevice->vehicle_alias ?: $plate,
+                        'document_imei_written' => $contract->gpsDevice->imei ?? '',
+                    ];
+                } elseif ($plate && isset($units[$plate])) {
+                    if (empty($units[$plate]['document_imei_written']) && ! empty($contract->gpsDevice->imei)) {
+                        $units[$plate]['document_imei_written'] = $contract->gpsDevice->imei;
+                    }
+                }
+            }
+
+            if ($contract->externalDevice && ! empty($contract->externalDevice->vehicle_plate)) {
+                $plate = strtoupper(trim($contract->externalDevice->vehicle_plate));
+                if ($plate && ! isset($units[$plate])) {
+                    $units[$plate] = [
+                        'document_plate' => $plate,
+                        'document_brand' => '',
+                        'document_model' => $contract->externalDevice->vehicle_model ?? '',
+                        'document_year' => '',
+                        'document_type' => 'Vehículo',
+                        'document_name_alias_text' => $contract->externalDevice->vehicle_alias ?: $plate,
+                        'document_imei_written' => $contract->externalDevice->gps_imei ?? '',
+                    ];
+                }
+            }
+        }
+
+        // 4. Inventario del cliente (client_inventories de tipo GpsDevice)
+        $inventories = ClientInventory::where('client_id', $clientId)
+            ->where('itemable_type', GpsDevice::class)
+            ->with('itemable')
+            ->get();
+
+        foreach ($inventories as $inv) {
+            $device = $inv->itemable;
+            if ($device && ! empty($device->vehicle_plate)) {
+                $plate = strtoupper(trim($device->vehicle_plate));
+                if ($plate && ! isset($units[$plate])) {
+                    $units[$plate] = [
+                        'document_plate' => $plate,
+                        'document_brand' => $device->brand ?? '',
+                        'document_model' => $device->vehicle_model ?: ($device->model ?? ''),
+                        'document_year' => '',
+                        'document_type' => 'Vehículo',
+                        'document_name_alias_text' => $device->vehicle_alias ?: $plate,
+                        'document_imei_written' => $device->imei ?? '',
+                    ];
+                }
+            }
+        }
+
+        return response()->json(array_values($units));
     }
 
     /**
@@ -386,8 +542,17 @@ class TechnicianPortalController extends Controller
         $descriptions = [];
 
         if ($request->hasFile('attachments')) {
+            $storageFolder = method_exists($ticket, 'getStoragePath')
+                ? $ticket->getStoragePath('evidencia')
+                : "archivos_tickets/{$ticket->id}/evidencia";
+
             foreach ($request->file('attachments') as $i => $file) {
-                $paths[] = $file->store('ticket-evidence', 'public');
+                $ext = $file->getClientOriginalExtension() ?: 'jpg';
+                $paths[] = app(MediaService::class)->savePublicly(
+                    $file,
+                    $storageFolder,
+                    'ticket_'.$ticket->id.'_evidencia_'.time().'_'.$i.'.'.$ext
+                );
                 $descriptions[] = $request->input('attachment_descriptions.'.$i, '');
             }
         }
@@ -463,15 +628,46 @@ class TechnicianPortalController extends Controller
                 return format_date($row->updated_at ?? $row->created_at);
             })
             ->editColumn('document_work_type', function ($row) {
+                if ($row->document_work_type === 'revision') {
+                    $catLabels = [
+                        'panic_button' => 'Botón de Pánico',
+                        'relocation' => 'Reubicación',
+                        'gps_relocation' => 'Reubicación',
+                        'device_replacement' => 'Cambio de GPS',
+                        'gps_replacement' => 'Cambio de GPS',
+                        'sensors' => 'Sensores',
+                        'sensor_maintenance' => 'Sensores',
+                        'configuration' => 'Reconfiguración',
+                        'configuration_change' => 'Reconfiguración',
+                        'engine_cut' => 'Corte de Motor',
+                        'general_maintenance' => 'Mantenimiento',
+                        'general_checkup' => 'Mantenimiento',
+                    ];
+
+                    $rawCats = is_array($row->revision_category)
+                        ? $row->revision_category
+                        : ($row->revision_category ? json_decode($row->revision_category, true) ?? [$row->revision_category] : []);
+
+                    $labels = array_map(function ($c) use ($catLabels) {
+                        return $catLabels[$c] ?? ucfirst(str_replace('_', ' ', (string) $c));
+                    }, (array) $rawCats);
+
+                    $cat = ! empty($labels) ? implode(', ', $labels) : 'General';
+
+                    return '<div class="flex flex-col gap-0.5"><span class="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-400 text-xs"><span class="material-symbols-outlined text-[14px]">build_circle</span> Revisión</span><span class="text-[10px] text-gray-400" title="'.e($cat).'">'.e($cat).'</span></div>';
+                }
+
                 $types = [
                     'new_installation' => 'Nueva Instalación',
                     'migration' => 'Migración',
-                    'revision' => 'Revisión',
+                    'sensores' => 'Sensores',
                     'maintenance' => 'Mantenimiento',
                     'uninstallation' => 'Desinstalación',
                 ];
 
-                return $types[$row->document_work_type] ?? ucfirst(str_replace('_', ' ', $row->document_work_type ?? 'N/A'));
+                $label = $types[$row->document_work_type] ?? ucfirst(str_replace('_', ' ', $row->document_work_type ?? 'N/A'));
+
+                return '<span class="font-medium text-xs text-gray-700 dark:text-gray-300">'.$label.'</span>';
             })
             ->addColumn('status_badge', function ($row) {
                 $statusMap = [
@@ -495,8 +691,25 @@ class TechnicianPortalController extends Controller
             })
             ->addColumn('actions', function ($row) {
                 $url = route('tecnico-portal.installation.show', $row->id);
+                $html = '<div class="flex items-center justify-center gap-1">';
+                $html .= '<a href="'.$url.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors dark:text-brand-400 dark:hover:bg-brand-500/10" title="Ver Detalles"><span class="material-symbols-outlined text-[18px]">visibility</span></a>';
 
-                return '<a href="'.$url.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors dark:text-brand-400 dark:hover:bg-brand-500/10" title="Ver Detalles"><span class="material-symbols-outlined text-[18px]">visibility</span></a>';
+                if (in_array($row->status, ['pending', 'draft'])) {
+                    if ($row->document_work_type === 'revision') {
+                        $resumeUrl = route('tecnico-portal.installation.revision.create', ['id' => $row->id]);
+                        $html .= '<a href="'.$resumeUrl.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-amber-600 hover:bg-amber-50 hover:text-amber-700 transition-colors dark:text-amber-400 dark:hover:bg-amber-500/10" title="Continuar Revisión"><span class="material-symbols-outlined text-[18px]">edit_note</span></a>';
+                    } else {
+                        $resumeUrl = route('tecnico-portal.installation.create', ['resume' => 1]);
+                        $html .= '<a href="'.$resumeUrl.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 transition-colors dark:text-indigo-400 dark:hover:bg-indigo-500/10" title="Continuar Instalación"><span class="material-symbols-outlined text-[18px]">play_circle</span></a>';
+                    }
+
+                    $deleteUrl = route('tecnico-portal.installation.delete-pending', $row->id);
+                    $html .= '<button type="button" onclick="deletePendingDraft('.$row->id.', \''.$deleteUrl.'\')" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 transition-colors dark:text-red-400 dark:hover:bg-red-500/10" title="Descartar Borrador"><span class="material-symbols-outlined text-[18px]">delete</span></button>';
+                }
+
+                $html .= '</div>';
+
+                return $html;
             })
             ->rawColumns(['status_badge', 'actions', 'sensors_count_badge'])
             ->toJson();
@@ -561,8 +774,8 @@ class TechnicianPortalController extends Controller
             'client_address' => 'nullable|string|max:255',
             'client_notes' => 'nullable|string',
 
-            'document_work_type' => 'required|in:migration,new_installation',
-            'document_status_tachometer' => 'required|in:functional,notfunctional',
+            'document_work_type' => 'required|string|max:50',
+            'document_status_tachometer' => 'required|in:functional,non_functional',
             'document_cut_type' => 'required|in:start,ignition,pedal,push_button,bomba',
             'document_cut_location' => 'required|string',
             'document_observation_general' => 'nullable|string',
@@ -601,10 +814,16 @@ class TechnicianPortalController extends Controller
         $vehicleAlias = Str::slug($validate['document_name_alias_text'] ?? 'vehiculo');
         $folderPath = "installation-documents/{$clientName}/{$vehicleAlias}";
 
-        // Almacenar fotos en la carpeta public.
+        // Almacenar fotos de forma publica y optimizada con MediaService
         foreach ($photoFields as $field) {
             if ($request->hasFile($field)) {
-                $path = $request->file($field)->store($folderPath, 'public');
+                $file = $request->file($field);
+                $extension = $file->getClientOriginalExtension() ?: 'jpg';
+                $path = app(MediaService::class)->savePublicly(
+                    $file,
+                    $folderPath,
+                    "{$field}.{$extension}"
+                );
                 $validate[$field] = $path;
             }
         }
@@ -629,7 +848,13 @@ class TechnicianPortalController extends Controller
             foreach ($request->input('sensors') as $index => $sensorData) {
                 // Verificamos si viene el archivo de la foto del sensor
                 if ($request->hasFile("sensors.{$index}.photo")) {
-                    $sensorPath = $request->file("sensors.{$index}.photo")->store($folderPath.'/sensors', 'public');
+                    $sensorFile = $request->file("sensors.{$index}.photo");
+                    $sensorExt = $sensorFile->getClientOriginalExtension() ?: 'jpg';
+                    $sensorPath = app(MediaService::class)->savePublicly(
+                        $sensorFile,
+                        $folderPath.'/sensors',
+                        'sensor_'.time().'_'.$index.'.'.$sensorExt
+                    );
 
                     SensorDocumentInstallation::create([
                         'installation_document_id' => $installation->id,
@@ -672,10 +897,26 @@ class TechnicianPortalController extends Controller
     public function clientsByType(Request $request)
     {
         $type = $request->get('type', 'personal');
-        $clients = Client::where('client_type', $type)
-            ->select('id', 'name', 'phone')
-            ->orderBy('name')
-            ->get();
+
+        $query = Client::select('id', 'name', 'phone', 'client_type')
+            ->orderBy('name');
+
+        if ($type === 'personal') {
+            $query->where(function ($q) {
+                $q->where('client_type', 'personal')
+                    ->orWhereNull('client_type');
+            });
+        } elseif ($type === 'empresarial') {
+            $query->where(function ($q) {
+                $q->where('client_type', 'empresarial')
+                    ->orWhereHas('installationDocuments', function ($sub) {
+                        $sub->where('client_type', 'empresarial');
+                    });
+            });
+        }
+        // Si $type === 'all', retorna todos los clientes sin restricción
+
+        $clients = $query->get();
 
         return response()->json($clients);
     }
@@ -718,7 +959,7 @@ class TechnicianPortalController extends Controller
     {
         $validate = $request->validate([
             'document_id' => 'nullable|exists:installation_documents,id',
-            'client_type' => 'required|in:personal,empresarial',
+            'client_type' => 'required|in:personal,empresarial,all',
             'is_new_client' => 'nullable|boolean',
             'client_id' => 'required_without:is_new_client|nullable|exists:clients,id',
             'client_name' => 'required_if:is_new_client,1|nullable|string|max:255',
@@ -734,18 +975,24 @@ class TechnicianPortalController extends Controller
             'document_imei_written' => 'nullable|string|max:50',
         ]);
 
+        $resolvedClientType = in_array($validate['client_type'], ['personal', 'empresarial']) ? $validate['client_type'] : 'personal';
+
         if (! empty($validate['is_new_client'])) {
             $client = Client::create([
                 'name' => $validate['client_name'],
-                'client_type' => $validate['client_type'],
+                'client_type' => $resolvedClientType,
             ]);
             $clientId = $client->id;
         } else {
+            $client = Client::find($validate['client_id']);
             $clientId = $validate['client_id'];
+            if ($validate['client_type'] === 'all' && $client?->client_type) {
+                $resolvedClientType = $client->client_type;
+            }
         }
 
         $requiresMonitoringAuth = false;
-        if ($validate['client_type'] === 'empresarial' && ! empty($validate['document_imei_written'])) {
+        if ($resolvedClientType === 'empresarial' && ! empty($validate['document_imei_written'])) {
             $device = GpsDevice::where('imei', $validate['document_imei_written'])->first();
             if ($device) {
                 $requiresMonitoringAuth = true;
@@ -754,10 +1001,10 @@ class TechnicianPortalController extends Controller
 
         $data = [
             'client_id' => $clientId,
-            'client_type' => $validate['client_type'],
+            'client_type' => $resolvedClientType,
             'technical_id' => Auth::id(),
             'document_work_type' => $request->document_work_type,
-            'document_name_alias_text' => $request->document_name_alias_text,
+            'document_name_alias_text' => $request->document_name_alias_text ?: 'Instalación de Sensores',
             'document_device_type' => $request->document_device_type,
             'document_device_model' => $request->document_device_model,
             'document_plate' => $request->document_plate,
@@ -805,14 +1052,19 @@ class TechnicianPortalController extends Controller
         $clientName = Str::slug($installation->client->name ?? 'cliente');
         $vehicleAlias = Str::slug($installation->document_name_alias_text ?? 'vehiculo');
         $folderPath = "installation-documents/{$clientName}/{$vehicleAlias}";
+        $mediaService = app(MediaService::class);
 
         foreach ($fields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $extension = $file->getClientOriginalExtension();
+                $extension = $file->getClientOriginalExtension() ?: 'jpg';
                 $fileName = "{$field}.{$extension}";
-                $file->move(public_path($folderPath), $fileName);
-                $data[$field] = "{$folderPath}/{$fileName}";
+
+                if (! empty($installation->{$field})) {
+                    $mediaService->deleteIfExists($installation->{$field});
+                }
+
+                $data[$field] = $mediaService->savePublicly($file, $folderPath, $fileName);
             } elseif ($request->has($field)) {
                 $data[$field] = $request->input($field);
             }
@@ -928,7 +1180,7 @@ class TechnicianPortalController extends Controller
         $installation = InstallationDocument::findOrFail($id);
         $request->validate([
             'document_vehicle_tachometer' => $installation->document_vehicle_tachometer ? 'nullable|image|max:10240' : 'required|image|max:10240',
-            'document_status_tachometer' => 'required|in:functional,notfunctional',
+            'document_status_tachometer' => 'required|in:functional,non_functional',
         ]);
 
         $data = $this->uploadInstallationFile($request, $installation, ['document_vehicle_tachometer', 'document_status_tachometer']);
@@ -974,14 +1226,14 @@ class TechnicianPortalController extends Controller
             $clientName = Str::slug($installation->client->name ?? 'cliente');
             $vehicleAlias = Str::slug($installation->document_name_alias_text ?? 'vehiculo');
             $folderPath = "installation-documents/{$clientName}/{$vehicleAlias}/sensors";
+            $mediaService = app(MediaService::class);
 
             foreach ($request->input('sensors') as $index => $sensorData) {
                 if ($request->hasFile("sensors.{$index}.photo")) {
                     $file = $request->file("sensors.{$index}.photo");
-                    $extension = $file->getClientOriginalExtension();
+                    $extension = $file->getClientOriginalExtension() ?: 'jpg';
                     $fileName = 'sensor_'.time()."_{$index}.{$extension}";
-                    $file->move(public_path($folderPath), $fileName);
-                    $sensorPath = "{$folderPath}/{$fileName}";
+                    $sensorPath = $mediaService->savePublicly($file, $folderPath, $fileName);
 
                     $sensor = SensorDocumentInstallation::create([
                         'installation_document_id' => $installation->id,
@@ -993,13 +1245,13 @@ class TechnicianPortalController extends Controller
                     if ($request->hasFile("sensors.{$index}.config_photos")) {
                         $sensorNameSlug = Str::slug($sensorData['sensor_type']);
                         foreach ($request->file("sensors.{$index}.config_photos") as $configIndex => $configFile) {
-                            $configExtension = $configFile->getClientOriginalExtension();
+                            $configExtension = $configFile->getClientOriginalExtension() ?: 'jpg';
                             $photoNumber = $configIndex + 1;
                             $configFileName = "{$sensorNameSlug}_config_photo_{$photoNumber}_".time().".{$configExtension}";
-                            $configFile->move(public_path($folderPath), $configFileName);
+                            $configPath = $mediaService->savePublicly($configFile, $folderPath, $configFileName);
 
                             $sensor->configurationPhotos()->create([
-                                'photo_path' => "{$folderPath}/{$configFileName}",
+                                'photo_path' => $configPath,
                             ]);
                         }
                     }
@@ -1019,14 +1271,16 @@ class TechnicianPortalController extends Controller
             return response()->json(['success' => false, 'message' => 'No autorizado para eliminar este sensor.'], 403);
         }
 
+        $mediaService = app(MediaService::class);
+
         // Eliminar fotos si existen
-        if ($sensor->photo_path && file_exists(public_path($sensor->photo_path))) {
-            unlink(public_path($sensor->photo_path));
+        if ($sensor->photo_path) {
+            $mediaService->deleteIfExists($sensor->photo_path);
         }
 
         foreach ($sensor->configurationPhotos as $configPhoto) {
-            if (file_exists(public_path($configPhoto->photo_path))) {
-                unlink(public_path($configPhoto->photo_path));
+            if ($configPhoto->photo_path) {
+                $mediaService->deleteIfExists($configPhoto->photo_path);
             }
             $configPhoto->delete();
         }
@@ -1110,5 +1364,354 @@ class TechnicianPortalController extends Controller
         }
 
         return response()->json(['success' => true, 'redirect' => route('tecnico-portal.index')]);
+    }
+
+    /**
+     * Muestra la vista del Wizard Ligero de Revisión/Mantenimiento.
+     */
+    public function createRevision(Request $request)
+    {
+        $technical_id = Auth::id();
+        $clients = Client::orderBy('name', 'asc')->get();
+
+        $pendingRevision = null;
+        if ($request->filled('id')) {
+            $pendingRevision = InstallationDocument::where('technical_id', $technical_id)
+                ->where('document_work_type', 'revision')
+                ->where('status', 'pending')
+                ->find($request->id);
+        } elseif ($request->has('resume')) {
+            $pendingRevision = InstallationDocument::where('technical_id', $technical_id)
+                ->where('document_work_type', 'revision')
+                ->where('status', 'pending')
+                ->latest()
+                ->first();
+        }
+
+        return view('pages.portal-tecnico.installation.revision', compact('technical_id', 'clients', 'pendingRevision') + [
+            'title' => 'Acta de Revisión y Mantenimiento',
+        ]);
+    }
+
+    /**
+     * Elimina un borrador pendiente de instalación o revisión
+     */
+    public function deletePendingInstallation(InstallationDocument $installation)
+    {
+        if ($installation->technical_id != Auth::id() && ! Auth::user()->hasPermission('installations.view-all')) {
+            return response()->json(['success' => false, 'message' => 'No autorizado'], 403);
+        }
+
+        if (! in_array($installation->status, ['pending', 'draft'])) {
+            return response()->json(['success' => false, 'message' => 'Solo se pueden eliminar actas pendientes o en borrador.'], 422);
+        }
+
+        $installation->sensors()->delete();
+        $installation->delete();
+
+        return response()->json(['success' => true, 'message' => 'Borrador descartado correctamente.']);
+    }
+
+    /**
+     * Paso 1 de Revisión: Identificación de Unidad y Cliente.
+     */
+    public function revisionStepOne(Request $request)
+    {
+        $validate = $request->validate([
+            'document_id' => 'nullable|exists:installation_documents,id',
+            'client_type' => 'required|in:personal,empresarial,all',
+            'client_id' => 'required|exists:clients,id',
+            'document_plate' => 'required|string|max:50',
+            'document_brand' => 'nullable|string|max:100',
+            'document_model' => 'nullable|string|max:100',
+            'document_year' => 'nullable|string|max:20',
+            'document_type' => 'nullable|string|max:100',
+            'document_name_alias_text' => 'nullable|string|max:255',
+            'current_imei' => 'nullable|string|max:50',
+        ]);
+
+        $client = Client::find($validate['client_id']);
+        $resolvedClientType = in_array($validate['client_type'], ['personal', 'empresarial'])
+            ? $validate['client_type']
+            : ($client?->client_type ?: 'personal');
+
+        $data = [
+            'technical_id' => Auth::id(),
+            'client_id' => $validate['client_id'],
+            'client_type' => $resolvedClientType,
+            'document_work_type' => 'revision',
+            'document_plate' => strtoupper(trim($validate['document_plate'])),
+            'document_brand' => $validate['document_brand'] ?? null,
+            'document_model' => $validate['document_model'] ?? null,
+            'document_year' => $validate['document_year'] ?? null,
+            'document_type' => $validate['document_type'] ?? null,
+            'document_name_alias_text' => $validate['document_name_alias_text'] ?: ('Revisión '.strtoupper(trim($validate['document_plate']))),
+            'document_imei_written' => $validate['current_imei'] ?? null,
+            'old_imei' => $validate['current_imei'] ?? null,
+            'status' => 'pending',
+        ];
+
+        if ($request->filled('document_id')) {
+            $installation = InstallationDocument::findOrFail($request->document_id);
+            $installation->update($data);
+        } else {
+            // Reutilizar borrador pendiente existente si es la misma placa y técnico
+            $existingPending = InstallationDocument::where('technical_id', Auth::id())
+                ->where('document_work_type', 'revision')
+                ->where('status', 'pending')
+                ->where('document_plate', strtoupper(trim($validate['document_plate'])))
+                ->latest()
+                ->first();
+
+            if ($existingPending) {
+                $installation = $existingPending;
+                $installation->update($data);
+            } else {
+                $installation = InstallationDocument::create($data);
+                $installation->update([
+                    'folio' => 'REV-'.$installation->technical_id.'-'.$installation->client_id.'-'.$installation->id,
+                ]);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'document_id' => $installation->id,
+        ]);
+    }
+
+    /**
+     * Paso 2 de Revisión: Motivo, Diagnóstico y Causa.
+     */
+    public function revisionStepTwo(Request $request, $id)
+    {
+        $installation = InstallationDocument::findOrFail($id);
+
+        $request->validate([
+            'revision_category' => 'required',
+            'revision_diagnostic' => 'required|string|min:5',
+            'new_imei' => 'nullable|string|max:50',
+            'new_iccid' => 'nullable|string|max:50',
+            'sensor_type' => 'nullable|string|max:100',
+            'sensor_type_custom' => 'nullable|string|max:100',
+            'sensor_serial' => 'nullable|string|max:100',
+        ]);
+
+        $rawCats = $request->input('revision_category');
+        if (is_string($rawCats)) {
+            $rawCats = explode(',', $rawCats);
+        }
+        $categories = is_array($rawCats) ? array_values(array_filter($rawCats)) : [];
+
+        $validCats = ['panic_button', 'relocation', 'device_replacement', 'configuration', 'engine_cut', 'general_maintenance', 'sensors'];
+        $categories = array_values(array_intersect($categories, $validCats));
+
+        if (empty($categories)) {
+            return response()->json(['success' => false, 'message' => 'Debe seleccionar al menos un tipo de revisión.'], 422);
+        }
+
+        $finalSensorType = null;
+        if (in_array('sensors', $categories)) {
+            $finalSensorType = $request->sensor_type === '__other__'
+                ? $request->sensor_type_custom
+                : $request->sensor_type;
+        }
+
+        $updateData = [
+            'revision_category' => $categories,
+            'revision_diagnostic' => $request->revision_diagnostic,
+        ];
+
+        if (in_array('device_replacement', $categories)) {
+            $updateData['new_imei'] = $request->new_imei ? trim($request->new_imei) : null;
+            if ($request->filled('new_iccid')) {
+                $updateData['document_iccid_written'] = trim($request->new_iccid);
+            }
+        }
+
+        $installation->update($updateData);
+
+        if ($finalSensorType) {
+            $sensor = $installation->sensors()->first();
+            if ($sensor) {
+                $sensor->update([
+                    'sensor_type' => $finalSensorType,
+                    'serial_number' => $request->sensor_serial,
+                ]);
+            } else {
+                $installation->sensors()->create([
+                    'sensor_type' => $finalSensorType,
+                    'serial_number' => $request->sensor_serial,
+                ]);
+            }
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Paso 3 de Revisión: Carga de Evidencias Dinámicas.
+     */
+    public function revisionStepThree(Request $request, $id)
+    {
+        $installation = InstallationDocument::findOrFail($id);
+        $categories = (array) ($installation->revision_category ?? []);
+        $mediaService = app(MediaService::class);
+
+        $rules = [
+            'photo_odometer' => $installation->document_vehicle_tachometer ? 'nullable|image|max:10240' : 'required|image|max:10240',
+        ];
+
+        if (in_array('panic_button', $categories)) {
+            $rules['photo_panic_button'] = 'nullable|image|max:10240';
+        }
+        if (in_array('relocation', $categories)) {
+            $rules['photo_new_location'] = 'nullable|image|max:10240';
+        }
+        if (in_array('device_replacement', $categories)) {
+            $rules['photo_old_device'] = 'nullable|image|max:10240';
+            $rules['photo_new_device'] = 'nullable|image|max:10240';
+            $rules['photo_new_iccid'] = 'nullable|image|max:10240';
+        }
+        if (in_array('sensors', $categories)) {
+            $rules['photo_sensor_evidence'] = 'nullable|image|max:10240';
+            $rules['photo_sensor_extra'] = 'nullable|image|max:10240';
+        }
+        if (in_array('engine_cut', $categories)) {
+            $rules['photo_cut_relay'] = 'nullable|image|max:10240';
+        }
+        if (in_array('configuration', $categories)) {
+            $rules['photo_config_evidence'] = 'nullable|image|max:10240';
+        }
+        if (in_array('general_maintenance', $categories)) {
+            $rules['photo_extra'] = 'nullable|image|max:10240';
+        }
+
+        $request->validate($rules);
+
+        $clientSlug = Str::slug($installation->client->name ?? 'cliente');
+        $plateSlug = Str::slug($installation->document_plate ?? 'unidad');
+        $folderPath = "installation-documents/{$clientSlug}/{$plateSlug}/revision";
+
+        $evidences = $installation->revision_evidence_photos ?? [];
+
+        // Odómetro / Tablero general
+        if ($request->hasFile('photo_odometer')) {
+            $file = $request->file('photo_odometer');
+            $ext = $file->getClientOriginalExtension() ?: 'jpg';
+            $saved = $mediaService->savePublicly($file, $folderPath, 'odometro_tablero_'.time().'.'.$ext);
+            $installation->document_vehicle_tachometer = $saved;
+            $installation->document_final_vehicle_tachometer = $saved;
+        }
+
+        // Fotos específicas según categoría
+        $evidenceFields = [
+            'photo_panic_button' => 'boton_panico',
+            'photo_new_location' => 'nueva_ubicacion',
+            'photo_old_device' => 'gps_anterior',
+            'photo_new_device' => 'gps_nuevo',
+            'photo_new_iccid' => 'iccid_simcard_nuevo',
+            'photo_sensor_evidence' => 'sensor_instalado',
+            'photo_sensor_extra' => 'sensor_conexion',
+            'photo_cut_relay' => 'rele_corte',
+            'photo_config_evidence' => 'evidencia_configuracion',
+            'photo_extra' => 'extra',
+        ];
+
+        foreach ($evidenceFields as $inputKey => $labelKey) {
+            if ($request->hasFile($inputKey)) {
+                $file = $request->file($inputKey);
+                $ext = $file->getClientOriginalExtension() ?: 'jpg';
+                $saved = $mediaService->savePublicly($file, $folderPath, $labelKey.'_'.time().'.'.$ext);
+                $evidences[$labelKey] = $saved;
+
+                if ($inputKey === 'photo_new_iccid') {
+                    $installation->document_iccid = $saved;
+                }
+                if ($inputKey === 'photo_new_device') {
+                    $installation->document_imeigps = $saved;
+                }
+                if ($inputKey === 'photo_sensor_evidence') {
+                    $sensor = $installation->sensors()->first();
+                    if ($sensor) {
+                        $sensor->update(['photo_path' => $saved]);
+                    }
+                }
+            }
+        }
+
+        $installation->revision_evidence_photos = $evidences;
+        $installation->save();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Paso 4 de Revisión: Solución, Observaciones Finales y Cierre.
+     */
+    public function revisionStepFour(Request $request, $id)
+    {
+        $installation = InstallationDocument::findOrFail($id);
+
+        $request->validate([
+            'revision_solution' => 'required|string|min:5',
+            'document_observation_general' => 'nullable|string',
+            'test_monitoreo_passed' => 'nullable|boolean',
+        ]);
+
+        $updateData = [
+            'revision_solution' => $request->revision_solution,
+            'document_observation_general' => $request->document_observation_general,
+            'status' => 'completed',
+        ];
+
+        $installation->update($updateData);
+
+        // Si fue cambio de GPS (device_replacement) y se especificó un nuevo IMEI
+        $revCategories = (array) ($installation->revision_category ?? []);
+        if (in_array('device_replacement', $revCategories) && ! empty($installation->new_imei)) {
+            $newDevice = GpsDevice::where('imei', $installation->new_imei)->first();
+            if ($newDevice) {
+                $newDevice->update([
+                    'status' => 'installed',
+                    'vehicle_plate' => $installation->document_plate,
+                    'vehicle_model' => $installation->document_model,
+                ]);
+
+                // Asignar en ClientInventory
+                ClientInventory::updateOrCreate(
+                    [
+                        'client_id' => $installation->client_id,
+                        'itemable_type' => GpsDevice::class,
+                        'itemable_id' => $newDevice->id,
+                    ],
+                    [
+                        'quantity' => 1,
+                        'status' => 'installed',
+                    ]
+                );
+
+                // Si había un GPS anterior, marcarlo para retorno/mantenimiento
+                if (! empty($installation->old_imei)) {
+                    $oldDevice = GpsDevice::where('imei', $installation->old_imei)->first();
+                    if ($oldDevice) {
+                        $oldDevice->update([
+                            'status' => 'to_repair',
+                            'status_reason' => 'Retirado por revisión #'.$installation->id,
+                        ]);
+
+                        ClientInventory::where('client_id', $installation->client_id)
+                            ->where('itemable_type', GpsDevice::class)
+                            ->where('itemable_id', $oldDevice->id)
+                            ->delete();
+                    }
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'redirect' => route('tecnico-portal.installation.show', $installation->id),
+        ]);
     }
 }

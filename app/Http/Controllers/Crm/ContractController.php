@@ -165,32 +165,45 @@ class ContractController extends Controller
             'contract_type_id' => ['required', 'exists:contract_types,id'],
             'amount' => ['required', 'numeric', 'min:0'],
             'start_date' => ['required', 'date'],
+            'next_payment_date' => ['nullable', 'date'],
+            'period_start' => ['nullable', 'date'],
+            'period_end' => ['nullable', 'date'],
 
             // Pago inmediato
             'immediate_payment' => ['nullable', 'string'],
             'payment_method' => ['nullable', 'string', 'max:255'],
             'voucher' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
             'invoice_number' => ['nullable', 'string', 'max:255'],
+            'invoice_date' => ['nullable', 'date'],
             'invoice_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:4096'],
             'payment_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $contractType = ContractType::findOrFail($validated['contract_type_id']);
         $months = (int) ($contractType->billing_period_months ?: 1);
-        $newPaymentDate = Carbon::parse($validated['start_date'])->addMonths($months)->format('Y-m-d');
+        $startDate = Carbon::parse($validated['start_date']);
+        $periodStart = ! empty($validated['period_start']) ? Carbon::parse($validated['period_start']) : $startDate;
+        $periodEnd = ! empty($validated['period_end']) ? Carbon::parse($validated['period_end']) : (! empty($validated['next_payment_date']) ? Carbon::parse($validated['next_payment_date']) : $startDate->copy()->addMonths($months));
+        $newPaymentDate = $periodEnd->format('Y-m-d');
 
         $isPaidImmediately = $request->boolean('immediate_payment');
 
         // Determinar fecha de próximo cobro en el contrato
         $contractNextPaymentDate = $isPaidImmediately ? $newPaymentDate : $validated['start_date'];
 
-        $contrato->update([
+        $contractUpdates = [
             'contract_type_id' => $validated['contract_type_id'],
             'amount' => $validated['amount'],
             'start_date' => $validated['start_date'],
             'next_payment_date' => $contractNextPaymentDate,
             'status' => 'active',
-        ]);
+        ];
+
+        if ($isPaidImmediately && ! empty($validated['invoice_number'])) {
+            $contractUpdates['last_invoiced_at'] = $validated['invoice_date'] ? Carbon::parse($validated['invoice_date']) : now();
+        }
+
+        $contrato->update($contractUpdates);
 
         $client = $contrato->client;
         $plate = $contrato->gpsDevice?->vehicle_plate ?: ($contrato->externalDevice?->vehicle_plate ?: 'N/A');
@@ -200,6 +213,16 @@ class ContractController extends Controller
             $voucherPath = $request->hasFile('voucher') ? $request->file('voucher')->store('vouchers', 'public') : null;
             $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : null;
 
+            if (! $invoicePath && $voucherPath && ! empty($validated['invoice_number'])) {
+                $invoicePath = $voucherPath;
+            } elseif (! $voucherPath && $invoicePath) {
+                $voucherPath = $invoicePath;
+            }
+
+            $totalAmount = (float) $validated['amount'];
+            $subtotal = ! empty($validated['invoice_number']) ? round($totalAmount / 1.15, 2) : $totalAmount;
+            $taxAmount = ! empty($validated['invoice_number']) ? round($totalAmount - $subtotal, 2) : 0;
+
             Payment::create([
                 'client_id' => $client->id,
                 'client_contract_id' => $contrato->id,
@@ -207,14 +230,19 @@ class ContractController extends Controller
                 'vehicle_plate' => $plate,
                 'plan_name' => $contractType->name,
                 'validated_by' => Auth::id(),
-                'amount' => $validated['amount'],
+                'amount' => $totalAmount,
+                'subtotal' => $subtotal,
+                'tax_amount' => $taxAmount,
                 'status' => 'validated',
                 'voucher_path' => $voucherPath,
                 'payment_method' => $request->payment_method ?: 'transferencia',
                 'invoice_number' => $request->invoice_number,
                 'invoice_path' => $invoicePath,
+                'invoice_date' => $validated['invoice_date'] ?? ($request->filled('invoice_number') ? now() : null),
                 'notes' => $request->payment_notes,
-                'period' => 'Renovación '.Carbon::parse($validated['start_date'])->format('m/Y'),
+                'period' => 'Renovación '.$startDate->format('m/Y'),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
                 'due_date' => $validated['start_date'],
                 'validated_at' => now(),
             ]);
@@ -225,8 +253,12 @@ class ContractController extends Controller
             }
             if ($request->invoice_number) {
                 $notes .= ' Factura N° '.$request->invoice_number.'.';
+                if (! empty($validated['invoice_date'])) {
+                    $notes .= ' [Emisión: '.Carbon::parse($validated['invoice_date'])->format('d/m/Y').'].';
+                }
             }
-            $notes .= ' Próximo cobro: '.Carbon::parse($newPaymentDate)->format('d/m/Y').'.';
+            $notes .= ' Cobertura: '.$periodStart->format('d/m/Y').' al '.$periodEnd->format('d/m/Y').'.';
+            $notes .= ' Próximo cobro: '.$periodEnd->format('d/m/Y').'.';
         } else {
             // Generar pago pendiente
             Payment::create([

@@ -43,9 +43,19 @@ class ClientController extends Controller implements HasMiddleware
         // 1. Calcular KPIs Financieros y de Control
         $totalMRR = ClientContract::where('status', 'active')->sum('amount');
 
-        $totalOverdueAmount = ClientContract::where('status', 'active')
-            ->whereDate('next_payment_date', '<', $today)
+        // Sumar cuotas vencidas en payments + contratos vencidos sin cuotas pendientes en payments
+        $pendingPaymentsOverdueSum = Payment::where('status', 'pendiente')
+            ->whereDate('due_date', '<=', $today)
             ->sum('amount');
+
+        $contractsOverdueWithoutPendingPaymentsSum = ClientContract::whereIn('status', ['active', 'suspended'])
+            ->whereDate('next_payment_date', '<', $today)
+            ->whereDoesntHave('payments', function ($pq) use ($today) {
+                $pq->where('status', 'pendiente')->whereDate('due_date', '<=', $today);
+            })
+            ->sum('amount');
+
+        $totalOverdueAmount = $pendingPaymentsOverdueSum + $contractsOverdueWithoutPendingPaymentsSum;
 
         $totalClientsCount = Client::count();
 
@@ -54,15 +64,29 @@ class ClientController extends Controller implements HasMiddleware
             ->count();
 
         // 2. Colecciones de Alertas de Cobro
-        $overdueContracts = ClientContract::with(['client', 'contractType', 'gpsDevice', 'externalDevice'])
-            ->where('status', 'active')
-            ->whereDate('next_payment_date', '<', $today)
+        // Incluye contratos activos y suspendidos cuya fecha esté vencida o tengan cuotas pendientes vencidas en payments
+        $overdueContracts = ClientContract::with(['client', 'contractType', 'gpsDevice', 'externalDevice', 'payments'])
+            ->whereIn('status', ['active', 'suspended'])
+            ->where(function ($q) use ($today) {
+                $q->whereDate('next_payment_date', '<', $today)
+                    ->orWhereHas('payments', function ($pq) use ($today) {
+                        $pq->where('status', 'pendiente')
+                            ->whereDate('due_date', '<=', $today);
+                    });
+            })
             ->orderBy('next_payment_date')
             ->get();
 
-        $upcomingContracts = ClientContract::with(['client', 'contractType', 'gpsDevice', 'externalDevice'])
-            ->where('status', 'active')
-            ->whereBetween('next_payment_date', [$today, $today->copy()->addDays(7)])
+        $upcomingContracts = ClientContract::with(['client', 'contractType', 'gpsDevice', 'externalDevice', 'payments'])
+            ->whereIn('status', ['active', 'suspended'])
+            ->where(function ($q) use ($today) {
+                $q->whereBetween('next_payment_date', [$today, $today->copy()->addDays(7)])
+                    ->orWhereHas('payments', function ($pq) use ($today) {
+                        $pq->where('status', 'pendiente')
+                            ->whereBetween('due_date', [$today, $today->copy()->addDays(7)]);
+                    });
+            })
+            ->whereNotIn('id', $overdueContracts->pluck('id'))
             ->orderBy('next_payment_date')
             ->get();
 

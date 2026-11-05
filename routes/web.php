@@ -48,6 +48,7 @@ use App\Http\Controllers\PwaController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SalesCrmController;
+use App\Http\Controllers\SalesReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SimCardBatchController;
 use App\Http\Controllers\SubscriptionController;
@@ -235,6 +236,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/drops/create', [DistributionController::class, 'createDrop'])->name('drops.create');
         Route::post('/drops', [DistributionController::class, 'storeDrop'])->name('drops.store');
         Route::get('/export-returns', [DistributionReportController::class, 'exportReturnsExcel'])->name('export-returns-excel');
+        Route::get('/export-excel', [DistributionController::class, 'exportExcel'])->name('export-excel');
         Route::get('/print', [DistributionController::class, 'printManifest'])->name('print');
     });
 
@@ -259,6 +261,7 @@ Route::middleware(['auth'])->group(function () {
     })->name('tecnicos.mi-perfil');
 
     // Distribution Points (Ubicaciones)
+    Route::redirect('distribution-points', '/inventory/distribution-points');
     Route::resource('inventory/distribution-points', DistributionPointController::class)->names('distribution-points');
     Route::post('inventory/distribution-points/{distribution_point}/mass-transfer', [DistributionPointController::class, 'massTransfer'])->name('distribution-points.mass-transfer');
 
@@ -332,6 +335,10 @@ Route::middleware(['auth'])->group(function () {
         // Client Installations Report
         Route::get('/client-installations', [ClientInstallationReportController::class, 'index'])->name('client-installations.index');
         Route::get('/client-installations/{client}', [ClientInstallationReportController::class, 'show'])->name('client-installations.show');
+
+        // Sales Report
+        Route::get('/sales', [SalesReportController::class, 'index'])->name('sales.index');
+        Route::get('/sales/export', [SalesReportController::class, 'export'])->name('sales.export');
     });
 
     // ─── Portal del Técnico ───────────────────────────────────────────
@@ -382,12 +389,21 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/step-10/{id}', [TechnicianPortalController::class, 'faseTenDocument'])->name('step10');
             Route::post('/step-11/{id}', [TechnicianPortalController::class, 'faseElevenDocument'])->name('step11');
             Route::delete('/sensor/{id}', [TechnicianPortalController::class, 'deleteSensor'])->name('sensor.delete');
+
+            // ─── Wizard Ligero de Revisiones / Mantenimientos ───
+            Route::get('/revision', [TechnicianPortalController::class, 'createRevision'])->name('revision.create');
+            Route::post('/revision/step-1', [TechnicianPortalController::class, 'revisionStepOne'])->name('revision.step1');
+            Route::post('/revision/step-2/{id}', [TechnicianPortalController::class, 'revisionStepTwo'])->name('revision.step2');
+            Route::post('/revision/step-3/{id}', [TechnicianPortalController::class, 'revisionStepThree'])->name('revision.step3');
+            Route::post('/revision/step-4/{id}', [TechnicianPortalController::class, 'revisionStepFour'])->name('revision.step4');
+            Route::delete('/{installation}/delete-pending', [TechnicianPortalController::class, 'deletePendingInstallation'])->name('delete-pending');
         });
 
     // ─── 4. Módulo Backoffice Actas de Instalación (Monitoreo/Admins) ────
     Route::prefix('admin-installations')->name('installation-documents.')->group(function () {
         Route::get('/', [InstallationDocumentController::class, 'index'])->name('index');
         Route::get('/data', [InstallationDocumentController::class, 'data'])->name('data');
+        Route::get('/stats', [InstallationDocumentController::class, 'stats'])->name('stats');
         Route::get('/{installation}', [InstallationDocumentController::class, 'show'])->name('show');
         Route::get('/{installation}/pdf', [InstallationDocumentController::class, 'downloadPdf'])->name('pdf');
         Route::post('/{installation}/authorize', [InstallationDocumentController::class, 'authorizeInstallation'])->name('authorize');

@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\InstallationDocument;
 use App\Models\User;
+use App\Services\MediaService;
 use App\Services\NotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class InstallationDocumentController extends Controller implements HasMiddleware
 {
@@ -18,7 +19,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:installation_documents.view', only: ['index', 'show', 'data']),
+            new Middleware('can:installation_documents.view', only: ['index', 'show', 'data', 'stats']),
             new Middleware('can:installation_documents.authorize', only: ['authorizeInstallation', 'rejectInstallation']),
             new Middleware('can:installation_documents.manage', only: ['edit', 'update', 'close', 'reassign', 'destroy']),
         ];
@@ -30,25 +31,141 @@ class InstallationDocumentController extends Controller implements HasMiddleware
     public function index()
     {
         return view('pages.installations.index', [
-            'title' => 'Gestión de Instalaciones',
+            'title' => 'Gestión de Instalaciones y Revisiones',
+            'stats' => $this->getStatsMetrics(),
         ]);
     }
 
     /**
-     * AJAX DataTables data endpoint.
+     * Métricas en tiempo real para el panel backoffice (AJAX Polling).
+     */
+    public function stats()
+    {
+        return response()->json($this->getStatsMetrics());
+    }
+
+    /**
+     * Obtiene el resumen de métricas clave.
+     *
+     * @return array<string, int>
+     */
+    protected function getStatsMetrics(): array
+    {
+        return [
+            'total' => InstallationDocument::count(),
+            'revisions' => InstallationDocument::where('document_work_type', 'revision')->count(),
+            'pending_monitoring' => InstallationDocument::where('requires_monitoring_auth', true)
+                ->where('monitoring_authorized', false)
+                ->where('status', '!=', 'cancelled')
+                ->count(),
+            'completed' => InstallationDocument::where('status', 'completed')->count(),
+            'in_progress' => InstallationDocument::whereIn('status', ['draft', 'pending'])->count(),
+        ];
+    }
+
+    /**
+     * AJAX DataTables data endpoint con soporte en tiempo real y filtros completos.
      */
     public function data(Request $request)
     {
         $query = InstallationDocument::with(['client', 'technical'])
             ->select('installation_documents.*')
-            ->when($request->status, fn ($q) => $q->where('installation_documents.status', $request->status))
+            ->when($request->status, function ($q, $status) {
+                if (in_array($status, ['draft', 'pending'])) {
+                    $q->whereIn('installation_documents.status', ['draft', 'pending']);
+                } else {
+                    $q->where('installation_documents.status', $status);
+                }
+            })
             ->when($request->client_type, fn ($q) => $q->where('installation_documents.client_type', $request->client_type))
-            ->when($request->requires_auth, fn ($q) => $q->where('installation_documents.requires_monitoring_auth', true)->where('installation_documents.monitoring_authorized', false));
+            ->when($request->work_type, fn ($q) => $q->where('installation_documents.document_work_type', $request->work_type))
+            ->when($request->revision_category, fn ($q) => $q->where('installation_documents.revision_category', 'like', '%'.$request->revision_category.'%'))
+            ->when($request->monitoring_status, function ($q, $status) {
+                if ($status === 'pending') {
+                    $q->where('installation_documents.requires_monitoring_auth', true)
+                        ->where('installation_documents.monitoring_authorized', false)
+                        ->where('installation_documents.status', '!=', 'cancelled');
+                } elseif ($status === 'authorized') {
+                    $q->where('installation_documents.requires_monitoring_auth', true)
+                        ->where('installation_documents.monitoring_authorized', true);
+                } elseif ($status === 'not_required') {
+                    $q->where('installation_documents.requires_monitoring_auth', false);
+                }
+            });
 
         return datatables()->of($query)
+            ->order(function ($q) use ($request) {
+                // Scope de modelo: Borradores ('draft') y En Progreso ('pending') primero
+                $q->orderByStatusPriority();
+
+                if ($request->has('order') && is_array($request->order)) {
+                    foreach ($request->order as $orderItem) {
+                        $colIndex = $orderItem['column'] ?? null;
+                        $direction = strtolower($orderItem['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
+                        $colName = $request->columns[$colIndex]['name'] ?? null;
+                        if ($colName && in_array($colName, ['created_at', 'updated_at', 'folio', 'document_name_alias_text', 'document_plate', 'status'])) {
+                            $q->orderBy("installation_documents.{$colName}", $direction);
+                        }
+                    }
+                } else {
+                    $q->orderBy('installation_documents.updated_at', 'desc');
+                }
+            })
             ->addIndexColumn()
             ->addColumn('folio_formatted', function ($row) {
                 return $row->folio;
+            })
+            ->addColumn('work_type_badge', function ($row) {
+                if ($row->document_work_type === 'revision') {
+                    $cats = [
+                        'panic_button' => 'Botón Pánico',
+                        'gps_relocation' => 'Reubicación',
+                        'relocation' => 'Reubicación',
+                        'gps_replacement' => 'Cambio GPS',
+                        'device_replacement' => 'Cambio GPS',
+                        'configuration_change' => 'Configuración',
+                        'configuration' => 'Configuración',
+                        'sensor_maintenance' => 'Sensores',
+                        'sensors' => 'Sensores',
+                        'wiring_audio' => 'Cableado/Audio',
+                        'engine_cut' => 'Corte Motor',
+                        'general_checkup' => 'Chequeo Gral.',
+                        'general_maintenance' => 'Mantenimiento Gral.',
+                    ];
+
+                    $rawCats = is_array($row->revision_category)
+                        ? $row->revision_category
+                        : ($row->revision_category ? json_decode($row->revision_category, true) ?? [$row->revision_category] : []);
+
+                    $labels = array_map(function ($cat) use ($cats) {
+                        return $cats[$cat] ?? ucfirst(str_replace('_', ' ', (string) $cat));
+                    }, (array) $rawCats);
+
+                    $catLabel = ! empty($labels) ? implode(', ', $labels) : 'Revisión';
+
+                    return '<div class="flex flex-col gap-1 items-start">
+                        <span class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-black text-amber-700 ring-1 ring-inset ring-amber-700/20 dark:bg-amber-500/10 dark:text-amber-400">
+                            <span class="material-symbols-outlined text-[14px]">build</span> Revisión
+                        </span>
+                        <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 max-w-[130px] truncate" title="'.e($catLabel).'">'.e($catLabel).'</span>
+                    </div>';
+                }
+
+                if ($row->document_work_type === 'migration') {
+                    return '<span class="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-0.5 text-xs font-bold text-purple-700 ring-1 ring-inset ring-purple-700/20 dark:bg-purple-500/10 dark:text-purple-400">
+                        <span class="material-symbols-outlined text-[14px]">swap_horiz</span> Migración
+                    </span>';
+                }
+
+                if ($row->document_work_type === 'sensores') {
+                    return '<span class="inline-flex items-center gap-1 rounded-md bg-cyan-50 px-2 py-0.5 text-xs font-bold text-cyan-700 ring-1 ring-inset ring-cyan-700/20 dark:bg-cyan-500/10 dark:text-cyan-400">
+                        <span class="material-symbols-outlined text-[14px]">sensors</span> Sensores
+                    </span>';
+                }
+
+                return '<span class="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700 ring-1 ring-inset ring-blue-700/20 dark:bg-blue-500/10 dark:text-blue-400">
+                    <span class="material-symbols-outlined text-[14px]">add_circle</span> Instalación
+                </span>';
             })
             ->addColumn('client_name', fn ($row) => $row->client?->name ?? 'N/A')
             ->addColumn('technical_name', fn ($row) => $row->technical?->name ?? 'N/A')
@@ -65,17 +182,19 @@ class InstallationDocumentController extends Controller implements HasMiddleware
             })
             ->addColumn('status_badge', function ($row) {
                 if ($row->requires_monitoring_auth && ! $row->monitoring_authorized) {
-                    return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold border bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400 border-amber-200"><span class="material-symbols-outlined text-[13px]">pending</span> Pend. Autorización</span>';
+                    return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold border bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400 border-amber-200 animate-pulse"><span class="material-symbols-outlined text-[13px]">pending</span> Pend. Autorización</span>';
                 }
 
                 $statusMap = [
                     'completed' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400 border-emerald-200',
                     'pending' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400 border-amber-200',
+                    'draft' => 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border-gray-200 dark:border-gray-700',
                     'cancelled' => 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400 border-red-200',
                 ];
                 $labels = [
                     'completed' => 'Completado',
                     'pending' => 'En Progreso',
+                    'draft' => 'Borrador',
                     'cancelled' => 'Cancelado',
                 ];
                 $class = $statusMap[$row->status] ?? 'bg-gray-100 text-gray-700';
@@ -121,7 +240,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
                         </a>
                     </div>';
             })
-            ->rawColumns(['client_type_badge', 'status_badge', 'actions'])
+            ->rawColumns(['work_type_badge', 'client_type_badge', 'status_badge', 'actions'])
             ->toJson();
     }
 
@@ -168,6 +287,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json(['message' => "Instalación #{$installation->id} autorizada."]);
         }
+
         return back()->with('success', "Instalación #{$installation->id} autorizada. El técnico fue notificado.");
     }
 
@@ -186,6 +306,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json(['message' => "Instalación #{$installation->id} rechazada."]);
         }
+
         return back()->with('error', "Instalación #{$installation->id} rechazada. El técnico fue notificado.");
     }
 
@@ -255,23 +376,26 @@ class InstallationDocumentController extends Controller implements HasMiddleware
 
         $data = collect($validated)->except($photoFields)->toArray();
 
-        $clientName = \Illuminate\Support\Str::slug($installation->client->name ?? 'cliente');
-        $vehicleAlias = \Illuminate\Support\Str::slug($installation->document_name_alias_text ?? 'vehiculo');
+        $clientName = Str::slug($installation->client->name ?? 'cliente');
+        $vehicleAlias = Str::slug($installation->document_name_alias_text ?? 'vehiculo');
         $folderPath = "installation-documents/{$clientName}/{$vehicleAlias}";
 
         foreach ($photoFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $extension = $file->getClientOriginalExtension();
+                $extension = $file->getClientOriginalExtension() ?: 'jpg';
                 $fileName = "{$field}.{$extension}";
 
                 // Remove old file if it exists and is different
-                if ($installation->{$field} && file_exists(public_path($installation->{$field})) && $installation->{$field} !== "{$folderPath}/{$fileName}") {
-                    @unlink(public_path($installation->{$field}));
+                if ($installation->{$field} && $installation->{$field} !== "{$folderPath}/{$fileName}") {
+                    app(MediaService::class)->deleteIfExists($installation->{$field});
                 }
 
-                $file->move(public_path($folderPath), $fileName);
-                $data[$field] = "{$folderPath}/{$fileName}";
+                $data[$field] = app(MediaService::class)->savePublicly(
+                    $file,
+                    $folderPath,
+                    $fileName
+                );
             }
         }
 
@@ -291,6 +415,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json(['message' => "Acta #{$installation->folio} cerrada y marcada como completada."]);
         }
+
         return back()->with('success', "Acta #{$installation->folio} cerrada y marcada como completada.");
     }
 
@@ -325,8 +450,8 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         ];
 
         foreach ($photoFields as $field) {
-            if ($installation->{$field} && file_exists(public_path($installation->{$field}))) {
-                @unlink(public_path($installation->{$field}));
+            if ($installation->{$field}) {
+                app(MediaService::class)->deleteIfExists($installation->{$field});
             }
         }
 
@@ -336,6 +461,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
         if (request()->ajax() || request()->wantsJson()) {
             return response()->json(['message' => "Acta #{$folio} eliminada correctamente."]);
         }
+
         return redirect()->route('installation-documents.index')
             ->with('success', "Acta #{$folio} eliminada correctamente.");
     }

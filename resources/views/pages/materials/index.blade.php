@@ -24,7 +24,7 @@
             this.materialForm.id = material.id;
             this.materialForm.name = material.name;
             this.materialForm.description = material.description;
-            this.materialForm.image_preview = material.image_path ? '/storage/' + material.image_path : null;
+            this.materialForm.image_preview = material.image_path ? '/' + material.image_path.replace(/^\/+/, '') : null;
             this.editMode = true;
             this.showForm = true;
         },

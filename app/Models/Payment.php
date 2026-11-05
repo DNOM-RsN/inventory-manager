@@ -17,13 +17,18 @@ class Payment extends Model
         'plan_name',
         'validated_by',
         'amount',
+        'subtotal',
+        'tax_amount',
         'status',
         'voucher_path',
         'payment_method',
         'invoice_number',
         'invoice_path',
+        'invoice_date',
         'notes',
         'period',
+        'period_start',
+        'period_end',
         'due_date',
         'validated_at',
     ];
@@ -32,7 +37,12 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'subtotal' => 'decimal:2',
+            'tax_amount' => 'decimal:2',
             'due_date' => 'date',
+            'invoice_date' => 'date',
+            'period_start' => 'date',
+            'period_end' => 'date',
             'validated_at' => 'datetime',
         ];
     }

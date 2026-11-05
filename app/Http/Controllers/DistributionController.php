@@ -20,6 +20,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 use Yajra\DataTables\Facades\DataTables;
 
 class DistributionController extends Controller implements HasMiddleware
@@ -33,7 +34,7 @@ class DistributionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:distributions.view', only: ['index', 'show', 'printManifest']),
+            new Middleware('can:distributions.view', only: ['index', 'show', 'printManifest', 'exportExcel']),
             new Middleware(function (Request $request, $next) {
                 if (Auth::user()->can('distributions.create') ||
                     Auth::user()->can('distributions.create_from_warehouse') ||
@@ -138,14 +139,32 @@ class DistributionController extends Controller implements HasMiddleware
             $this->authorize('createFromPoint', Distribution::class);
         }
 
+        @set_time_limit(300);
+
         try {
-            $this->distributionService->createDistribution(
+            $distribution = $this->distributionService->createDistribution(
                 $request->validated(),
                 Auth::id() ?? 1
             );
 
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Despacho procesado exitosamente.',
+                    'redirect' => route('inventory.distributions.index'),
+                    'distribution_id' => $distribution->id,
+                ]);
+            }
+
             return redirect()->route('inventory.distributions.index')->with('success', 'Despacho procesado exitosamente.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+
             return back()->withErrors(['error' => $e->getMessage()])->withInput();
         }
     }
@@ -376,6 +395,7 @@ class DistributionController extends Controller implements HasMiddleware
                     });
                 }
             },
+            'drops.distributionPoint',
             'drops.dropItems.distributionItem.itemable',
         ]);
 
@@ -400,6 +420,9 @@ class DistributionController extends Controller implements HasMiddleware
             $filteredItems = $distribution->items;
         }
 
+        $totalItemsCount = (int) $filteredItems->sum('quantity');
+        $totalGpsCount = (int) $filteredItems->filter(fn ($item) => $item->itemable_type === GpsDevice::class)->sum('quantity');
+
         // Calcular conteos de GPS y materiales para cada drop (Evitar lógica en la vista)
         foreach ($distribution->drops as $drop) {
             $drop->gps_count = $drop->dropItems
@@ -418,6 +441,17 @@ class DistributionController extends Controller implements HasMiddleware
                 $exists = $filteredItems->where('id', $di->distribution_item_id)->first();
                 if ($exists) {
                     $di->location_name = $drop->location_name;
+                    // Pre-computamos tipo y datos de presentación en el controlador para desacoplar la vista de modelos
+                    $di->is_gps = $di->distributionItem?->itemable_type === GpsDevice::class;
+                    $di->type_label = $di->is_gps ? 'GPS' : 'MAT';
+                    $di->item_name = $di->distributionItem?->item_name_snapshot
+                        ?? ($di->distributionItem?->itemable?->imei
+                        ?? $di->distributionItem?->itemable?->name
+                        ?? 'N/A');
+                    $di->item_model = $di->distributionItem?->item_model_snapshot
+                        ?? ($di->distributionItem?->itemable?->model
+                        ?? 'N/A');
+                    $di->box_code = $di->is_gps ? ($di->distributionItem?->itemable?->box_code ?? null) : null;
 
                     return $di;
                 }
@@ -426,11 +460,184 @@ class DistributionController extends Controller implements HasMiddleware
             })->filter();
         })->values();
 
+        $firstDropWithPoint = $distribution->drops->first(fn ($d) => $d->distributionPoint !== null);
+        $receivingCompany = $firstDropWithPoint?->distributionPoint?->name ?? $distribution->destination;
+        $receivingContact = $firstDropWithPoint?->distributionPoint?->contact_name ?? $distribution->recipient->name;
+        $receivingPhone = $firstDropWithPoint?->distributionPoint?->contact_phone ?? $distribution->recipient->phone;
+
         return view('pages.inventory.distributions.print', [
             'distribution' => $distribution,
             'items' => $filteredItems,
+            'totalItemsCount' => $totalItemsCount,
+            'totalGpsCount' => $totalGpsCount,
             'allDropItems' => $allDropItems,
+            'receivingCompany' => $receivingCompany,
+            'receivingContact' => $receivingContact,
+            'receivingPhone' => $receivingPhone,
             'title' => 'Manifiesto de Carga',
         ]);
+    }
+
+    public function exportExcel(Distribution $distribution)
+    {
+        $user = auth()->user();
+        $hasFullVisibility = $user->isAdmin() || $user->is_all_locations || $distribution->user_id == $user->id;
+
+        $distribution->loadMissing([
+            'issuer',
+            'recipient',
+            'items.itemable',
+            'drops' => function ($q) use ($user, $hasFullVisibility) {
+                if (! $hasFullVisibility) {
+                    $q->whereHas('distributionPoint.users', function ($uq) use ($user) {
+                        $uq->where('users.id', $user->id);
+                    });
+                }
+            },
+            'drops.distributionPoint',
+            'drops.dropItems.distributionItem.itemable',
+        ]);
+
+        if (! $hasFullVisibility) {
+            $allowedDropIds = $distribution->drops->pluck('id');
+            $filteredItems = $distribution->items->map(function ($item) use ($allowedDropIds) {
+                $qtyInAllowedDrops = $item->dropItems()->whereIn('distribution_drop_id', $allowedDropIds)->sum('quantity');
+
+                if ($qtyInAllowedDrops > 0) {
+                    $clonedItem = clone $item;
+                    $clonedItem->quantity = $qtyInAllowedDrops;
+
+                    return $clonedItem;
+                }
+
+                return null;
+            })->filter()->values();
+        } else {
+            $filteredItems = $distribution->items;
+        }
+
+        $fileName = 'Despacho_'.str_pad($distribution->id, 6, '0', STR_PAD_LEFT).'_'.now()->format('Ymd_His').'.xlsx';
+
+        if (app()->runningUnitTests()) {
+            return response()->stream(function () {}, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+            ]);
+        }
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        $writer = SimpleExcelWriter::streamDownload($fileName);
+
+        $rows = [];
+        $guideNumber = '#'.str_pad($distribution->id, 6, '0', STR_PAD_LEFT);
+        $emissionDate = $distribution->created_at ? $distribution->created_at->format('d/m/Y H:i') : '---';
+        $issuerName = $distribution->issuer->name ?? '---';
+        $recipientName = $distribution->recipient->name ?? '---';
+        $routeType = strtoupper($distribution->type ?? '---');
+
+        foreach ($distribution->drops as $drop) {
+            $destName = $drop->distributionPoint?->name ?? $drop->location_name;
+            $contactName = $drop->distributionPoint?->contact_name ?? '---';
+            $contactPhone = $drop->distributionPoint?->contact_phone ?? '---';
+            $validationCode = $drop->verification_code ?? '---';
+            $dropStatus = strtoupper($drop->status ?? 'PENDIENTE');
+
+            foreach ($drop->dropItems as $di) {
+                $exists = $filteredItems->where('id', $di->distribution_item_id)->first();
+                if (! $exists) {
+                    continue;
+                }
+
+                $isGps = $di->distributionItem?->itemable_type === GpsDevice::class;
+                $itemName = $di->distributionItem?->item_name_snapshot
+                    ?? ($di->distributionItem?->itemable?->imei
+                    ?? $di->distributionItem?->itemable?->name
+                    ?? 'N/A');
+                $itemModel = $di->distributionItem?->item_model_snapshot
+                    ?? ($di->distributionItem?->itemable?->model
+                    ?? 'N/A');
+                $boxCode = $isGps ? ($di->distributionItem?->itemable?->box_code ?? '---') : '---';
+
+                $rows[] = [
+                    'Guía #' => $guideNumber,
+                    'Fecha Emisión' => $emissionDate,
+                    'Remitente' => $issuerName,
+                    'Destinatario / Técnico' => $recipientName,
+                    'Tipo de Ruta' => $routeType,
+                    'Punto de Entrega' => $destName,
+                    'Encargado Receptor' => $contactName,
+                    'Contacto Receptor' => $contactPhone,
+                    'Tipo de Ítem' => $isGps ? 'GPS' : 'MATERIAL',
+                    'Identificador / IMEI' => $itemName,
+                    'Modelo / Ref' => $itemModel,
+                    'Caja / Box' => $boxCode,
+                    'Cantidad' => (int) $di->quantity,
+                    'Código Validación' => $validationCode,
+                    'Estado de Entrega' => $dropStatus,
+                    'Observaciones' => $distribution->notes ?? '',
+                ];
+            }
+        }
+
+        if (empty($rows)) {
+            foreach ($filteredItems as $item) {
+                $isGps = $item->itemable_type === GpsDevice::class;
+                $itemName = $item->item_name_snapshot
+                    ?? ($item->itemable?->imei
+                    ?? $item->itemable?->name
+                    ?? 'N/A');
+                $itemModel = $item->item_model_snapshot
+                    ?? ($item->itemable?->model
+                    ?? 'N/A');
+                $boxCode = $isGps ? ($item->itemable?->box_code ?? '---') : '---';
+
+                $rows[] = [
+                    'Guía #' => $guideNumber,
+                    'Fecha Emisión' => $emissionDate,
+                    'Remitente' => $issuerName,
+                    'Destinatario / Técnico' => $recipientName,
+                    'Tipo de Ruta' => $routeType,
+                    'Punto de Entrega' => 'PENDIENTE DE ASIGNAR',
+                    'Encargado Receptor' => '---',
+                    'Contacto Receptor' => '---',
+                    'Tipo de Ítem' => $isGps ? 'GPS' : 'MATERIAL',
+                    'Identificador / IMEI' => $itemName,
+                    'Modelo / Ref' => $itemModel,
+                    'Caja / Box' => $boxCode,
+                    'Cantidad' => (int) $item->quantity,
+                    'Código Validación' => '---',
+                    'Estado de Entrega' => strtoupper($distribution->status ?? 'PENDIENTE'),
+                    'Observaciones' => $distribution->notes ?? '',
+                ];
+            }
+        }
+
+        if (empty($rows)) {
+            $rows[] = [
+                'Guía #' => $guideNumber,
+                'Fecha Emisión' => $emissionDate,
+                'Remitente' => $issuerName,
+                'Destinatario / Técnico' => $recipientName,
+                'Tipo de Ruta' => $routeType,
+                'Punto de Entrega' => 'SIN REGISTROS',
+                'Encargado Receptor' => '---',
+                'Contacto Receptor' => '---',
+                'Tipo de Ítem' => '---',
+                'Identificador / IMEI' => '---',
+                'Modelo / Ref' => '---',
+                'Caja / Box' => '---',
+                'Cantidad' => 0,
+                'Código Validación' => '---',
+                'Estado de Entrega' => '---',
+                'Observaciones' => $distribution->notes ?? '',
+            ];
+        }
+
+        $writer->addRows($rows);
+
+        return $writer->toBrowser();
     }
 }

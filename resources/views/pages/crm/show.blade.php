@@ -187,6 +187,13 @@
                                             <span
                                                 class="font-bold text-indigo-600 dark:text-indigo-400">{{ $latestContract->gpsDevice->vehicle_plate ?: 'N/A' }}</span>
                                         </div>
+                                        @if ($latestContract->gpsDevice->vehicle_alias)
+                                            <div class="flex justify-between">
+                                                <span class="text-gray-400 font-bold">Alias:</span>
+                                                <span
+                                                    class="font-bold text-indigo-700 dark:text-indigo-300">{{ $latestContract->gpsDevice->vehicle_alias }}</span>
+                                            </div>
+                                        @endif
                                         <div class="flex justify-between">
                                             <span class="text-gray-400 font-bold">Vehículo:</span>
                                             <span
@@ -203,6 +210,13 @@
                                             <span
                                                 class="font-bold text-indigo-600 dark:text-indigo-400">{{ $latestContract->externalDevice->vehicle_plate ?: 'N/A' }}</span>
                                         </div>
+                                        @if ($latestContract->externalDevice->vehicle_alias)
+                                            <div class="flex justify-between">
+                                                <span class="text-gray-400 font-bold">Alias:</span>
+                                                <span
+                                                    class="font-bold text-indigo-700 dark:text-indigo-300">{{ $latestContract->externalDevice->vehicle_alias }}</span>
+                                            </div>
+                                        @endif
                                         <div class="flex justify-between">
                                             <span class="text-gray-400 font-bold">Vehículo:</span>
                                             <span
@@ -331,22 +345,19 @@
                                 class="rounded-2xl bg-gray-50 dark:bg-gray-900/50 p-4 border border-gray-100 dark:border-gray-800 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                                 <div>
                                     <span
-                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5">🏢
-                                        Compañía</span>
+                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5"><span class="material-symbols-outlined text-[12px] align-middle text-gray-400">corporate_fare</span> Compañía</span>
                                     <span
                                         class="font-bold text-gray-700 dark:text-gray-300">{{ $client->platform_company }}</span>
                                 </div>
                                 <div>
                                     <span
-                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5">🌐
-                                        Plataforma</span>
+                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5"><span class="material-symbols-outlined text-[12px] align-middle text-gray-400">language</span> Plataforma</span>
                                     <span
                                         class="font-bold text-gray-700 dark:text-gray-300">{{ $client->platform_url }}</span>
                                 </div>
                                 <div class="col-span-2 overflow-hidden truncate" title="{{ $client->platform_pc_url }}">
                                     <span
-                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5">💻
-                                        Enlace PC</span>
+                                        class="block text-gray-400 font-bold uppercase tracking-wider text-[9px] mb-0.5"><span class="material-symbols-outlined text-[12px] align-middle text-gray-400">laptop</span> Enlace PC</span>
                                     <a href="{{ $client->platform_pc_url }}" target="_blank"
                                         class="font-bold text-brand-600 hover:underline flex items-center gap-1">
                                         {{ Str::limit($client->platform_pc_url, 30) }}
@@ -359,8 +370,7 @@
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div>
-                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500">👤
-                                        Usuario</label>
+                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500"><span class="material-symbols-outlined text-[14px] align-middle text-gray-400">person</span> Usuario</label>
                                     <div class="relative flex items-center">
                                         <input type="text" name="platform_username" id="platform_username"
                                             value="{{ $client->platform_username }}" required
@@ -373,8 +383,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500">🔑
-                                        Contraseña</label>
+                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500"><span class="material-symbols-outlined text-[14px] align-middle text-gray-400">key</span> Contraseña</label>
                                     <div class="relative flex items-center">
                                         <input type="text" name="platform_password" id="platform_password"
                                             value="{{ $client->platform_password }}" required
@@ -387,8 +396,7 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500" title="Código para registrar el dispositivo GPS (Placa o VIN)">🔢
-                                        Código Disp.</label>
+                                    <label class="mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500" title="Código para registrar el dispositivo GPS (Placa o VIN)"><span class="material-symbols-outlined text-[14px] align-middle text-gray-400">pin</span> Código Disp.</label>
                                     <div class="relative flex items-center">
                                         <input type="text" name="platform_code" id="platform_code"
                                             x-model="contractCodes[selectedContract]" required
@@ -558,6 +566,12 @@
                                                     <div class="text-xs font-semibold text-gray-700 dark:text-gray-300">
                                                         {{ $payment->period ?: $payment->concept ?? 'Cuota de Servicio' }}
                                                     </div>
+                                                    @if ($payment->notes)
+                                                        <div class="mt-1 flex items-start gap-1 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-850 p-1.5 rounded border border-gray-150 dark:border-gray-700">
+                                                            <span class="material-symbols-outlined text-[13px] text-amber-500 shrink-0 mt-0.5">sticky_note_2</span>
+                                                            <span class="break-words">{{ $payment->notes }}</span>
+                                                        </div>
+                                                    @endif
                                                     @if ($payment->payment_method)
                                                         <div
                                                             class="text-[9px] text-gray-400 uppercase font-bold tracking-tight">
@@ -791,16 +805,49 @@
                                     </div>
 
                                     <div>
-                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">N° Factura</label>
-                                        <input type="text" name="invoice_number" required placeholder="000-001-01-xxxx"
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">N° Factura (Opcional)</label>
+                                        <input type="text" name="invoice_number" placeholder="000-001-01-xxxx"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Comprobante (Opcional)</label>
-                                    <input type="file" name="voucher" accept="image/*,application/pdf"
-                                        class="w-full text-sm text-gray-500 file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400 dark:hover:file:bg-brand-500/20">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Desde</label>
+                                        <input type="date" name="period_start" value="{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->format('Y-m-d') : now()->format('Y-m-d') }}"
+                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                                    </div>
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Hasta (Próximo Cobro)</label>
+                                        <input type="date" name="period_end" value="{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->addMonth()->format('Y-m-d') : now()->addMonth()->format('Y-m-d') }}"
+                                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" x-data="{ separateInvoice: false }">
+                                    <div>
+                                        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                                        <input type="file" name="voucher" accept="image/*,application/pdf"
+                                            class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                        <p class="text-[10px] text-gray-400 mt-1">Sube el comprobante bancario o foto/PDF de la factura.</p>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-400">Factura Independiente</label>
+                                            <label class="text-[10px] text-brand-600 dark:text-brand-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                                <input type="checkbox" x-model="separateInvoice" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                                <span>¿Archivo por separado?</span>
+                                            </label>
+                                        </div>
+                                        <div x-show="separateInvoice" x-transition>
+                                            <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                                class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                        </div>
+                                        <div x-show="!separateInvoice" class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-lg border border-dashed border-gray-200 dark:border-gray-700">
+                                            <span class="material-symbols-outlined text-sm text-brand-500">check_circle</span>
+                                            <span>Se usará el mismo comprobante/foto adjunto como respaldo.</span>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div>

@@ -93,7 +93,7 @@
                                         </td>
                                         <td class="px-4 py-2">
                                             @if($item->evidence_photo_path)
-                                                <a href="{{ asset('storage/' . $item->evidence_photo_path) }}" target="_blank" class="text-blue-500 hover:underline text-xs block mb-1">Ver foto actual</a>
+                                                <a href="{{ media_url($item->evidence_photo_path) }}" target="_blank" class="text-blue-500 hover:underline text-xs block mb-1">Ver foto actual</a>
                                             @endif
                                             @if($task->status !== 'completed')
                                                 <input type="file" name="usages[{{ $item->id }}][evidence_photo]" accept="image/*" class="text-xs w-full text-gray-500">

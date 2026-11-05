@@ -164,12 +164,34 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
                             @foreach ($alertContracts as $contract)
                                 @php
-                                    $isOverdue = $contract->next_payment_date && $contract->next_payment_date->copy()->startOfDay()->isBefore(now()->startOfDay());
-                                    $isToday = $contract->next_payment_date && $contract->next_payment_date->copy()->startOfDay()->isSameDay(now()->startOfDay());
+                                    $pendingOverduePayments = $contract->relationLoaded('payments')
+                                        ? $contract->payments->where('status', 'pendiente')->filter(fn($p) => $p->due_date && $p->due_date->copy()->startOfDay()->isBefore(now()->startOfDay()))
+                                        : $contract->payments()->where('status', 'pendiente')->whereDate('due_date', '<', now())->get();
+
+                                    $hasPendingOverdue = $pendingOverduePayments->isNotEmpty();
+                                    $firstOverduePayment = $pendingOverduePayments->sortBy('due_date')->first();
+
+                                    $contractDateOverdue = $contract->next_payment_date && $contract->next_payment_date->copy()->startOfDay()->isBefore(now()->startOfDay());
+                                    $isOverdue = $hasPendingOverdue || $contractDateOverdue;
+
+                                    $isToday = (!$isOverdue) && (
+                                        ($contract->next_payment_date && $contract->next_payment_date->copy()->startOfDay()->isSameDay(now()->startOfDay()))
+                                        || ($contract->relationLoaded('payments') && $contract->payments->where('status', 'pendiente')->contains(fn($p) => $p->due_date && $p->due_date->copy()->startOfDay()->isSameDay(now()->startOfDay())))
+                                    );
+
+                                    $displayAmount = $hasPendingOverdue ? $pendingOverduePayments->sum('amount') : $contract->amount;
+                                    $effectiveDueDate = $hasPendingOverdue ? $firstOverduePayment->due_date : $contract->next_payment_date;
+                                    $cuotaPeriodo = $hasPendingOverdue ? $firstOverduePayment->period : null;
+                                    $isSuspended = $contract->status === 'suspended';
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors">
                                     <td class="px-6 py-4">
-                                        <div class="font-bold text-gray-900 dark:text-white text-sm">{{ $contract->client->name }}</div>
+                                        <div class="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-1.5">
+                                            {{ $contract->client->name }}
+                                            @if($isSuspended)
+                                                <span class="inline-flex items-center rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-black uppercase text-red-700 dark:bg-red-900/30 dark:text-red-400">Suspendido</span>
+                                            @endif
+                                        </div>
                                         <div class="text-xs text-gray-400 mt-1 flex items-center gap-1.5">
                                             @if ($contract->client->whatsapp_number)
                                                 <a href="https://wa.me/{{ preg_replace('/\D/', '', $contract->client->whatsapp_number) }}" target="_blank"
@@ -190,35 +212,43 @@
                                     </td>
                                     <td class="px-6 py-4">
                                         <div class="font-bold text-xs text-gray-800 dark:text-gray-200">{{ $contract->contractType->name }}</div>
-                                        <div class="text-[9px] font-bold text-gray-400 uppercase mt-0.5">Ciclo: {{ $contract->contractType->billing_period_months }} Mes(es)</div>
+                                        @if($cuotaPeriodo)
+                                            <div class="text-[9px] font-bold text-red-500 uppercase mt-0.5">{{ $cuotaPeriodo }}</div>
+                                        @else
+                                            <div class="text-[9px] font-bold text-gray-400 uppercase mt-0.5">Ciclo: {{ $contract->contractType->billing_period_months }} Mes(es)</div>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 font-black {{ $isOverdue ? 'text-red-650 dark:text-red-400' : 'text-gray-900 dark:text-white' }}">
-                                        {{ app_setting('currency_symbol', 'L.') }} {{ number_format($contract->amount, 2) }}
+                                        {{ app_setting('currency_symbol', 'L.') }} {{ number_format($displayAmount, 2) }}
                                     </td>
                                     <td class="px-6 py-4 text-xs font-bold {{ $isOverdue ? 'text-red-500' : 'text-gray-700 dark:text-gray-300' }}">
-                                        <span class="hidden">{{ $contract->next_payment_date->format('Ymd') }}</span>
-                                        {{ $contract->next_payment_date->format('d/m/Y') }}
-                                        
-                                        @if($isOverdue)
-                                            <span class="block text-[9px] font-medium text-red-400 mt-0.5">Vencido ({{ $contract->next_payment_date->diffForHumans() }})</span>
-                                        @elseif($isToday)
-                                            <span class="inline-flex items-center bg-amber-100 text-amber-800 text-[9px] font-black uppercase px-1 rounded ml-1 animate-pulse">Vence Hoy</span>
+                                        @if($effectiveDueDate)
+                                            <span class="hidden">{{ $effectiveDueDate->format('Ymd') }}</span>
+                                            {{ $effectiveDueDate->format('d/m/Y') }}
+
+                                            @if($isOverdue)
+                                                <span class="block text-[9px] font-medium text-red-400 mt-0.5">Vencido ({{ $effectiveDueDate->diffForHumans() }})</span>
+                                            @elseif($isToday)
+                                                <span class="inline-flex items-center bg-amber-100 text-amber-800 text-[9px] font-black uppercase px-1 rounded ml-1 animate-pulse">Vence Hoy</span>
+                                            @else
+                                                <span class="block text-[9px] font-medium text-gray-400 mt-0.5">Próximo Vencimiento</span>
+                                            @endif
                                         @else
-                                            <span class="block text-[9px] font-medium text-gray-400 mt-0.5">Próximo Vencimiento</span>
+                                            <span class="text-gray-400">Sin fecha</span>
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 text-right no-export">
                                         <div class="flex flex-wrap items-center justify-end gap-2">
                                             @if($contract->client->whatsapp_number)
                                                 <button type="button" 
-                                                    @click="cobrarContrato({{ $contract->client->id }}, '{{ addslashes($contract->client->name) }}', '{{ number_format($contract->amount, 2) }}')"
+                                                    @click="cobrarContrato({{ $contract->client->id }}, '{{ addslashes($contract->client->name) }}', '{{ number_format($displayAmount, 2) }}')"
                                                     class="inline-flex items-center gap-1 rounded-xl border border-emerald-250 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-555/30 dark:bg-emerald-500/10 dark:text-emerald-400"
                                                     title="Enviar recordatorio por WhatsApp">
                                                     <span class="material-symbols-outlined text-sm font-bold">send</span>
                                                     {{ $isOverdue ? 'Cobrar' : 'Avisar' }}
                                                 </button>
                                             @endif
-                                            <button type="button" @click="openPaymentModal({{ $contract->id }}, '{{ addslashes($contract->client->name) }}', '{{ $contract->amount }}')"
+                                            <button type="button" @click="openPaymentModal({{ $contract->id }}, '{{ addslashes($contract->client->name) }}', '{{ $displayAmount }}')"
                                                 class="inline-flex items-center gap-1 rounded-xl bg-indigo-655 px-3 py-1.5 text-[10px] font-black uppercase text-white shadow hover:bg-indigo-700 transition-colors">
                                                 <span class="material-symbols-outlined text-sm">add_card</span>
                                                 Registrar Pago
@@ -410,7 +440,13 @@
                                         {{ $payment->client->name }}
                                     </td>
                                     <td class="px-6 py-4 text-xs font-medium text-gray-700 dark:text-gray-300">
-                                        {{ $payment->period }}
+                                        <div class="font-bold text-gray-800 dark:text-gray-200">{{ $payment->period }}</div>
+                                        @if ($payment->notes)
+                                            <div class="mt-1 flex items-start gap-1 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 p-1.5 rounded border border-gray-150 dark:border-gray-700">
+                                                <span class="material-symbols-outlined text-xs text-amber-500 shrink-0 mt-0.5">sticky_note_2</span>
+                                                <span class="break-words">{{ $payment->notes }}</span>
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 font-black text-emerald-650 dark:text-emerald-450">
                                         {{ app_setting('currency_symbol', 'L.') }} {{ number_format($payment->amount, 2) }}
@@ -746,22 +782,43 @@
                         </div>
 
                         <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">N° Factura</label>
-                            <input type="text" name="invoice_number" required placeholder="000-001-01-xxxx"
+                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">N° Factura (Opcional)</label>
+                            <input type="text" name="invoice_number" placeholder="000-001-01-xxxx"
                                 class="w-full rounded-xl border border-gray-250 bg-gray-50/50 px-3 py-2.5 text-sm font-semibold text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600">
                         </div>
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Comprobante de Pago (Imagen/PDF)</label>
-                        <input type="file" name="voucher" accept="image/*,application/pdf"
-                            class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Notas / Observaciones del Pago</label>
+                        <textarea name="notes" rows="2" placeholder="Observaciones sobre el pago, número de depósito, banco, etc."
+                            class="w-full rounded-xl border border-gray-250 bg-gray-50/50 p-2.5 text-xs text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600 outline-none"></textarea>
                     </div>
 
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Factura Escaneada / PDF (Opcional)</label>
-                        <input type="file" name="invoice_file" accept="image/*,application/pdf"
-                            class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                    <div class="space-y-3" x-data="{ separateInvoice: false }">
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                            <input type="file" name="voucher" accept="image/*,application/pdf"
+                                class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            <p class="text-[10px] text-gray-400">Sube el comprobante bancario o foto/PDF de la factura.</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Factura Independiente</label>
+                                <label class="text-[10px] text-indigo-600 dark:text-indigo-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                    <input type="checkbox" x-model="separateInvoice" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span>¿Archivo por separado?</span>
+                                </label>
+                            </div>
+                            <div x-show="separateInvoice" x-transition>
+                                <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                    class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            </div>
+                            <div x-show="!separateInvoice" class="flex items-center gap-2 text-[10px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2 rounded-lg border border-dashed border-gray-200 dark:border-gray-700">
+                                <span class="material-symbols-outlined text-xs text-indigo-500">check_circle</span>
+                                <span>Se usará el mismo comprobante/foto adjunto como respaldo.</span>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="pt-3 border-t border-gray-150 dark:border-gray-700 flex justify-end gap-2.5">

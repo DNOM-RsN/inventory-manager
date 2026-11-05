@@ -35,8 +35,9 @@ class ClientController extends Controller implements HasMiddleware
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'client_type' => 'required|in:personal,empresarial',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:20',
             'whatsapp_number' => 'nullable|string|max:20',
@@ -45,7 +46,7 @@ class ClientController extends Controller implements HasMiddleware
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        Client::create($request->all());
+        Client::create($validated);
 
         return redirect()->route('clients.index')->with('success', 'Cliente creado exitosamente.');
     }
@@ -68,8 +69,9 @@ class ClientController extends Controller implements HasMiddleware
     public function update(Request $request, string $id)
     {
         $client = Client::findOrFail($id);
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'client_type' => 'required|in:personal,empresarial',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:20',
             'whatsapp_number' => 'nullable|string|max:20',
@@ -78,7 +80,7 @@ class ClientController extends Controller implements HasMiddleware
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $client->update($request->all());
+        $client->update($validated);
 
         return redirect()->route('clients.index')->with('success', 'Cliente actualizado exitosamente.');
     }
@@ -91,9 +93,10 @@ class ClientController extends Controller implements HasMiddleware
 
         return datatables()->of($query)
             ->addColumn('status_badge', function ($client) {
-                if (!$client->is_active) {
+                if (! $client->is_active) {
                     return '<span class="ml-2 inline-flex items-center rounded bg-red-100 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-red-800 dark:bg-red-500/20 dark:text-red-400">Inactivo</span>';
                 }
+
                 return '';
             })
             ->addColumn('client_type_html', function ($client) {
@@ -106,60 +109,63 @@ class ClientController extends Controller implements HasMiddleware
             ->addColumn('contact', function ($client) {
                 $html = '';
                 if ($client->email) {
-                    $html .= '<div class="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300 font-bold"><span class="material-symbols-outlined text-[13px] text-brand-500">mail</span>' . $client->email . '</div>';
+                    $html .= '<div class="flex items-center gap-1.5 text-[11px] text-gray-600 dark:text-gray-300 font-bold"><span class="material-symbols-outlined text-[13px] text-brand-500">mail</span>'.$client->email.'</div>';
                 } else {
                     $html .= '<span class="text-[11px] text-gray-400 font-medium block">N/A</span>';
                 }
-                
+
                 if ($client->phone || $client->whatsapp_number) {
-                    $html .= '<div class="flex items-center gap-1.5 text-[11px] text-gray-500 font-bold mt-1"><span class="material-symbols-outlined text-[13px]">call</span>' . ($client->phone ?: $client->whatsapp_number) . '</div>';
+                    $html .= '<div class="flex items-center gap-1.5 text-[11px] text-gray-500 font-bold mt-1"><span class="material-symbols-outlined text-[13px]">call</span>'.($client->phone ?: $client->whatsapp_number).'</div>';
                 }
+
                 return $html;
             })
             ->addColumn('services_count', function ($client) {
                 $count = $client->contracts->count();
                 $color = $count > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400';
-                return '<span class="font-black text-sm ' . $color . '">' . $count . '</span>';
+
+                return '<span class="font-black text-sm '.$color.'">'.$count.'</span>';
             })
             ->addColumn('actions', function ($client) {
                 $actionsHtml = '<div class="flex items-center justify-end gap-2">';
-                
+
                 // Servicios Button
-                $servicesJson = htmlspecialchars(json_encode($client->contracts->map(function($c) {
+                $servicesJson = htmlspecialchars(json_encode($client->contracts->map(function ($c) {
                     $plate = 'N/A';
                     if ($c->gpsDevice) {
                         $plate = $c->gpsDevice->vehicle_plate ?? 'S/P';
                     } elseif ($c->externalDevice) {
                         $plate = $c->externalDevice->vehicle_plate ?? 'S/P';
                     }
-                    
+
                     return [
                         'id' => $c->id,
                         'plan' => $c->contractType ? $c->contractType->name : 'Servicio Activo',
                         'plate' => $plate,
                         'amount' => $c->amount ?? 0,
-                        'next_payment' => $c->next_payment_date ? $c->next_payment_date->format(app_setting('date_format', 'Y-m-d')) : 'Pendiente'
+                        'next_payment' => $c->next_payment_date ? $c->next_payment_date->format(app_setting('date_format', 'Y-m-d')) : 'Pendiente',
                     ];
                 })), ENT_QUOTES, 'UTF-8');
 
                 if ($client->contracts->count() > 0) {
-                    $actionsHtml .= '<button type="button" onclick="viewClientServices(' . $client->id . ', \'' . addslashes($client->name) . '\', \'' . route('crm.show', $client) . '\', this.getAttribute(\'data-services\'))" data-services="' . $servicesJson . '" class="text-gray-400 hover:text-indigo-500 transition-colors" title="Ver Servicios"><span class="material-symbols-outlined text-[20px]">cases</span></button>';
+                    $actionsHtml .= '<button type="button" onclick="viewClientServices('.$client->id.', \''.addslashes($client->name).'\', \''.route('crm.show', $client).'\', this.getAttribute(\'data-services\'))" data-services="'.$servicesJson.'" class="text-gray-400 hover:text-indigo-500 transition-colors" title="Ver Servicios"><span class="material-symbols-outlined text-[20px]">cases</span></button>';
                 }
 
                 // Edit
-                $actionsHtml .= '<a href="' . route('clients.edit', $client) . '" class="text-gray-400 hover:text-brand-500 transition-colors" title="Editar"><span class="material-symbols-outlined text-[20px]">edit</span></a>';
-                
+                $actionsHtml .= '<a href="'.route('clients.edit', $client).'" class="text-gray-400 hover:text-brand-500 transition-colors" title="Editar"><span class="material-symbols-outlined text-[20px]">edit</span></a>';
+
                 // View
-                $actionsHtml .= '<a href="' . route('clients.show', $client) . '" class="text-gray-400 hover:text-blue-500 transition-colors" title="Ver Detalles"><span class="material-symbols-outlined text-[20px]">visibility</span></a>';
+                $actionsHtml .= '<a href="'.route('clients.show', $client).'" class="text-gray-400 hover:text-blue-500 transition-colors" title="Ver Detalles"><span class="material-symbols-outlined text-[20px]">visibility</span></a>';
 
                 // Delete
-                $actionsHtml .= '<form action="' . route('clients.destroy', $client) . '" method="POST" onsubmit="return confirm(\'¿Está seguro de eliminar a este cliente?\');" class="inline m-0 p-0">';
+                $actionsHtml .= '<form action="'.route('clients.destroy', $client).'" method="POST" onsubmit="return confirm(\'¿Está seguro de eliminar a este cliente?\');" class="inline m-0 p-0">';
                 $actionsHtml .= csrf_field();
                 $actionsHtml .= method_field('DELETE');
                 $actionsHtml .= '<button type="submit" class="text-gray-400 hover:text-red-500 transition-colors" title="Eliminar"><span class="material-symbols-outlined text-[20px]">delete</span></button>';
                 $actionsHtml .= '</form>';
 
                 $actionsHtml .= '</div>';
+
                 return $actionsHtml;
             })
             ->rawColumns(['status_badge', 'client_type_html', 'contact', 'services_count', 'actions'])
