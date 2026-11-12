@@ -49,7 +49,7 @@
                                 <strong>Motivo:</strong> {{ $sale->void_reason }}
                             </p>
                             <p class="text-xs text-red-500 dark:text-red-500 mt-1">
-                                Anulada el {{ $sale->voided_at->format('d/m/Y H:i') }}
+                                Anulada el {{ $sale->voided_at ? ($sale->voided_at instanceof \Carbon\CarbonInterface ? $sale->voided_at->format('d/m/Y H:i') : \Carbon\Carbon::parse($sale->voided_at)->format('d/m/Y H:i')) : '' }}
                                 @if($sale->voidedBy) por {{ $sale->voidedBy->name }} @endif
                             </p>
                         </div>

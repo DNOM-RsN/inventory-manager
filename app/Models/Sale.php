@@ -21,6 +21,19 @@ class Sale extends Model
         'voided_by',
     ];
 
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'total_amount' => 'decimal:2',
+            'voided_at' => 'datetime',
+        ];
+    }
+
     public function client()
     {
         return $this->belongsTo(Client::class);
