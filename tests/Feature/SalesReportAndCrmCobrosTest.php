@@ -168,3 +168,52 @@ test('sales report loads with KPI metrics and supports csv export', function () 
     $exportResponse->assertSuccessful();
     expect($exportResponse->headers->get('content-type'))->toContain('text/csv');
 });
+
+test('void sale button visibility and void action on sales index and show', function () {
+    Gate::define('sales.void', fn () => true);
+
+    $admin = createTestAdmin();
+    $role = Role::find($admin->role_id);
+    $voidPerm = Permission::firstOrCreate(['slug' => 'sales.void'], ['name' => 'Anular Ventas', 'module' => 'sales']);
+    $role->permissions()->syncWithoutDetaching([$voidPerm->id]);
+    RolePermissionCacheService::rebuild($role);
+
+    $client = Client::create(['name' => 'Cliente Anulacion', 'is_active' => true]);
+    $sale = Sale::create([
+        'client_id' => $client->id,
+        'user_id' => $admin->id,
+        'total_amount' => 840.00,
+        'status' => 'completed',
+        'sale_type' => 'servicio',
+        'created_at' => now(),
+    ]);
+
+    // Index view should show Anular button for completed sale
+    $responseIndex = $this->actingAs($admin)->get(route('sales.index'));
+    $responseIndex->assertSuccessful();
+    $responseIndex->assertSee('Anular');
+    $responseIndex->assertSee('modal-void-sale-index');
+
+    // Show view should show Anular Venta button for completed sale
+    $responseShow = $this->actingAs($admin)->get(route('sales.show', $sale));
+    $responseShow->assertSuccessful();
+    $responseShow->assertSee('Anular Venta');
+
+    // Void the sale via controller
+    $voidResponse = $this->actingAs($admin)->post(route('sales.void', $sale), [
+        'void_reason' => 'Error de digitacion de prueba',
+    ]);
+    $voidResponse->assertRedirect(route('sales.show', $sale));
+
+    $sale->refresh();
+    expect($sale->isVoided())->toBeTrue();
+    expect($sale->status)->toBe('voided');
+    expect($sale->void_reason)->toBe('Error de digitacion de prueba');
+
+    // After voiding, show view should show ANULADA and not the void button
+    $responseShowAfter = $this->actingAs($admin)->get(route('sales.show', $sale));
+    $responseShowAfter->assertSuccessful();
+    $responseShowAfter->assertSee('ANULADA');
+    $responseShowAfter->assertSee('Esta venta fue anulada');
+    $responseShowAfter->assertDontSee('id="btn-void-sale"', false);
+});
