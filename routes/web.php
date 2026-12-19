@@ -369,6 +369,8 @@ Route::middleware(['auth'])->group(function () {
         ->group(function () {
             Route::get('/', [TechnicianPortalController::class, 'createInstallation'])->name('create');
             Route::get('/{installation}/show', [TechnicianPortalController::class, 'showInstallation'])->name('show');
+            Route::get('/{installation}/edit', [TechnicianPortalController::class, 'editInstallation'])->name('edit');
+            Route::put('/{installation}', [TechnicianPortalController::class, 'updateInstallation'])->name('update');
 
             // Endpoints AJAX nuevos para Validación y Monitoreo (Paso 1)
             Route::get('/clients-by-type', [TechnicianPortalController::class, 'clientsByType'])->name('clients-by-type');
@@ -438,6 +440,11 @@ Route::middleware(['auth'])->group(function () {
         // Contratos (Usando ClientContract)
         Route::post('contratos/{contrato}/payment', [PaymentController::class, 'store'])->name('contratos.payment.store');
         Route::post('contratos/{contrato}/cancel', [ContractController::class, 'cancel'])->name('contratos.cancel');
+        Route::get('contratos/{contrato}/renew', [ContractController::class, 'renew'])->name('contratos.renew');
+        Route::post('contratos/{contrato}/renew', [ContractController::class, 'postRenew'])->name('contratos.renew.post');
+        Route::get('contratos/{contrato}/edit', [ContractController::class, 'edit'])->name('contratos.edit');
+        Route::put('contratos/{contrato}', [ContractController::class, 'update'])->name('contratos.update');
+        Route::get('contratos/{contrato}', [ContractController::class, 'show'])->name('contratos.show');
         Route::get('contratos', function () {
             return redirect()->route('crm.index');
         })->name('contratos.index');

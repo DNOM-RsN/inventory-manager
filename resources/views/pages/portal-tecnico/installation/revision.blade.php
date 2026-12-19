@@ -18,7 +18,9 @@
       <ol role="list" class="grid grid-cols-2 divide-y divide-gray-200 sm:grid-cols-4 sm:divide-y-0 sm:divide-x dark:divide-gray-800">
         <template x-for="(st, idx) in stepLabels" :key="idx">
           <li class="relative flex-1">
-            <div class="flex items-center px-4 py-3.5 text-xs sm:text-sm font-medium w-full">
+            <div @click="if (idx + 1 <= maxStepReached && documentId) { step = idx + 1; }"
+                 :class="idx + 1 <= maxStepReached ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50' : 'cursor-default'"
+                 class="flex items-center px-4 py-3.5 text-xs sm:text-sm font-medium w-full transition-colors">
               <!-- Completado -->
               <span x-show="step > idx + 1" class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-brand-500 text-white shadow-sm">
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -481,6 +483,7 @@
 function revisionWizard() {
     return {
         step: 1,
+        maxStepReached: {{ isset($pendingRevision) ? 4 : 1 }},
         documentId: {{ isset($pendingRevision) ? $pendingRevision->id : 'null' }},
         isLoading: false,
         isLoadingUnits: false,
@@ -693,6 +696,9 @@ function revisionWizard() {
                         }
                     } else {
                         this.step++;
+                    }
+                    if (this.step > this.maxStepReached) {
+                        this.maxStepReached = this.step;
                     }
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {

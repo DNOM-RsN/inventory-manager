@@ -242,10 +242,15 @@
                                         <span class="font-bold text-indigo-600 dark:text-indigo-400 font-mono tracking-widest">{{ $latestContract->platform_code ?: 'Sin Asignar' }}</span>
                                     </div>
                                     <div class="flex justify-between">
-                                        <span class="text-gray-400 font-bold">Monto:</span>
-                                        <span
-                                            class="font-bold text-gray-750 dark:text-gray-250">{{ app_setting('currency_symbol', 'L.') }}
-                                            {{ number_format($latestContract->amount, 2) }}</span>
+                                        <span class="text-gray-400 font-bold">Total Plan:</span>
+                                        <span class="font-bold text-gray-800 dark:text-gray-200 text-right">
+                                            {{ app_setting('currency_symbol', 'L.') }} {{ number_format($latestContract->total_plan_amount, 2) }}
+                                            @if(($latestContract->contractType?->billing_period_months ?: 1) > 1)
+                                                <span class="text-[10px] text-gray-400 font-medium block">
+                                                    ({{ app_setting('currency_symbol', 'L.') }} {{ number_format($latestContract->monthly_amount, 2) }}/mes)
+                                                </span>
+                                            @endif
+                                        </span>
                                     </div>
                                     <div class="flex justify-between">
                                         <span class="text-gray-400 font-bold">Próximo Cobro:</span>
@@ -265,8 +270,13 @@
                                         </div>
                                     @endif
                                 </div>
-                                @if ($latestContract->status === 'active')
-                                    <div class="mt-4 pt-3 border-t border-gray-150 dark:border-gray-850/30">
+                                <div class="mt-4 pt-3 border-t border-gray-150 dark:border-gray-850/30 flex flex-col gap-2">
+                                    <a href="{{ route('crm.contratos.edit', $latestContract) }}"
+                                        class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[10px] font-black uppercase tracking-widest text-indigo-600 py-2 transition-all dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20">
+                                        <span class="material-symbols-outlined text-sm">edit</span>
+                                        Editar Contrato
+                                    </a>
+                                    @if ($latestContract->status === 'active')
                                         <form action="{{ route('crm.contratos.cancel', $latestContract) }}" method="POST"
                                             onsubmit="return confirm('¿Está seguro de dar de baja este contrato? Esto liberará el GPS y la SIM y cancelará los cobros pendientes.');"
                                             class="w-full">
@@ -277,8 +287,8 @@
                                                 Dar de Baja de Servicio
                                             </button>
                                         </form>
-                                    </div>
-                                @endif
+                                    @endif
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -751,11 +761,27 @@
                 @endphp
                 <!-- Modal Registrar Pago -->
                 <x-ui.modal id="paymentModal_{{ $activeContract->id }}" size="md">
-                    <div class="p-6 sm:p-8" x-data="{ months: 1, baseAmount: {{ $defaultAmount ?? 0 }} }">
+                    <div class="p-6 sm:p-8" x-data="{ 
+                        months: 1, 
+                        baseAmount: {{ $defaultAmount ?? 0 }},
+                        isSubmitting: false,
+                        periodStart: '{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->format('Y-m-d') : now()->format('Y-m-d') }}',
+                        periodEnd: '{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->addMonth()->format('Y-m-d') : now()->addMonth()->format('Y-m-d') }}',
+                        updatePeriodEnd() {
+                            if (!this.periodStart) return;
+                            const d = new Date(this.periodStart + 'T00:00:00');
+                            d.setMonth(d.getMonth() + parseInt(this.months || 1));
+                            const y = d.getFullYear();
+                            const m = String(d.getMonth() + 1).padStart(2, '0');
+                            const day = String(d.getDate()).padStart(2, '0');
+                            this.periodEnd = `${y}-${m}-${day}`;
+                        }
+                    }">
                         <x-ui.modal-header title="Registrar Pago de Servicio" description="Cliente y Plan: {{ $placaName }} | {{ $activeContract->contractType?->name ?: 'N/A' }}" icon="add_card" iconVariant="primary" />
                         
                         <x-ui.modal-body>
-                            <form action="{{ route('crm.contratos.payment.store', $activeContract) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                            <form action="{{ route('crm.contratos.payment.store', $activeContract) }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                                  @submit="if (isSubmitting) { $event.preventDefault(); return false; } isSubmitting = true;">
                                 @csrf
                                 <input type="hidden" name="period" :value="months == 1 ? '{{ $defaultPeriod }}' : 'Pago de ' + months + ' cuotas'">
 
@@ -775,7 +801,7 @@
                                                             ->count();
                                                 $maxMonths = $pendingCount > 0 ? $pendingCount : 1;
                                             @endphp
-                                            <input type="number" x-model.number="months" min="1" max="{{ $maxMonths }}" required
+                                            <input type="number" x-model.number="months" @input="updatePeriodEnd()" min="1" max="{{ $maxMonths }}" required
                                                 class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:text-white/90"
                                                 placeholder="Ej: 1">
                                             @if($pendingCount > 0)
@@ -814,12 +840,12 @@
                                 <div class="grid grid-cols-2 gap-4">
                                     <div>
                                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Desde</label>
-                                        <input type="date" name="period_start" value="{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->format('Y-m-d') : now()->format('Y-m-d') }}"
+                                        <input type="date" name="period_start" x-model="periodStart" @change="updatePeriodEnd()"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                                     </div>
                                     <div>
                                         <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Hasta (Próximo Cobro)</label>
-                                        <input type="date" name="period_end" value="{{ $activeContract->next_payment_date ? \Carbon\Carbon::parse($activeContract->next_payment_date)->addMonth()->format('Y-m-d') : now()->addMonth()->format('Y-m-d') }}"
+                                        <input type="date" name="period_end" x-model="periodEnd"
                                             class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
                                     </div>
                                 </div>
@@ -857,11 +883,15 @@
                                 </div>
 
                                 <x-ui.modal-footer>
-                                    <x-ui.button variant="outline" @click="$dispatch('close-modal', 'paymentModal_{{ $activeContract->id }}')">
+                                    <x-ui.button variant="outline" @click="$dispatch('close-modal', 'paymentModal_{{ $activeContract->id }}')" ::disabled="isSubmitting">
                                         Cancelar
                                     </x-ui.button>
-                                    <x-ui.button variant="primary" type="submit">
-                                        Guardar Pago
+                                    <x-ui.button variant="primary" type="submit" ::disabled="isSubmitting" ::class="isSubmitting ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''">
+                                        <span x-show="!isSubmitting">Guardar Pago</span>
+                                        <span x-show="isSubmitting" class="inline-flex items-center gap-2" x-cloak>
+                                            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                            Guardando...
+                                        </span>
                                     </x-ui.button>
                                 </x-ui.modal-footer>
                             </form>

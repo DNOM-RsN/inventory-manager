@@ -138,11 +138,15 @@ class ClientController extends Controller implements HasMiddleware
                         $plate = $c->externalDevice->vehicle_plate ?? 'S/P';
                     }
 
+                    $months = (int) ($c->contractType?->billing_period_months ?: 1);
+
                     return [
                         'id' => $c->id,
                         'plan' => $c->contractType ? $c->contractType->name : 'Servicio Activo',
                         'plate' => $plate,
-                        'amount' => $c->amount ?? 0,
+                        'amount' => $c->total_plan_amount,
+                        'monthly_amount' => $c->monthly_amount,
+                        'months' => $months,
                         'next_payment' => $c->next_payment_date ? $c->next_payment_date->format(app_setting('date_format', 'Y-m-d')) : 'Pendiente',
                     ];
                 })), ENT_QUOTES, 'UTF-8');

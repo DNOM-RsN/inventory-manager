@@ -69,8 +69,15 @@
                             <span class="font-medium text-gray-900 dark:text-white">{{ $contrato->contractType->billing_period_months }} Mes(es)</span>
                         </div>
                         <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Monto Mensual</span>
-                            <span class="text-xl font-black text-brand-600 dark:text-brand-400">{{ app_setting('currency_symbol', 'L.') }} {{ number_format($contrato->amount, 2) }}</span>
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Total del Plan</span>
+                            <span class="text-xl font-black text-brand-600 dark:text-brand-400">
+                                {{ app_setting('currency_symbol', 'L.') }} {{ number_format($contrato->total_plan_amount, 2) }}
+                            </span>
+                            @if(($contrato->contractType?->billing_period_months ?: 1) > 1)
+                                <span class="block text-[11px] font-semibold text-gray-400 mt-1">
+                                    {{ app_setting('currency_symbol', 'L.') }} {{ number_format($contrato->monthly_amount, 2) }} / mes
+                                </span>
+                            @endif
                         </div>
                         <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-900/50">
                             <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Próximo Pago</span>
@@ -324,11 +331,12 @@
 
         <!-- Modal Registrar Pago -->
         <x-ui.modal id="paymentModal" x-model="showPaymentModal" size="md">
-            <div class="p-6 sm:p-8" x-data="{ months: 1, baseAmount: {{ $contrato->amount ?? 0 }} }">
+            <div class="p-6 sm:p-8" x-data="{ months: 1, baseAmount: {{ $contrato->amount ?? 0 }}, isSubmitting: false }">
                 <x-ui.modal-header title="Registrar Pago de Servicio" description="Cliente y Plan: {{ $contrato->client?->name ?: 'N/A' }} | {{ $contrato->contractType?->name ?: 'N/A' }}" icon="add_card" iconVariant="primary" />
                 
                 <x-ui.modal-body>
-                    <form action="{{ route('crm.contratos.payment.store', $contrato) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                    <form action="{{ route('crm.contratos.payment.store', $contrato) }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                          @submit="if (isSubmitting) { $event.preventDefault(); return false; } isSubmitting = true;">
                         @csrf
                         <input type="hidden" name="period" :value="months == 1 ? '{{ now()->format('m/Y') }}' : 'Pago de ' + months + ' cuotas'">
                         
@@ -403,11 +411,15 @@
                         </div>
 
                         <x-ui.modal-footer>
-                            <x-ui.button variant="outline" @click="showPaymentModal = false">
+                            <x-ui.button variant="outline" @click="showPaymentModal = false" ::disabled="isSubmitting">
                                 Cancelar
                             </x-ui.button>
-                            <x-ui.button variant="primary" type="submit">
-                                Guardar Pago
+                            <x-ui.button variant="primary" type="submit" ::disabled="isSubmitting" ::class="isSubmitting ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''">
+                                <span x-show="!isSubmitting">Guardar Pago</span>
+                                <span x-show="isSubmitting" class="inline-flex items-center gap-2" x-cloak>
+                                    <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                    Guardando...
+                                </span>
                             </x-ui.button>
                         </x-ui.modal-footer>
                     </form>

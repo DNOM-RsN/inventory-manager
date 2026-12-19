@@ -212,10 +212,16 @@ class GpsIngestionService
 
             $boxCodeFound = null;
             if (! empty($line)) {
-                if (preg_match('/(?:Box\s*[:#]?|Caja\s*[:#]?|BOX\s*NO[.:]?|CAJA\s*NO[.:]?)\s*([A-Za-z0-9\-\._]+)/i', $line, $boxM)) {
-                    $boxCodeFound = $boxM[1];
-                } elseif (preg_match('/^[A-Za-z0-9\-\._]+$/', $line) && ! preg_match('/^\d{15}$/', $line)) {
-                    $boxCodeFound = $line;
+                $ignoredHeaders = ['no', 'no.', 'imei', 'box', 'caja', 'box no', 'box no.', 'codigo', 'código'];
+                if (! in_array(strtolower($line), $ignoredHeaders, true)) {
+                    if (preg_match('/(?:BOX\s*NO\.?\s*[:#]?|CAJA\s*NO\.?\s*[:#]?|Box\s*[:#]?|Caja\s*[:#]?)\s*([A-Za-z0-9\-\._]+)/i', $line, $boxM)) {
+                        $candidate = trim($boxM[1]);
+                        if (! in_array(strtolower($candidate), $ignoredHeaders, true)) {
+                            $boxCodeFound = $candidate;
+                        }
+                    } elseif (preg_match('/^[A-Za-z0-9\-\._]+$/', $line) && ! preg_match('/^\d{15}$/', $line)) {
+                        $boxCodeFound = $line;
+                    }
                 }
             }
 

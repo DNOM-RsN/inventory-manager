@@ -62,19 +62,25 @@
         </div>
     </td>
 
-    <!-- Monto Mensual (Dividido por los meses) -->
+    <!-- Monto Total y Mensual -->
     <td>
         @php
-            $months = $contrato->contractType->billing_period_months ?: 1;
-            $monthlyPrice = $contrato->contractType->price / $months;
+            $months = (int) ($contrato->contractType?->billing_period_months ?: 1);
+            $totalPlanPrice = $contrato->total_plan_amount;
+            $monthlyRate = $contrato->monthly_amount;
         @endphp
         <div>
             <div class="text-sm font-black text-brand-600 dark:text-brand-400">
-                {{ app_setting('currency_symbol', 'L.') }} {{ number_format($monthlyPrice, 2) }} <span class="text-[10px] font-medium text-gray-400">/ mes</span>
+                {{ app_setting('currency_symbol', 'L.') }} {{ number_format($totalPlanPrice, 2) }}
+                @if($months > 1)
+                    <span class="text-[10px] font-bold text-gray-400">({{ $months }} meses)</span>
+                @endif
             </div>
-            <div class="text-[9px] font-bold text-gray-400 mt-0.5">
-                Total Plan: {{ app_setting('currency_symbol', 'L.') }} {{ number_format($contrato->contractType->price, 2) }}
-            </div>
+            @if($months > 1)
+                <div class="text-[9px] font-bold text-gray-400 mt-0.5">
+                    {{ app_setting('currency_symbol', 'L.') }} {{ number_format($monthlyRate, 2) }} / mes
+                </div>
+            @endif
         </div>
     </td>
 
