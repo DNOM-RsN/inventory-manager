@@ -32,8 +32,10 @@
                         class="flex overflow-x-auto divide-x divide-gray-200 dark:divide-gray-800 custom-scrollbar">
                         <template x-for="i in 11" :key="i">
                             <li class="relative flex-1 shrink-0" style="min-width: 140px;">
-                                <a href="#"
-                                    class="group flex items-center w-full focus:outline-none cursor-default transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                                <a href="javascript:void(0)"
+                                    @click="goToStep(i)"
+                                    :class="i <= maxStepReached ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50' : 'cursor-default opacity-60'"
+                                    class="group flex items-center w-full focus:outline-none transition-colors">
                                     <span class="px-5 py-4 flex items-center text-sm font-medium w-full">
                                         <!-- Completed Step -->
                                         <span x-show="i < step" style="display: none;"
@@ -1005,9 +1007,11 @@
                 @if (request()->has('new'))
                     localStorage.removeItem('install_wizard_step');
                     localStorage.removeItem('install_wizard_doc_id');
+                    localStorage.removeItem('install_wizard_max_step');
                 @endif
                 return {
                     step: parseInt(localStorage.getItem('install_wizard_step')) || {{ isset($pendingInstallation) ? 2 : 1 }},
+                    maxStepReached: parseInt(localStorage.getItem('install_wizard_max_step')) || ({{ isset($pendingInstallation) ? 11 : 1 }}),
                     documentId: localStorage.getItem('install_wizard_doc_id') ||
                         {{ isset($pendingInstallation) ? $pendingInstallation->id : 'null' }},
                     isLoading: false,
@@ -1036,6 +1040,15 @@
                             }),
                         )
                         : '[]' !!},
+                    goToStep(targetStep) {
+                        if (targetStep <= this.maxStepReached && this.documentId) {
+                            if (this.workType === 'sensores' && targetStep > 1 && targetStep < 9) {
+                                return;
+                            }
+                            this.step = targetStep;
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                    },
                     goBack() {
                         if (this.step === 9 && this.workType === 'sensores') {
                             this.step = 1;
@@ -1054,7 +1067,13 @@
                             this.fetchClients();
                         });
                         this.$watch('step', val => {
-                            if (val) localStorage.setItem('install_wizard_step', val);
+                            if (val) {
+                                localStorage.setItem('install_wizard_step', val);
+                                if (val > this.maxStepReached) {
+                                    this.maxStepReached = val;
+                                    localStorage.setItem('install_wizard_max_step', val);
+                                }
+                            }
                         });
                         this.$watch('documentId', val => {
                             if (val) localStorage.setItem('install_wizard_doc_id', val);
@@ -1268,6 +1287,7 @@
                                 } else if (stepNumber === 11) {
                                     localStorage.removeItem('install_wizard_step');
                                     localStorage.removeItem('install_wizard_doc_id');
+                                    localStorage.removeItem('install_wizard_max_step');
                                     if (typeof Swal !== 'undefined') {
                                         Swal.fire({
                                             icon: 'success',

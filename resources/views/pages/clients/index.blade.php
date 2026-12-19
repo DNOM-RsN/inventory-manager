@@ -111,6 +111,11 @@
                                     <p class="text-sm font-black text-indigo-600 dark:text-indigo-400">
                                         L. <span x-text="parseFloat(service.amount).toFixed(2)"></span>
                                     </p>
+                                    <template x-if="service.months > 1">
+                                        <p class="text-[10px] font-bold text-gray-400">
+                                            (L. <span x-text="parseFloat(service.monthly_amount).toFixed(2)"></span> / mes)
+                                        </p>
+                                    </template>
                                     <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-0.5">
                                         Próx. Cobro: <span x-text="service.next_payment" class="text-gray-600 dark:text-gray-300"></span>
                                     </p>

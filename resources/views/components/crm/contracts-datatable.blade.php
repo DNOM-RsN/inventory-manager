@@ -1,4 +1,4 @@
-﻿@props(['contracts'])
+@props(['contracts'])
 
 <div class="overflow-x-auto">
     <table id="table-contracts" class="w-full text-left text-sm display">
@@ -50,8 +50,25 @@
                         {{ $device }}
                     </td>
                     <td class="px-6 py-4">
-                        <span class="block text-xs font-bold text-gray-800 dark:text-gray-200">{{ $contract->contractType->name }}</span>
-                        <span class="text-xs font-black text-emerald-650 dark:text-emerald-450">{{ $amount }}</span>
+                        @php
+                            $months = (int) ($contract->contractType?->billing_period_months ?: 1);
+                            $totalPlanPrice = $contract->total_plan_amount;
+                            $monthlyRate = $contract->monthly_amount;
+                        @endphp
+                        <span class="block text-xs font-bold text-gray-800 dark:text-gray-200">{{ $contract->contractType?->name ?: 'Sin Plan' }}</span>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-black text-emerald-650 dark:text-emerald-450">
+                                {{ app_setting('currency_symbol', 'L.') }} {{ number_format($totalPlanPrice, 2) }}
+                                @if($months > 1)
+                                    <span class="text-[10px] font-bold text-gray-400">({{ $months }} meses)</span>
+                                @endif
+                            </span>
+                            @if($months > 1)
+                                <span class="text-[10px] font-medium text-gray-400">
+                                    {{ app_setting('currency_symbol', 'L.') }} {{ number_format($monthlyRate, 2) }} / mes
+                                </span>
+                            @endif
+                        </div>
                     </td>
                     <td class="px-6 py-4 text-xs font-bold text-gray-600 dark:text-gray-400">
                         <span class="hidden">{{ $sortDate }}</span>

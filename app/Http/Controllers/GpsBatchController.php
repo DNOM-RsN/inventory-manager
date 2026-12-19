@@ -155,7 +155,13 @@ class GpsBatchController extends Controller
 
         try {
             // --- Uso del servicio centralizado ---
-            $deviceData = $this->ingestionService->parseInputFromRequest($request);
+            $rawDeviceData = $this->ingestionService->parseInputFromRequest($request);
+            $deviceData = [];
+            foreach ($rawDeviceData as $item) {
+                if (! empty($item['imei'])) {
+                    $deviceData[] = $item;
+                }
+            }
 
             if (empty($deviceData)) {
                 return back()->withErrors(['imeis' => 'No se encontraron registros válidos (IMEI, Código de Caja).'])->withInput();
@@ -368,6 +374,9 @@ class GpsBatchController extends Controller
                     $insertData = [];
 
                     foreach ($deviceData as $data) {
+                        if (empty($data['imei'])) {
+                            continue;
+                        }
                         if (! GpsDevice::where('imei', $data['imei'])->exists()) {
                             $insertData[] = [
                                 'imei' => $data['imei'],
@@ -402,6 +411,10 @@ class GpsBatchController extends Controller
             return redirect()->route('gps-batches.index')->with('success', 'Lote actualizado correctamente.');
 
         } catch (\Exception $e) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
             return response()->json(['error' => 'Error al actualizar el lote: '.$e->getMessage()], 500);
         }
     }

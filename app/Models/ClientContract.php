@@ -45,4 +45,29 @@ class ClientContract extends Model
     {
         return $this->hasMany(ClientStatusHistory::class);
     }
+
+    public function getTotalPlanAmountAttribute(): float
+    {
+        $months = (int) ($this->contractType?->billing_period_months ?: 1);
+        $planPrice = (float) ($this->contractType?->price ?: 0);
+        $amount = (float) $this->amount;
+
+        if ($months > 1) {
+            if ($amount < $planPrice || $planPrice <= 0) {
+                return $amount * $months;
+            }
+
+            return $amount;
+        }
+
+        return $amount ?: $planPrice;
+    }
+
+    public function getMonthlyAmountAttribute(): float
+    {
+        $months = (int) ($this->contractType?->billing_period_months ?: 1);
+        $total = $this->total_plan_amount;
+
+        return $months > 0 ? ($total / $months) : $total;
+    }
 }

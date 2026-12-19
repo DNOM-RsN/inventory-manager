@@ -691,8 +691,10 @@ class TechnicianPortalController extends Controller
             })
             ->addColumn('actions', function ($row) {
                 $url = route('tecnico-portal.installation.show', $row->id);
+                $editUrl = route('tecnico-portal.installation.edit', $row->id);
                 $html = '<div class="flex items-center justify-center gap-1">';
                 $html .= '<a href="'.$url.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors dark:text-brand-400 dark:hover:bg-brand-500/10" title="Ver Detalles"><span class="material-symbols-outlined text-[18px]">visibility</span></a>';
+                $html .= '<a href="'.$editUrl.'" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-amber-600 hover:bg-amber-50 hover:text-amber-700 transition-colors dark:text-amber-400 dark:hover:bg-amber-500/10" title="Editar Acta"><span class="material-symbols-outlined text-[18px]">edit</span></a>';
 
                 if (in_array($row->status, ['pending', 'draft'])) {
                     if ($row->document_work_type === 'revision') {
@@ -890,9 +892,165 @@ class TechnicianPortalController extends Controller
         ]);
     }
 
-    public function editInstallation(InstallationDocument $installation) {}
+    /**
+     * Muestra el formulario para editar datos y fotos de un acta en el portal técnico.
+     */
+    public function editInstallation(InstallationDocument $installation)
+    {
+        $user = Auth::user();
+        if ($installation->technical_id !== $user->id) {
+            if (! $user->hasPermission('installations.view-all')) {
+                abort(403, 'No tienes permiso para editar esta acta.');
+            }
+        }
 
-    public function updateInstallation(Request $request, InstallationDocument $installation) {}
+        $installation->load(['client', 'technical', 'sensors']);
+
+        return view('pages.portal-tecnico.installation.edit', [
+            'installation' => $installation,
+            'title' => 'Editar Acta: '.$installation->formatted_folio,
+        ]);
+    }
+
+    /**
+     * Actualiza datos y/o fotos de un acta desde el portal técnico.
+     */
+    public function updateInstallation(Request $request, InstallationDocument $installation)
+    {
+        $user = Auth::user();
+        if ($installation->technical_id !== $user->id) {
+            if (! $user->hasPermission('installations.view-all')) {
+                abort(403, 'No tienes permiso para editar esta acta.');
+            }
+        }
+
+        $request->validate([
+            'document_name_alias_text' => ['nullable', 'string', 'max:255'],
+            'document_plate' => ['nullable', 'string', 'max:50'],
+            'document_brand' => ['nullable', 'string', 'max:100'],
+            'document_model' => ['nullable', 'string', 'max:100'],
+            'document_year' => ['nullable', 'string', 'max:20'],
+            'document_type' => ['nullable', 'string', 'max:100'],
+            'document_device_type' => ['nullable', 'string', 'max:100'],
+            'document_device_model' => ['nullable', 'string', 'max:100'],
+            'document_imei_written' => ['nullable', 'string', 'max:50'],
+            'document_iccid_written' => ['nullable', 'string', 'max:50'],
+            'document_cut_type' => ['nullable', 'string', 'max:100'],
+            'document_cut_location' => ['nullable', 'string', 'max:255'],
+            'document_status_tachometer' => ['nullable', 'string', 'max:50'],
+            'document_observation_general' => ['nullable', 'string'],
+            'revision_diagnostic' => ['nullable', 'string'],
+            'revision_solution' => ['nullable', 'string'],
+            // Fotos (todas opcionales para reemplazo individual)
+            'document_vehicle_front' => ['nullable', 'image', 'max:10240'],
+            'document_vehicle_rear' => ['nullable', 'image', 'max:10240'],
+            'document_vehicle_right' => ['nullable', 'image', 'max:10240'],
+            'document_vehicle_left' => ['nullable', 'image', 'max:10240'],
+            'document_vehicle_cabin' => ['nullable', 'image', 'max:10240'],
+            'document_vehicle_tachometer' => ['nullable', 'image', 'max:10240'],
+            'document_plate_photo' => ['nullable', 'image', 'max:10240'],
+            'document_vin' => ['nullable', 'image', 'max:10240'],
+            'document_alias' => ['nullable', 'image', 'max:10240'],
+            'document_imeigps' => ['nullable', 'image', 'max:10240'],
+            'document_iccid' => ['nullable', 'image', 'max:10240'],
+            'document_devicegps_photo' => ['nullable', 'image', 'max:10240'],
+            'document_cut_location_photo' => ['nullable', 'image', 'max:10240'],
+            'document_final_vehicle_front' => ['nullable', 'image', 'max:10240'],
+            'document_final_vehicle_rear' => ['nullable', 'image', 'max:10240'],
+            'document_final_vehicle_right' => ['nullable', 'image', 'max:10240'],
+            'document_final_vehicle_left' => ['nullable', 'image', 'max:10240'],
+            'document_final_vehicle_cabin' => ['nullable', 'image', 'max:10240'],
+            'document_final_vehicle_tachometer' => ['nullable', 'image', 'max:10240'],
+        ]);
+
+        $textFields = [
+            'document_name_alias_text',
+            'document_plate',
+            'document_brand',
+            'document_model',
+            'document_year',
+            'document_type',
+            'document_device_type',
+            'document_device_model',
+            'document_imei_written',
+            'document_iccid_written',
+            'document_cut_type',
+            'document_cut_location',
+            'document_status_tachometer',
+            'document_observation_general',
+            'revision_diagnostic',
+            'revision_solution',
+        ];
+
+        foreach ($textFields as $field) {
+            if ($request->has($field)) {
+                $installation->{$field} = $request->input($field);
+            }
+        }
+
+        $mediaService = app(MediaService::class);
+        $clientSlug = 'cliente';
+        if ($installation->client) {
+            $clientSlug = Str::slug($installation->client->name);
+        }
+
+        $vehicleSlug = 'unidad';
+        if (! empty($installation->document_plate)) {
+            $vehicleSlug = Str::slug($installation->document_plate);
+        } elseif (! empty($installation->document_name_alias_text)) {
+            $vehicleSlug = Str::slug($installation->document_name_alias_text);
+        }
+
+        $folderPath = "installation-documents/{$clientSlug}/{$vehicleSlug}";
+        if ($installation->document_work_type === 'revision') {
+            $folderPath = "installation-documents/{$clientSlug}/{$vehicleSlug}/revision";
+        }
+
+        $photoFields = [
+            'document_vehicle_front',
+            'document_vehicle_rear',
+            'document_vehicle_right',
+            'document_vehicle_left',
+            'document_vehicle_cabin',
+            'document_vehicle_tachometer',
+            'document_plate_photo',
+            'document_vin',
+            'document_alias',
+            'document_imeigps',
+            'document_iccid',
+            'document_devicegps_photo',
+            'document_cut_location_photo',
+            'document_final_vehicle_front',
+            'document_final_vehicle_rear',
+            'document_final_vehicle_right',
+            'document_final_vehicle_left',
+            'document_final_vehicle_cabin',
+            'document_final_vehicle_tachometer',
+        ];
+
+        foreach ($photoFields as $photoKey) {
+            if ($request->hasFile($photoKey)) {
+                $file = $request->file($photoKey);
+                if (! empty($installation->{$photoKey})) {
+                    $mediaService->deleteIfExists($installation->{$photoKey});
+                }
+
+                $extension = $file->getClientOriginalExtension();
+                if (empty($extension)) {
+                    $extension = 'jpg';
+                }
+
+                $fileName = $photoKey.'_'.time().'.'.$extension;
+                $savedPath = $mediaService->savePublicly($file, $folderPath, $fileName);
+                $installation->{$photoKey} = $savedPath;
+            }
+        }
+
+        $installation->save();
+
+        return redirect()->route('tecnico-portal.installation.show', $installation->id)
+            ->with('success', 'Acta actualizada correctamente.');
+    }
 
     public function clientsByType(Request $request)
     {

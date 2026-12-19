@@ -117,14 +117,21 @@ class ContractController extends Controller
     public function update(Request $request, ClientContract $contrato): RedirectResponse
     {
         $validated = $request->validate([
-            'client_id' => ['required', 'exists:clients,id'],
-            'contract_type_id' => ['required', 'exists:contract_types,id'],
+            'client_id' => ['nullable', 'exists:clients,id'],
+            'contract_type_id' => ['nullable', 'exists:contract_types,id'],
             'gps_device_id' => ['nullable', 'exists:gps_devices,id'],
+            'crm_external_device_id' => ['nullable', 'exists:crm_external_devices,id'],
             'amount' => ['required', 'numeric', 'min:0'],
-            'start_date' => ['required', 'date'],
+            'start_date' => ['nullable', 'date'],
             'next_payment_date' => ['required', 'date'],
-            'status' => ['required', 'string'],
+            'status' => ['required', 'string', 'in:active,suspended,cancelled'],
+            'notes' => ['nullable', 'string'],
         ]);
+
+        $validated['client_id'] = $validated['client_id'] ?? $contrato->client_id;
+        $validated['contract_type_id'] = $validated['contract_type_id'] ?? $contrato->contract_type_id;
+        $validated['start_date'] = $validated['start_date'] ?? $contrato->start_date;
+
         $contrato->update($validated);
 
         return redirect()->route('crm.contratos.show', $contrato)

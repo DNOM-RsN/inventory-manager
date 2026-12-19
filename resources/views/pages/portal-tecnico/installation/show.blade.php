@@ -11,6 +11,11 @@
             </p>
         </div>
         <div class="flex items-center gap-3">
+            <a href="{{ route('tecnico-portal.installation.edit', $installation->id) }}"
+                class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-amber-600 transition-colors shadow-sm">
+                <span class="material-symbols-outlined text-[20px]">edit</span>
+                Editar Acta
+            </a>
             @if ($installation->status === 'completed')
                 <a href="{{ route('installation-documents.pdf', $installation->id) }}" target="_blank"
                     class="inline-flex items-center gap-2 px-4 py-2 bg-red-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-red-700 transition-colors">
