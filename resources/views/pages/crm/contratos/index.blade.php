@@ -488,14 +488,14 @@
                                         <td class="px-4 py-3 text-right whitespace-nowrap">
                                             <div class="flex flex-wrap items-center justify-end gap-1.5">
                                                 @if($pago->voucher_path)
-                                                    <a href="{{ Storage::url($pago->voucher_path) }}" target="_blank"
+                                                    <a href="{{ media_url($pago->voucher_path) }}" target="_blank"
                                                        class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
                                                        title="Ver Comprobante">
                                                         <span class="material-symbols-outlined text-sm">receipt_long</span>
                                                     </a>
                                                 @endif
                                                 @if($pago->invoice_path)
-                                                    <a href="{{ Storage::url($pago->invoice_path) }}" target="_blank"
+                                                    <a href="{{ media_url($pago->invoice_path) }}" target="_blank"
                                                        class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
                                                        title="Ver Factura PDF">
                                                         <span class="material-symbols-outlined text-sm">picture_as_pdf</span>

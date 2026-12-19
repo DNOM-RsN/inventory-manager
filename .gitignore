@@ -87,6 +87,9 @@ whatsapp-microservice/auth_sessions/
 /public/archivos_tickets/
 /public/images/accessory_types/
 /public/images/materials/
+/public/vouchers/
+/public/invoices/
+/public/comprobantes/
 
 # Scratch scripts
 /analyze_divs.py

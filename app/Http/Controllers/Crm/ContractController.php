@@ -10,6 +10,7 @@ use App\Models\ContractType;
 use App\Models\GpsDevice;
 use App\Models\Payment;
 use App\Models\SimCard;
+use App\Services\MediaService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -217,8 +218,16 @@ class ContractController extends Controller
 
         // Registrar el pago
         if ($isPaidImmediately) {
-            $voucherPath = $request->hasFile('voucher') ? $request->file('voucher')->store('vouchers', 'public') : null;
-            $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : null;
+            $mediaService = app(MediaService::class);
+            $voucherPath = null;
+            if ($request->hasFile('voucher')) {
+                $voucherPath = $mediaService->savePublicly($request->file('voucher'), 'vouchers');
+            }
+
+            $invoicePath = null;
+            if ($request->hasFile('invoice_file')) {
+                $invoicePath = $mediaService->savePublicly($request->file('invoice_file'), 'invoices');
+            }
 
             if (! $invoicePath && $voucherPath && ! empty($validated['invoice_number'])) {
                 $invoicePath = $voucherPath;

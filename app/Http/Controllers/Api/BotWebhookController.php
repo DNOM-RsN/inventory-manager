@@ -13,8 +13,8 @@ use App\Models\WhatsappChat;
 use App\Models\WhatsappMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class BotWebhookController extends Controller
 {
@@ -140,12 +140,21 @@ class BotWebhookController extends Controller
             $account = WhatsappAccount::where('session_id', $validated['session_id'])->first();
         }
 
-        // Guardar el comprobante en storage
+        // Guardar el comprobante directamente en public/comprobantes
         $path = null;
         if (! empty($validated['media_b64'])) {
             $decoded = base64_decode($validated['media_b64']);
-            $filename = 'comprobantes/'.($client?->id ?? 'anon').'_'.now()->timestamp.'.jpg';
-            Storage::disk('public')->put($filename, $decoded);
+            $clientIdentifier = 'anon';
+            if ($client) {
+                $clientIdentifier = $client->id;
+            }
+            $filename = 'comprobantes/'.$clientIdentifier.'_'.now()->timestamp.'.jpg';
+            $destDir = public_path('comprobantes');
+            if (! File::exists($destDir)) {
+                File::makeDirectory($destDir, 0777, true, true);
+            }
+            File::put(public_path($filename), $decoded);
+            chmod(public_path($filename), 0644);
             $path = $filename;
         }
 
