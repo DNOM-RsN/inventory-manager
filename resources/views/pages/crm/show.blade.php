@@ -636,7 +636,7 @@
                                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                                     <div class="flex items-center justify-center gap-1.5">
                                                         @if ($payment->voucher_path)
-                                                            <a href="{{ Storage::url($payment->voucher_path) }}"
+                                                            <a href="{{ media_url($payment->voucher_path) }}"
                                                                 target="_blank"
                                                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
                                                                 title="Ver Comprobante">
@@ -645,7 +645,7 @@
                                                             </a>
                                                         @endif
                                                         @if ($payment->invoice_path)
-                                                            <a href="{{ Storage::url($payment->invoice_path) }}"
+                                                            <a href="{{ media_url($payment->invoice_path) }}"
                                                                 target="_blank"
                                                                 class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20"
                                                                 title="Ver Factura PDF">

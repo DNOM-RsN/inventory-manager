@@ -7,12 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Models\ClientContract;
 use App\Models\Commission;
 use App\Models\Payment;
+use App\Services\MediaService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 
 class PaymentController extends Controller
 {
@@ -64,9 +64,16 @@ class PaymentController extends Controller
         }
 
         try {
-            // Process uploads independently or share single file
-            $voucherPath = $request->hasFile('voucher') ? $request->file('voucher')->store('vouchers', 'public') : null;
-            $invoicePath = $request->hasFile('invoice_file') ? $request->file('invoice_file')->store('invoices', 'public') : null;
+            $mediaService = app(MediaService::class);
+            $voucherPath = null;
+            if ($request->hasFile('voucher')) {
+                $voucherPath = $mediaService->savePublicly($request->file('voucher'), 'vouchers');
+            }
+
+            $invoicePath = null;
+            if ($request->hasFile('invoice_file')) {
+                $invoicePath = $mediaService->savePublicly($request->file('invoice_file'), 'invoices');
+            }
 
             if (! $invoicePath && $voucherPath && ! empty($request->invoice_number)) {
                 $invoicePath = $voucherPath;

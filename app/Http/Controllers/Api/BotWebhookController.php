@@ -9,8 +9,8 @@ use App\Models\Client;
 use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class BotWebhookController extends Controller
 {
@@ -62,12 +62,17 @@ class BotWebhookController extends Controller
             return response()->json(['action' => 'client_not_found'], 200);
         }
 
-        // Guardar el comprobante en storage
+        // Guardar el comprobante directamente en public/comprobantes
         $path = null;
         if (! empty($validated['media_b64'])) {
             $decoded = base64_decode($validated['media_b64']);
             $filename = 'comprobantes/'.$client->id.'_'.now()->timestamp.'.jpg';
-            Storage::disk('public')->put($filename, $decoded);
+            $destDir = public_path('comprobantes');
+            if (! File::exists($destDir)) {
+                File::makeDirectory($destDir, 0777, true, true);
+            }
+            File::put(public_path($filename), $decoded);
+            chmod(public_path($filename), 0644);
             $path = $filename;
         }
 
