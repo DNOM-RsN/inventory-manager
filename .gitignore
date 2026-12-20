@@ -23,15 +23,22 @@ Thumbs.db
 
 # IA Tools & Agent Data
 .agent/
+.agents/
 .agent_configs/
 .gemini/
 .brain/
 brain/
 logs/
 .system_generated/
+AGENTS.md
+multi-agent-squad.md
+auditoria, plan
 walkthrough.md
 implementation_plan.md
 task.md
+
+# Local Tests (kept locally, not tracked in main)
+/tests/
 
 # Debug & Temp files
 *.txt
@@ -80,6 +87,8 @@ diff.txt
 
 whatsapp-microservice/node_modules/
 whatsapp-microservice/auth_info_baileys/
+whatsapp-microservice/auth_sessions/
+*.sql
 
 # User uploads
 /public/archivos_tickets/
