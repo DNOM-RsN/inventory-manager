@@ -1,4 +1,4 @@
-# Inventory Manager v4.0.6 - Sistema de Gestión de Inventarios y GPS
+# Inventory Manager v4.0.10 - Sistema de Gestión de Inventarios y GPS
 
 **Inventory Manager** es una plataforma moderna y robusta diseñada para la gestión integral de dispositivos GPS, tarjetas SIM, ventas y distribución de equipos. Construida sobre **Laravel 12**, **PHP 8.3+** y **Tailwind CSS v4**, ofrece una experiencia de usuario fluida, interfaces responsivas y herramientas avanzadas para la administración de flotas y contratos.
 
@@ -212,25 +212,52 @@ sudo supervisorctl update
 sudo supervisorctl start inventory-worker:*
 ```
 
-#### 4. Script de Pase a Producción (Build & Cache)
+#### 4. Script de Pase a Producción y Levantamiento en Servidor (cPanel / VPS)
 
-En cada nueva versión que lleves a producción, ejecuta los siguientes comandos obligatorios para asegurar máximo rendimiento:
+##### A. Configuración previa del `.env` en producción
+Asegúrate de configurar las variables de entorno del servidor antes de levantar la aplicación:
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://tu-dominio.com
+```
+
+##### B. Document Root y `.htaccess` (Hosting Compartido / cPanel)
+1. **Opción recomendada:** En **cPanel → Domains → Manage**, apunta el *Document Root* del dominio/subdominio directamente a la carpeta **`/public`** (ej. `/home/usuario/tu-sitio/public`). **No** uses la herramienta *cPanel → Redirects* para esto.
+2. **Si el Document Root apunta a la carpeta raíz** (por ejemplo, si el navegador muestra el listado de archivos `Index of /`): ejecuta el comando con la opción `--root-htaccess` (más abajo) para generar automáticamente el `.htaccess` en la raíz que redirige hacia `public/`, manteniendo intacto `public/.htaccess`.
+
+##### C. Archivos subidos (Vouchers, Facturas e Instalaciones)
+Las imágenes de instalaciones, tickets, **vouchers (`public/vouchers`)**, **facturas (`public/invoices`)** y comprobantes se almacenan directamente bajo `public/` mediante `MediaService`, por lo que **no dependen del symlink `public/storage`** en hosting compartido. Al migrar de servidor, respalda y copia esas subcarpetas de `public/`.
+
+##### D. Comandos de levantamiento y actualización (orden obligatorio)
+En cada despliegue o actualización en el servidor (dentro de la raíz del proyecto, activando tu entorno de Node.js si usas cPanel `nodevenv`), ejecuta en este orden:
 
 ```bash
-# 1. Instalar dependencias backend (Optimizado)
+# 1. Descargar cambios del repositorio
+git pull origin main
+
+# 2. Instalar dependencias backend (Optimizado)
 composer install --optimize-autoloader --no-dev
 
-# 2. Compilar el Frontend para Producción (Tailwind + PWA Assets)
+# 3. Instalar dependencias frontend y compilar Vite/PWA
+# (El proyecto incluye pnpm-workspace.yaml con blockExoticSubdeps: false para pnpm 11/12+)
 pnpm install
 pnpm run build
 
-# 3. Limpiar y reconstruir la Caché de Laravel
-php artisan optimize:clear
-php artisan optimize
+# 4. Crear carpetas requeridas de storage/public y limpiar cachés previas
+# Agrega --root-htaccess SOLO si cPanel apunta a la raíz en lugar de /public
+php artisan app:hosting-deploy-command
 
-# 4. Aplicar Migraciones de BD de forma segura
+# 5. Aplicar migraciones pendientes de BD de forma segura (sin borrar datos)
 php artisan migrate --force
+
+# 6. Verificar que el sitio responde correctamente (esperado HTTP 302 -> /dashboard o 200)
+curl -I https://tu-dominio.com/
 ```
+
+> [!WARNING]
+> **Evita `php artisan route:cache` si usas subcarpetas o proxies complejos sin verificar antes `/`**; si tras un despliegue ves `MethodNotAllowedHttpException` en `/`, ejecuta `rm -f bootstrap/cache/*.php && php artisan optimize:clear`.
+> Si ves `View path not found`, `php artisan app:hosting-deploy-command` crea automáticamente `storage/framework/views` y todas las carpetas necesarias.
 
 ---
 
@@ -474,6 +501,13 @@ Para asegurar una comunicación técnica precisa, se definen los siguientes tér
 ---
 
 ## 🔄 Historial de Versiones
+
+### [2026-12-20] - v4.0.10
+
+- ✅ **Feature (Portal Técnico):** Habilitada la edición de datos y reemplazo de fotos en actas de instalación y revisión (`editInstallation` / `updateInstallation`), además de salto rápido entre pasos en los wizards.
+- ✅ **Refactor (CRM / Hosting):** Migración de almacenamiento de vouchers, facturas y comprobantes a `MediaService` directamente en `public/` (`public/vouchers`, `public/invoices`, `public/comprobantes`) y actualización de vistas a `media_url()`, evitando bloqueos de `storage` en hosting compartido.
+- ✅ **Fix (Lotes GPS):** Corrección en `GpsIngestionService` y `GpsBatchController` para ignorar encabezados (`Box No.`) y evitar inserciones con `imei` nulo.
+- ✅ **Chore & Deploy:** Añadido `pnpm-workspace.yaml` para compatibilidad con `pnpm 12+`, restaurados directorios de `storage/` e imágenes base (`logo`, `user`, `docs`), e implementado comando `php artisan app:hosting-deploy-command` con guía actualizada para cPanel/VPS.
 
 ### [2026-09-11] - v4.0.6
 
