@@ -8,7 +8,7 @@
             <x-common.page-breadcrumb pageTitle="Control de Servicios, Ventas y Cobros" />
             <div class="flex items-center gap-3">
                 <a href="{{ route('clients.create') }}"
-                    class="inline-flex items-center gap-2 rounded-2xl bg-white border border-gray-200 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-gray-750 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-all active:scale-95">
+                    class="inline-flex items-center gap-2 rounded-2xl bg-white border border-gray-200 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-all active:scale-95">
                     <span class="material-symbols-outlined text-sm font-bold">person_add</span>
                     Nuevo Cliente
                 </a>
@@ -46,7 +46,7 @@
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Mora / Cobros Vencidos</span>
-                    <span class="text-lg font-black text-red-650 dark:text-red-400">
+                    <span class="text-lg font-black text-red-600 dark:text-red-400">
                         {{ app_setting('currency_symbol', 'L.') }} {{ number_format($totalOverdueAmount, 2) }}
                     </span>
                 </div>
@@ -59,7 +59,7 @@
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Total de Clientes</span>
-                    <span class="text-lg font-black text-emerald-650 dark:text-emerald-400">
+                    <span class="text-lg font-black text-emerald-600 dark:text-emerald-400">
                         {{ $totalClientsCount }} Activos
                     </span>
                 </div>
@@ -72,7 +72,7 @@
                 </div>
                 <div>
                     <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Promesas de Pago</span>
-                    <span class="text-lg font-black text-amber-650 dark:text-amber-400">
+                    <span class="text-lg font-black text-amber-600 dark:text-amber-400">
                         {{ $activePromisesCount }} Clientes
                     </span>
                 </div>
@@ -83,42 +83,42 @@
         <div class="border-b border-gray-200 dark:border-gray-700">
             <nav class="-mb-px flex space-x-8 overflow-x-auto no-scrollbar" aria-label="Pestañas">
                 <button @click="activeTab = 'alerts'"
-                    :class="activeTab === 'alerts' ? 'border-red-500 text-red-650 dark:text-red-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                    :class="activeTab === 'alerts' ? 'border-red-500 text-red-600 dark:text-red-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                     class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2 transition-all">
                     <span class="material-symbols-outlined text-lg">notifications_active</span>
                     Alertas de Cobro ({{ $overdueContracts->count() + $upcomingContracts->count() }})
                 </button>
 
                 <button @click="activeTab = 'promises'"
-                    :class="activeTab === 'promises' ? 'border-amber-500 text-amber-650 dark:text-amber-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                    :class="activeTab === 'promises' ? 'border-amber-500 text-amber-600 dark:text-amber-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                     class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2 transition-all">
                     <span class="material-symbols-outlined text-lg">event_upcoming</span>
                     Promesas Activas ({{ $paymentPromises->count() }})
                 </button>
 
                 <button @click="activeTab = 'contracts'"
-                    :class="activeTab === 'contracts' ? 'border-blue-500 text-blue-650 dark:text-blue-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                    :class="activeTab === 'contracts' ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                     class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2 transition-all">
                     <span class="material-symbols-outlined text-lg">description</span>
                     Servicios / Contratos ({{ $allContracts->count() }})
                 </button>
 
                 <button @click="activeTab = 'payments'"
-                    :class="activeTab === 'payments' ? 'border-purple-500 text-purple-650 dark:text-purple-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                    :class="activeTab === 'payments' ? 'border-purple-500 text-purple-600 dark:text-purple-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                     class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2 transition-all">
                     <span class="material-symbols-outlined text-lg">history</span>
                     Historial de Pagos ({{ $allPayments->count() }})
                 </button>
 
                 <button @click="activeTab = 'clients'"
-                    :class="activeTab === 'clients' ? 'border-indigo-500 text-indigo-650 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                    :class="activeTab === 'clients' ? 'border-indigo-500 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                     class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2 transition-all">
                     <span class="material-symbols-outlined text-lg">contacts</span>
                     Clientes y Plataformas
                 </button>
 
                 <button @click="activeTab = 'cancelled'"
-                    :class="activeTab === 'cancelled' ? 'border-red-500 text-red-650 dark:text-red-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
+                    :class="activeTab === 'cancelled' ? 'border-red-500 text-red-600 dark:text-red-400' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'"
                     class="whitespace-nowrap border-b-2 py-4 px-1 text-sm font-bold flex items-center gap-2 transition-all">
                     <span class="material-symbols-outlined text-lg">cancel</span>
                     Clientes de Baja ({{ $cancelledContracts->count() }})
@@ -142,10 +142,12 @@
                         </div>
                     </div>
                     {{-- Buscador Local --}}
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                            <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                        </span>
                         <input type="text" @input="$('#table-alerts').DataTable().search($event.target.value).draw()" placeholder="Buscar cobro..."
-                            class="h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-4 text-xs font-semibold focus:border-indigo-600 outline-none transition-all dark:border-gray-700 dark:bg-gray-900">
+                            class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
                     </div>
                 </div>
 
@@ -205,7 +207,7 @@
                                         </div>
                                     </td>
                                     <td class="px-6 py-4">
-                                        <div class="inline-flex items-center gap-1.5 rounded-lg bg-gray-150 dark:bg-gray-700 px-2.5 py-0.5 text-xs font-mono font-bold text-gray-800 dark:text-gray-200 border border-gray-250 dark:border-gray-650">
+                                        <div class="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 dark:bg-gray-700 px-2.5 py-0.5 text-xs font-mono font-bold text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-600">
                                             <span class="material-symbols-outlined text-[14px] text-gray-400">directions_car</span>
                                             {{ $contract->gpsDevice?->vehicle_plate ?: ($contract->externalDevice?->vehicle_plate ?: 'Sin Placa') }}
                                         </div>
@@ -218,7 +220,7 @@
                                             <div class="text-[9px] font-bold text-gray-400 uppercase mt-0.5">Ciclo: {{ $contract->contractType->billing_period_months }} Mes(es)</div>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 font-black {{ $isOverdue ? 'text-red-650 dark:text-red-400' : 'text-gray-900 dark:text-white' }}">
+                                    <td class="px-6 py-4 font-black {{ $isOverdue ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white' }}">
                                         {{ app_setting('currency_symbol', 'L.') }} {{ number_format($displayAmount, 2) }}
                                     </td>
                                     <td class="px-6 py-4 text-xs font-bold {{ $isOverdue ? 'text-red-500' : 'text-gray-700 dark:text-gray-300' }}">
@@ -237,28 +239,71 @@
                                             <span class="text-gray-400">Sin fecha</span>
                                         @endif
                                     </td>
+                                    @php
+                                        $modalPendingPayments = $contract->payments->where('status', 'pendiente')->sortBy('due_date');
+                                        $modalNextPending = $modalPendingPayments->first();
+                                        $modalPendingCount = $modalPendingPayments->count();
+                                        $modalBaseAmount = $modalNextPending ? (float) $modalNextPending->amount : (float) $contract->amount;
+                                        $modalDefaultPeriod = $modalNextPending ? $modalNextPending->period : now()->format('m/Y');
+                                        $modalPeriodStart = ($modalNextPending && $modalNextPending->period_start)
+                                            ? $modalNextPending->period_start->format('Y-m-d')
+                                            : ($contract->next_payment_date ? $contract->next_payment_date->format('Y-m-d') : now()->format('Y-m-d'));
+                                        $modalPlate = $contract->gpsDevice?->vehicle_plate ?: ($contract->externalDevice?->vehicle_plate ?: 'N/A');
+                                        $modalPlan = $contract->contractType?->name ?: 'N/A';
+                                        $paymentModalPayload = [
+                                            'contractId' => $contract->id,
+                                            'clientName' => $contract->client->name,
+                                            'plate' => $modalPlate,
+                                            'planName' => $modalPlan,
+                                            'baseAmount' => $modalBaseAmount,
+                                            'pendingCount' => $modalPendingCount,
+                                            'defaultPeriod' => $modalDefaultPeriod,
+                                            'periodStart' => $modalPeriodStart,
+                                        ];
+                                    @endphp
                                     <td class="px-6 py-4 text-right no-export">
                                         <div class="flex flex-wrap items-center justify-end gap-2">
                                             @if($contract->client->whatsapp_number)
                                                 <button type="button" 
                                                     @click="cobrarContrato({{ $contract->client->id }}, '{{ addslashes($contract->client->name) }}', '{{ number_format($displayAmount, 2) }}')"
-                                                    class="inline-flex items-center gap-1 rounded-xl border border-emerald-250 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-555/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                                    class="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
                                                     title="Enviar recordatorio por WhatsApp">
                                                     <span class="material-symbols-outlined text-sm font-bold">send</span>
                                                     {{ $isOverdue ? 'Cobrar' : 'Avisar' }}
                                                 </button>
                                             @endif
-                                            <button type="button" @click="openPaymentModal({{ $contract->id }}, '{{ addslashes($contract->client->name) }}', '{{ $displayAmount }}')"
-                                                class="inline-flex items-center gap-1 rounded-xl bg-indigo-655 px-3 py-1.5 text-[10px] font-black uppercase text-white shadow hover:bg-indigo-700 transition-colors">
+                                            <button type="button"
+                                                data-payment-config="{{ json_encode($paymentModalPayload) }}"
+                                                @click="openPaymentModal(JSON.parse($el.dataset.paymentConfig))"
+                                                class="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-[10px] font-black uppercase text-white shadow hover:bg-indigo-700 transition-colors">
                                                 <span class="material-symbols-outlined text-sm">add_card</span>
                                                 Registrar Pago
                                             </button>
+                                            <a href="{{ route('crm.contratos.renew', $contract) }}"
+                                                class="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                                title="Renovar o Cambiar de Plan">
+                                                <span class="material-symbols-outlined text-sm">autorenew</span>
+                                                Renovar
+                                            </a>
                                             @if($isOverdue)
                                             <button type="button" @click="openPromiseModal({{ $contract->client->id }}, '{{ addslashes($contract->client->name) }}')"
                                                 class="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-[10px] font-black uppercase text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
                                                 <span class="material-symbols-outlined text-sm text-amber-500">handshake</span>
                                                 Promesa
                                             </button>
+                                            @endif
+                                            @if(in_array($contract->status, ['active', 'suspended'], true))
+                                                <form action="{{ route('crm.contratos.cancel', $contract) }}" method="POST"
+                                                    onsubmit="return confirm('¿Está seguro de dar de baja este contrato? Esto liberará el GPS y la SIM y cancelará los cobros pendientes.');"
+                                                    class="inline-block">
+                                                    @csrf
+                                                    <button type="submit"
+                                                        class="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-[10px] font-black uppercase text-red-600 hover:bg-red-100 transition-colors dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
+                                                        title="Dar de baja este contrato">
+                                                        <span class="material-symbols-outlined text-sm">cancel</span>
+                                                        Dar de Baja
+                                                    </button>
+                                                </form>
                                             @endif
                                         </div>
                                     </td>
@@ -282,10 +327,12 @@
                         </div>
                     </div>
                     {{-- Buscador Local --}}
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                            <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                        </span>
                         <input type="text" @input="$('#table-promises').DataTable().search($event.target.value).draw()" placeholder="Buscar promesa..."
-                            class="h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-4 text-xs font-semibold focus:border-indigo-600 outline-none transition-all dark:border-gray-700 dark:bg-gray-900">
+                            class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
                     </div>
                 </div>
 
@@ -353,17 +400,41 @@
                                             @if($client->whatsapp_number)
                                                 <button type="button" 
                                                     @click="cobrarContrato({{ $client->id }}, '{{ addslashes($client->name) }}', '{{ number_format($amount, 2) }}')"
-                                                    class="inline-flex items-center gap-1 rounded-xl border border-emerald-250 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-555/30 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                    class="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
                                                     <span class="material-symbols-outlined text-sm font-bold">send</span>
                                                     Cobrar
                                                 </button>
                                             @endif
                                             @if($contract)
-                                                <button type="button" @click="openPaymentModal({{ $contract->id }}, '{{ addslashes($client->name) }}', '{{ $amount }}')"
-                                                    class="inline-flex items-center gap-1 rounded-xl bg-indigo-650 px-3 py-1.5 text-[10px] font-black uppercase text-white shadow hover:bg-indigo-700 transition-colors">
+                                                @php
+                                                    $promisePendingPayments = $contract->payments->where('status', 'pendiente')->sortBy('due_date');
+                                                    $promiseNextPending = $promisePendingPayments->first();
+                                                    $promisePaymentPayload = [
+                                                        'contractId' => $contract->id,
+                                                        'clientName' => $client->name,
+                                                        'plate' => $plate,
+                                                        'planName' => $plan,
+                                                        'baseAmount' => $promiseNextPending ? (float) $promiseNextPending->amount : (float) $amount,
+                                                        'pendingCount' => $promisePendingPayments->count(),
+                                                        'defaultPeriod' => $promiseNextPending ? $promiseNextPending->period : now()->format('m/Y'),
+                                                        'periodStart' => ($promiseNextPending && $promiseNextPending->period_start)
+                                                            ? $promiseNextPending->period_start->format('Y-m-d')
+                                                            : ($contract->next_payment_date ? $contract->next_payment_date->format('Y-m-d') : now()->format('Y-m-d')),
+                                                    ];
+                                                @endphp
+                                                <button type="button"
+                                                    data-payment-config="{{ json_encode($promisePaymentPayload) }}"
+                                                    @click="openPaymentModal(JSON.parse($el.dataset.paymentConfig))"
+                                                    class="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-[10px] font-black uppercase text-white shadow hover:bg-indigo-700 transition-colors">
                                                     <span class="material-symbols-outlined text-sm">add_card</span>
                                                     Registrar Pago
                                                 </button>
+                                                <a href="{{ route('crm.contratos.renew', $contract) }}"
+                                                    class="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-100 transition-colors dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                                    title="Renovar o Cambiar de Plan">
+                                                    <span class="material-symbols-outlined text-sm">autorenew</span>
+                                                    Renovar
+                                                </a>
                                             @endif
                                             <button type="button" @click="openPromiseModal({{ $client->id }}, '{{ addslashes($client->name) }}', '{{ $client->payment_promise_date?->format('Y-m-d') }}')"
                                                 class="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-[10px] font-black uppercase text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors">
@@ -391,6 +462,14 @@
                             <p class="text-[10px] text-gray-400 leading-tight">Lista de servicios asignados a los vehículos. Administre estados, renovaciones y suspensiones.</p>
                         </div>
                     </div>
+                    {{-- Buscador Local --}}
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                            <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                        </span>
+                        <input type="text" @input="$('#table-contracts').DataTable().search($event.target.value).draw()" placeholder="Buscar contrato..."
+                            class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
+                    </div>
                 </div>
 
                 <x-crm.contracts-datatable :contracts="$allContracts" />
@@ -409,10 +488,12 @@
                         </div>
                     </div>
                     {{-- Buscador Local --}}
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                            <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                        </span>
                         <input type="text" @input="$('#table-payments').DataTable().search($event.target.value).draw()" placeholder="Buscar pago..."
-                            class="h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-4 text-xs font-semibold focus:border-indigo-600 outline-none transition-all dark:border-gray-700 dark:bg-gray-900">
+                            class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
                     </div>
                 </div>
 
@@ -516,10 +597,12 @@
                     </form>
 
                     {{-- Buscador Local instantáneo del DOM --}}
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                            <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                        </span>
                         <input type="text" @input="$('#table-clients').DataTable().search($event.target.value).draw()" placeholder="Buscar cliente..."
-                            class="h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-4 text-xs font-semibold focus:border-indigo-600 outline-none transition-all dark:border-gray-700 dark:bg-gray-900">
+                            class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
                     </div>
                 </div>
 
@@ -546,7 +629,7 @@
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                                     <td class="px-4 py-2.5 whitespace-nowrap">
                                         <div class="font-black text-gray-900 dark:text-white text-sm leading-tight">{{ $client->name }}</div>
-                                        <div class="text-xs text-gray-450 mt-0.5">{{ $client->email }}</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $client->email }}</div>
                                         <div class="flex items-center gap-2 mt-0.5">
                                             @if ($client->whatsapp_number)
                                                 <span class="hidden">{{ preg_replace('/\D/', '', $client->whatsapp_number) }}</span>
@@ -587,7 +670,7 @@
                                                 <span class="material-symbols-outlined text-[13px] text-gray-400">directions_car</span>
                                                 {{ $plate }}
                                             </div>
-                                            <div class="text-[11px] text-gray-650 dark:text-gray-400 font-bold uppercase tracking-wide">
+                                            <div class="text-[11px] text-gray-600 dark:text-gray-400 font-bold uppercase tracking-wide">
                                                 {{ $planName }}
                                             </div>
                                         </div>
@@ -598,14 +681,14 @@
                                                 <div class="flex items-center gap-1 text-xs">
                                                     <span class="text-gray-400 font-bold uppercase tracking-wider text-[8px] w-3">U:</span>
                                                     <span class="font-mono font-bold text-gray-700 dark:text-gray-300">{{ $client->platform_username }}</span>
-                                                    <button onclick="copyRawText('{{ $client->platform_username }}')" class="text-gray-400 hover:text-indigo-650 p-0.5 transition-colors" title="Copiar Usuario">
+                                                    <button onclick="copyRawText('{{ $client->platform_username }}')" class="text-gray-400 hover:text-indigo-600 p-0.5 transition-colors" title="Copiar Usuario">
                                                         <span class="material-symbols-outlined text-xs">content_copy</span>
                                                     </button>
                                                 </div>
                                                 <div class="flex items-center gap-1 text-xs">
                                                     <span class="text-gray-400 font-bold uppercase tracking-wider text-[8px] w-3">P:</span>
                                                     <span class="font-mono font-bold text-gray-700 dark:text-gray-300">{{ $client->platform_password }}</span>
-                                                    <button onclick="copyRawText('{{ $client->platform_password }}')" class="text-gray-400 hover:text-indigo-655 p-0.5 transition-colors" title="Copiar Contraseña">
+                                                    <button onclick="copyRawText('{{ $client->platform_password }}')" class="text-gray-400 hover:text-indigo-600 p-0.5 transition-colors" title="Copiar Contraseña">
                                                         <span class="material-symbols-outlined text-xs">content_copy</span>
                                                     </button>
                                                 </div>
@@ -634,13 +717,13 @@
                                                 {{ $st->label() }}
                                             </span>
                                         @else
-                                            <span class="text-xs text-gray-405">—</span>
+                                            <span class="text-xs text-gray-400">—</span>
                                         @endif
                                     </td>
                                     <td class="px-4 py-2.5 whitespace-nowrap text-right no-export">
                                         <div class="flex flex-wrap items-center justify-end gap-1.5">
                                             <a href="{{ route('crm.show', $client) }}"
-                                                class="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-indigo-700 hover:bg-indigo-100 transition-colors dark:border-indigo-550/30 dark:bg-indigo-500/10 dark:text-indigo-400"
+                                                class="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-indigo-700 hover:bg-indigo-100 transition-colors dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400"
                                                 title="Ver Ficha Detallada">
                                                 <span class="material-symbols-outlined text-sm">manage_search</span>
                                                 Seguimiento
@@ -667,10 +750,12 @@
                         </div>
                     </div>
                     {{-- Buscador Local --}}
-                    <div class="relative">
-                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                    <div class="relative w-full sm:w-64">
+                        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                            <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                        </span>
                         <input type="text" @input="$('#table-cancelled').DataTable().search($event.target.value).draw()" placeholder="Buscar cliente dado de baja..."
-                            class="h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-4 text-xs font-semibold focus:border-red-500 outline-none transition-all dark:border-gray-700 dark:bg-gray-900">
+                            class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
                     </div>
                 </div>
 
@@ -731,109 +816,137 @@
 
         {{-- ── Modales Basados en Alpine.js ─────────────────────────────── --}}
 
-        <!-- Modal 1: Registrar Pago de Contrato -->
-        <div x-show="showPaymentModal" 
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-950/60 backdrop-blur-sm transition-all"
-            x-transition x-cloak>
-            <div @click.away="showPaymentModal = false" 
-                class="w-full max-w-lg rounded-3xl bg-white border border-gray-250 p-6 shadow-2xl dark:border-gray-700 dark:bg-gray-800 animate-scaleUp">
-                
-                <div class="flex items-center justify-between mb-5 pb-3 border-b border-gray-150 dark:border-gray-700">
-                    <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-indigo-650 dark:text-indigo-400 font-bold">add_card</span>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white uppercase tracking-wider">Registrar Pago Directo</h3>
+        <!-- Modal 1: Registrar Pago de Contrato (idéntico al de ficha de cliente) -->
+        <x-ui.modal id="crmIndexPaymentModal" size="md">
+            <div class="p-6 sm:p-8">
+                <div class="mb-6 flex items-center justify-between border-b border-gray-100 pb-4 dark:border-gray-800">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl shadow-lg bg-brand-600 text-white shadow-brand-100 dark:shadow-none">
+                            <span class="material-symbols-outlined">add_card</span>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tight">
+                                Registrar Pago de Servicio
+                            </h2>
+                            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wide"
+                               x-text="'Cliente y Plan: ' + paymentClientName + ' · ' + paymentPlate + ' | ' + paymentPlanName"></p>
+                        </div>
                     </div>
-                    <button type="button" @click="showPaymentModal = false" class="text-gray-400 hover:text-gray-655">
-                        <span class="material-symbols-outlined">close</span>
-                    </button>
                 </div>
 
-                <form :action="'/crm/contratos/' + paymentContractId + '/payment'" method="POST" enctype="multipart/form-data" class="space-y-4">
-                    @csrf
-                    <div>
-                        <p class="text-xs text-gray-500 mb-1">Cliente:</p>
-                        <p class="text-sm font-black text-gray-905 dark:text-white" x-text="paymentClientName"></p>
-                    </div>
+                <x-ui.modal-body>
+                    <form :action="'{{ url('crm/contratos') }}/' + paymentContractId + '/payment'" method="POST" enctype="multipart/form-data" class="space-y-4"
+                          @submit="if (isSubmittingPayment) { $event.preventDefault(); return false; } isSubmittingPayment = true;">
+                        @csrf
+                        <input type="hidden" name="period" :value="paymentMonths == 1 ? paymentDefaultPeriod : 'Pago de ' + paymentMonths + ' cuotas'">
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Monto del Pago (L.)</label>
-                            <input type="number" name="amount" x-model="paymentAmount" required step="0.01" min="0"
-                                class="w-full rounded-xl border border-gray-250 bg-gray-50/50 px-3 py-2.5 text-sm font-bold text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Monto del Pago ({{ app_setting('currency_symbol', 'L.') }})</label>
+                                <input type="number" name="amount" required step="0.01" min="0" readonly :value="(paymentMonths * paymentBaseAmount).toFixed(2)"
+                                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm text-gray-500 placeholder:text-gray-400 focus:outline-hidden dark:border-gray-700 dark:text-gray-400 cursor-not-allowed">
+                            </div>
+
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Período a Pagar</label>
+                                <div class="relative z-20 bg-transparent">
+                                    <input type="number" x-model.number="paymentMonths" @input="updatePaymentPeriodEnd()" min="1" :max="Math.max(1, paymentPendingCount)" required
+                                        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:text-white/90"
+                                        placeholder="Ej: 1">
+                                    <p x-show="paymentPendingCount > 0" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        Debe <span x-text="paymentPendingCount"></span> mes(es).
+                                    </p>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Período / Mensualidad</label>
-                            <input type="text" name="period" x-model="paymentPeriod" required
-                                class="w-full rounded-xl border border-gray-250 bg-gray-50/50 px-3 py-2.5 text-sm font-semibold text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Método de Pago</label>
+                                <div class="relative z-20 bg-transparent">
+                                    <select name="payment_method" required
+                                        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 pr-11 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                                        <option value="transferencia" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Transferencia Bancaria</option>
+                                        <option value="efectivo" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Efectivo</option>
+                                        <option value="tarjeta" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Tarjeta de Crédito/Débito</option>
+                                        <option value="cheque" class="text-gray-700 dark:bg-gray-900 dark:text-gray-400">Cheque</option>
+                                    </select>
+                                    <span class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400">
+                                        <svg class="stroke-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">N° Factura (Opcional)</label>
+                                <input type="text" name="invoice_number" placeholder="000-001-01-xxxx"
+                                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30">
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Método de Pago</label>
-                            <select name="payment_method"
-                                class="w-full rounded-xl border border-gray-250 bg-white px-3 py-2.5 text-sm font-semibold text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600">
-                                <option value="transferencia">Transferencia Bancaria</option>
-                                <option value="efectivo">Efectivo</option>
-                                <option value="tarjeta">Tarjeta de Crédito/Débito</option>
-                                <option value="deposito">Depósito</option>
-                            </select>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Desde</label>
+                                <input type="date" name="period_start" x-model="paymentPeriodStart" @change="updatePaymentPeriodEnd()"
+                                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                            </div>
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Periodo Hasta (Próximo Cobro)</label>
+                                <input type="date" name="period_end" x-model="paymentPeriodEnd"
+                                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+                            </div>
                         </div>
 
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">N° Factura (Opcional)</label>
-                            <input type="text" name="invoice_number" placeholder="000-001-01-xxxx"
-                                class="w-full rounded-xl border border-gray-250 bg-gray-50/50 px-3 py-2.5 text-sm font-semibold text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600">
-                        </div>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Notas / Observaciones del Pago</label>
-                        <textarea name="notes" rows="2" placeholder="Observaciones sobre el pago, número de depósito, banco, etc."
-                            class="w-full rounded-xl border border-gray-250 bg-gray-50/50 p-2.5 text-xs text-gray-900 dark:text-white dark:bg-gray-900 focus:border-indigo-600 outline-none"></textarea>
-                    </div>
-
-                    <div class="space-y-3" x-data="{ separateInvoice: false }">
-                        <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Foto / Comprobante de Pago o Factura</label>
-                            <input type="file" name="voucher" accept="image/*,application/pdf"
-                                class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            <p class="text-[10px] text-gray-400">Sube el comprobante bancario o foto/PDF de la factura.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Foto / Comprobante de Pago o Factura</label>
+                                <input type="file" name="voucher" accept="image/*,application/pdf"
+                                    class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                <p class="text-[10px] text-gray-400 mt-1">Sube el comprobante bancario o foto/PDF de la factura.</p>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-400">Factura Independiente</label>
+                                    <label class="text-[10px] text-brand-600 dark:text-brand-400 cursor-pointer flex items-center gap-1 font-semibold">
+                                        <input type="checkbox" x-model="separatePaymentInvoice" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+                                        <span>¿Archivo por separado?</span>
+                                    </label>
+                                </div>
+                                <div x-show="separatePaymentInvoice" x-transition>
+                                    <input type="file" name="invoice_file" accept="image/*,application/pdf"
+                                        class="w-full text-xs text-gray-500 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-500/10 dark:file:text-brand-400">
+                                </div>
+                                <div x-show="!separatePaymentInvoice" class="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2.5 rounded-lg border border-dashed border-gray-200 dark:border-gray-700">
+                                    <span class="material-symbols-outlined text-sm text-brand-500">check_circle</span>
+                                    <span>Se usará el mismo comprobante/foto adjunto como respaldo.</span>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <label class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Factura Independiente</label>
-                                <label class="text-[10px] text-indigo-600 dark:text-indigo-400 cursor-pointer flex items-center gap-1 font-semibold">
-                                    <input type="checkbox" x-model="separateInvoice" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                    <span>¿Archivo por separado?</span>
-                                </label>
-                            </div>
-                            <div x-show="separateInvoice" x-transition>
-                                <input type="file" name="invoice_file" accept="image/*,application/pdf"
-                                    class="w-full text-xs text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            </div>
-                            <div x-show="!separateInvoice" class="flex items-center gap-2 text-[10px] text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/40 p-2 rounded-lg border border-dashed border-gray-200 dark:border-gray-700">
-                                <span class="material-symbols-outlined text-xs text-indigo-500">check_circle</span>
-                                <span>Se usará el mismo comprobante/foto adjunto como respaldo.</span>
-                            </div>
+                            <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Notas / Observaciones</label>
+                            <textarea name="notes" placeholder="Detalles o anotaciones sobre la validación del pago..." rows="2"
+                                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 resize-none"></textarea>
                         </div>
-                    </div>
 
-                    <div class="pt-3 border-t border-gray-150 dark:border-gray-700 flex justify-end gap-2.5">
-                        <button type="button" @click="showPaymentModal = false"
-                            class="px-4 py-2 text-xs font-black uppercase tracking-widest text-gray-650 hover:bg-gray-100 rounded-xl transition-all">
-                            Cancelar
-                        </button>
-                        <button type="submit"
-                            class="px-5 py-2 rounded-xl bg-indigo-650 hover:bg-indigo-700 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-indigo-500/10">
-                            Registrar Pago
-                        </button>
-                    </div>
-                </form>
+                        <x-ui.modal-footer>
+                            <x-ui.button variant="outline" @click="$dispatch('close-modal', 'crmIndexPaymentModal')" ::disabled="isSubmittingPayment">
+                                Cancelar
+                            </x-ui.button>
+                            <x-ui.button variant="primary" type="submit" ::disabled="isSubmittingPayment" ::class="isSubmittingPayment ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''">
+                                <span x-show="!isSubmittingPayment">Guardar Pago</span>
+                                <span x-show="isSubmittingPayment" class="inline-flex items-center gap-2" x-cloak>
+                                    <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                    Guardando...
+                                </span>
+                            </x-ui.button>
+                        </x-ui.modal-footer>
+                    </form>
+                </x-ui.modal-body>
             </div>
-        </div>
+        </x-ui.modal>
 
         <!-- Modal 2: Registrar / Modificar Promesa de Pago -->
         <div x-show="showPromiseModal" 
@@ -972,8 +1085,16 @@
                 showPaymentModal: false,
                 paymentContractId: '',
                 paymentClientName: '',
-                paymentAmount: '',
-                paymentPeriod: '',
+                paymentPlate: '',
+                paymentPlanName: '',
+                paymentMonths: 1,
+                paymentBaseAmount: 0,
+                paymentPendingCount: 1,
+                paymentDefaultPeriod: '',
+                paymentPeriodStart: '',
+                paymentPeriodEnd: '',
+                isSubmittingPayment: false,
+                separatePaymentInvoice: false,
 
                 // Modal Promesa
                 showPromiseModal: false,
@@ -982,16 +1103,33 @@
                 promiseDate: '',
                 promiseNotes: '',
 
-                openPaymentModal(contractId, clientName, amount) {
-                    this.paymentContractId = contractId;
-                    this.paymentClientName = clientName;
-                    this.paymentAmount = amount;
-                    // Auto-rellenar periodo con mes/año actual
-                    const now = new Date();
-                    const month = String(now.getMonth() + 1).padStart(2, '0');
-                    const year = now.getFullYear();
-                    this.paymentPeriod = `Mensualidad ${month}/${year}`;
-                    this.showPaymentModal = true;
+                openPaymentModal(data) {
+                    this.paymentContractId = data.contractId;
+                    this.paymentClientName = data.clientName || 'N/A';
+                    this.paymentPlate = data.plate || 'N/A';
+                    this.paymentPlanName = data.planName || 'N/A';
+                    this.paymentMonths = 1;
+                    this.paymentBaseAmount = parseFloat(data.baseAmount || 0);
+                    this.paymentPendingCount = parseInt(data.pendingCount || 0, 10);
+                    this.paymentDefaultPeriod = data.defaultPeriod || '';
+                    this.paymentPeriodStart = data.periodStart || '';
+                    this.isSubmittingPayment = false;
+                    this.separatePaymentInvoice = false;
+                    this.updatePaymentPeriodEnd();
+                    window.dispatchEvent(new CustomEvent('open-modal', { detail: 'crmIndexPaymentModal' }));
+                },
+
+                updatePaymentPeriodEnd() {
+                    if (!this.paymentPeriodStart) {
+                        this.paymentPeriodEnd = '';
+                        return;
+                    }
+                    const d = new Date(this.paymentPeriodStart + 'T00:00:00');
+                    d.setMonth(d.getMonth() + parseInt(this.paymentMonths || 1, 10));
+                    const y = d.getFullYear();
+                    const m = String(d.getMonth() + 1).padStart(2, '0');
+                    const day = String(d.getDate()).padStart(2, '0');
+                    this.paymentPeriodEnd = `${y}-${m}-${day}`;
                 },
 
                 openPromiseModal(clientId, clientName, currentDate) {
@@ -1030,7 +1168,7 @@
             });
 
             if (typeof window.initTailwindDataTable === 'function') {
-                window.initTailwindDataTable('#table-alerts', datatableConfig('¡Al dí!a No se registran alertas de cobro o vencimientos'));
+                window.initTailwindDataTable('#table-alerts', datatableConfig('¡Al día! No se registran alertas de cobro o vencimientos'));
                 window.initTailwindDataTable('#table-promises', datatableConfig('No hay promesas de pago activas en el sistema actualmente'));
                 window.initTailwindDataTable('#table-payments', datatableConfig('No se registran pagos procesados en el historial'));
                 window.initTailwindDataTable('#table-clients', datatableConfig('No se encontraron clientes'));

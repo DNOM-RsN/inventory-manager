@@ -73,6 +73,14 @@ Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.mani
 // Sirve el logo de la app de forma pública (resuelve rutas de storage y public sin symlink)
 Route::get('/app-logo', [PwaController::class, 'serveLogo'])->name('pwa.logo');
 
+// Verificación pública de constancia/certificado GPS mediante QR firmado
+Route::get('/certificado-gps/{contrato}', [ContractController::class, 'verifyCertificate'])
+    ->middleware('signed')
+    ->name('certificates.verify');
+Route::get('/certificado-gps/{contrato}/acta/{installation}', [ContractController::class, 'viewPublicInstallation'])
+    ->middleware('signed')
+    ->name('certificates.acta');
+
 // Ruta CSRF — limitada a 30 peticiones por minuto
 Route::get('/refresh-csrf', function () {
     return csrf_token();
@@ -440,6 +448,8 @@ Route::middleware(['auth'])->group(function () {
         // Contratos (Usando ClientContract)
         Route::post('contratos/{contrato}/payment', [PaymentController::class, 'store'])->name('contratos.payment.store');
         Route::post('contratos/{contrato}/cancel', [ContractController::class, 'cancel'])->name('contratos.cancel');
+        Route::get('contratos/{contrato}/certificate', [ContractController::class, 'certificate'])->name('contratos.certificate');
+        Route::match(['get', 'post'], 'contratos/{contrato}/certificate/render', [ContractController::class, 'renderCertificate'])->name('contratos.certificate.render');
         Route::get('contratos/{contrato}/renew', [ContractController::class, 'renew'])->name('contratos.renew');
         Route::post('contratos/{contrato}/renew', [ContractController::class, 'postRenew'])->name('contratos.renew.post');
         Route::get('contratos/{contrato}/edit', [ContractController::class, 'edit'])->name('contratos.edit');

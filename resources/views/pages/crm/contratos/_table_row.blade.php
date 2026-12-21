@@ -136,6 +136,12 @@
                 </button>
             @endif
 
+            <a href="{{ route('crm.contratos.renew', $contrato) }}"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20"
+                title="Renovar / Cambiar Plan">
+                <span class="material-symbols-outlined text-sm">autorenew</span>
+            </a>
+
             <a href="{{ route('crm.contratos.show', $contrato) }}"
                 class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition-colors dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
                 title="Ver Relación y Detalles">

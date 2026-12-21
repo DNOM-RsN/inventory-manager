@@ -200,6 +200,11 @@
                                                 class="font-bold text-gray-700 dark:text-gray-300">{{ $latestContract->gpsDevice->vehicle_model ?: 'N/A' }}</span>
                                         </div>
                                         <div class="flex justify-between">
+                                            <span class="text-gray-400 font-bold">Chasis / VIN:</span>
+                                            <span
+                                                class="font-bold font-mono text-gray-700 dark:text-gray-200 uppercase">{{ $latestContract->vehicle_vin ?: 'No registrado' }}</span>
+                                        </div>
+                                        <div class="flex justify-between">
                                             <span class="text-gray-400 font-bold">IMEI (Stock):</span>
                                             <span
                                                 class="font-bold text-gray-500 font-mono text-[10px]">{{ $latestContract->gpsDevice->imei }}</span>
@@ -222,6 +227,11 @@
                                             <span
                                                 class="font-bold text-gray-700 dark:text-gray-300">{{ $latestContract->externalDevice->vehicle_model ?: 'N/A' }}</span>
                                         </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-400 font-bold">Chasis / VIN:</span>
+                                            <span
+                                                class="font-bold font-mono text-gray-700 dark:text-gray-200 uppercase">{{ $latestContract->vehicle_vin ?: 'No registrado' }}</span>
+                                        </div>
                                         @if ($latestContract->externalDevice->gps_imei)
                                             <div class="flex justify-between">
                                                 <span class="text-gray-400 font-bold">IMEI (Ext):</span>
@@ -236,6 +246,12 @@
                                                     class="font-bold text-gray-500 font-mono text-[10px]">{{ $latestContract->externalDevice->sim_iccid }}</span>
                                             </div>
                                         @endif
+                                    @elseif ($latestContract->vehicle_vin)
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-400 font-bold">Chasis / VIN:</span>
+                                            <span
+                                                class="font-bold font-mono text-gray-700 dark:text-gray-200 uppercase">{{ $latestContract->vehicle_vin }}</span>
+                                        </div>
                                     @endif
                                     <div class="flex justify-between items-center bg-gray-100 dark:bg-gray-800/50 p-2 rounded-lg mt-2 mb-2 border border-gray-200 dark:border-gray-700">
                                         <span class="text-gray-500 font-bold uppercase text-[9px] tracking-widest">Código de Dispositivo:</span>
@@ -266,11 +282,21 @@
                                     @if ($latestContract->notes)
                                         <div
                                             class="mt-2 p-2 rounded-xl bg-gray-100 dark:bg-gray-800/50 text-[10px] text-gray-500 dark:text-gray-400 whitespace-pre-line border border-gray-200/50 dark:border-gray-800">
-                                            {{ $latestContract->notes }}
+                                            {{ str_replace(['\\r\\n', '\\n'], "\n", $latestContract->notes) }}
                                         </div>
                                     @endif
                                 </div>
-                                <div class="mt-4 pt-3 border-t border-gray-150 dark:border-gray-850/30 flex flex-col gap-2">
+                                <div class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-800 flex flex-col gap-2">
+                                    <a href="{{ route('crm.contratos.certificate', $latestContract) }}"
+                                        class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[10px] font-black uppercase tracking-widest text-sky-700 py-2 transition-all dark:bg-sky-500/10 dark:text-sky-400 dark:hover:bg-sky-500/20">
+                                        <span class="material-symbols-outlined text-sm">workspace_premium</span>
+                                        Constancia de Servicio GPS
+                                    </a>
+                                    <a href="{{ route('crm.contratos.renew', $latestContract) }}"
+                                        class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[10px] font-black uppercase tracking-widest text-emerald-700 py-2 transition-all dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20">
+                                        <span class="material-symbols-outlined text-sm">autorenew</span>
+                                        Renovar / Cambiar Plan
+                                    </a>
                                     <a href="{{ route('crm.contratos.edit', $latestContract) }}"
                                         class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[10px] font-black uppercase tracking-widest text-indigo-600 py-2 transition-all dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20">
                                         <span class="material-symbols-outlined text-sm">edit</span>

@@ -200,19 +200,19 @@
                     <div>
                         <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Placa
                             Vehículo</span>
-                        <span class="text-sm font-bold text-gray-800">{{ $installation->document_plate ?? '—' }}</span>
+                        <span class="text-sm font-bold text-gray-800">{{ $installation->document_plate ? mb_strtoupper($installation->document_plate, 'UTF-8') : '—' }}</span>
                     </div>
                     <div>
                         <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Marca / Modelo
                             / Año</span>
-                        <span class="text-sm font-bold text-gray-800">{{ $installation->document_brand }}
-                            {{ $installation->document_model }} ({{ $installation->document_year }})</span>
+                        <span class="text-sm font-bold text-gray-800">{{ $installation->document_brand ? mb_strtoupper($installation->document_brand, 'UTF-8') : '' }}
+                            {{ $installation->document_model ? mb_strtoupper($installation->document_model, 'UTF-8') : '' }} ({{ $installation->document_year }})</span>
                     </div>
                     <div>
                         <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Alias
                             Vehículo</span>
                         <span
-                            class="text-sm font-bold text-gray-800">{{ $installation->document_name_alias_text ?? '—' }}</span>
+                            class="text-sm font-bold text-gray-800">{{ $installation->document_name_alias_text ? mb_strtoupper($installation->document_name_alias_text, 'UTF-8') : '—' }}</span>
                     </div>
                 @endif
             </div>
@@ -235,13 +235,13 @@
                     DATOS TÉCNICOS GPS
                 </div>
                 <div class="mt-2 text-xs text-gray-800 space-y-1">
-                    <div><strong>GPS:</strong> {{ $installation->document_device_type }} -
-                        {{ $installation->document_device_model }}</div>
+                    <div><strong>GPS:</strong> {{ mb_strtoupper((string) $installation->document_device_type, 'UTF-8') }} -
+                        {{ mb_strtoupper((string) $installation->document_device_model, 'UTF-8') }}</div>
+                    @php
+                        $displayImei = $resolvedImei ?? $installation->resolveServiceImei();
+                    @endphp
                     <div><strong>IMEI:</strong> <span
-                            class="font-mono">{{ $installation->document_imei_written ?: 'No capturado' }}</span></div>
-                    <div><strong>ICCID:</strong> <span
-                            class="font-mono">{{ $installation->document_iccid_written ?: 'No capturado' }}</span>
-                    </div>
+                            class="font-mono">{{ $displayImei ?: 'No capturado' }}</span></div>
                     <div><strong>Corte:</strong>
                         {{ match ($installation->document_cut_type) {
                             'start' => 'Arranque',

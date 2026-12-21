@@ -37,12 +37,14 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
-                        <div class="relative">
-                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-base">search</span>
+                        <div class="relative w-full sm:w-64">
+                            <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500">
+                                <span class="material-symbols-outlined text-[18px]! block leading-none">search</span>
+                            </span>
                             <input type="text" x-model="search"
                                 @input="$('#clients-table').DataTable().search(search).draw()"
                                 placeholder="Buscar clientes..."
-                                class="h-10 rounded-lg border border-gray-300 bg-white pl-9 pr-4 text-xs font-semibold shadow-sm focus:border-brand-300 focus:ring-4 focus:ring-brand-500/5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 outline-none transition-all">
+                                class="h-10 w-full rounded-lg border border-gray-300 bg-white pl-10 pr-4 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-gray-400 dark:focus:border-brand-800">
                         </div>
                     </div>
                 </div>

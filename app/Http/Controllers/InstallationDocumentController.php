@@ -266,10 +266,12 @@ class InstallationDocumentController extends Controller implements HasMiddleware
     {
         $installation->load(['client', 'technical', 'sensors']);
         $appName = app_setting('app_name', config('app.name'));
+        $resolvedImei = $installation->resolveServiceImei();
 
         return view('pdfs.installation-document', [
             'installation' => $installation,
             'appName' => $appName,
+            'resolvedImei' => $resolvedImei,
         ]);
     }
 

@@ -29,6 +29,7 @@
         });
     }
 }" x-modelable="open"
+    {{ $attributes->only('x-model') }}
     @keydown.escape.window="open = false"
     @open-modal.window="if ($event.detail === '{{ $attributes->get('id') }}') open = true"
     @close-modal.window="if ($event.detail === '{{ $attributes->get('id') }}') open = false">
@@ -36,7 +37,7 @@
     <template x-teleport="body">
         <div x-show="open" x-cloak
             class="modal fixed inset-0 z-[99999] flex items-center justify-center overflow-y-auto p-5"
-            {{ $attributes->except('class') }}>
+            {{ $attributes->except(['class', 'x-model']) }}>
 
 
     <!-- Backdrop -->

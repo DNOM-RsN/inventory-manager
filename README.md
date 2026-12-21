@@ -1,4 +1,4 @@
-# Inventory Manager v4.0.10 - Sistema de Gestión de Inventarios y GPS
+# Inventory Manager v4.0.11 - Sistema de Gestión de Inventarios y GPS
 
 **Inventory Manager** es una plataforma moderna y robusta diseñada para la gestión integral de dispositivos GPS, tarjetas SIM, ventas y distribución de equipos. Construida sobre **Laravel 12**, **PHP 8.3+** y **Tailwind CSS v4**, ofrece una experiencia de usuario fluida, interfaces responsivas y herramientas avanzadas para la administración de flotas y contratos.
 
@@ -501,6 +501,12 @@ Para asegurar una comunicación técnica precisa, se definen los siguientes tér
 ---
 
 ## 🔄 Historial de Versiones
+
+### [2026-12-20] - v4.0.11
+
+- ✅ **Feature (Certificados GPS y QR):** Implementado generador de constancia y certificado de instalación/monitoreo GPS con vínculo automático al acta de instalación (`InstallationDocument`), código QR con ruta pública firmada (`/certificado-gps/{contrato}`), vista pública del acta vinculada (`/certificado-gps/{contrato}/acta/{installation}`) y página dedicada para contratos vencidos/suspendidos.
+- ✅ **Feature (CRM / Renovaciones y Pagos):** Habilitada la renovación con cambio de plan en contratos, botón **Dar de Baja** desde Alertas de Cobro Activas, visualización de VIN/Chasis en detalles del cliente/contrato y modal unificado de registro de pagos (`Registrar Pago`).
+- ✅ **Fix (UI / TailAdmin y Actas PDF):** Corrección de clases Tailwind v4 en tarjetas y buscadores del CRM, diseño TailAdmin en edición/detalle/renovación de contratos, respaldo de IMEI desde contrato y mayúsculas normalizadas en actas PDF de instalación.
 
 ### [2026-12-20] - v4.0.10
 

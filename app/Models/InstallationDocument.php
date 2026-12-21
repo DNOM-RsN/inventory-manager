@@ -123,4 +123,64 @@ class InstallationDocument extends Model
             ELSE 5 
         END ASC");
     }
+
+    /**
+     * Resolve the GPS IMEI captured on this document or from a matching service contract.
+     */
+    public function resolveServiceImei(?ClientContract $contract = null): ?string
+    {
+        if (! empty($this->document_imei_written)) {
+            return trim((string) $this->document_imei_written);
+        }
+
+        if ($contract) {
+            if ($contract->gpsDevice && ! empty($contract->gpsDevice->imei)) {
+                return trim((string) $contract->gpsDevice->imei);
+            }
+            if ($contract->externalDevice && ! empty($contract->externalDevice->gps_imei)) {
+                return trim((string) $contract->externalDevice->gps_imei);
+            }
+        }
+
+        if (! $this->client_id) {
+            return null;
+        }
+
+        $contracts = ClientContract::with(['gpsDevice', 'externalDevice'])
+            ->where('client_id', $this->client_id)
+            ->latest('id')
+            ->get();
+
+        $normalizedDocPlate = null;
+        if (! empty($this->document_plate)) {
+            $normalizedDocPlate = strtolower(str_replace([' ', '-'], '', trim((string) $this->document_plate)));
+        }
+
+        foreach ($contracts as $candidate) {
+            $candidatePlate = null;
+            $candidateImei = null;
+
+            if ($candidate->gpsDevice) {
+                if (! empty($candidate->gpsDevice->vehicle_plate)) {
+                    $candidatePlate = strtolower(str_replace([' ', '-'], '', trim((string) $candidate->gpsDevice->vehicle_plate)));
+                }
+                if (! empty($candidate->gpsDevice->imei)) {
+                    $candidateImei = trim((string) $candidate->gpsDevice->imei);
+                }
+            } elseif ($candidate->externalDevice) {
+                if (! empty($candidate->externalDevice->vehicle_plate)) {
+                    $candidatePlate = strtolower(str_replace([' ', '-'], '', trim((string) $candidate->externalDevice->vehicle_plate)));
+                }
+                if (! empty($candidate->externalDevice->gps_imei)) {
+                    $candidateImei = trim((string) $candidate->externalDevice->gps_imei);
+                }
+            }
+
+            if ($candidateImei !== null && $normalizedDocPlate !== null && $candidatePlate === $normalizedDocPlate) {
+                return $candidateImei;
+            }
+        }
+
+        return null;
+    }
 }

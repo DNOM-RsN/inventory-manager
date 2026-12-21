@@ -90,7 +90,7 @@ class ClientController extends Controller implements HasMiddleware
             ->orderBy('next_payment_date')
             ->get();
 
-        $paymentPromises = Client::with(['contracts.contractType', 'contracts.gpsDevice', 'contracts.externalDevice'])
+        $paymentPromises = Client::with(['contracts.contractType', 'contracts.gpsDevice', 'contracts.externalDevice', 'contracts.payments'])
             ->where('crm_status', CrmStatus::PromesaPago)
             ->whereNotNull('payment_promise_date')
             ->orderBy('payment_promise_date')
@@ -177,7 +177,7 @@ class ClientController extends Controller implements HasMiddleware
     public function show(Client $client): View
     {
         $client->generatePlatformCredentials();
-        $client->load(['referrer', 'statusHistories.changer', 'payments.validator', 'contracts.contractType', 'contracts.gpsDevice']);
+        $client->load(['referrer', 'statusHistories.changer', 'payments.validator', 'contracts.contractType', 'contracts.gpsDevice', 'contracts.externalDevice']);
 
         return view('pages.crm.show', [
             'title' => 'Seguimiento: '.$client->name,
