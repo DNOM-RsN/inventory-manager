@@ -5,11 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    @if ($logoPath)
-        <link rel="icon" type="image/png" href="{{ asset($logoPath) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    <link rel="icon" href="{{ app_favicon_url() }}">
+    <link rel="shortcut icon" href="{{ app_favicon_url() }}">
 
     <title>Reporte de Tickets - {{ $appName }}</title>
     <script src="https://cdn.tailwindcss.com"></script>

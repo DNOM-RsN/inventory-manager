@@ -8,11 +8,12 @@
 
     <title>{{ $title ?? 'Auth' }} | {{ $globalAppName }}</title>
 
-    @if ($globalAppLogo)
-        <link rel="icon" href="{{ asset($globalAppLogo) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    @php
+        $faviconUrl = app_favicon_url();
+    @endphp
+
+    <link rel="icon" href="{{ $faviconUrl }}" />
+    <link rel="shortcut icon" href="{{ $faviconUrl }}" />
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])

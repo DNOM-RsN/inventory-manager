@@ -24,11 +24,8 @@
         };
     @endphp
 
-    @if ($globalAppLogo)
-        <link rel="icon" type="image/png" href="{{ asset($globalAppLogo) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    <link rel="icon" href="{{ app_favicon_url() }}">
+    <link rel="shortcut icon" href="{{ app_favicon_url() }}">
 
     <title>Ticket #{{ substr($ticket->uuid, 0, 8) }}</title>
     <script>

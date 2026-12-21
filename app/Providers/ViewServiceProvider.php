@@ -35,6 +35,7 @@ class ViewServiceProvider extends ServiceProvider
             $globalSettings = [
                 'app_name' => app_setting('app_name'),
                 'app_logo' => app_setting('app_logo'),
+                'app_icon' => app_setting('app_icon'),
                 'login_logo' => app_setting('login_logo'),
                 'login_background' => app_setting('login_background'),
                 'sidebar_display_style' => app_setting('sidebar_display_style'),
@@ -43,6 +44,7 @@ class ViewServiceProvider extends ServiceProvider
             // Asignar variables globales estándar
             $view->with('globalAppName', $globalSettings['app_name'] ?? config('app.name'));
             $view->with('globalAppLogo', $globalSettings['app_logo'] ?? null);
+            $view->with('globalAppIcon', $globalSettings['app_icon'] ?? null);
             $view->with('globalLoginLogo', $globalSettings['login_logo'] ?? null);
             $view->with('globalLoginBackground', $globalSettings['login_background'] ?? null);
             $view->with('globalSidebarStyle', $globalSettings['sidebar_display_style'] ?? 'full');

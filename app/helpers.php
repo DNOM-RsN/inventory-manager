@@ -67,3 +67,48 @@ if (! function_exists('media_url')) {
         return app(MediaService::class)->url($path);
     }
 }
+
+if (! function_exists('app_favicon_url')) {
+    /**
+     * Resuelve la URL pública del ícono del sistema para pestañas del navegador (favicon).
+     */
+    function app_favicon_url(): string
+    {
+        $candidates = [
+            app_setting('app_icon'),
+            app_setting('app_logo'),
+            'images/logo/pwa-512x512.png',
+            'pwa-192x192.png',
+            'favicon.ico',
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (! is_string($candidate) || trim($candidate) === '') {
+                continue;
+            }
+
+            $clean = ltrim(str_replace('\\', '/', trim($candidate)), '/');
+            $publicFullPath = public_path(str_replace('/', DIRECTORY_SEPARATOR, $clean));
+
+            if (file_exists($publicFullPath) && ! is_dir($publicFullPath)) {
+                $version = filemtime($publicFullPath);
+                $url = asset($clean);
+
+                if ($version !== false) {
+                    return $url.'?v='.$version;
+                }
+
+                return $url;
+            }
+
+            $storageRelative = ltrim(preg_replace('/^storage\//', '', $clean) ?? $clean, '/');
+            $storageFullPath = storage_path('app/public/'.str_replace('/', DIRECTORY_SEPARATOR, $storageRelative));
+
+            if (file_exists($storageFullPath) && ! is_dir($storageFullPath)) {
+                return media_url($clean);
+            }
+        }
+
+        return asset('favicon.ico');
+    }
+}

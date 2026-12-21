@@ -10,14 +10,12 @@
     @endauth
 
     @php
-        $faviconImage = $globalAppLogo ?? null;
+        $faviconUrl = app_favicon_url();
     @endphp
 
-    @if ($faviconImage)
-        <link rel="icon" href="{{ asset($faviconImage) }}" />
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}" />
-    @endif
+    <link rel="icon" href="{{ $faviconUrl }}" />
+    <link rel="shortcut icon" href="{{ $faviconUrl }}" />
+    <link rel="apple-touch-icon" href="{{ $faviconUrl }}" />
     <title>{{ $globalAppName }} | Inventory Management System</title>
     <!-- SEO & Meta Tags -->
     <meta name="description"

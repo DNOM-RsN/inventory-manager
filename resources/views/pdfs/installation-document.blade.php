@@ -10,11 +10,8 @@
         $globalAppName = app_setting('app_name') ?? config('app.name');
     @endphp
 
-    @if ($globalAppLogo)
-        <link rel="icon" type="image/png" href="{{ asset($globalAppLogo) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    <link rel="icon" href="{{ app_favicon_url() }}">
+    <link rel="shortcut icon" href="{{ app_favicon_url() }}">
 
     <title>Acta de Instalación {{ $installation->formatted_folio }}</title>
     <script>

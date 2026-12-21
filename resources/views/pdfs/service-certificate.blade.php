@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @if (! $isPdf)
+        <link rel="icon" href="{{ app_favicon_url() }}">
+        <link rel="shortcut icon" href="{{ app_favicon_url() }}">
+    @endif
     <title>Certificado de Instalación y Monitoreo GPS - {{ $certificate['vehicle_plate'] }}</title>
     <style>
         @page {
