@@ -82,6 +82,12 @@
                             placeholder="Año">
                     </div>
                     <div>
+                        <label class="{{ $labelClass }}">Tipo de Vehículo</label>
+                        <input type="text" name="document_type"
+                            value="{{ old('document_type', $installation->document_type) }}" class="{{ $inputClass }}"
+                            placeholder="Ej. Sedán, SUV, Pick-up, Camión">
+                    </div>
+                    <div>
                         <label class="{{ $labelClass }}">Tipo de Trabajo</label>
                         <input type="text" name="document_work_type"
                             value="{{ old('document_work_type', $installation->document_work_type) }}"

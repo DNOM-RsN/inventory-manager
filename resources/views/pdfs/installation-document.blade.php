@@ -214,6 +214,12 @@
                         <span
                             class="text-sm font-bold text-gray-800">{{ $installation->document_name_alias_text ? mb_strtoupper($installation->document_name_alias_text, 'UTF-8') : '—' }}</span>
                     </div>
+                    <div>
+                        <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider">Tipo de
+                            Vehículo</span>
+                        <span
+                            class="text-sm font-bold text-gray-800">{{ $installation->document_type ? mb_strtoupper($installation->document_type, 'UTF-8') : '—' }}</span>
+                    </div>
                 @endif
             </div>
         </div>

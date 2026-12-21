@@ -362,6 +362,13 @@
                                 <span class="text-sm text-gray-900 dark:text-white">{{ $installation->document_plate }} /
                                     {{ $installation->document_name_alias_text }}</span>
                             </div>
+                            <div>
+                                <span
+                                    class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Tipo
+                                    de Vehículo</span>
+                                <span
+                                    class="text-sm font-semibold text-gray-900 dark:text-white">{{ $installation->document_type ? mb_strtoupper($installation->document_type, 'UTF-8') : '—' }}</span>
+                            </div>
                         @endif
                     </div>
                 </div>

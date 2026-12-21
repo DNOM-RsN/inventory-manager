@@ -342,6 +342,7 @@ class InstallationDocumentController extends Controller implements HasMiddleware
             'document_brand' => ['nullable', 'string', 'max:100'],
             'document_model' => ['nullable', 'string', 'max:100'],
             'document_year' => ['nullable', 'digits:4'],
+            'document_type' => ['nullable', 'string', 'max:100'],
             'document_device_model' => ['nullable', 'string', 'max:100'],
             'document_work_type' => ['nullable', 'string', 'max:100'],
             'document_observation_general' => ['nullable', 'string'],
